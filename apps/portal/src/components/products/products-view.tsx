@@ -12,9 +12,11 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
 import { CONSUMPTION_UNITS, type ImportResult, type Product, type ProductCategory } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { CsvImportDialog } from "../csv-import-dialog";
+import { ExportDialog } from "../export-dialog";
 import { SectionCard } from "../section-card";
 import { CategoryDialog } from "./category-dialog";
 import { ProductDialog } from "./product-dialog";
@@ -29,6 +31,7 @@ type Modal =
   | { kind: "category"; category?: ProductCategory }
   | { kind: "deleteCategory"; category: ProductCategory }
   | { kind: "import" }
+  | { kind: "export" }
   | null;
 
 const PRODUCT_TEMPLATE = [
@@ -82,6 +85,44 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
 
   const onProductsTab = tab === 0;
 
+  /** Columns match the import template (name, category, unit, description), so a CSV can be re-uploaded. */
+  function exportProducts(format: ExportFormat) {
+    const filter = [
+      search.trim() && `Search: "${search.trim()}"`,
+      categoryFilter !== ALL && `Category: ${filterOptions.find((o) => o.value === categoryFilter)?.label}`,
+    ].filter(Boolean);
+    return exportData(format, {
+      filename: `agrisync-products-${fileDate()}`,
+      title: "Products",
+      subtitle: [`${visible.length} products${filter.length ? ` · ${filter.join(" · ")}` : ""}`, generatedAt()],
+      sheetName: "Products",
+      rows: visible,
+      columns: [
+        { header: "Name", csvHeader: "name", value: (p) => p.name, width: 30 },
+        { header: "Category", csvHeader: "category", value: (p) => p.category?.name ?? "", width: 20 },
+        { header: "Unit", csvHeader: "unit", value: (p) => p.unit, width: 8 },
+        { header: "Description", csvHeader: "description", value: (p) => p.description ?? "", width: 40 },
+        { header: "Added", csvHeader: "added", value: (p) => p.createdAt.slice(0, 10), width: 12 },
+      ],
+    });
+  }
+
+  function exportCategories(format: ExportFormat) {
+    return exportData(format, {
+      filename: `agrisync-categories-${fileDate()}`,
+      title: "Product categories",
+      subtitle: [`${categories.length} categories`, generatedAt()],
+      sheetName: "Categories",
+      rows: categories,
+      columns: [
+        { header: "Name", csvHeader: "name", value: (c) => c.name, width: 24 },
+        { header: "Products", csvHeader: "products", value: (c) => c.productCount, type: "number", width: 10 },
+        { header: "Added", csvHeader: "added", value: (c) => c.createdAt.slice(0, 10), width: 12 },
+      ],
+      totals: ["products"],
+    });
+  }
+
   return (
     <>
       <Toast ref={toast} />
@@ -92,6 +133,13 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
             <>
               <Button
                 type="button"
+                label="Download"
+                icon="pi pi-download"
+                outlined
+                onClick={() => setModal({ kind: "export" })}
+              />
+              <Button
+                type="button"
                 label="Import CSV"
                 icon="pi pi-upload"
                 outlined
@@ -100,7 +148,16 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
               <Button type="button" label="Add product" icon="pi pi-plus" onClick={() => setModal({ kind: "product" })} />
             </>
           ) : (
-            <Button type="button" label="Add category" icon="pi pi-plus" onClick={() => setModal({ kind: "category" })} />
+            <>
+              <Button
+                type="button"
+                label="Download"
+                icon="pi pi-download"
+                outlined
+                onClick={() => setModal({ kind: "export" })}
+              />
+              <Button type="button" label="Add category" icon="pi pi-plus" onClick={() => setModal({ kind: "category" })} />
+            </>
           )
         }
         flush
@@ -210,6 +267,21 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
         </TabView>
       </SectionCard>
 
+      {modal?.kind === "export" && (
+        <ExportDialog
+          title={onProductsTab ? "Download products" : "Download categories"}
+          rowCount={onProductsTab ? visible.length : categories.length}
+          noun={onProductsTab ? "products" : "categories"}
+          onExport={(format) => (onProductsTab ? exportProducts(format) : exportCategories(format))}
+          onClose={() => setModal(null)}
+        >
+          {onProductsTab && (search || categoryFilter !== ALL) && (
+            <small className="text-color-secondary">
+              Only the products matching your current search and category filter are included.
+            </small>
+          )}
+        </ExportDialog>
+      )}
       {modal?.kind === "import" && (
         <CsvImportDialog
           title="Import products from CSV"

@@ -9,24 +9,11 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import type { ImportPreview, ImportResult, ImportRow } from "@/lib/types";
 import { FormErrors } from "./form-errors";
 
 const MAX_BYTES = 1_048_576;
-
-/** Quotes a CSV cell when needed (commas, quotes, newlines). */
-const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-const toCsv = (rows: string[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-
-function download(filename: string, text: string) {
-  // BOM so Excel opens UTF-8 (e.g. "–", "×") correctly.
-  const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
 
 /**
  * Reusable CSV bulk upload: download a template → choose a file → the server validates every row →
@@ -97,7 +84,7 @@ export function CsvImportDialog({
   function downloadRejected() {
     if (!preview) return;
     const rejected = preview.rows.filter((r) => r.status === "REJECTED");
-    download(
+    downloadCsv(
       file?.name.replace(/\.csv$/i, "") + "-rejected.csv",
       toCsv([
         [...preview.columns, "error"],
@@ -172,7 +159,7 @@ export function CsvImportDialog({
                   icon="pi pi-download"
                   outlined
                   size="small"
-                  onClick={() => download(templateName, toCsv(templateRows))}
+                  onClick={() => downloadCsv(templateName, toCsv(templateRows))}
                 />
               </div>
               <div className="text-sm line-height-3 app-import-help">{help}</div>

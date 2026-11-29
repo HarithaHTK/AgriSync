@@ -236,3 +236,12 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-import-help { color: var(--text-color-secondary); }
 .app-import-help li + li { margin-top: .25rem; }
 .app-import-tabs.p-tabview .p-tabview-nav { padding: 0; }
+
+/* ---- Download dialog (components/export-dialog.tsx) ---- */
+.app-export-option {
+  padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 10px; cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.app-export-option:hover { background: var(--ds-muted); }
+.app-export-option-active { border-color: var(--primary-color); background: var(--ds-muted); }
+.app-export-radio { accent-color: var(--primary-color); width: 1rem; height: 1rem; margin: 0; }

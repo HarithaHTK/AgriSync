@@ -19,9 +19,11 @@ import {
 } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { CsvImportDialog } from "../csv-import-dialog";
+import { ConsumptionExportDialog } from "./consumption-export";
 import { SectionCard } from "../section-card";
 import { type AddConsumptionInitial, AddConsumptionDialog } from "./add-consumption-dialog";
 import { EditConsumptionDialog } from "./edit-consumption-dialog";
+import { formatPeriod } from "./period-dates";
 import {
   type Amount,
   calculatedOnlyIndex,
@@ -38,20 +40,6 @@ const HINTS: Record<ConsumptionPeriod, string> = {
   MONTHLY:
     "A month is calculated automatically once every day in it is covered by daily records or weeks entered inside the month. Edit a calculated month to save your own figures. Monthly figures are never split into weeks or days.",
 };
-
-const date = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
-
-/** "29 Nov 2026" · "23–29 Nov 2026" · "Nov 2026". */
-export function formatPeriod(row: Pick<ConsumptionRow, "period" | "periodStart" | "periodEnd">): string {
-  if (row.period === "MONTHLY") return date(row.periodStart, { month: "short", year: "numeric" });
-  const end = date(row.periodEnd, { day: "numeric", month: "short", year: "numeric" });
-  if (row.period === "DAILY") return end;
-  const sameMonth = row.periodStart.slice(0, 7) === row.periodEnd.slice(0, 7);
-  const sameYear = row.periodStart.slice(0, 4) === row.periodEnd.slice(0, 4);
-  const start = date(row.periodStart, sameMonth ? { day: "numeric" } : { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
-  return `${start}–${end}`;
-}
 
 const formatQty = (n: number) => n.toLocaleString("en-LK", { maximumFractionDigits: 3 });
 
@@ -118,6 +106,7 @@ export function ConsumptionView({
   const [deleting, setDeleting] = useState<ConsumptionRow | null>(null);
   const [editing, setEditing] = useState<ConsumptionRow | null>(null);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const groups = useMemo(
     () => Object.fromEntries(CONSUMPTION_PERIODS.map((p) => [p, reconcile(rows[p])])) as Record<ConsumptionPeriod, PeriodGroup[]>,
     [rows],
@@ -159,6 +148,7 @@ export function ConsumptionView({
         title="Consumption records"
         actions={
           <>
+            <Button type="button" label="Download" icon="pi pi-download" outlined onClick={() => setExporting(true)} />
             <Button type="button" label="Import CSV" icon="pi pi-upload" outlined onClick={() => setImporting(true)} />
             <Button type="button" label="Add consumption" icon="pi pi-plus" onClick={() => setAdding({})} />
           </>
@@ -200,6 +190,9 @@ export function ConsumptionView({
             done(`Saved ${count} ${count === 1 ? "record" : "records"}.`);
           }}
         />
+      )}
+      {exporting && (
+        <ConsumptionExportDialog groups={groups} defaultPeriod={CONSUMPTION_PERIODS[tab]} onClose={() => setExporting(false)} />
       )}
       {importing && (
         <CsvImportDialog
