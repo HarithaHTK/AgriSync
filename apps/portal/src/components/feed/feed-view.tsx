@@ -8,8 +8,7 @@ import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Paginator } from "primereact/paginator";
 import { Tag } from "primereact/tag";
-import { Timeline } from "primereact/timeline";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PAGE_SIZE } from "@/lib/pagination";
 import { CONSUMPTION_PERIODS, type FeedPost, type FeedPostEvent, type FeedPostEventType, PERIOD_LABELS } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
@@ -24,15 +23,51 @@ const STATUS_FILTER = [
 ];
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
 
-const EVENT_ICONS: Record<FeedPostEventType, { icon: string; color: string }> = {
-  PUBLISHED: { icon: "pi pi-megaphone", color: "var(--primary-color)" },
-  INCREASED: { icon: "pi pi-arrow-up", color: "var(--orange-500)" },
-  REDUCED: { icon: "pi pi-arrow-down", color: "var(--blue-500)" },
-  ARRANGED: { icon: "pi pi-sync", color: "var(--surface-500)" },
-  CLOSED: { icon: "pi pi-lock", color: "var(--green-600)" },
-  REOPENED: { icon: "pi pi-lock-open", color: "var(--orange-500)" },
-  WITHDRAWN: { icon: "pi pi-times", color: "var(--red-500)" },
+/** Title, icon and accent colour for each kind of history entry. */
+const EVENT_META: Record<FeedPostEventType, { label: string; icon: string; color: string }> = {
+  PUBLISHED: { label: "Published to the feed", icon: "pi pi-megaphone", color: "var(--primary-color)" },
+  INCREASED: { label: "Demand increased", icon: "pi pi-arrow-up", color: "var(--orange-500)" },
+  REDUCED: { label: "Demand reduced", icon: "pi pi-arrow-down", color: "var(--blue-500)" },
+  ARRANGED: { label: "Still needed updated", icon: "pi pi-sync", color: "var(--cyan-600)" },
+  CLOSED: { label: "Fulfilled", icon: "pi pi-check", color: "var(--green-600)" },
+  REOPENED: { label: "Reopened", icon: "pi pi-lock-open", color: "var(--orange-500)" },
+  WITHDRAWN: { label: "Withdrawn", icon: "pi pi-times", color: "var(--red-500)" },
 };
+
+/** A soft tint of an accent colour that works in light and dark themes. */
+const tint = (color: string, pct = 14) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+
+/**
+ * A timestamp in the viewer's time zone. The server can't know that zone, so it renders the date in UTC and the
+ * browser swaps in the local time after hydration (avoids a hydration mismatch).
+ */
+function LocalDateTime({ iso }: { iso: string }) {
+  const [text, setText] = useState(() => formatDue(iso.slice(0, 10), true));
+  useEffect(() => setText(dateTime(iso)), [iso]);
+  return <time dateTime={iso}>{text}</time>;
+}
+
+/** "Just now", "5 min ago", "3 h ago", "2 days ago", then the date. */
+function timeAgo(iso: string): string {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "Today", "Yesterday" or "Sun, 29 Nov 2026", for grouping history by day. */
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const key = (x: Date) => x.toDateString();
+  if (key(d) === key(today)) return "Today";
+  if (key(d) === key(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1))) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
 
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -129,8 +164,8 @@ function PostCard({ post: p }: { post: FeedPost }) {
             <small className="text-color-secondary">{p.category ?? "Uncategorized"}</small>
           </span>
           <small className="text-color-secondary">
-            {PERIOD_LABELS[p.period]} · {formatPeriod(p)} · posted by {p.buyer.firstName} {p.buyer.lastName} on {dateTime(p.publishedAt)}
-            {p.updatedAt !== p.publishedAt && <> · updated {dateTime(p.updatedAt)}</>}
+            {PERIOD_LABELS[p.period]} · {formatPeriod(p)} · posted by {p.buyer.firstName} {p.buyer.lastName} on <LocalDateTime iso={p.publishedAt} />
+            {p.updatedAt !== p.publishedAt && <> · updated <LocalDateTime iso={p.updatedAt} /></>}
           </small>
         </div>
         <div className="flex align-items-center gap-3">
@@ -198,69 +233,139 @@ function HistoryButton({ count, onClick }: { count: number; onClick: () => void 
   );
 }
 
-/** A post's changes, newest first, in a scrollable dialog. */
+/** A post's changes, newest first, grouped by day in a centred, scrollable timeline. */
 function HistoryDialog({ post: p, qty, onClose }: { post: FeedPost; qty: (n: number) => string; onClose: () => void }) {
-  const events = [...p.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Latest first. Entries from the same change share a timestamp; show the outcome (closed/reopened) above its cause.
+  const outcome = (e: FeedPostEvent) => (e.type === "CLOSED" || e.type === "REOPENED" || e.type === "WITHDRAWN" ? 0 : 1);
+  const events = [...p.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || outcome(a) - outcome(b));
+  const groups: { day: string; items: FeedPostEvent[] }[] = [];
+  for (const e of events) {
+    const day = dayLabel(e.createdAt);
+    if (groups.at(-1)?.day === day) groups.at(-1)!.items.push(e);
+    else groups.push({ day, items: [e] });
+  }
+  const closed = p.status === "CLOSED";
+
   return (
     <Dialog
       visible
       modal
       dismissableMask
       draggable={false}
-      style={{ width: "34rem" }}
+      style={{ width: "36rem" }}
       breakpoints={{ "640px": "95vw" }}
       header={
-        <span className="flex flex-column gap-1">
-          <span>History · {p.product}</span>
-          <small className="text-color-secondary font-normal">
-            {PERIOD_LABELS[p.period]} · {formatPeriod(p)} · {events.length} change{events.length === 1 ? "" : "s"}, latest first
-          </small>
+        <span className="flex align-items-center gap-3">
+          <span
+            className="flex align-items-center justify-content-center border-circle flex-shrink-0"
+            style={{ width: "2.5rem", height: "2.5rem", background: tint("var(--primary-color)"), color: "var(--primary-color)" }}
+          >
+            <i className="pi pi-history text-lg" />
+          </span>
+          <span className="flex flex-column gap-1">
+            <span>{p.product} history</span>
+            <small className="text-color-secondary font-normal">
+              {PERIOD_LABELS[p.period]} · {formatPeriod(p)}
+            </small>
+          </span>
         </span>
       }
-      contentStyle={{ maxHeight: "60vh", overflowY: "auto" }}
+      contentStyle={{ maxHeight: "65vh", overflowY: "auto" }}
       onHide={onClose}
     >
-      {/* Line down the middle: time on the left, what changed on the right. */}
-      <Timeline
-        value={events}
-        marker={(e: FeedPostEvent) => <i className={EVENT_ICONS[e.type].icon} style={{ color: EVENT_ICONS[e.type].color }} />}
-        opposite={(e: FeedPostEvent) => <small className="text-color-secondary white-space-nowrap">{dateTime(e.createdAt)}</small>}
-        content={(e: FeedPostEvent) => <span className="block line-height-3 pb-3">{describe(e, qty)}</span>}
-      />
+      <div className="mx-auto flex flex-column gap-4" style={{ maxWidth: "28rem" }}>
+        {/* Where the post stands now. */}
+        <div className="flex align-items-center justify-content-between gap-3 border-1 surface-border border-round-lg p-3 surface-ground">
+          <span className="flex flex-column gap-1">
+            <small className="text-color-secondary">Still needed now</small>
+            <span className="text-xl font-semibold">
+              {qty(p.remaining)} <span className="text-base font-normal text-color-secondary">of {qty(p.quantity)}</span>
+            </span>
+          </span>
+          <span className="flex flex-column align-items-end gap-1">
+            <Tag value={closed ? "Closed" : "Open"} icon={closed ? "pi pi-lock" : "pi pi-megaphone"} severity={closed ? "secondary" : "success"} />
+            <small className="text-color-secondary">
+              {events.length} change{events.length === 1 ? "" : "s"} · latest first
+            </small>
+          </span>
+        </div>
+
+        {groups.map((g) => (
+          <section key={g.day} className="flex flex-column gap-2">
+            <h3 className="m-0 text-xs font-semibold text-color-secondary uppercase" style={{ letterSpacing: "0.06em" }}>
+              {g.day}
+            </h3>
+            <ol className="list-none m-0 p-0">
+              {g.items.map((e, i) => (
+                <HistoryItem key={e.id} event={e} qty={qty} last={i === g.items.length - 1} />
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
     </Dialog>
+  );
+}
+
+/** One change: tinted icon on a connecting line, with a card holding the title, detail and time. */
+function HistoryItem({ event: e, qty, last }: { event: FeedPostEvent; qty: (n: number) => string; last: boolean }) {
+  const meta = EVENT_META[e.type];
+  return (
+    <li className="flex gap-3">
+      <span className="flex flex-column align-items-center flex-shrink-0" style={{ width: "2.25rem" }}>
+        <span
+          className="flex align-items-center justify-content-center border-circle"
+          style={{ width: "2.25rem", height: "2.25rem", background: tint(meta.color), color: meta.color }}
+        >
+          <i className={meta.icon} />
+        </span>
+        {!last && <span className="flex-1 my-1" style={{ width: 2, minHeight: "0.75rem", background: "var(--surface-border)" }} />}
+      </span>
+      <div className="flex-1 border-1 surface-border border-round-lg px-3 py-2 mb-2 surface-card">
+        <div className="flex justify-content-between align-items-baseline gap-2 flex-wrap">
+          <span className="font-semibold">{meta.label}</span>
+          <small className="text-color-secondary white-space-nowrap" title={dateTime(e.createdAt)}>
+            {timeAgo(e.createdAt)}
+          </small>
+        </div>
+        <div className="line-height-3 mt-1 text-color-secondary">{describe(e, qty)}</div>
+      </div>
+    </li>
   );
 }
 
 /** Old value struck through, then the new one: "~~100~~ → 150 kg". */
 function Change({ from, to, fmt }: { from: number | null; to: number; fmt: (n: number) => string }) {
-  if (from === null) return <strong>{fmt(to)}</strong>;
+  if (from === null) return <strong className="text-color">{fmt(to)}</strong>;
   return (
-    <>
-      <s className="text-color-secondary">{formatQty(from)}</s> → <strong>{fmt(to)}</strong>
-    </>
+    <span className="white-space-nowrap">
+      <s>{formatQty(from)}</s> <i className="pi pi-arrow-right text-xs mx-1" /> <strong className="text-color">{fmt(to)}</strong>
+    </span>
   );
 }
 
+/** The detail line under each entry's title. */
 function describe(e: FeedPostEvent, qty: (n: number) => string) {
   switch (e.type) {
     case "PUBLISHED":
       return (
         <>
-          Published: {qty(e.remaining)} needed of {qty(e.quantity)}
+          <strong className="text-color">{qty(e.remaining)}</strong> needed of {qty(e.quantity)}
         </>
       );
     case "INCREASED":
     case "REDUCED":
       return (
-        <>
-          Demand {e.type === "INCREASED" ? "increased" : "reduced"}: <Change from={e.previousQuantity} to={e.quantity} fmt={qty} />
+        <span className="flex flex-column gap-1">
+          <span>
+            Quantity <Change from={e.previousQuantity} to={e.quantity} fmt={qty} />
+          </span>
           {e.previousRemaining !== null && (
-            <>
-              {" "}
-              · still needed <Change from={e.previousRemaining} to={e.remaining} fmt={qty} />
-            </>
+            <span>
+              Still needed <Change from={e.previousRemaining} to={e.remaining} fmt={qty} />
+            </span>
           )}
-        </>
+        </span>
       );
     case "ARRANGED":
       return (
@@ -269,10 +374,14 @@ function describe(e: FeedPostEvent, qty: (n: number) => string) {
         </>
       );
     case "CLOSED":
-      return <>Fulfilled: suppliers have agreed to the whole quantity</>;
+      return <>Suppliers have agreed to the whole quantity.</>;
     case "REOPENED":
-      return <>Reopened: part of the demand needs a supplier again</>;
+      return (
+        <>
+          Part of the demand needs a supplier again: <strong className="text-color">{qty(e.remaining)}</strong> still needed.
+        </>
+      );
     case "WITHDRAWN":
-      return <>Closed: withdrawn by the buyer</>;
+      return <>The buyer withdrew this demand.</>;
   }
 }
