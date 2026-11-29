@@ -71,7 +71,9 @@ export class ConsumptionController {
   @Patch(":id")
   @ApiOperation({
     summary: "Edit one of your entered consumption records",
-    description: "Change the product, quantity, unit or amount spent. The period can't change; calculated rollups update automatically.",
+    description:
+      "Change the date, product, quantity, unit or amount spent. The period type (daily / weekly / monthly) " +
+      "can't change; calculated rollups update automatically.",
   })
   @ApiOkResponse({ type: ConsumptionRowDto })
   @ApiBadRequestResponse({ description: "Validation failed, or the product isn't yours." })

@@ -15,10 +15,13 @@ import {
   CONSUMPTION_UNITS,
   type ConsumptionPeriod,
   type ConsumptionRow,
+  calcSpent,
+  formatLkr,
   PERIOD_LABELS,
   type Product,
 } from "@/lib/types";
 import { FormErrors } from "../form-errors";
+import { periodHint, toIsoDate } from "./period-dates";
 import { productGroups } from "./product-options";
 
 interface Line {
@@ -26,37 +29,15 @@ interface Line {
   productId: string | null;
   quantity: number | null;
   unit: string;
-  amountSpent: number | null;
+  /** LKR per unit; amount spent is calculated from it. */
+  unitPrice: number | null;
 }
 
 const PERIOD_OPTIONS = CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }));
 const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 
 let nextKey = 0;
-const newLine = (): Line => ({ key: nextKey++, productId: null, quantity: null, unit: "kg", amountSpent: null });
-
-/** Local calendar date → "YYYY-MM-DD" (the picker works in local time). */
-const toIsoDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-function mondayOf(d: Date): Date {
-  const m = new Date(d);
-  m.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return m;
-}
-
-function periodHint(period: ConsumptionPeriod, d: Date | null): string {
-  if (!d) return "";
-  const fmt = (x: Date, o: Intl.DateTimeFormatOptions) => x.toLocaleDateString("en-GB", o);
-  if (period === "WEEKLY") {
-    const mon = mondayOf(d);
-    const sun = new Date(mon);
-    sun.setDate(mon.getDate() + 6);
-    return `Week of ${fmt(mon, { weekday: "short", day: "numeric", month: "short" })} – ${fmt(sun, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`;
-  }
-  if (period === "MONTHLY") return `Whole of ${fmt(d, { month: "long", year: "numeric" })}`;
-  return fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-}
+const newLine = (): Line => ({ key: nextKey++, productId: null, quantity: null, unit: "kg", unitPrice: null });
 
 /** Add one or more products used during a day, week or month, with what was spent (LKR). */
 export function AddConsumptionDialog({
@@ -91,7 +72,7 @@ export function AddConsumptionDialog({
       const n = lines.length > 1 ? ` (line ${i + 1})` : "";
       if (!l.productId) problems.push(`Choose a product${n}.`);
       if (!l.quantity || l.quantity <= 0) problems.push(`Quantity must be greater than 0${n}.`);
-      if (l.amountSpent === null || l.amountSpent < 0) problems.push(`Enter the amount spent${n}.`);
+      if (l.unitPrice === null || l.unitPrice < 0) problems.push(`Enter the unit price${n}.`);
     });
     if (problems.length) return setErrors(problems);
 
@@ -100,7 +81,12 @@ export function AddConsumptionDialog({
     const result = await apiRequest<ConsumptionRow[]>("POST", "/api/consumption", {
       period,
       date: toIsoDate(date!),
-      items: lines.map(({ productId, quantity, unit, amountSpent }) => ({ productId, quantity, unit, amountSpent })),
+      items: lines.map(({ productId, quantity, unit, unitPrice }) => ({
+        productId,
+        quantity,
+        unit,
+        amountSpent: calcSpent(quantity, unitPrice),
+      })),
     });
     setBusy(false);
     if (result.ok) onSaved(result.data.length, period);
@@ -184,7 +170,7 @@ export function AddConsumptionDialog({
             <>
               {lines.map((l, i) => (
                 <div key={l.key} className="grid align-items-end">
-                  <div className="col-12 md:col-4 flex flex-column gap-2">
+                  <div className="col-12 md:col-3 flex flex-column gap-2">
                     <label htmlFor={`product-${l.key}`}>Product</label>
                     <Dropdown
                       inputId={`product-${l.key}`}
@@ -201,7 +187,7 @@ export function AddConsumptionDialog({
                       }
                     />
                   </div>
-                  <div className="col-6 md:col-2 flex flex-column gap-2">
+                  <div className="col-4 md:col-2 flex flex-column gap-2">
                     <label htmlFor={`quantity-${l.key}`}>Quantity</label>
                     <InputNumber
                       inputId={`quantity-${l.key}`}
@@ -212,7 +198,7 @@ export function AddConsumptionDialog({
                       inputClassName="w-full"
                     />
                   </div>
-                  <div className="col-6 md:col-2 flex flex-column gap-2">
+                  <div className="col-4 md:col-2 flex flex-column gap-2">
                     <label htmlFor={`unit-${l.key}`}>Unit</label>
                     <Dropdown
                       inputId={`unit-${l.key}`}
@@ -221,17 +207,29 @@ export function AddConsumptionDialog({
                       onChange={(e) => update(l.key, { unit: e.value as string })}
                     />
                   </div>
-                  <div className="col-10 md:col-3 flex flex-column gap-2">
-                    <label htmlFor={`amount-${l.key}`}>Spent (Rs.)</label>
+                  <div className="col-4 md:col-2 flex flex-column gap-2">
+                    <label htmlFor={`price-${l.key}`} title={`Price per ${l.unit}`}>
+                      Unit price (Rs.)
+                    </label>
                     <InputNumber
-                      inputId={`amount-${l.key}`}
-                      value={l.amountSpent}
+                      inputId={`price-${l.key}`}
+                      value={l.unitPrice}
                       min={0}
                       minFractionDigits={0}
                       maxFractionDigits={2}
-                      onValueChange={(e) => update(l.key, { amountSpent: e.value ?? null })}
+                      placeholder={`per ${l.unit}`}
+                      onValueChange={(e) => update(l.key, { unitPrice: e.value ?? null })}
                       inputClassName="w-full"
                     />
+                  </div>
+                  <div className="col-10 md:col-2 flex flex-column gap-2">
+                    <span id={`spent-label-${l.key}`}>Spent</span>
+                    <output className="app-calc-field" aria-labelledby={`spent-label-${l.key}`} aria-live="polite">
+                      {(() => {
+                        const spent = calcSpent(l.quantity, l.unitPrice);
+                        return spent === null ? <span className="text-color-secondary">—</span> : formatLkr(spent);
+                      })()}
+                    </output>
                   </div>
                   <div className="col-2 md:col-1 flex justify-content-end">
                     <Button
@@ -247,7 +245,7 @@ export function AddConsumptionDialog({
                   </div>
                 </div>
               ))}
-              <div>
+              <div className="flex flex-wrap align-items-center justify-content-between gap-2">
                 <Button
                   type="button"
                   label="Add another product"
@@ -256,6 +254,10 @@ export function AddConsumptionDialog({
                   disabled={lines.length >= 50}
                   onClick={() => setLines((ls) => [...ls, newLine()])}
                 />
+                <span>
+                  <span className="text-color-secondary">Total spent: </span>
+                  <strong>{formatLkr(lines.reduce((sum, l) => sum + (calcSpent(l.quantity, l.unitPrice) ?? 0), 0))}</strong>
+                </span>
               </div>
             </>
           )}

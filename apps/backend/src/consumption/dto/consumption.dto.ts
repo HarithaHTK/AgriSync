@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
+  IsOptional,
   IsIn,
   IsNumber,
   IsUUID,
@@ -47,9 +48,20 @@ export class ConsumptionItemDto {
 
 @ApiSchema({
   name: "UpdateConsumptionRequest",
-  description: "Fields to change on one entered record; omitted fields are left as they are. The period can't change.",
+  description: "Fields to change on one entered record; omitted fields are left as they are. The period type can't change.",
 })
-export class UpdateConsumptionDto extends PartialType(ConsumptionItemDto) {}
+export class UpdateConsumptionDto extends PartialType(ConsumptionItemDto) {
+  @ApiPropertyOptional({
+    example: "2026-11-27",
+    description:
+      "Move the record to another day / week / month (any day in it, YYYY-MM-DD). The period type stays the same; " +
+      "the date is normalized like on create and future periods are rejected.",
+  })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid date." })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid date." })
+  date?: string;
+}
 
 @ApiSchema({ name: "CreateConsumptionRequest" })
 export class CreateConsumptionDto {

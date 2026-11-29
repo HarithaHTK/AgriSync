@@ -252,8 +252,8 @@ paths:
   /api/consumption/{id}:
     patch:
       description: >-
-        Change the product, quantity, unit or amount spent. The period can't change; calculated
-        rollups update automatically.
+        Change the date, product, quantity, unit or amount spent. The period type (daily / weekly /
+        monthly) can't change; calculated rollups update automatically.
       operationId: update
       parameters:
         - name: id
@@ -919,8 +919,15 @@ components:
           type: number
           example: 1250
           description: Money spent in LKR (up to 2 decimals).
+        date:
+          type: string
+          example: '2026-11-27'
+          description: >-
+            Move the record to another day / week / month (any day in it, YYYY-MM-DD). The period
+            type stays the same; the date is normalized like on create and future periods are
+            rejected.
       description: >-
-        Fields to change on one entered record; omitted fields are left as they are. The period
+        Fields to change on one entered record; omitted fields are left as they are. The period type
         can't change.
     ProductCategoryRef:
       type: object

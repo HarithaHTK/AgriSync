@@ -66,6 +66,12 @@ export const PERIOD_LABELS: Record<ConsumptionPeriod, string> = { DAILY: "Daily"
 export const CONSUMPTION_UNITS = ["kg", "g", "L", "ml", "units", "packs"] as const;
 
 const lkr = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", minimumFractionDigits: 2 });
+/** Amount spent = quantity × unit price, rounded to cents (null until both are entered). */
+export function calcSpent(quantity: number | null, unitPrice: number | null): number | null {
+  if (quantity === null || unitPrice === null) return null;
+  return Math.round(quantity * unitPrice * 100) / 100;
+}
+
 /** Formats an LKR amount, e.g. "Rs. 1,250.00". */
 export const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
 

@@ -39,12 +39,18 @@ const toEntry = (r: RecordWithProduct): EntryLike => ({
 export class ConsumptionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(user: User, dto: CreateConsumptionDto): Promise<ConsumptionRowDto[]> {
-    const start = normalizeStart(dto.period, dto.date);
-    if (Number.isNaN(toDate(dto.date).getTime()) || toIso(toDate(dto.date)) !== dto.date) {
+  /** Validates a YYYY-MM-DD date and returns the start of its period; rejects impossible dates and future periods. */
+  private periodStartFor(period: ConsumptionPeriodName, date: string): string {
+    if (Number.isNaN(toDate(date).getTime()) || toIso(toDate(date)) !== date) {
       throw new BadRequestException("Choose a valid date.");
     }
-    if (start > toIso(new Date())) throw new BadRequestException("You can't add consumption for a future period.");
+    const start = normalizeStart(period, date);
+    if (start > toIso(new Date())) throw new BadRequestException("You can't record consumption for a future period.");
+    return start;
+  }
+
+  async create(user: User, dto: CreateConsumptionDto): Promise<ConsumptionRowDto[]> {
+    const start = this.periodStartFor(dto.period, dto.date);
 
     const ids = [...new Set(dto.items.map((i) => i.productId))];
     const products = await this.prisma.product.findMany({
@@ -110,9 +116,12 @@ export class ConsumptionService {
       productName = product.name;
     }
 
+    const { date, ...fields } = dto;
+    const periodStart = date ? toDate(this.periodStartFor(record.period, date)) : undefined;
+
     const updated = await this.prisma.consumptionRecord.update({
       where: { id },
-      data: { ...dto, ...(productName ? { productName } : {}) },
+      data: { ...fields, ...(productName ? { productName } : {}), ...(periodStart ? { periodStart } : {}) },
       include: PRODUCT_INCLUDE,
     });
     return toEnteredRow(toEntry(updated));

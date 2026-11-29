@@ -222,3 +222,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
   padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted);
 }
 .app-record-period { padding: .625rem .875rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted); }
+/* Read-only calculated value styled like an input (add consumption: Spent). */
+.app-calc-field {
+  display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem;
+  border: 1px dashed var(--ds-control-border); border-radius: 6px; background: var(--ds-muted);
+  font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
