@@ -257,10 +257,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
   );
 }
 
-/**
- * One expandable row per day; expanding it lists that day's prices. Every day starts expanded: we track the
- * days the user collapsed, so days that appear later (new prices, filter changes) are expanded too.
- */
+/** One expandable row per day, collapsed by default; expanding it lists that day's prices. */
 function DayGroupsTable({
   groups,
   previous,
@@ -274,17 +271,14 @@ function DayGroupsTable({
   onEdit: (p: ProductPrice) => void;
   onDelete: (p: ProductPrice) => void;
 }) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const expanded: DataTableExpandedRows = Object.fromEntries(
-    groups.filter((g) => !collapsed.has(g.key)).map((g) => [g.key, true]),
-  );
-  const allExpanded = groups.every((g) => !collapsed.has(g.key));
+  const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
+  const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
 
   const toggle = (g: DayGroup) =>
-    setCollapsed((c) => {
-      const next = new Set(c);
-      if (next.has(g.key)) next.delete(g.key);
-      else next.add(g.key);
+    setExpanded((e) => {
+      const next = { ...e };
+      if (next[g.key]) delete next[g.key];
+      else next[g.key] = true;
       return next;
     });
 
@@ -298,7 +292,7 @@ function DayGroupsTable({
             size="small"
             icon={allExpanded ? "pi pi-angle-double-up" : "pi pi-angle-double-down"}
             label={allExpanded ? "Collapse all" : "Expand all"}
-            onClick={() => setCollapsed(allExpanded ? new Set(groups.map((g) => g.key)) : new Set())}
+            onClick={() => setExpanded(allExpanded ? {} : Object.fromEntries(groups.map((g) => [g.key, true])))}
           />
         </div>
       )}
@@ -311,10 +305,7 @@ function DayGroupsTable({
         paginator={groups.length > DAYS_PER_PAGE}
         rows={DAYS_PER_PAGE}
         expandedRows={expanded}
-        onRowToggle={(e) => {
-          const open = e.data as DataTableExpandedRows;
-          setCollapsed(new Set(groups.filter((g) => !open[g.key]).map((g) => g.key)));
-        }}
+        onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as DayGroup)}
         rowExpansionTemplate={(g: DayGroup) => <DayDetail group={g} previous={previous} onEdit={onEdit} onDelete={onDelete} />}
       >
