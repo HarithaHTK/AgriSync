@@ -114,11 +114,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-tag.p-tag-danger { background: #ffe2e2; color: #9f0712; }
 .p-tag.p-tag-info { background: #dbeafe; color: #193cb8; }
 .p-tag.p-tag-secondary { background: #f4f4f5; color: #3f3f46; }
+.p-tag.p-tag-warning { background: #fef3c6; color: #973c00; }
 /* dark theme (data-theme set by the theme bootstrap / toggle) */
 :root[data-theme="dark"] .p-tag.p-tag-success { background: #032e16; color: #05df72; }
 :root[data-theme="dark"] .p-tag.p-tag-danger { background: #460809; color: #ff6467; }
 :root[data-theme="dark"] .p-tag.p-tag-info { background: #162456; color: #51a2ff; }
 :root[data-theme="dark"] .p-tag.p-tag-secondary { background: #27272a; color: #d4d4d8; }
+:root[data-theme="dark"] .p-tag.p-tag-warning { background: #461901; color: #ffb900; }
 
 /* ---- Logo ---- */
 /* Wrapper for the full logo (transparent PNG, shown as-is in light and dark). */
@@ -181,3 +183,56 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-inputswitch.p-highlight .p-inputswitch-slider,
 .p-inputswitch.p-highlight:not(.p-disabled):hover .p-inputswitch-slider { background: var(--primary-color); }
 .p-inputswitch.p-highlight .p-inputswitch-slider:before { background: #ffffff; }
+
+/* ---- Breadcrumbs (components/breadcrumbs.tsx) ---- */
+.app-breadcrumb.p-breadcrumb { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.app-breadcrumb .p-menuitem-link { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; border-radius: 6px; }
+.app-breadcrumb .app-breadcrumb-link { color: var(--text-color-secondary); }
+.app-breadcrumb .app-breadcrumb-link:hover { color: var(--text-color); }
+.app-breadcrumb .app-breadcrumb-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-breadcrumb .app-breadcrumb-current { color: var(--text-color); font-weight: 500; }
+.app-breadcrumb .app-breadcrumb-icon { font-size: 1rem; }
+.app-breadcrumb .p-menuitem-separator { color: var(--ds-label); margin: 0 .5rem; }
+
+/* ---- Tabs inside a flush section card (e.g. consumption) ---- */
+.app-tabs.p-tabview .p-tabview-nav { background: transparent; border-color: var(--ds-border); padding: 0 1rem; }
+.app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { background: transparent; }
+.app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
+.app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }
+
+/* ---- Expandable period rows (components/consumption/consumption-view.tsx) ---- */
+.app-period-table.p-datatable .p-datatable-tbody > tr:not(.p-datatable-row-expansion) { cursor: pointer; }
+.app-period-table.p-datatable .p-datatable-tbody > tr.p-datatable-row-expansion > td { padding: 0; background: var(--ds-muted); }
+.app-period-table.p-datatable .p-datatable-tbody > tr.p-datatable-row-expansion:hover { background: var(--ds-muted); }
+.app-period-detail { padding: .5rem 1.5rem .75rem 4.5rem; }
+.app-period-detail .app-table.p-datatable {
+  border: 1px solid var(--ds-border); border-radius: 8px; overflow: hidden; background: var(--surface-ground);
+}
+.app-period-detail .app-table.p-datatable .p-datatable-thead > tr > th,
+.app-period-detail .app-table.p-datatable .p-datatable-tbody > tr > td { padding: .5rem 1rem; }
+@media (max-width: 640px) { .app-period-detail { padding: .5rem .75rem .75rem; } }
+
+/* ---- Delete confirmation (components/confirm-delete-dialog.tsx) + edit record period ---- */
+:root { --ds-danger-bg: #fef2f2; }
+:root[data-theme="dark"] { --ds-danger-bg: #460809; }
+.app-delete-icon {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ds-danger-bg); color: var(--ds-danger-text); font-size: 1.15rem;
+}
+.app-delete-summary {
+  display: flex; flex-direction: column; gap: .5rem;
+  padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted);
+}
+.app-record-period { padding: .625rem .875rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted); }
+/* Read-only calculated value styled like an input (add consumption: Spent). */
+.app-calc-field {
+  display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem;
+  border: 1px dashed var(--ds-control-border); border-radius: 6px; background: var(--ds-muted);
+  font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ---- CSV import dialog (components/csv-import-dialog.tsx) ---- */
+.app-import-step { padding: 1rem 1.25rem; border: 1px solid var(--ds-border); border-radius: 10px; }
+.app-import-help { color: var(--text-color-secondary); }
+.app-import-help li + li { margin-top: .25rem; }
+.app-import-tabs.p-tabview .p-tabview-nav { padding: 0; }

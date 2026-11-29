@@ -186,6 +186,477 @@ paths:
       summary: Delete a user (admin only)
       tags:
         - admin
+  /api/consumption:
+    get:
+      description: >-
+        Returns your entered records for the period plus calculated rollups: a WEEKLY row for every
+        Mon–Sun week where all 7 days have daily records, and a MONTHLY row for every calendar month
+        fully covered by daily records and/or entered weeks inside the month. Entered weekly or
+        monthly figures are never split into smaller periods.
+      operationId: list
+      parameters:
+        - name: period
+          required: true
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsumptionPeriod'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Invalid period.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your consumption for one period type
+      tags:
+        - consumption
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsumptionRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Validation failed, or the period starts in the future.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Add consumption for a day, week or month (one record per product)
+      tags:
+        - consumption
+  /api/consumption/import/preview:
+    post:
+      description: >-
+        Columns: period* (daily/weekly/monthly), date* (YYYY-MM-DD), product*, quantity*, unit,
+        unit_price, amount_spent (give unit_price or amount_spent). Each row comes back ACCEPTED
+        with notes (e.g. a new product will be created, spend calculated) or REJECTED with reasons.
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '400':
+          description: Empty file, missing columns, or more than 1,000 rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Check a consumption CSV (nothing is saved)
+      tags:
+        - consumption
+  /api/consumption/import:
+    post:
+      description: >-
+        Re-checks the same CSV and saves only accepted rows, creating unknown products. Rejected
+        rows are skipped.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '400':
+          description: Empty file, missing columns, too many rows, or no valid rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a consumption CSV
+      tags:
+        - consumption
+  /api/consumption/{id}:
+    patch:
+      description: >-
+        Change the date, product, quantity, unit or amount spent. The period type (daily / weekly /
+        monthly) can't change; calculated rollups update automatically.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConsumptionRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Validation failed, or the product isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such record of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your entered consumption records
+      tags:
+        - consumption
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such record of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your entered consumption records
+      tags:
+        - consumption
+  /api/products:
+    get:
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your products
+      tags:
+        - products
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Validation failed, or the category isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '409':
+          description: You already have a product with this name.
+      security:
+        - agrisync_session: []
+      summary: Add a product
+      tags:
+        - products
+  /api/products/import/preview:
+    post:
+      description: >-
+        Columns: name*, category, unit*, description. Each row comes back ACCEPTED (with notes, e.g.
+        a new category will be created) or REJECTED (with reasons, e.g. you already have a product
+        with that name).
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '400':
+          description: Empty file, missing columns, or more than 1,000 rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Check a products CSV (nothing is saved)
+      tags:
+        - products
+  /api/products/import:
+    post:
+      description: >-
+        Re-checks the same CSV and saves only accepted rows, creating missing categories. Rejected
+        rows are skipped.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '400':
+          description: Empty file, missing columns, too many rows, or no valid rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a products CSV
+      tags:
+        - products
+  /api/products/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Validation failed, or the category isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such product of yours.
+        '409':
+          description: You already have a product with this name.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your products
+      tags:
+        - products
+    delete:
+      description: Past consumption records are kept and still show the product's name.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such product of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your products
+      tags:
+        - products
+  /api/product-categories:
+    get:
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCategory'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your product categories (with product counts)
+      tags:
+        - products
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductCategoryRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '409':
+          description: You already have a category with this name.
+      security:
+        - agrisync_session: []
+      summary: Add a product category
+      tags:
+        - products
+  /api/product-categories/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductCategoryRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such category of yours.
+        '409':
+          description: You already have a category with this name.
+      security:
+        - agrisync_session: []
+      summary: Rename one of your product categories
+      tags:
+        - products
+    delete:
+      description: Its products are kept, uncategorized.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such category of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your categories
+      tags:
+        - products
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -422,3 +893,402 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    ConsumptionPeriod:
+      type: string
+      enum:
+        - DAILY
+        - WEEKLY
+        - MONTHLY
+    ConsumptionRowSource:
+      type: string
+      enum:
+        - ENTERED
+        - CALCULATED
+    ConsumptionRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null for calculated rows.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            The product this row is for; null for calculated rows and records whose product was
+            deleted.
+        source:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionRowSource'
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-23'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-11-29'
+          description: Inclusive.
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+          description: The product's current category.
+        unit:
+          type: string
+          example: kg
+        quantity:
+          type: number
+          example: 17.5
+        amountSpent:
+          type: number
+          example: 8750
+          description: LKR.
+      description: >-
+        A row in the consumption tables. ENTERED rows are records the user added; CALCULATED rows
+        are rolled up by the system from complete weeks (7 daily days) or complete months.
+      required:
+        - source
+        - period
+        - periodStart
+        - periodEnd
+        - product
+        - category
+        - unit
+        - quantity
+        - amountSpent
+    ConsumptionItem:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        quantity:
+          type: number
+          example: 2.5
+          description: Amount used, greater than 0 (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        amountSpent:
+          type: number
+          example: 1250
+          description: Money spent in LKR (up to 2 decimals).
+      description: One product used during the period.
+      required:
+        - productId
+        - quantity
+        - unit
+        - amountSpent
+    CreateConsumptionRequest:
+      type: object
+      properties:
+        period:
+          example: DAILY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-29'
+          description: >-
+            Any day in the period (YYYY-MM-DD). Weekly records are stored against that week's
+            Monday, monthly records against the 1st of the month. Periods starting in the future are
+            rejected.
+        items:
+          minItems: 1
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumptionItem'
+      required:
+        - period
+        - date
+        - items
+    CsvImportRequest:
+      type: object
+      properties:
+        csv:
+          type: string
+          example: |
+            name,category,unit,description
+            Urea,Fertilizer,kg,
+      description: The CSV file's text (UTF-8). Max 1 MB and 1,000 data rows.
+      required:
+        - csv
+    CsvImportRow:
+      type: object
+      properties:
+        line:
+          type: number
+          example: 2
+          description: Line number as shown in a spreadsheet (the header is line 1).
+        values:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            name: Urea
+            unit: kg
+        status:
+          type: string
+          enum:
+            - ACCEPTED
+            - REJECTED
+        messages:
+          example:
+            - New category 'Seeds' will be created
+          type: array
+          items:
+            type: string
+      description: One CSV row after validation. `messages` are reasons when REJECTED, notes when ACCEPTED.
+      required:
+        - line
+        - values
+        - status
+        - messages
+    CsvImportPreview:
+      type: object
+      properties:
+        columns:
+          description: The columns this import reads, in template order.
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CsvImportRow'
+        acceptedCount:
+          type: number
+        rejectedCount:
+          type: number
+        warnings:
+          description: File-level notes, e.g. ignored extra columns.
+          type: array
+          items:
+            type: string
+      required:
+        - columns
+        - rows
+        - acceptedCount
+        - rejectedCount
+        - warnings
+    CsvImportResult:
+      type: object
+      properties:
+        imported:
+          type: number
+          description: Rows saved.
+        skipped:
+          type: number
+          description: Rejected rows that were not saved.
+        createdCategories:
+          description: Categories created along the way.
+          type: array
+          items:
+            type: string
+        createdProducts:
+          description: Products created along the way.
+          type: array
+          items:
+            type: string
+      required:
+        - imported
+        - skipped
+    UpdateConsumptionRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        quantity:
+          type: number
+          example: 2.5
+          description: Amount used, greater than 0 (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        amountSpent:
+          type: number
+          example: 1250
+          description: Money spent in LKR (up to 2 decimals).
+        date:
+          type: string
+          example: '2026-11-27'
+          description: >-
+            Move the record to another day / week / month (any day in it, YYYY-MM-DD). The period
+            type stays the same; the date is normalized like on create and future periods are
+            rejected.
+      description: >-
+        Fields to change on one entered record; omitted fields are left as they are. The period type
+        can't change.
+    ProductCategoryRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Fertilizer
+      required:
+        - id
+        - name
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Urea fertilizer
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        description:
+          type: string
+          nullable: true
+        category:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ProductCategoryRef'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - unit
+        - description
+        - category
+        - createdAt
+    CreateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Urea fertilizer
+          maxLength: 100
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your categories; null for none.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: Default unit when recording consumption.
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+      required:
+        - name
+        - unit
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Urea fertilizer
+          maxLength: 100
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your categories; null for none.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: Default unit when recording consumption.
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+      description: Fields to change; omitted fields are left as they are.
+    ProductCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Fertilizer
+        productCount:
+          type: number
+          example: 3
+          description: How many of your products are in this category.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - productCount
+        - createdAt
+    CreateProductCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Fertilizer
+          maxLength: 60
+      required:
+        - name
+    UpdateProductCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Fertilizer
+          maxLength: 60
+      required:
+        - name

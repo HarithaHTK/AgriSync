@@ -43,6 +43,78 @@ export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstN
 
 export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller" };
 
+export type ConsumptionPeriod = "DAILY" | "WEEKLY" | "MONTHLY";
+
+/** A consumption table row. ENTERED rows were added by the user; CALCULATED rows are system rollups. */
+export interface ConsumptionRow {
+  id: string | null;
+  productId: string | null;
+  source: "ENTERED" | "CALCULATED";
+  period: ConsumptionPeriod;
+  periodStart: string; // YYYY-MM-DD
+  periodEnd: string; // YYYY-MM-DD, inclusive
+  product: string;
+  /** The product's current category; null when uncategorized (or mixed, for calculated rows). */
+  category: string | null;
+  unit: string;
+  quantity: number;
+  amountSpent: number; // LKR
+}
+
+export const CONSUMPTION_PERIODS: ConsumptionPeriod[] = ["DAILY", "WEEKLY", "MONTHLY"];
+export const PERIOD_LABELS: Record<ConsumptionPeriod, string> = { DAILY: "Daily", WEEKLY: "Weekly", MONTHLY: "Monthly" };
+export const CONSUMPTION_UNITS = ["kg", "g", "L", "ml", "units", "packs"] as const;
+
+const lkr = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", minimumFractionDigits: 2 });
+/** Amount spent = quantity × unit price, rounded to cents (null until both are entered). */
+export function calcSpent(quantity: number | null, unitPrice: number | null): number | null {
+  if (quantity === null || unitPrice === null) return null;
+  return Math.round(quantity * unitPrice * 100) / 100;
+}
+
+/** Formats an LKR amount, e.g. "Rs. 1,250.00". */
+export const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+  productCount: number;
+  createdAt: string;
+}
+
+/** A user's own product; `unit` is the default unit when recording consumption. */
+export interface Product {
+  id: string;
+  name: string;
+  unit: string;
+  description: string | null;
+  category: Pick<ProductCategory, "id" | "name"> | null;
+  createdAt: string;
+}
+
+/** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
+export interface ImportRow {
+  line: number;
+  values: Record<string, string>;
+  status: "ACCEPTED" | "REJECTED";
+  messages: string[];
+}
+
+export interface ImportPreview {
+  columns: string[];
+  rows: ImportRow[];
+  acceptedCount: number;
+  rejectedCount: number;
+  warnings: string[];
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  createdCategories?: string[];
+  createdProducts?: string[];
+}
+
 /** NestJS error body; validation errors return an array of messages. */
 export interface ApiError {
   message: string | string[];
