@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "primereact/badge";
+import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
@@ -128,13 +130,17 @@ function PostCard({ post: p }: { post: FeedPost }) {
           </span>
           <small className="text-color-secondary">
             {PERIOD_LABELS[p.period]} · {formatPeriod(p)} · posted by {p.buyer.firstName} {p.buyer.lastName} on {dateTime(p.publishedAt)}
+            {p.updatedAt !== p.publishedAt && <> · updated {dateTime(p.updatedAt)}</>}
           </small>
         </div>
-        {closed ? (
-          <Tag value={withdrawn ? "Closed · withdrawn" : "Closed · fulfilled"} icon="pi pi-lock" severity="secondary" />
-        ) : (
-          <Tag value="Open" icon="pi pi-megaphone" severity="success" />
-        )}
+        <div className="flex align-items-center gap-3">
+          {closed ? (
+            <Tag value={withdrawn ? "Closed · withdrawn" : "Closed · fulfilled"} icon="pi pi-lock" severity="secondary" />
+          ) : (
+            <Tag value="Open" icon="pi pi-megaphone" severity="success" />
+          )}
+          <HistoryButton count={p.events.length} onClick={() => setShowHistory(true)} />
+        </div>
       </header>
 
       <div className="flex flex-column gap-1">
@@ -169,31 +175,62 @@ function PostCard({ post: p }: { post: FeedPost }) {
 
       {p.notes && <p className="m-0 line-height-3">{p.notes}</p>}
 
-      <div>
-        <button
-          type="button"
-          className="p-link text-sm text-primary flex align-items-center gap-1"
-          onClick={() => setShowHistory((v) => !v)}
-          aria-expanded={showHistory}
-        >
-          <i className={showHistory ? "pi pi-angle-up" : "pi pi-angle-down"} />
-          History ({p.events.length}) · updated {dateTime(p.updatedAt)}
-        </button>
-        {showHistory && (
-          <Timeline
-            className="mt-2"
-            value={p.events}
-            marker={(e: FeedPostEvent) => <i className={EVENT_ICONS[e.type].icon} style={{ color: EVENT_ICONS[e.type].color }} />}
-            content={(e: FeedPostEvent) => (
-              <span className="flex flex-column gap-1 pb-2">
-                <span className="line-height-3">{describe(e, qty)}</span>
-                <small className="text-color-secondary">{dateTime(e.createdAt)}</small>
-              </span>
-            )}
-          />
-        )}
-      </div>
+      {showHistory && <HistoryDialog post={p} qty={qty} onClose={() => setShowHistory(false)} />}
     </article>
+  );
+}
+
+/** History icon with a notification-style count (9+ above nine). */
+function HistoryButton({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="p-link flex align-items-center justify-content-center border-circle hover:surface-hover"
+      style={{ width: "2.5rem", height: "2.5rem" }}
+      onClick={onClick}
+      aria-label={`History, ${count} change${count === 1 ? "" : "s"}`}
+      title="History"
+    >
+      <i className="pi pi-history p-overlay-badge text-xl text-color-secondary">
+        {count > 0 && <Badge value={count > 9 ? "9+" : String(count)} severity="danger" />}
+      </i>
+    </button>
+  );
+}
+
+/** A post's changes, newest first, in a scrollable dialog. */
+function HistoryDialog({ post: p, qty, onClose }: { post: FeedPost; qty: (n: number) => string; onClose: () => void }) {
+  const events = [...p.events].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return (
+    <Dialog
+      visible
+      modal
+      dismissableMask
+      draggable={false}
+      style={{ width: "34rem" }}
+      breakpoints={{ "640px": "95vw" }}
+      header={
+        <span className="flex flex-column gap-1">
+          <span>History · {p.product}</span>
+          <small className="text-color-secondary font-normal">
+            {PERIOD_LABELS[p.period]} · {formatPeriod(p)} · {events.length} change{events.length === 1 ? "" : "s"}, latest first
+          </small>
+        </span>
+      }
+      contentStyle={{ maxHeight: "60vh", overflowY: "auto" }}
+      onHide={onClose}
+    >
+      <Timeline
+        value={events}
+        marker={(e: FeedPostEvent) => <i className={EVENT_ICONS[e.type].icon} style={{ color: EVENT_ICONS[e.type].color }} />}
+        content={(e: FeedPostEvent) => (
+          <span className="flex flex-column gap-1 pb-3">
+            <span className="line-height-3">{describe(e, qty)}</span>
+            <small className="text-color-secondary">{dateTime(e.createdAt)}</small>
+          </span>
+        )}
+      />
+    </Dialog>
   );
 }
 
