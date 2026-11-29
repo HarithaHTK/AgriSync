@@ -3,7 +3,7 @@ import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { SupplyDemandView } from "@/components/supply-demand/supply-demand-view";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { Demand, Product, Supply } from "@/lib/types";
+import type { Demand, FeedPost, Product, Supply } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Supply & demand · AgriSync" };
 
@@ -14,13 +14,14 @@ async function load<T>(path: string): Promise<{ data: T[]; status: number | null
 
 /** Each buyer/seller's daily, weekly and monthly demands, and the supplies recorded against them. */
 export default async function SupplyDemandPage() {
-  await requireBuyer();
-  const [demands, supplies, products] = await Promise.all([
+  const { user } = await requireBuyer();
+  const [demands, supplies, products, posts] = await Promise.all([
     load<Demand>("/api/demands"),
     load<Supply>("/api/supplies"),
     load<Product>("/api/products"),
+    load<FeedPost>("/api/feed/mine"),
   ]);
-  const failed = [demands, supplies, products].find((r) => r.status !== null);
+  const failed = [demands, supplies, products, posts].find((r) => r.status !== null);
 
   return (
     <>
@@ -36,7 +37,13 @@ export default async function SupplyDemandPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <SupplyDemandView demands={demands.data} supplies={supplies.data} products={products.data} />
+      <SupplyDemandView
+        demands={demands.data}
+        supplies={supplies.data}
+        products={products.data}
+        posts={posts.data}
+        buyerName={`${user.firstName} ${user.lastName}`}
+      />
     </>
   );
 }

@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { Message } from "primereact/message";
+import { FeedView } from "@/components/feed/feed-view";
+import { PageHeader } from "@/components/page-header";
+import { backendFetch, requireSeller } from "@/lib/session";
+import type { FeedPost } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Feed · AgriSync Seller" };
+
+/** The AgriSync feed: demands buyers have published, open ones first. Closed posts stay for transparency. */
+export default async function SellerFeedPage() {
+  await requireSeller();
+  const res = await backendFetch("/api/feed").catch(() => null);
+  const posts = res?.ok ? ((await res.json()) as FeedPost[]) : [];
+
+  return (
+    <>
+      <PageHeader
+        title="Feed"
+        subtitle="What buyers on AgriSync still need"
+        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Feed" }]}
+      />
+      {!res?.ok && (
+        <Message
+          severity="error"
+          text={`Could not load the feed${res?.status ? ` (HTTP ${res.status})` : ""}.`}
+          className="w-full justify-content-start mb-3"
+        />
+      )}
+      <FeedView posts={posts} />
+    </>
+  );
+}

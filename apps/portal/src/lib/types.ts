@@ -172,6 +172,48 @@ export interface Supply {
   createdAt: string;
 }
 
+export type FeedPostStatus = "OPEN" | "CLOSED";
+export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
+
+/** One change to a feed post; `previous*` are set when that value changed. */
+export interface FeedPostEvent {
+  id: string;
+  type: FeedPostEventType;
+  quantity: number;
+  remaining: number;
+  previousQuantity: number | null;
+  previousRemaining: number | null;
+  createdAt: string;
+}
+
+/** A buyer's demand published to the AgriSync feed. Kept in step with the demand; closed posts stay listed. */
+export interface FeedPost {
+  id: string;
+  /** Null once the buyer deleted the demand. */
+  demandId: string | null;
+  buyer: { firstName: string; lastName: string };
+  product: string;
+  category: string | null;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  unit: string;
+  fulfillment: DemandFulfillment;
+  notes: string | null;
+  quantity: number;
+  supplied: number;
+  committed: number;
+  /** Still needed: quantity − everything arranged. */
+  remaining: number;
+  portions: { dueDate: string; quantity: number; remaining: number }[];
+  status: FeedPostStatus;
+  closedAt: string | null;
+  publishedAt: string;
+  updatedAt: string;
+  /** Newest first. */
+  events: FeedPostEvent[];
+}
+
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
 export interface ImportRow {
   line: number;

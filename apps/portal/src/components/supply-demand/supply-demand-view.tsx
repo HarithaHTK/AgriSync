@@ -20,6 +20,7 @@ import {
   type ConsumptionPeriod,
   type Demand,
   type DemandStatus,
+  type FeedPost,
   formatLkr,
   PERIOD_LABELS,
   type Product,
@@ -42,6 +43,8 @@ import {
   SUPPLY_STATUSES,
 } from "./demand-utils";
 import { MarkSuppliedDialog } from "./mark-supplied-dialog";
+import { Progress } from "./progress";
+import { PublishPostDialog } from "./publish-post-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
@@ -67,12 +70,26 @@ type Modal =
   | { kind: "deleteSupply"; demand: Demand; supply: Supply }
   | { kind: "markSupplied"; supply: Supply }
   | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
+  | { kind: "publish"; demand: Demand }
   | null;
 
 const qtyWithUnit = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
 
 /** Demand and Supply tabs over the same demands. Rows come from the server page; after a change we router.refresh(). */
-export function SupplyDemandView({ demands, supplies, products }: { demands: Demand[]; supplies: Supply[]; products: Product[] }) {
+export function SupplyDemandView({
+  demands,
+  supplies,
+  products,
+  posts,
+  buyerName,
+}: {
+  demands: Demand[];
+  supplies: Supply[];
+  products: Product[];
+  /** The buyer's feed posts, to show which demands are published. */
+  posts: FeedPost[];
+  buyerName: string;
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -105,6 +122,8 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
     for (const s of supplies) map.set(s.demandId, [...(map.get(s.demandId) ?? []), s]);
     return map;
   }, [supplies]);
+
+  const postsByDemand = useMemo(() => new Map(posts.filter((p) => p.demandId).map((p) => [p.demandId!, p])), [posts]);
 
   const supplierNames = useMemo(
     () => [...new Set(supplies.map((s) => s.supplierName))].sort((a, b) => a.localeCompare(b)),
@@ -177,12 +196,14 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
           <SupplyTable
             demands={visible}
             suppliesByDemand={suppliesByDemand}
+            postsByDemand={postsByDemand}
             filterKey={filterKey}
             emptyMessage={emptyMessage}
             onAdd={(d) => setModal({ kind: "supply", demand: d })}
             onEdit={(d, s) => setModal({ kind: "supply", demand: d, supply: s })}
             onDelete={(d, s) => setModal({ kind: "deleteSupply", demand: d, supply: s })}
             onStatus={changeStatus}
+            onPublish={(d) => setModal({ kind: "publish", demand: d })}
           />
         )}
       </SectionCard>
@@ -255,6 +276,14 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
           onSaved={(s) => done(`Marked ${s.supplierName}'s supply as supplied and added it to your consumption.`)}
         />
       )}
+      {modal?.kind === "publish" && (
+        <PublishPostDialog
+          demand={modal.demand}
+          buyerName={buyerName}
+          onClose={() => setModal(null)}
+          onPublished={() => done(`Published the demand for ${modal.demand.product} to the AgriSync feed. Sellers can see it now.`)}
+        />
+      )}
       {modal?.kind === "unsupply" && (
         <UnsupplyDialog
           supply={modal.supply}
@@ -296,42 +325,6 @@ function ProductCell({ d }: { d: Demand }) {
 
 function StatusTag({ status }: { status: DemandStatus }) {
   return <Tag value={STATUS_LABELS[status]} severity={STATUS_SEVERITY[status]} />;
-}
-
-const BAR_COLORS = { supplied: "var(--green-500)", agreed: "var(--blue-400)", pending: "var(--surface-400)" };
-
-/** Stacked bar of supplied / agreed / pending against the demand, with "Supplied 30 · Agreed 20 · Pending 10 of 100 kg". */
-function Progress({ d }: { d: Pick<Demand, "supplied" | "agreed" | "pending" | "quantity" | "unit"> }) {
-  const total = Math.max(d.quantity, d.supplied + d.agreed + d.pending) || 1;
-  const parts = (["supplied", "agreed", "pending"] as const).filter((k) => d[k] > 0);
-  return (
-    <span className="flex flex-column gap-1" style={{ minWidth: "11rem" }}>
-      <span className="line-height-3">
-        {parts.length ? (
-          parts.map((k, i) => (
-            <span key={k}>
-              {i > 0 && <span className="text-color-secondary"> · </span>}
-              <span className="text-color-secondary">{k === "supplied" ? "Supplied" : k === "agreed" ? "Agreed" : "Pending"} </span>
-              {formatQty(d[k])}
-            </span>
-          ))
-        ) : (
-          <span className="text-color-secondary">Nothing arranged</span>
-        )}
-        <span className="text-color-secondary"> of {qtyWithUnit(d.quantity, d.unit)}</span>
-      </span>
-      <span
-        className="flex overflow-hidden border-round"
-        style={{ height: "0.4rem", background: "var(--surface-200)" }}
-        role="img"
-        aria-label={`${formatQty(d.supplied)} supplied, ${formatQty(d.agreed)} agreed, ${formatQty(d.pending)} pending of ${qtyWithUnit(d.quantity, d.unit)}`}
-      >
-        {parts.map((k) => (
-          <span key={k} style={{ width: `${(d[k] / total) * 100}%`, background: BAR_COLORS[k] }} />
-        ))}
-      </span>
-    </span>
-  );
 }
 
 /** Coloured status picker: changing it updates the supply straight away (Supplied asks for the day and price). */
@@ -492,21 +485,25 @@ function DemandTable({
 function SupplyTable({
   demands,
   suppliesByDemand,
+  postsByDemand,
   filterKey,
   emptyMessage,
   onAdd,
   onEdit,
   onDelete,
   onStatus,
+  onPublish,
 }: {
   demands: Demand[];
   suppliesByDemand: Map<string, Supply[]>;
+  postsByDemand: Map<string, FeedPost>;
   filterKey: string;
   emptyMessage: string;
   onAdd: (d: Demand) => void;
   onEdit: (d: Demand, s: Supply) => void;
   onDelete: (d: Demand, s: Supply) => void;
   onStatus: (s: Supply, status: SupplyStatus) => void;
+  onPublish: (d: Demand) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -564,21 +561,49 @@ function SupplyTable({
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(d: Demand) => (
-            <Button
-              type="button"
-              label="Add supply"
-              icon="pi pi-plus"
-              size="small"
-              outlined
-              onClick={(e) => {
-                e.stopPropagation();
-                onAdd(d);
-              }}
-            />
+            <div className="flex justify-content-end align-items-center gap-2 flex-wrap">
+              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} />
+              <Button
+                type="button"
+                label="Add supply"
+                icon="pi pi-plus"
+                size="small"
+                outlined
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd(d);
+                }}
+              />
+            </div>
           )}
         />
       </DataTable>
     </>
+  );
+}
+
+/** "Publish to feed" for unfulfilled demands; once published, whether the feed post is still open. */
+function FeedAction({ demand, post, onPublish }: { demand: Demand; post: FeedPost | undefined; onPublish: () => void }) {
+  if (post) {
+    return post.status === "OPEN" ? (
+      <Tag value="On feed" icon="pi pi-megaphone" severity="info" title="Published to the AgriSync feed; it updates as this demand changes." />
+    ) : (
+      <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="Sellers still see this post, marked closed." />
+    );
+  }
+  if (demand.status === "FULFILLED" || demand.status === "OVER") return null;
+  return (
+    <Button
+      type="button"
+      label="Publish to feed"
+      icon="pi pi-megaphone"
+      size="small"
+      text
+      onClick={(e) => {
+        e.stopPropagation();
+        onPublish();
+      }}
+    />
   );
 }
 
