@@ -1,4 +1,4 @@
-import type { ConsumptionPeriod, DemandStatus } from "@/lib/types";
+import type { ConsumptionPeriod, DemandStatus, SupplyStatus } from "@/lib/types";
 import { fromIsoDate, normalizedStart, toIsoDate } from "../consumption/period-dates";
 
 export const STATUS_LABELS: Record<DemandStatus, string> = {
@@ -12,6 +12,20 @@ export const STATUS_SEVERITY: Record<DemandStatus, "secondary" | "warning" | "su
   PARTIAL: "warning",
   FULFILLED: "success",
   OVER: "danger",
+};
+
+export const SUPPLY_STATUSES: SupplyStatus[] = ["PENDING", "AGREED", "SUPPLIED", "CANCELLED"];
+export const SUPPLY_STATUS_LABELS: Record<SupplyStatus, string> = {
+  PENDING: "Pending",
+  AGREED: "Agreed",
+  SUPPLIED: "Supplied",
+  CANCELLED: "Cancelled",
+};
+export const SUPPLY_STATUS_SEVERITY: Record<SupplyStatus, "secondary" | "info" | "success" | "danger"> = {
+  PENDING: "secondary",
+  AGREED: "info",
+  SUPPLIED: "success",
+  CANCELLED: "danger",
 };
 
 /** Quantities have up to 3 decimals; compare as whole thousandths to avoid float error. */

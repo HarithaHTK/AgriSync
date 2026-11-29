@@ -8,11 +8,12 @@ import { Dropdown } from "primereact/dropdown";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
-import { ProgressBar } from "primereact/progressbar";
+import { Dialog } from "primereact/dialog";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
 import {
   CONSUMPTION_PERIODS,
@@ -23,12 +24,24 @@ import {
   PERIOD_LABELS,
   type Product,
   type Supply,
+  type SupplyStatus,
 } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { SectionCard } from "../section-card";
 import { DemandDialog } from "./demand-dialog";
-import { formatDue, formatQty, remainingOf, STATUS_LABELS, STATUS_SEVERITY, statusOf } from "./demand-utils";
+import {
+  formatDue,
+  formatQty,
+  remainingOf,
+  STATUS_LABELS,
+  STATUS_SEVERITY,
+  statusOf,
+  SUPPLY_STATUS_LABELS,
+  SUPPLY_STATUS_SEVERITY,
+  SUPPLY_STATUSES,
+} from "./demand-utils";
+import { MarkSuppliedDialog } from "./mark-supplied-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
@@ -38,7 +51,7 @@ const TAB_HINTS: Record<Tab, string> = {
   DEMAND:
     "Add how much of a product you need each day, week or month. Weekly and monthly demands can be supplied all at once, or split into portions needed by set days.",
   SUPPLY:
-    "Every demand with what your suppliers have delivered against it. Several suppliers can share a demand: for portioned demands, record each delivery against its portion. Expand a demand to see who supplied what.",
+    "Every demand with the supplies you expect for it. A new supply is Pending; change its status to Agreed, Supplied or Cancelled from the list. Marking it Supplied adds a consumption record and logs the price. Several suppliers can share a demand or portion.",
 };
 
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
@@ -52,6 +65,8 @@ type Modal =
   | { kind: "deleteDemand"; demand: Demand }
   | { kind: "supply"; demand: Demand; supply?: Supply }
   | { kind: "deleteSupply"; demand: Demand; supply: Supply }
+  | { kind: "markSupplied"; supply: Supply }
+  | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
   | null;
 
 const qtyWithUnit = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
@@ -70,6 +85,19 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
     setModal(null);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
+  }
+
+  /** Pending/Agreed/Cancelled change straight away; Supplied asks for the day and price; leaving Supplied asks first. */
+  async function changeStatus(supply: Supply, status: SupplyStatus) {
+    if (status === supply.status) return;
+    if (status === "SUPPLIED") return setModal({ kind: "markSupplied", supply });
+    if (supply.status === "SUPPLIED") return setModal({ kind: "unsupply", supply, status });
+    const result = await apiRequest<Supply>("PATCH", `/api/supplies/${supply.id}/status`, { status });
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't change the status", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    done(`${supply.supplierName}'s supply is now ${SUPPLY_STATUS_LABELS[status].toLowerCase()}.`);
   }
 
   const suppliesByDemand = useMemo(() => {
@@ -154,6 +182,7 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
             onAdd={(d) => setModal({ kind: "supply", demand: d })}
             onEdit={(d, s) => setModal({ kind: "supply", demand: d, supply: s })}
             onDelete={(d, s) => setModal({ kind: "deleteSupply", demand: d, supply: s })}
+            onStatus={changeStatus}
           />
         )}
       </SectionCard>
@@ -207,12 +236,32 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
             { label: "Supplied on", value: formatDue(modal.supply.date, true) },
             { label: "Quantity", value: qtyWithUnit(modal.supply.quantity, modal.supply.unit) },
           ]}
+          note={
+            modal.supply.status === "SUPPLIED"
+              ? "This can't be undone. The consumption record created when it was marked supplied is deleted too, and that day's price is worked out again."
+              : "This can't be undone."
+          }
           endpoint={`/api/supplies/${modal.supply.id}`}
           onClose={() => setModal(null)}
           onDeleted={() => done(`Deleted the supply from ${modal.supply.supplierName}.`)}
         >
           You&apos;re about to permanently remove this supply. The demand stays.
         </ConfirmDeleteDialog>
+      )}
+      {modal?.kind === "markSupplied" && (
+        <MarkSuppliedDialog
+          supply={modal.supply}
+          onClose={() => setModal(null)}
+          onSaved={(s) => done(`Marked ${s.supplierName}'s supply as supplied and added it to your consumption.`)}
+        />
+      )}
+      {modal?.kind === "unsupply" && (
+        <UnsupplyDialog
+          supply={modal.supply}
+          status={modal.status}
+          onClose={() => setModal(null)}
+          onSaved={(s) => done(`${s.supplierName}'s supply is now ${SUPPLY_STATUS_LABELS[s.status].toLowerCase()}; its consumption record was removed.`)}
+        />
       )}
     </>
   );
@@ -249,16 +298,113 @@ function StatusTag({ status }: { status: DemandStatus }) {
   return <Tag value={STATUS_LABELS[status]} severity={STATUS_SEVERITY[status]} />;
 }
 
-/** "30 of 100 kg" with a thin progress bar. */
-function Progress({ supplied, quantity, unit }: { supplied: number; quantity: number; unit: string }) {
-  const pct = quantity > 0 ? Math.min(100, Math.round((supplied / quantity) * 100)) : 0;
+const BAR_COLORS = { supplied: "var(--green-500)", agreed: "var(--blue-400)", pending: "var(--surface-400)" };
+
+/** Stacked bar of supplied / agreed / pending against the demand, with "Supplied 30 · Agreed 20 · Pending 10 of 100 kg". */
+function Progress({ d }: { d: Pick<Demand, "supplied" | "agreed" | "pending" | "quantity" | "unit"> }) {
+  const total = Math.max(d.quantity, d.supplied + d.agreed + d.pending) || 1;
+  const parts = (["supplied", "agreed", "pending"] as const).filter((k) => d[k] > 0);
   return (
-    <span className="flex flex-column gap-1" style={{ minWidth: "8rem" }}>
-      <span className="white-space-nowrap">
-        {formatQty(supplied)} <span className="text-color-secondary">of {qtyWithUnit(quantity, unit)}</span>
+    <span className="flex flex-column gap-1" style={{ minWidth: "11rem" }}>
+      <span className="line-height-3">
+        {parts.length ? (
+          parts.map((k, i) => (
+            <span key={k}>
+              {i > 0 && <span className="text-color-secondary"> · </span>}
+              <span className="text-color-secondary">{k === "supplied" ? "Supplied" : k === "agreed" ? "Agreed" : "Pending"} </span>
+              {formatQty(d[k])}
+            </span>
+          ))
+        ) : (
+          <span className="text-color-secondary">Nothing arranged</span>
+        )}
+        <span className="text-color-secondary"> of {qtyWithUnit(d.quantity, d.unit)}</span>
       </span>
-      <ProgressBar value={pct} showValue={false} style={{ height: "0.35rem" }} aria-label={`${pct}% supplied`} />
+      <span
+        className="flex overflow-hidden border-round"
+        style={{ height: "0.4rem", background: "var(--surface-200)" }}
+        role="img"
+        aria-label={`${formatQty(d.supplied)} supplied, ${formatQty(d.agreed)} agreed, ${formatQty(d.pending)} pending of ${qtyWithUnit(d.quantity, d.unit)}`}
+      >
+        {parts.map((k) => (
+          <span key={k} style={{ width: `${(d[k] / total) * 100}%`, background: BAR_COLORS[k] }} />
+        ))}
+      </span>
     </span>
+  );
+}
+
+/** Coloured status picker: changing it updates the supply straight away (Supplied asks for the day and price). */
+function StatusPicker({ supply, onChange }: { supply: Supply; onChange: (status: SupplyStatus) => void }) {
+  const tag = (status: SupplyStatus) => <Tag value={SUPPLY_STATUS_LABELS[status]} severity={SUPPLY_STATUS_SEVERITY[status]} />;
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <Dropdown
+        value={supply.status}
+        options={SUPPLY_STATUSES.map((s) => ({ label: SUPPLY_STATUS_LABELS[s], value: s }))}
+        valueTemplate={() => tag(supply.status)}
+        itemTemplate={(o: { value: SupplyStatus }) => tag(o.value)}
+        onChange={(e) => onChange(e.value as SupplyStatus)}
+        aria-label={`Status of the supply from ${supply.supplierName}`}
+        className="p-inputtext-sm"
+      />
+    </span>
+  );
+}
+
+/** Confirms moving a supply away from Supplied, which removes the consumption record it created. */
+function UnsupplyDialog({
+  supply,
+  status,
+  onClose,
+  onSaved,
+}: {
+  supply: Supply;
+  status: SupplyStatus;
+  onClose: () => void;
+  onSaved: (s: Supply) => void;
+}) {
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    setErrors([]);
+    const result = await apiRequest<Supply>("PATCH", `/api/supplies/${supply.id}/status`, { status });
+    setBusy(false);
+    if (result.ok) onSaved(result.data);
+    else setErrors(result.errors);
+  }
+
+  return (
+    <Dialog
+      visible
+      modal
+      draggable={false}
+      style={{ width: "30rem" }}
+      breakpoints={{ "640px": "95vw" }}
+      header={`Change to ${SUPPLY_STATUS_LABELS[status].toLowerCase()}?`}
+      onHide={() => !busy && onClose()}
+      footer={
+        <div className="flex justify-content-end gap-2">
+          <Button type="button" label="Keep as supplied" severity="secondary" outlined onClick={onClose} disabled={busy} autoFocus />
+          <Button type="button" label={busy ? "Saving…" : `Yes, mark ${SUPPLY_STATUS_LABELS[status].toLowerCase()}`} onClick={confirm} loading={busy} />
+        </div>
+      }
+    >
+      <div className="flex flex-column gap-3">
+        {errors.map((m) => (
+          <small key={m} className="app-error-text">
+            {m}
+          </small>
+        ))}
+        <p className="m-0 line-height-3">
+          {supply.supplierName}&apos;s supply of {qtyWithUnit(supply.quantity, supply.unit)} was marked supplied on{" "}
+          {formatDue(supply.date, true)}. Changing it removes the consumption record it created, and that day&apos;s price for{" "}
+          {supply.product} is worked out again.
+        </p>
+      </div>
+    </Dialog>
   );
 }
 
@@ -351,6 +497,7 @@ function SupplyTable({
   onAdd,
   onEdit,
   onDelete,
+  onStatus,
 }: {
   demands: Demand[];
   suppliesByDemand: Map<string, Supply[]>;
@@ -359,6 +506,7 @@ function SupplyTable({
   onAdd: (d: Demand) => void;
   onEdit: (d: Demand, s: Supply) => void;
   onDelete: (d: Demand, s: Supply) => void;
+  onStatus: (s: Supply, status: SupplyStatus) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -397,17 +545,17 @@ function SupplyTable({
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as Demand)}
         rowExpansionTemplate={(d: Demand) => (
-          <SupplyDetail demand={d} supplies={suppliesByDemand.get(d.id) ?? []} onEdit={onEdit} onDelete={onDelete} />
+          <SupplyDetail demand={d} supplies={suppliesByDemand.get(d.id) ?? []} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} />
         )}
       >
         <Column expander style={{ width: "3.5rem" }} />
         <Column header="Period" body={(d: Demand) => <PeriodCell d={d} />} />
         <Column header="Product" body={(d: Demand) => <ProductCell d={d} />} />
-        <Column header="Supplied vs demand" body={(d: Demand) => <Progress supplied={d.supplied} quantity={d.quantity} unit={d.unit} />} />
+        <Column header="Supplies vs demand" body={(d: Demand) => <Progress d={d} />} />
         <Column
-          header="Still needed"
+          header="Not arranged"
           body={(d: Demand) => {
-            const left = remainingOf(d.quantity, d.supplied);
+            const left = remainingOf(d.quantity, d.committed);
             return left > 0 ? <span className="white-space-nowrap">{qtyWithUnit(left, d.unit)}</span> : <span className="text-color-secondary">—</span>;
           }}
         />
@@ -439,18 +587,16 @@ function SupplyDetail({
   supplies,
   onEdit,
   onDelete,
+  onStatus,
 }: {
   demand: Demand;
   supplies: Supply[];
   onEdit: (d: Demand, s: Supply) => void;
   onDelete: (d: Demand, s: Supply) => void;
+  onStatus: (s: Supply, status: SupplyStatus) => void;
 }) {
-  /** Each portion's suppliers and how much each brought, e.g. "Lanka Agro 30 kg · Ceylon Farm 20 kg". */
-  const suppliersOf = (portionId: string) => {
-    const totals = new Map<string, number>();
-    for (const s of supplies) if (s.portionId === portionId) totals.set(s.supplierName, (totals.get(s.supplierName) ?? 0) + s.quantity);
-    return [...totals].map(([name, q]) => ({ name, q }));
-  };
+  /** A portion's supplies (not cancelled), e.g. "Lanka Agro 30 kg [Supplied] · Ceylon Farm 20 kg [Agreed]". */
+  const suppliersOf = (portionId: string) => supplies.filter((s) => s.portionId === portionId && s.status !== "CANCELLED");
 
   return (
     <div className="app-period-detail flex flex-column gap-3">
@@ -459,6 +605,7 @@ function SupplyDetail({
           <Column header="Needed by" body={(p: Demand["portions"][number]) => formatDue(p.dueDate, true)} className="font-medium" />
           <Column header="Expected" body={(p: Demand["portions"][number]) => qtyWithUnit(p.quantity, demand.unit)} />
           <Column header="Supplied" body={(p: Demand["portions"][number]) => qtyWithUnit(p.supplied, demand.unit)} />
+          <Column header="Arranged" body={(p: Demand["portions"][number]) => qtyWithUnit(p.committed, demand.unit)} />
           <Column
             header="Suppliers"
             body={(p: Demand["portions"][number]) => {
@@ -466,8 +613,9 @@ function SupplyDetail({
               return list.length ? (
                 <span className="flex flex-column gap-1">
                   {list.map((x) => (
-                    <span key={x.name}>
-                      {x.name} <span className="text-color-secondary">{qtyWithUnit(Math.round(x.q * 1000) / 1000, demand.unit)}</span>
+                    <span key={x.id} className="flex align-items-center gap-2 flex-wrap">
+                      {x.supplierName} <span className="text-color-secondary">{qtyWithUnit(x.quantity, demand.unit)}</span>
+                      <Tag value={SUPPLY_STATUS_LABELS[x.status]} severity={SUPPLY_STATUS_SEVERITY[x.status]} />
                     </span>
                   ))}
                 </span>
@@ -477,9 +625,9 @@ function SupplyDetail({
             }}
           />
           <Column
-            header="Still needed"
+            header="Not arranged"
             body={(p: Demand["portions"][number]) => {
-              const left = remainingOf(p.quantity, p.supplied);
+              const left = remainingOf(p.quantity, p.committed);
               return left > 0 ? qtyWithUnit(left, demand.unit) : <span className="text-color-secondary">—</span>;
             }}
           />
@@ -492,9 +640,26 @@ function SupplyDetail({
         size="small"
         className="app-table"
         header="Supplies"
-        emptyMessage="Nothing supplied yet. Use “Add supply” to record a delivery."
+        emptyMessage="No supplies yet. Use “Add supply” to add an expected delivery."
       >
-        <Column header="Supplied on" body={(s: Supply) => formatDue(s.date, true)} className="font-medium" />
+        <Column
+          header="Status"
+          body={(s: Supply) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <StatusPicker supply={s} onChange={(status) => onStatus(s, status)} />
+              {s.consumptionRecordId && <small className="text-color-secondary">In consumption</small>}
+            </span>
+          )}
+        />
+        <Column
+          header="Date"
+          body={(s: Supply) => (
+            <span className="flex flex-column gap-1">
+              <span className="font-medium white-space-nowrap">{formatDue(s.date, true)}</span>
+              <small className="text-color-secondary">{s.status === "SUPPLIED" ? "Supplied" : "Expected"}</small>
+            </span>
+          )}
+        />
         <Column header="Supplier" field="supplierName" />
         <Column header="Quantity" body={(s: Supply) => <strong>{qtyWithUnit(s.quantity, s.unit)}</strong>} />
         <Column

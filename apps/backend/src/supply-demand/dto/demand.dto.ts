@@ -125,8 +125,11 @@ export class DemandPortionDto {
   @ApiProperty({ example: 25 })
   quantity: number;
 
-  @ApiProperty({ example: 10, description: "Quantity supplied against this portion so far." })
+  @ApiProperty({ example: 10, description: "Quantity marked SUPPLIED against this portion." })
   supplied: number;
+
+  @ApiProperty({ example: 25, description: "Quantity arranged for this portion: every supply except CANCELLED ones." })
+  committed: number;
 }
 
 @ApiSchema({
@@ -170,13 +173,22 @@ export class DemandDto {
   @ApiProperty({ nullable: true, type: String })
   notes: string | null;
 
-  @ApiProperty({ example: 40, description: "Total quantity supplied so far." })
+  @ApiProperty({ example: 40, description: "Quantity marked SUPPLIED (delivered)." })
   supplied: number;
+
+  @ApiProperty({ example: 30, description: "Quantity in AGREED supplies." })
+  agreed: number;
+
+  @ApiProperty({ example: 10, description: "Quantity in PENDING supplies." })
+  pending: number;
+
+  @ApiProperty({ example: 80, description: "supplied + agreed + pending: everything arranged except CANCELLED supplies." })
+  committed: number;
 
   @ApiProperty({
     enum: DEMAND_STATUSES,
     enumName: "DemandStatus",
-    description: "PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more than needed.",
+    description: "From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more than needed.",
   })
   status: DemandStatusName;
 

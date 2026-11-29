@@ -1014,9 +1014,9 @@ paths:
         - supply & demand
     post:
       description: >-
-        Quantity is in the demand's unit. For a demand filled in portions, say which portion it
-        fills; several suppliers can share a demand or portion. Supplying more than needed is
-        allowed (it shows as over-supplied).
+        New supplies start PENDING and may be dated in the future. Quantity is in the demand's unit.
+        For a demand filled in portions, say which portion it fills; several suppliers can share a
+        demand or portion. Supplying more than needed is allowed (it shows as over-supplied).
       operationId: create
       parameters: []
       requestBody:
@@ -1034,15 +1034,15 @@ paths:
                 $ref: '#/components/schemas/Supply'
         '400':
           description: >-
-            Validation failed, the day is in the future, no portion was chosen for a portioned
-            demand, or the demand/portion isn't yours.
+            Validation failed, no portion was chosen for a portioned demand, or the demand/portion
+            isn't yours.
         '401':
           description: Not signed in.
         '403':
           description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
-      summary: Record a supply against a demand
+      summary: Record an expected supply against a demand
       tags:
         - supply & demand
   /api/supplies/{id}:
@@ -1068,7 +1068,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Supply'
         '400':
-          description: Validation failed, the day is in the future, or the portion isn't the demand's.
+          description: >-
+            Validation failed, a supplied supply dated in the future or without a unit price, or the
+            portion isn't the demand's.
         '401':
           description: Not signed in.
         '403':
@@ -1081,6 +1083,7 @@ paths:
       tags:
         - supply & demand
     delete:
+      description: If it was SUPPLIED, the consumption record it created is deleted too.
       operationId: remove
       parameters:
         - name: id
@@ -1100,6 +1103,45 @@ paths:
       security:
         - agrisync_session: []
       summary: Delete one of your supplies
+      tags:
+        - supply & demand
+  /api/supplies/{id}/status:
+    patch:
+      description: >-
+        PENDING, AGREED, SUPPLIED or CANCELLED. Marking it SUPPLIED adds a daily consumption record
+        (quantity × unit price) and logs that day's price; moving it away from SUPPLIED removes that
+        record. Only SUPPLIED counts as delivered.
+      operationId: updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSupplyStatusRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supply'
+        '400':
+          description: Invalid status, no unit price for SUPPLIED, or a future day for SUPPLIED.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such supply of yours.
+      security:
+        - agrisync_session: []
+      summary: Change a supply's status
       tags:
         - supply & demand
 info:
@@ -1870,12 +1912,17 @@ components:
         supplied:
           type: number
           example: 10
-          description: Quantity supplied against this portion so far.
+          description: Quantity marked SUPPLIED against this portion.
+        committed:
+          type: number
+          example: 25
+          description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
       required:
         - id
         - dueDate
         - quantity
         - supplied
+        - committed
     DemandStatus:
       type: string
       enum:
@@ -1884,8 +1931,8 @@ components:
         - FULFILLED
         - OVER
       description: >-
-        PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more than
-        needed.
+        From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly
+        the quantity. OVER: more than needed.
     Demand:
       type: object
       properties:
@@ -1935,11 +1982,23 @@ components:
         supplied:
           type: number
           example: 40
-          description: Total quantity supplied so far.
+          description: Quantity marked SUPPLIED (delivered).
+        agreed:
+          type: number
+          example: 30
+          description: Quantity in AGREED supplies.
+        pending:
+          type: number
+          example: 10
+          description: Quantity in PENDING supplies.
+        committed:
+          type: number
+          example: 80
+          description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
         status:
           description: >-
-            PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more
-            than needed.
+            From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
+            exactly the quantity. OVER: more than needed.
           allOf:
             - $ref: '#/components/schemas/DemandStatus'
         createdAt:
@@ -1962,6 +2021,9 @@ components:
         - portions
         - notes
         - supplied
+        - agreed
+        - pending
+        - committed
         - status
         - createdAt
     DemandPortionRequest:
@@ -2083,6 +2145,13 @@ components:
       description: >-
         Fields to change; omitted fields stay as they are. The product can't change. Sending
         portions replaces them (supplies stay linked to portions whose day is kept).
+    SupplyStatus:
+      type: string
+      enum:
+        - PENDING
+        - AGREED
+        - SUPPLIED
+        - CANCELLED
     Supply:
       type: object
       properties:
@@ -2126,10 +2195,18 @@ components:
         notes:
           type: string
           nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        consumptionRecordId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The daily consumption record created when this supply was marked SUPPLIED.
         createdAt:
           type: string
           format: date-time
-      description: A delivery from a supplier against one of your demands.
+      description: An expected or completed delivery from a supplier against one of your demands.
       required:
         - id
         - demandId
@@ -2142,6 +2219,8 @@ components:
         - quantity
         - unitPrice
         - notes
+        - status
+        - consumptionRecordId
         - createdAt
     CreateSupplyRequest:
       type: object
@@ -2164,8 +2243,10 @@ components:
           maxLength: 100
         date:
           type: string
-          example: '2026-11-29'
-          description: Day it was supplied (YYYY-MM-DD). Future days are rejected.
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
         quantity:
           type: number
           example: 40
@@ -2200,8 +2281,10 @@ components:
           maxLength: 100
         date:
           type: string
-          example: '2026-11-29'
-          description: Day it was supplied (YYYY-MM-DD). Future days are rejected.
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
         quantity:
           type: number
           example: 40
@@ -2215,3 +2298,23 @@ components:
           type: string
           maxLength: 500
       description: Fields to change; omitted fields stay as they are. The demand can't change.
+    UpdateSupplyStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        date:
+          type: string
+          example: '2026-11-29'
+          description: 'For SUPPLIED: the day it arrived (defaults to the supply''s day).'
+        unitPrice:
+          type: number
+          example: 150
+          description: 'For SUPPLIED: LKR per unit, if not already on the supply.'
+      description: >-
+        SUPPLIED needs a unit price (sent here or already on the supply) and a day that isn't in the
+        future; it adds a daily consumption record (quantity × unit price) and logs that day's
+        price. Moving away from SUPPLIED removes that record.
+      required:
+        - status

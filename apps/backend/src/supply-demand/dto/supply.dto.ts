@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } fr
 import { Transform } from "class-transformer";
 import {
   IsDateString,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -13,6 +14,9 @@ import {
   Min,
   ValidateIf,
 } from "class-validator";
+
+export const SUPPLY_STATUSES = ["PENDING", "AGREED", "SUPPLIED", "CANCELLED"] as const;
+export type SupplyStatusName = (typeof SUPPLY_STATUSES)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
@@ -43,7 +47,10 @@ export class CreateSupplyDto {
   @Transform(trim)
   supplierName: string;
 
-  @ApiProperty({ example: "2026-11-29", description: "Day it was supplied (YYYY-MM-DD). Future days are rejected." })
+  @ApiProperty({
+    example: "2026-12-02",
+    description: "Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked SUPPLIED.",
+  })
   @IsDateString({ strict: true }, { message: "Choose a valid date." })
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid date." })
   date: string;
@@ -76,6 +83,31 @@ export class CreateSupplyDto {
 })
 export class UpdateSupplyDto extends PartialType(OmitType(CreateSupplyDto, ["demandId"] as const)) {}
 
+@ApiSchema({
+  name: "UpdateSupplyStatusRequest",
+  description:
+    "SUPPLIED needs a unit price (sent here or already on the supply) and a day that isn't in the future; it adds a " +
+    "daily consumption record (quantity × unit price) and logs that day's price. Moving away from SUPPLIED removes that record.",
+})
+export class UpdateSupplyStatusDto {
+  @ApiProperty({ enum: SUPPLY_STATUSES, enumName: "SupplyStatus" })
+  @IsIn(SUPPLY_STATUSES, { message: "Choose pending, agreed, supplied or cancelled." })
+  status: SupplyStatusName;
+
+  @ApiPropertyOptional({ example: "2026-11-29", description: "For SUPPLIED: the day it arrived (defaults to the supply's day)." })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid date." })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid date." })
+  date?: string;
+
+  @ApiPropertyOptional({ example: 150, description: "For SUPPLIED: LKR per unit, if not already on the supply." })
+  @IsOptional()
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter the unit price (up to 2 decimals)." })
+  unitPrice?: number;
+}
+
 @ApiSchema({ name: "ListSuppliesQuery" })
 export class ListSuppliesQueryDto {
   @ApiPropertyOptional({ format: "uuid", description: "Only this demand's supplies." })
@@ -84,7 +116,7 @@ export class ListSuppliesQueryDto {
   demandId?: string;
 }
 
-@ApiSchema({ name: "Supply", description: "A delivery from a supplier against one of your demands." })
+@ApiSchema({ name: "Supply", description: "An expected or completed delivery from a supplier against one of your demands." })
 export class SupplyDto {
   @ApiProperty({ format: "uuid" })
   id: string;
@@ -118,6 +150,17 @@ export class SupplyDto {
 
   @ApiProperty({ nullable: true, type: String })
   notes: string | null;
+
+  @ApiProperty({ enum: SUPPLY_STATUSES, enumName: "SupplyStatus" })
+  status: SupplyStatusName;
+
+  @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "The daily consumption record created when this supply was marked SUPPLIED.",
+  })
+  consumptionRecordId: string | null;
 
   @ApiProperty({ format: "date-time" })
   createdAt: string;

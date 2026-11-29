@@ -14,11 +14,6 @@ import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-date
 import { FormErrors } from "../form-errors";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
-/** A portion's due day as the default supply day; supplies can't be in the future, so later days become today. */
-function portionDay(dueDate: string): Date {
-  const today = new Date();
-  return dueDate > toIsoDate(today) ? today : fromIsoDate(dueDate);
-}
 
 /** Record a supply against `demand` (no `supply`) or edit one. Quantity is in the demand's unit. */
 export function SupplyDialog({
@@ -37,17 +32,20 @@ export function SupplyDialog({
 }) {
   const usesPortions = demand.fulfillment === "PORTIONS";
   /** New supplies default to the first portion that still needs something. */
-  const firstOpen = demand.portions.find((p) => remainingOf(p.quantity, p.supplied) > 0);
+  const firstOpen = demand.portions.find((p) => remainingOf(p.quantity, p.committed) > 0);
+  const delivered = supply?.status === "SUPPLIED";
+  /** This supply's own quantity, when editing it, is already in the committed totals. */
+  const own = (pid: string | null) => (supply && supply.status !== "CANCELLED" && supply.portionId === pid ? supply.quantity : 0);
   const [portionId, setPortionId] = useState<string | null>(supply ? supply.portionId : (firstOpen?.id ?? null));
   const [supplierName, setSupplierName] = useState(supply?.supplierName ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  // New supplies start on the chosen portion's due day; the user can still pick another day.
+  // New supplies are expected on the chosen portion's due day; the user can still pick another day.
   const [date, setDate] = useState<Date | null>(() =>
-    supply ? fromIsoDate(supply.date) : usesPortions && firstOpen ? portionDay(firstOpen.dueDate) : new Date(),
+    supply ? fromIsoDate(supply.date) : usesPortions && firstOpen ? fromIsoDate(firstOpen.dueDate) : new Date(),
   );
   const [quantity, setQuantity] = useState<number | null>(() => {
     if (supply) return supply.quantity;
-    const left = firstOpen && usesPortions ? remainingOf(firstOpen.quantity, firstOpen.supplied) : remainingOf(demand.quantity, demand.supplied);
+    const left = firstOpen && usesPortions ? remainingOf(firstOpen.quantity, firstOpen.committed) : remainingOf(demand.quantity, demand.committed);
     return left > 0 ? left : null;
   });
   const [unitPrice, setUnitPrice] = useState<number | null>(supply?.unitPrice ?? null);
@@ -57,16 +55,16 @@ export function SupplyDialog({
   const formId = "supply-form";
 
   const portionOptions = demand.portions.map((p) => {
-    const left = remainingOf(p.quantity, p.supplied);
+    const left = remainingOf(p.quantity, p.committed - own(p.id));
     return {
-      label: `Due ${formatDue(p.dueDate)} · ${formatQty(p.quantity)} ${demand.unit} · ${left > 0 ? `${formatQty(left)} still needed` : "fulfilled"}`,
+      label: `Due ${formatDue(p.dueDate)} · ${formatQty(p.quantity)} ${demand.unit} · ${left > 0 ? `${formatQty(left)} not arranged yet` : "fully arranged"}`,
       value: p.id,
     };
   });
   const portion = demand.portions.find((p) => p.id === portionId);
   /** What the chosen portion still needs, not counting this supply when editing it. */
   const portionLeft = portion
-    ? remainingOf(portion.quantity, portion.supplied - (supply?.portionId === portion.id ? supply.quantity : 0))
+    ? remainingOf(portion.quantity, portion.committed - own(portion.id))
     : 0;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -96,7 +94,7 @@ export function SupplyDialog({
     else setErrors(result.errors);
   }
 
-  const left = remainingOf(demand.quantity, demand.supplied);
+  const left = remainingOf(demand.quantity, demand.committed - (supply && supply.status !== "CANCELLED" ? supply.quantity : 0));
 
   return (
     <Dialog
@@ -124,7 +122,8 @@ export function SupplyDialog({
         <FormErrors errors={errors} />
         <small className="text-color-secondary line-height-3">
           Demand for {formatPeriod(demand)}: {formatQty(demand.quantity)} {demand.unit}, {formatQty(demand.supplied)} supplied
-          {left > 0 ? `, ${formatQty(left)} still needed.` : "."}
+          {left > 0 ? `, ${formatQty(left)} not arranged with a supplier yet.` : ", fully arranged."}
+          {!supply && " New supplies start as Pending; change the status from the list once it's agreed or delivered."}
         </small>
         <div className="flex flex-column gap-2">
           <label htmlFor="supply-supplier">Supplier</label>
@@ -156,29 +155,29 @@ export function SupplyDialog({
                 setPortionId(e.value as string);
                 const p = demand.portions.find((x) => x.id === e.value);
                 if (!supply && p) {
-                  setQuantity(remainingOf(p.quantity, p.supplied) || null);
-                  setDate(portionDay(p.dueDate));
+                  setQuantity(remainingOf(p.quantity, p.committed) || null);
+                  setDate(fromIsoDate(p.dueDate));
                 }
               }}
             />
             {portion && (
               <small className="text-color-secondary line-height-3">
                 {portionLeft > 0
-                  ? `This portion still needs ${formatQty(portionLeft)} ${demand.unit}. If this supplier brings less, record the rest from another supplier against the same portion.`
-                  : "This portion is already fulfilled; anything more shows as over-supplied."}
+                  ? `${formatQty(portionLeft)} ${demand.unit} of this portion isn't arranged yet. If this supplier brings less, add the rest from another supplier against the same portion.`
+                  : "This portion is already fully arranged with suppliers."}
               </small>
             )}
           </div>
         )}
         <div className="grid">
           <div className="col-12 sm:col-6 flex flex-column gap-2">
-            <label htmlFor="supply-date">Supplied on</label>
+            <label htmlFor="supply-date">{delivered ? "Supplied on" : "Expected on"}</label>
             <Calendar
               inputId="supply-date"
               value={date}
               onChange={(e) => setDate((e.value as Date | null) ?? null)}
               dateFormat="dd M yy"
-              maxDate={new Date()}
+              maxDate={delivered ? new Date() : undefined}
               showIcon
               readOnlyInput
             />
@@ -197,7 +196,9 @@ export function SupplyDialog({
           </div>
         </div>
         <div className="flex flex-column gap-2">
-          <label htmlFor="supply-unit-price">Unit price (Rs. per {demand.unit}, optional)</label>
+          <label htmlFor="supply-unit-price">
+            Unit price (Rs. per {demand.unit}{delivered ? "" : ", needed when it's marked supplied"})
+          </label>
           <InputNumber
             inputId="supply-unit-price"
             value={unitPrice}

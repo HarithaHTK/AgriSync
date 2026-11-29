@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { normalizeStart, type Period, periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
+import { type PriceKey, PricesService } from "../prices/prices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type {
   CreateDemandDto,
@@ -10,12 +11,18 @@ import type {
   ListDemandsQueryDto,
   UpdateDemandDto,
 } from "./dto/demand.dto.js";
-import type { CreateSupplyDto, ListSuppliesQueryDto, SupplyDto, UpdateSupplyDto } from "./dto/supply.dto.js";
+import type {
+  CreateSupplyDto,
+  ListSuppliesQueryDto,
+  SupplyDto,
+  UpdateSupplyDto,
+  UpdateSupplyStatusDto,
+} from "./dto/supply.dto.js";
 
 const DEMAND_INCLUDE = {
   product: { select: { category: { select: { name: true } } } },
   portions: { orderBy: { dueDate: "asc" } },
-  supplies: { select: { quantity: true, portionId: true } },
+  supplies: { select: { quantity: true, portionId: true, status: true } },
 } as const satisfies Prisma.DemandInclude;
 type DemandRow = Prisma.DemandGetPayload<{ include: typeof DEMAND_INCLUDE }>;
 
@@ -36,14 +43,29 @@ function statusOf(quantity: number, supplied: number): DemandStatusName {
   return s === q ? "FULFILLED" : "OVER";
 }
 
+/** Supplied counts only SUPPLIED; committed counts everything except CANCELLED (in thousandths). */
+interface Totals {
+  supplied: number;
+  agreed: number;
+  pending: number;
+}
+const committedOf = (t: Totals) => t.supplied + t.agreed + t.pending;
+const total0 = (): Totals => ({ supplied: 0, agreed: 0, pending: 0 });
+
 function toDemandDto(d: DemandRow): DemandDto {
   const quantity = d.quantity.toNumber();
-  const suppliedBy = new Map<string | null, number>();
-  let total = 0;
+  const total = total0();
+  const byPortion = new Map<string, Totals>();
   for (const s of d.supplies) {
+    if (s.status === "CANCELLED") continue;
+    const key = s.status === "SUPPLIED" ? "supplied" : s.status === "AGREED" ? "agreed" : "pending";
     const q = milli(s.quantity.toNumber());
-    total += q;
-    suppliedBy.set(s.portionId, (suppliedBy.get(s.portionId) ?? 0) + q);
+    total[key] += q;
+    if (s.portionId) {
+      const t = byPortion.get(s.portionId) ?? { supplied: 0, agreed: 0, pending: 0 };
+      t[key] += q;
+      byPortion.set(s.portionId, t);
+    }
   }
   const start = toIso(d.periodStart);
   return {
@@ -61,11 +83,15 @@ function toDemandDto(d: DemandRow): DemandDto {
       id: p.id,
       dueDate: toIso(p.dueDate),
       quantity: p.quantity.toNumber(),
-      supplied: fromMilli(suppliedBy.get(p.id) ?? 0),
+      supplied: fromMilli(byPortion.get(p.id)?.supplied ?? 0),
+      committed: fromMilli(committedOf(byPortion.get(p.id) ?? total0())),
     })),
     notes: d.notes,
-    supplied: fromMilli(total),
-    status: statusOf(quantity, fromMilli(total)),
+    supplied: fromMilli(total.supplied),
+    agreed: fromMilli(total.agreed),
+    pending: fromMilli(total.pending),
+    committed: fromMilli(committedOf(total)),
+    status: statusOf(quantity, fromMilli(total.supplied)),
     createdAt: d.createdAt.toISOString(),
   };
 }
@@ -82,6 +108,8 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   quantity: s.quantity.toNumber(),
   unitPrice: s.unitPrice?.toNumber() ?? null,
   notes: s.notes,
+  status: s.status,
+  consumptionRecordId: s.consumptionRecordId,
   createdAt: s.createdAt.toISOString(),
 });
 
@@ -128,7 +156,10 @@ function checkDemand(d: DemandShape): { periodStart: string; portions: { dueDate
 /** Each buyer/seller's demands and the supplies recorded against them. Every query is scoped to the caller. */
 @Injectable()
 export class SupplyDemandService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly prices: PricesService,
+  ) {}
 
   // ---- Demands ----
 
@@ -222,10 +253,12 @@ export class SupplyDemandService {
     return rows.map(toSupplyDto);
   }
 
-  /** Validates a supply day; rejects impossible dates and future days. */
-  private supplyDay(date: string): Date {
+  /** Validates a YYYY-MM-DD day. Expected supplies may be in the future; delivered (SUPPLIED) ones can't. */
+  private supplyDay(date: string, delivered: boolean): Date {
     if (!isRealDate(date)) throw new BadRequestException("Choose a valid date.");
-    if (date > toIso(new Date())) throw new BadRequestException("You can't record a supply for a future day.");
+    if (delivered && date > toIso(new Date())) {
+      throw new BadRequestException("A supply can't be marked supplied on a future day. Choose today or earlier.");
+    }
     return toDate(date);
   }
 
@@ -243,13 +276,14 @@ export class SupplyDemandService {
     if (!portion) throw new BadRequestException("Choose one of the demand's portions.");
   }
 
+  /** New supplies are expected deliveries: they start PENDING and may be dated in the future. */
   async createSupply(user: User, dto: CreateSupplyDto): Promise<SupplyDto> {
     const demand = await this.prisma.demand.findFirst({
       where: { id: dto.demandId, userId: user.id },
       select: { id: true, fulfillment: true },
     });
     if (!demand) throw new BadRequestException("Choose one of your demands.");
-    const date = this.supplyDay(dto.date);
+    const date = this.supplyDay(dto.date, false);
     await this.checkPortion(demand, dto.portionId ?? null);
 
     const created = await this.prisma.supply.create({
@@ -262,35 +296,127 @@ export class SupplyDemandService {
         quantity: dto.quantity,
         unitPrice: dto.unitPrice ?? null,
         notes: dto.notes || null,
+        status: "PENDING",
       },
       include: SUPPLY_INCLUDE,
     });
     return toSupplyDto(created);
   }
 
+  /** Edits the details. A SUPPLIED supply keeps its consumption record (and that day's price) in step. */
   async updateSupply(user: User, id: string, dto: UpdateSupplyDto): Promise<SupplyDto> {
     const existing = await this.prisma.supply.findFirst({
       where: { id, userId: user.id },
-      select: { demand: { select: { id: true, fulfillment: true } } },
+      include: { demand: { select: { id: true, fulfillment: true } } },
     });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.checkPortion(existing.demand, dto.portionId);
+    const delivered = existing.status === "SUPPLIED";
+    if (delivered && dto.unitPrice === null) {
+      throw new BadRequestException("A supplied supply needs a unit price. Change its status first to remove the price.");
+    }
 
     const { date, notes, ...fields } = dto;
-    const updated = await this.prisma.supply.update({
-      where: { id },
-      data: {
-        ...fields,
-        ...(date ? { date: this.supplyDay(date) } : {}),
-        ...(notes !== undefined ? { notes: notes || null } : {}),
-      },
-      include: SUPPLY_INCLUDE,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.supply.update({
+        where: { id },
+        data: {
+          ...fields,
+          ...(date ? { date: this.supplyDay(date, delivered) } : {}),
+          ...(notes !== undefined ? { notes: notes || null } : {}),
+        },
+        include: SUPPLY_INCLUDE,
+      });
+      if (delivered && existing.consumptionRecordId) {
+        const record = await tx.consumptionRecord.update({
+          where: { id: existing.consumptionRecordId },
+          data: {
+            periodStart: row.date,
+            quantity: row.quantity,
+            amountSpent: amountOf(row.quantity, row.unitPrice!),
+          },
+        });
+        await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [existing.date, row.date]));
+      }
+      return row;
     });
     return toSupplyDto(updated);
   }
 
+  /**
+   * Changes a supply's status. Marking it SUPPLIED records a daily consumption record from it (quantity ×
+   * unit price) and logs that day's price; moving it away from SUPPLIED removes that record again.
+   */
+  async updateSupplyStatus(user: User, id: string, dto: UpdateSupplyStatusDto): Promise<SupplyDto> {
+    const existing = await this.prisma.supply.findFirst({
+      where: { id, userId: user.id },
+      include: { demand: { select: { productId: true, productName: true, unit: true } } },
+    });
+    if (!existing) throw new NotFoundException("Supply not found.");
+
+    const toSupplied = dto.status === "SUPPLIED";
+    const wasSupplied = existing.status === "SUPPLIED";
+    if (toSupplied && wasSupplied) {
+      if (dto.date === undefined && dto.unitPrice === undefined) return this.oneSupply(id);
+      return this.updateSupply(user, id, { date: dto.date, unitPrice: dto.unitPrice });
+    }
+
+    const unitPrice = dto.unitPrice ?? existing.unitPrice?.toNumber() ?? null;
+    if (toSupplied && unitPrice === null) throw new BadRequestException("Enter the unit price to mark this supply as supplied.");
+    const date = toSupplied ? this.supplyDay(dto.date ?? toIso(existing.date), true) : existing.date;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      let consumptionRecordId: string | null = existing.consumptionRecordId;
+      if (toSupplied) {
+        const record = await tx.consumptionRecord.create({
+          data: {
+            userId: user.id,
+            period: "DAILY",
+            periodStart: date,
+            productId: existing.demand.productId,
+            productName: existing.demand.productName,
+            quantity: existing.quantity,
+            unit: existing.demand.unit,
+            amountSpent: amountOf(existing.quantity, new Prisma.Decimal(unitPrice!)),
+          },
+        });
+        consumptionRecordId = record.id;
+        await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [date]));
+      } else if (wasSupplied && existing.consumptionRecordId) {
+        const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
+        consumptionRecordId = null;
+        if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
+      }
+      return tx.supply.update({
+        where: { id },
+        data: { status: dto.status, date, unitPrice, consumptionRecordId },
+        include: SUPPLY_INCLUDE,
+      });
+    });
+    return toSupplyDto(updated);
+  }
+
+  private async oneSupply(id: string): Promise<SupplyDto> {
+    return toSupplyDto(await this.prisma.supply.findUniqueOrThrow({ where: { id }, include: SUPPLY_INCLUDE }));
+  }
+
+  /** Deleting a SUPPLIED supply also deletes the consumption record it created (and re-derives that day's price). */
   async removeSupply(user: User, id: string): Promise<void> {
-    const { count } = await this.prisma.supply.deleteMany({ where: { id, userId: user.id } });
-    if (!count) throw new NotFoundException("Supply not found.");
+    const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { consumptionRecordId: true } });
+    if (!existing) throw new NotFoundException("Supply not found.");
+    await this.prisma.$transaction(async (tx) => {
+      await tx.supply.delete({ where: { id } });
+      if (existing.consumptionRecordId) {
+        const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
+        if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
+      }
+    });
   }
 }
+
+/** Money spent on a supply: quantity × unit price, to 2 decimals. */
+const amountOf = (quantity: Prisma.Decimal, unitPrice: Prisma.Decimal) => quantity.mul(unitPrice).toDecimalPlaces(2);
+
+/** Price-log keys for a product on some days (none when the product was deleted). */
+const priceKeys = (productId: string | null, days: Date[]): PriceKey[] =>
+  productId ? [...new Set(days.map(toIso))].map((date) => ({ productId, date })) : [];

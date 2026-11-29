@@ -108,14 +108,18 @@ export interface ProductPrice {
 
 export type DemandFulfillment = "AT_ONCE" | "PORTIONS";
 export type DemandStatus = "PENDING" | "PARTIAL" | "FULFILLED" | "OVER";
+/** Only SUPPLIED counts as delivered; CANCELLED is ignored in totals. */
+export type SupplyStatus = "PENDING" | "AGREED" | "SUPPLIED" | "CANCELLED";
 
 /** Part of a PORTIONS demand: how much is needed by a day inside the period. */
 export interface DemandPortion {
   id: string;
   dueDate: string; // YYYY-MM-DD
   quantity: number;
-  /** Quantity supplied against this portion so far. */
+  /** Quantity marked SUPPLIED against this portion. */
   supplied: number;
+  /** Everything arranged for this portion except CANCELLED supplies. */
+  committed: number;
 }
 
 /** How much of a product the user needs over a day, week or month, and how much has been supplied. */
@@ -134,7 +138,12 @@ export interface Demand {
   /** Empty for AT_ONCE demands; ordered by day. */
   portions: DemandPortion[];
   notes: string | null;
+  /** Quantity marked SUPPLIED (delivered). */
   supplied: number;
+  agreed: number;
+  pending: number;
+  /** supplied + agreed + pending. */
+  committed: number;
   status: DemandStatus;
   createdAt: string;
 }
@@ -152,6 +161,9 @@ export interface Supply {
   quantity: number;
   unitPrice: number | null;
   notes: string | null;
+  status: SupplyStatus;
+  /** The consumption record created when it was marked SUPPLIED. */
+  consumptionRecordId: string | null;
   createdAt: string;
 }
 
