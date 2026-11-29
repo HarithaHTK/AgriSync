@@ -15,9 +15,10 @@ import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
-import { formatLkr, type Product, type ProductPrice } from "@/lib/types";
+import { CONSUMPTION_UNITS, formatLkr, type ImportResult, type Product, type ProductPrice } from "@/lib/types";
 import { formatPeriod, toIsoDate } from "../consumption/period-dates";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
+import { CsvImportDialog } from "../csv-import-dialog";
 import { ExportDialog } from "../export-dialog";
 import { SectionCard } from "../section-card";
 import { PriceDialog } from "./price-dialog";
@@ -58,7 +59,27 @@ const TAB_HINTS: Record<Tab, string> = {
     "Each product's average unit price per month, from its daily prices, compared with its previous month. Edit prices in the Daily tab.",
 };
 
-type Modal = { kind: "price"; price?: ProductPrice } | { kind: "delete"; price: ProductPrice } | { kind: "export" } | null;
+type Modal =
+  | { kind: "price"; price?: ProductPrice }
+  | { kind: "delete"; price: ProductPrice }
+  | { kind: "export" }
+  | { kind: "import" }
+  | null;
+
+const PRICE_TEMPLATE = [
+  ["date", "product", "unit", "unit_price"],
+  ["2026-11-25", "Urea fertilizer", "kg", "150"],
+  ["2026-11-25", "Diesel", "L", "350.50"],
+  ["2026-11-26", "Urea fertilizer", "", "155"],
+];
+
+function importSummary(r: ImportResult) {
+  const parts = [`Imported ${r.imported} price${r.imported === 1 ? "" : "s"}`];
+  if (r.replaced) parts.push(`replaced ${r.replaced} existing price${r.replaced === 1 ? "" : "s"}`);
+  if (r.createdProducts?.length) parts.push(`created ${r.createdProducts.length} new product${r.createdProducts.length === 1 ? "" : "s"}`);
+  if (r.skipped) parts.push(`skipped ${r.skipped} rejected row${r.skipped === 1 ? "" : "s"}`);
+  return parts.join(", ") + ".";
+}
 
 /** Price log grouped by day, newest first. Rows come from the server page; after a change we router.refresh(). */
 export function PricesView({ prices, products }: { prices: ProductPrice[]; products: Product[] }) {
@@ -227,6 +248,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
         actions={
           <>
             <Button type="button" label="Download" icon="pi pi-download" outlined onClick={() => setModal({ kind: "export" })} />
+            <Button type="button" label="Import CSV" icon="pi pi-upload" outlined onClick={() => setModal({ kind: "import" })} />
             <Button type="button" label="Add price" icon="pi pi-plus" onClick={() => setModal({ kind: "price" })} />
           </>
         }
@@ -324,6 +346,40 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             <small className="text-color-secondary">Only the prices matching your current filters are included.</small>
           )}
         </ExportDialog>
+      )}
+      {modal?.kind === "import" && (
+        <CsvImportDialog
+          title="Import prices from CSV"
+          templateName="prices-template.csv"
+          templateRows={PRICE_TEMPLATE}
+          previewEndpoint="/api/prices/import/preview"
+          importEndpoint="/api/prices/import"
+          noun="prices"
+          help={
+            <ul className="m-0 pl-3">
+              <li>
+                <strong>date</strong> (required, YYYY-MM-DD). Future days are rejected.
+              </li>
+              <li>
+                <strong>product</strong> (required). Products you don&apos;t have yet are created for you (uncategorized).
+              </li>
+              <li>
+                <strong>unit</strong>: {CONSUMPTION_UNITS.join(", ")}. Optional for existing products (their default unit
+                is used); required for new ones.
+              </li>
+              <li>
+                <strong>unit_price</strong> (required): Rs. per unit, up to 2 decimals.
+              </li>
+              <li>
+                One price per product per day. A day that already has a price is replaced (the preview shows the old
+                price), and imported prices are kept as Manual.
+              </li>
+              <li>Up to 1,000 rows and 1 MB per file.</li>
+            </ul>
+          }
+          onClose={() => setModal(null)}
+          onImported={(r) => done(importSummary(r))}
+        />
       )}
       {modal?.kind === "price" && (
         <PriceDialog

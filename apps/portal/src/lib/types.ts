@@ -127,6 +127,8 @@ export interface ImportResult {
   skipped: number;
   createdCategories?: string[];
   createdProducts?: string[];
+  /** Existing entries replaced, e.g. a product's price on a day. */
+  replaced?: number;
 }
 
 /** NestJS error body; validation errors return an array of messages. */
