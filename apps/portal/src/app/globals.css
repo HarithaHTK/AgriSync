@@ -23,3 +23,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 .app-nav-link:hover { background: var(--surface-hover); }
 .app-nav-link-active,
 .app-nav-link-active:hover { background: var(--highlight-bg); color: var(--highlight-text-color); font-weight: 600; }
+
+/* ---- Logo ---- */
+/* The full logo's wordmark is dark forest green: in dark mode it sits on a light badge to stay readable. */
+.brand-logo-badge { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }
+@media (prefers-color-scheme: dark) {
+  .brand-logo-badge { background: #f3f7ef; border-radius: 10px; padding: .5rem .75rem; }
+}

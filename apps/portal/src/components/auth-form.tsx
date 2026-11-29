@@ -88,8 +88,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
         className="w-full"
         header={
           <div className="flex justify-content-center pt-4 px-4">
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
-            <img src={LOGO_FULL} alt="AgriSync" style={{ height: 72, maxWidth: "100%", objectFit: "contain" }} />
+            <span className="brand-logo-badge">
+              {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
+              <img src={LOGO_FULL} alt="AgriSync" style={{ height: 72, maxWidth: "100%", objectFit: "contain" }} />
+            </span>
           </div>
         }
         title={<span className="block text-center">{copy.title}</span>}

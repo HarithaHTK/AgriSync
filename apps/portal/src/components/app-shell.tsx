@@ -132,14 +132,17 @@ function NavContent({
 
   return (
     <>
-      <div className={`flex align-items-center justify-content-center px-3 py-3 border-bottom-1 surface-border`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
-        <img
-          src={collapsed ? LOGO_MARK : LOGO_FULL}
-          alt="AgriSync"
-          className="app-nav-logo"
-          style={{ height: collapsed ? 40 : 56 }}
-        />
+      <div className="flex align-items-center justify-content-center px-3 py-3 border-bottom-1 surface-border">
+        {/* The emblem reads fine on dark surfaces; only the full logo needs the dark-mode badge. */}
+        <span className={collapsed ? "inline-flex" : "brand-logo-badge"}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
+          <img
+            src={collapsed ? LOGO_MARK : LOGO_FULL}
+            alt="AgriSync"
+            className="app-nav-logo"
+            style={{ height: collapsed ? 40 : 52 }}
+          />
+        </span>
       </div>
 
       <nav className="flex-1 overflow-y-auto p-2">
