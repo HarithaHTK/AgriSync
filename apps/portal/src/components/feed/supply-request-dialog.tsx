@@ -27,13 +27,8 @@ export function SupplyRequestDialog({
   onSent: (r: SupplyRequest) => void;
 }) {
   const usesPortions = post.fulfillment === "PORTIONS";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  /** A portion's day is a sensible default delivery date; if it has passed, today. */
-  const defaultDateFor = (iso: string) => {
-    const d = fromIsoDate(iso);
-    return d < today ? today : d;
-  };
+  /** The delivery date starts on the portion's day (or the period's first day); the seller can pick any other day. */
+  const defaultDateFor = (iso: string) => fromIsoDate(iso);
 
   // Portions are keyed by their day (unique within a demand), so the choice never depends on the id alone.
   const taken = (p: FeedPost["portions"][number]) => !!p.id && takenPortionIds.includes(p.id);
@@ -187,7 +182,6 @@ export function SupplyRequestDialog({
             value={date}
             onChange={(e) => setDate((e.value as Date | null) ?? null)}
             dateFormat="dd M yy"
-            minDate={today}
             showIcon
             readOnlyInput
           />
@@ -202,7 +196,7 @@ export function SupplyRequestDialog({
             <small className="text-color-secondary">
               {portion
                 ? `This portion is needed by ${formatDue(portion.dueDate, true)}. Choose another day if that suits you better.`
-                : `Needed within ${formatPeriod(post)}. Any day from today.`}
+                : `Needed within ${formatPeriod(post)}. Choose another day if that suits you better.`}
             </small>
           )}
         </div>

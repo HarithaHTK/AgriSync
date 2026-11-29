@@ -87,9 +87,8 @@ export class SupplyRequestsService {
       throw new BadRequestException("This demand isn't split into portions.");
     }
 
-    // Any day from today: the seller proposes it (it defaults to the portion's day) and the buyer decides.
+    // Any day: the seller proposes it (it defaults to the portion's day) and the buyer decides.
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid delivery date.");
-    if (dto.date < toIso(new Date())) throw new BadRequestException("Choose today or a later day for delivery.");
 
     const remaining = portion ? portion.remaining : post.remaining.toNumber();
     if (milli(dto.quantity) > milli(remaining)) {
