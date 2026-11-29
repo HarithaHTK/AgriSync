@@ -220,15 +220,12 @@ function HistoryDialog({ post: p, qty, onClose }: { post: FeedPost; qty: (n: num
       contentStyle={{ maxHeight: "60vh", overflowY: "auto" }}
       onHide={onClose}
     >
+      {/* Line down the middle: time on the left, what changed on the right. */}
       <Timeline
         value={events}
         marker={(e: FeedPostEvent) => <i className={EVENT_ICONS[e.type].icon} style={{ color: EVENT_ICONS[e.type].color }} />}
-        content={(e: FeedPostEvent) => (
-          <span className="flex flex-column gap-1 pb-3">
-            <span className="line-height-3">{describe(e, qty)}</span>
-            <small className="text-color-secondary">{dateTime(e.createdAt)}</small>
-          </span>
-        )}
+        opposite={(e: FeedPostEvent) => <small className="text-color-secondary white-space-nowrap">{dateTime(e.createdAt)}</small>}
+        content={(e: FeedPostEvent) => <span className="block line-height-3 pb-3">{describe(e, qty)}</span>}
       />
     </Dialog>
   );
