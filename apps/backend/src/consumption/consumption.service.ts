@@ -1,11 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { ConsumptionRecord, User } from "../generated/prisma/client.js";
+import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { CONSUMPTION_COLUMNS, CONSUMPTION_REQUIRED, checkConsumptionRows } from "./consumption-import.js";
 import {
   calculatedMonths,
   calculatedWeeks,
+  checkPeriodDate,
   type EntryLike,
-  normalizeStart,
   sortRows,
   toDate,
   toEnteredRow,
@@ -41,12 +43,9 @@ export class ConsumptionService {
 
   /** Validates a YYYY-MM-DD date and returns the start of its period; rejects impossible dates and future periods. */
   private periodStartFor(period: ConsumptionPeriodName, date: string): string {
-    if (Number.isNaN(toDate(date).getTime()) || toIso(toDate(date)) !== date) {
-      throw new BadRequestException("Choose a valid date.");
-    }
-    const start = normalizeStart(period, date);
-    if (start > toIso(new Date())) throw new BadRequestException("You can't record consumption for a future period.");
-    return start;
+    const result = checkPeriodDate(period, date);
+    if ("error" in result) throw new BadRequestException(result.error);
+    return result.start;
   }
 
   async create(user: User, dto: CreateConsumptionDto): Promise<ConsumptionRowDto[]> {
@@ -125,6 +124,65 @@ export class ConsumptionService {
       include: PRODUCT_INCLUDE,
     });
     return toEnteredRow(toEntry(updated));
+  }
+
+  // ---- CSV import ----
+
+  private async checkImport(user: User, csv: string) {
+    const { rows, warnings } = readImportCsv(csv, CONSUMPTION_COLUMNS, CONSUMPTION_REQUIRED);
+    const headers = Object.keys(rows[0]?.values ?? {});
+    if (!headers.includes("unit_price") && !headers.includes("amount_spent")) {
+      throw new BadRequestException(
+        `Missing column: unit_price or amount_spent. The first row must be the header: ${CONSUMPTION_COLUMNS.join(",")}.`,
+      );
+    }
+    const [products, records] = await Promise.all([
+      this.prisma.product.findMany({ where: { userId: user.id }, select: { id: true, name: true, unit: true } }),
+      this.prisma.consumptionRecord.findMany({
+        where: { userId: user.id, productId: { not: null } },
+        select: { period: true, periodStart: true, productId: true },
+      }),
+    ]);
+    const keys = new Set(records.map((r) => `${r.period}:${toIso(r.periodStart)}:${r.productId}`));
+    return { checked: checkConsumptionRows(rows, products, keys), warnings };
+  }
+
+  /** Validates a consumption CSV without saving anything. */
+  async previewImport(user: User, csv: string): Promise<ImportPreviewDto> {
+    const { checked, warnings } = await this.checkImport(user, csv);
+    return toPreview(CONSUMPTION_COLUMNS, checked, warnings);
+  }
+
+  /** Re-validates the CSV and saves the accepted rows (creating new products once each) in one transaction. */
+  async importCsv(user: User, csv: string): Promise<ImportResultDto> {
+    const { checked } = await this.checkImport(user, csv);
+    const accepted = checked.flatMap((c) => (c.ok ? [c.value] : []));
+    if (!accepted.length) throw new BadRequestException("No valid rows to import. Fix the rejected rows and upload again.");
+
+    const createdProducts = await this.prisma.$transaction(async (tx) => {
+      const newIds = new Map<string, string>();
+      const created: string[] = [];
+      for (const v of accepted) {
+        if (v.productId || newIds.has(v.productName.toLowerCase())) continue;
+        const p = await tx.product.create({ data: { userId: user.id, name: v.productName, unit: v.unit } });
+        newIds.set(v.productName.toLowerCase(), p.id);
+        created.push(p.name);
+      }
+      await tx.consumptionRecord.createMany({
+        data: accepted.map((v) => ({
+          userId: user.id,
+          period: v.period,
+          periodStart: toDate(v.periodStart),
+          productId: v.productId ?? newIds.get(v.productName.toLowerCase())!,
+          productName: v.productName,
+          quantity: v.quantity,
+          unit: v.unit,
+          amountSpent: v.amountSpent,
+        })),
+      });
+      return created;
+    });
+    return { imported: accepted.length, skipped: checked.length - accepted.length, createdProducts };
   }
 
   async remove(user: User, id: string): Promise<void> {

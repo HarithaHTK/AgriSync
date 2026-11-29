@@ -92,6 +92,29 @@ export interface Product {
   createdAt: string;
 }
 
+/** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
+export interface ImportRow {
+  line: number;
+  values: Record<string, string>;
+  status: "ACCEPTED" | "REJECTED";
+  messages: string[];
+}
+
+export interface ImportPreview {
+  columns: string[];
+  rows: ImportRow[];
+  acceptedCount: number;
+  rejectedCount: number;
+  warnings: string[];
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  createdCategories?: string[];
+  createdProducts?: string[];
+}
+
 /** NestJS error body; validation errors return an array of messages. */
 export interface ApiError {
   message: string | string[];

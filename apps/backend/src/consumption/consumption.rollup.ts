@@ -59,6 +59,19 @@ export function normalizeStart(period: Period, iso: string): string {
   return iso;
 }
 
+/**
+ * Validates a YYYY-MM-DD date for a period: returns the normalized period start, or an error message for
+ * impossible dates and periods that start in the future. Shared by create, edit and CSV import.
+ */
+export function checkPeriodDate(period: Period, date: string, today = toIso(new Date())): { start: string } | { error: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(toDate(date).getTime()) || toIso(toDate(date)) !== date) {
+    return { error: "Choose a valid date." };
+  }
+  const start = normalizeStart(period, date);
+  if (start > today) return { error: "You can't record consumption for a future period." };
+  return { start };
+}
+
 export function periodEnd(period: Period, start: string): string {
   if (period === "WEEKLY") return addDays(start, 6);
   if (period === "MONTHLY") return monthEnd(start);

@@ -13,10 +13,12 @@ import {
   type ConsumptionPeriod,
   type ConsumptionRow,
   formatLkr,
+  type ImportResult,
   type Product,
   PERIOD_LABELS,
 } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
+import { CsvImportDialog } from "../csv-import-dialog";
 import { SectionCard } from "../section-card";
 import { type AddConsumptionInitial, AddConsumptionDialog } from "./add-consumption-dialog";
 import { EditConsumptionDialog } from "./edit-consumption-dialog";
@@ -86,6 +88,20 @@ function Compared({ main, system }: { main: string; system?: string | null }) {
 
 const unitLabel = (p: ConsumptionPeriod) => (p === "MONTHLY" ? "month" : "week");
 
+const CONSUMPTION_TEMPLATE = [
+  ["period", "date", "product", "quantity", "unit", "unit_price", "amount_spent"],
+  ["daily", "2026-11-25", "Urea fertilizer", "2", "kg", "150", ""],
+  ["weekly", "2026-11-16", "Diesel", "12", "L", "", "4200"],
+  ["monthly", "2026-10-01", "Tomato seeds", "4", "packs", "350", "1400"],
+];
+
+function importSummary(r: ImportResult) {
+  const parts = [`Imported ${r.imported} record${r.imported === 1 ? "" : "s"}`];
+  if (r.createdProducts?.length) parts.push(`created ${r.createdProducts.length} new product${r.createdProducts.length === 1 ? "" : "s"}`);
+  if (r.skipped) parts.push(`skipped ${r.skipped} rejected row${r.skipped === 1 ? "" : "s"}`);
+  return parts.join(", ") + ".";
+}
+
 /** Consumption tabs (Daily / Weekly / Monthly). Entered and calculated figures are reconciled per period. */
 export function ConsumptionView({
   rows,
@@ -101,6 +117,7 @@ export function ConsumptionView({
   const [adding, setAdding] = useState<{ initial?: AddConsumptionInitial } | null>(null);
   const [deleting, setDeleting] = useState<ConsumptionRow | null>(null);
   const [editing, setEditing] = useState<ConsumptionRow | null>(null);
+  const [importing, setImporting] = useState(false);
   const groups = useMemo(
     () => Object.fromEntries(CONSUMPTION_PERIODS.map((p) => [p, reconcile(rows[p])])) as Record<ConsumptionPeriod, PeriodGroup[]>,
     [rows],
@@ -114,6 +131,7 @@ export function ConsumptionView({
     setAdding(null);
     setDeleting(null);
     setEditing(null);
+    setImporting(false);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
   }
@@ -139,7 +157,12 @@ export function ConsumptionView({
       <Toast ref={toast} />
       <SectionCard
         title="Consumption records"
-        actions={<Button type="button" label="Add consumption" icon="pi pi-plus" onClick={() => setAdding({})} />}
+        actions={
+          <>
+            <Button type="button" label="Import CSV" icon="pi pi-upload" outlined onClick={() => setImporting(true)} />
+            <Button type="button" label="Add consumption" icon="pi pi-plus" onClick={() => setAdding({})} />
+          </>
+        }
         flush
       >
         <TabView activeIndex={tab} onTabChange={(e) => setTab(e.index)} className="app-tabs">
@@ -176,6 +199,41 @@ export function ConsumptionView({
             setTab(CONSUMPTION_PERIODS.indexOf(period));
             done(`Saved ${count} ${count === 1 ? "record" : "records"}.`);
           }}
+        />
+      )}
+      {importing && (
+        <CsvImportDialog
+          title="Import consumption from CSV"
+          templateName="consumption-template.csv"
+          templateRows={CONSUMPTION_TEMPLATE}
+          previewEndpoint="/api/consumption/import/preview"
+          importEndpoint="/api/consumption/import"
+          noun="records"
+          help={
+            <ul className="m-0 pl-3">
+              <li>
+                <strong>period</strong> (required): daily, weekly or monthly.
+              </li>
+              <li>
+                <strong>date</strong> (required, YYYY-MM-DD): any day in the period. Weeks are stored from Monday,
+                months from the 1st. Future periods are rejected.
+              </li>
+              <li>
+                <strong>product</strong> (required). Products you don&apos;t have yet are created for you (uncategorized).
+              </li>
+              <li>
+                <strong>quantity</strong> (required, more than 0) and <strong>unit</strong> (optional for existing
+                products: their default unit is used; required for new ones).
+              </li>
+              <li>
+                <strong>unit_price</strong> or <strong>amount_spent</strong> in Rs. Spent = quantity × unit price. If
+                you fill in both, they must agree.
+              </li>
+              <li>Up to 1,000 rows and 1 MB per file.</li>
+            </ul>
+          }
+          onClose={() => setImporting(false)}
+          onImported={(r) => done(importSummary(r))}
         />
       )}
       {editing && (

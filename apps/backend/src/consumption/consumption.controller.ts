@@ -27,6 +27,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
+import { ImportCsvDto, ImportPreviewDto, ImportResultDto } from "../common/import.js";
 import { ConsumptionService } from "./consumption.service.js";
 import {
   ConsumptionRowDto,
@@ -66,6 +67,32 @@ export class ConsumptionController {
   @ApiBadRequestResponse({ description: "Validation failed, or the period starts in the future." })
   create(@CurrentUser() user: User, @Body() dto: CreateConsumptionDto): Promise<ConsumptionRowDto[]> {
     return this.consumption.create(user, dto);
+  }
+
+  @Post("import/preview")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Check a consumption CSV (nothing is saved)",
+    description:
+      "Columns: period* (daily/weekly/monthly), date* (YYYY-MM-DD), product*, quantity*, unit, unit_price, " +
+      "amount_spent (give unit_price or amount_spent). Each row comes back ACCEPTED with notes (e.g. a new " +
+      "product will be created, spend calculated) or REJECTED with reasons.",
+  })
+  @ApiOkResponse({ type: ImportPreviewDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, or more than 1,000 rows." })
+  previewImport(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportPreviewDto> {
+    return this.consumption.previewImport(user, dto.csv);
+  }
+
+  @Post("import")
+  @ApiOperation({
+    summary: "Import the accepted rows of a consumption CSV",
+    description: "Re-checks the same CSV and saves only accepted rows, creating unknown products. Rejected rows are skipped.",
+  })
+  @ApiCreatedResponse({ type: ImportResultDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, too many rows, or no valid rows." })
+  importCsv(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportResultDto> {
+    return this.consumption.importCsv(user, dto.csv);
   }
 
   @Patch(":id")

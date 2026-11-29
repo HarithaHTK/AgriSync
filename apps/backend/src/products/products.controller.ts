@@ -27,6 +27,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
+import { ImportCsvDto, ImportPreviewDto, ImportResultDto } from "../common/import.js";
 import { CreateProductDto, ProductDto, UpdateProductDto } from "./dto/product.dto.js";
 import { ProductsService } from "./products.service.js";
 
@@ -54,6 +55,31 @@ export class ProductsController {
   @ApiConflictResponse({ description: "You already have a product with this name." })
   create(@CurrentUser() user: User, @Body() dto: CreateProductDto): Promise<ProductDto> {
     return this.products.createProduct(user, dto);
+  }
+
+  @Post("import/preview")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Check a products CSV (nothing is saved)",
+    description:
+      "Columns: name*, category, unit*, description. Each row comes back ACCEPTED (with notes, e.g. a new " +
+      "category will be created) or REJECTED (with reasons, e.g. you already have a product with that name).",
+  })
+  @ApiOkResponse({ type: ImportPreviewDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, or more than 1,000 rows." })
+  previewImport(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportPreviewDto> {
+    return this.products.previewImport(user, dto.csv);
+  }
+
+  @Post("import")
+  @ApiOperation({
+    summary: "Import the accepted rows of a products CSV",
+    description: "Re-checks the same CSV and saves only accepted rows, creating missing categories. Rejected rows are skipped.",
+  })
+  @ApiCreatedResponse({ type: ImportResultDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, too many rows, or no valid rows." })
+  importCsv(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportResultDto> {
+    return this.products.importCsv(user, dto.csv);
   }
 
   @Patch(":id")

@@ -12,8 +12,9 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
-import type { Product, ProductCategory } from "@/lib/types";
+import { CONSUMPTION_UNITS, type ImportResult, type Product, type ProductCategory } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
+import { CsvImportDialog } from "../csv-import-dialog";
 import { SectionCard } from "../section-card";
 import { CategoryDialog } from "./category-dialog";
 import { ProductDialog } from "./product-dialog";
@@ -27,7 +28,23 @@ type Modal =
   | { kind: "deleteProduct"; product: Product }
   | { kind: "category"; category?: ProductCategory }
   | { kind: "deleteCategory"; category: ProductCategory }
+  | { kind: "import" }
   | null;
+
+const PRODUCT_TEMPLATE = [
+  ["name", "category", "unit", "description"],
+  ["Urea fertilizer", "Fertilizer", "kg", "46% nitrogen"],
+  ["Tomato seeds", "Seeds", "packs", ""],
+  ["Neem oil", "Pest control", "L", "Organic, cold-pressed"],
+];
+
+function importSummary(r: ImportResult, noun: string) {
+  const parts = [`Imported ${r.imported} ${noun}${r.imported === 1 ? "" : "s"}`];
+  if (r.createdCategories?.length) parts.push(`created ${r.createdCategories.length} new categor${r.createdCategories.length === 1 ? "y" : "ies"}`);
+  if (r.createdProducts?.length) parts.push(`created ${r.createdProducts.length} new product${r.createdProducts.length === 1 ? "" : "s"}`);
+  if (r.skipped) parts.push(`skipped ${r.skipped} rejected row${r.skipped === 1 ? "" : "s"}`);
+  return parts.join(", ") + ".";
+}
 
 /** Products | Categories tabs. Rows come from the server page; after a change we router.refresh(). */
 export function ProductsView({ products, categories }: { products: Product[]; categories: ProductCategory[] }) {
@@ -72,7 +89,16 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
         title={onProductsTab ? "Your products" : "Your categories"}
         actions={
           onProductsTab ? (
-            <Button type="button" label="Add product" icon="pi pi-plus" onClick={() => setModal({ kind: "product" })} />
+            <>
+              <Button
+                type="button"
+                label="Import CSV"
+                icon="pi pi-upload"
+                outlined
+                onClick={() => setModal({ kind: "import" })}
+              />
+              <Button type="button" label="Add product" icon="pi pi-plus" onClick={() => setModal({ kind: "product" })} />
+            </>
           ) : (
             <Button type="button" label="Add category" icon="pi pi-plus" onClick={() => setModal({ kind: "category" })} />
           )
@@ -184,6 +210,35 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
         </TabView>
       </SectionCard>
 
+      {modal?.kind === "import" && (
+        <CsvImportDialog
+          title="Import products from CSV"
+          templateName="products-template.csv"
+          templateRows={PRODUCT_TEMPLATE}
+          previewEndpoint="/api/products/import/preview"
+          importEndpoint="/api/products/import"
+          noun="products"
+          help={
+            <ul className="m-0 pl-3">
+              <li>
+                <strong>name</strong> (required). Names you already have, or repeat in the file, are rejected.
+              </li>
+              <li>
+                <strong>category</strong> (optional). New category names are created for you.
+              </li>
+              <li>
+                <strong>unit</strong> (required): {CONSUMPTION_UNITS.join(", ")}.
+              </li>
+              <li>
+                <strong>description</strong> (optional, up to 500 characters).
+              </li>
+              <li>Up to 1,000 rows and 1 MB per file.</li>
+            </ul>
+          }
+          onClose={() => setModal(null)}
+          onImported={(r) => done(importSummary(r, "product"))}
+        />
+      )}
       {modal?.kind === "product" && (
         <ProductDialog
           product={modal.product}

@@ -230,3 +230,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
   border: 1px dashed var(--ds-control-border); border-radius: 6px; background: var(--ds-muted);
   font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* ---- CSV import dialog (components/csv-import-dialog.tsx) ---- */
+.app-import-step { padding: 1rem 1.25rem; border: 1px solid var(--ds-border); border-radius: 10px; }
+.app-import-help { color: var(--text-color-secondary); }
+.app-import-help li + li { margin-top: .25rem; }
+.app-import-tabs.p-tabview .p-tabview-nav { padding: 0; }

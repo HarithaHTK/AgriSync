@@ -249,6 +249,69 @@ paths:
       summary: Add consumption for a day, week or month (one record per product)
       tags:
         - consumption
+  /api/consumption/import/preview:
+    post:
+      description: >-
+        Columns: period* (daily/weekly/monthly), date* (YYYY-MM-DD), product*, quantity*, unit,
+        unit_price, amount_spent (give unit_price or amount_spent). Each row comes back ACCEPTED
+        with notes (e.g. a new product will be created, spend calculated) or REJECTED with reasons.
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '400':
+          description: Empty file, missing columns, or more than 1,000 rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Check a consumption CSV (nothing is saved)
+      tags:
+        - consumption
+  /api/consumption/import:
+    post:
+      description: >-
+        Re-checks the same CSV and saves only accepted rows, creating unknown products. Rejected
+        rows are skipped.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '400':
+          description: Empty file, missing columns, too many rows, or no valid rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a consumption CSV
+      tags:
+        - consumption
   /api/consumption/{id}:
     patch:
       description: >-
@@ -358,6 +421,69 @@ paths:
       security:
         - agrisync_session: []
       summary: Add a product
+      tags:
+        - products
+  /api/products/import/preview:
+    post:
+      description: >-
+        Columns: name*, category, unit*, description. Each row comes back ACCEPTED (with notes, e.g.
+        a new category will be created) or REJECTED (with reasons, e.g. you already have a product
+        with that name).
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '400':
+          description: Empty file, missing columns, or more than 1,000 rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Check a products CSV (nothing is saved)
+      tags:
+        - products
+  /api/products/import:
+    post:
+      description: >-
+        Re-checks the same CSV and saves only accepted rows, creating missing categories. Rejected
+        rows are skipped.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '400':
+          description: Empty file, missing columns, too many rows, or no valid rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a products CSV
       tags:
         - products
   /api/products/{id}:
@@ -894,6 +1020,97 @@ components:
         - period
         - date
         - items
+    CsvImportRequest:
+      type: object
+      properties:
+        csv:
+          type: string
+          example: |
+            name,category,unit,description
+            Urea,Fertilizer,kg,
+      description: The CSV file's text (UTF-8). Max 1 MB and 1,000 data rows.
+      required:
+        - csv
+    CsvImportRow:
+      type: object
+      properties:
+        line:
+          type: number
+          example: 2
+          description: Line number as shown in a spreadsheet (the header is line 1).
+        values:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            name: Urea
+            unit: kg
+        status:
+          type: string
+          enum:
+            - ACCEPTED
+            - REJECTED
+        messages:
+          example:
+            - New category 'Seeds' will be created
+          type: array
+          items:
+            type: string
+      description: One CSV row after validation. `messages` are reasons when REJECTED, notes when ACCEPTED.
+      required:
+        - line
+        - values
+        - status
+        - messages
+    CsvImportPreview:
+      type: object
+      properties:
+        columns:
+          description: The columns this import reads, in template order.
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CsvImportRow'
+        acceptedCount:
+          type: number
+        rejectedCount:
+          type: number
+        warnings:
+          description: File-level notes, e.g. ignored extra columns.
+          type: array
+          items:
+            type: string
+      required:
+        - columns
+        - rows
+        - acceptedCount
+        - rejectedCount
+        - warnings
+    CsvImportResult:
+      type: object
+      properties:
+        imported:
+          type: number
+          description: Rows saved.
+        skipped:
+          type: number
+          description: Rejected rows that were not saved.
+        createdCategories:
+          description: Categories created along the way.
+          type: array
+          items:
+            type: string
+        createdProducts:
+          description: Products created along the way.
+          type: array
+          items:
+            type: string
+      required:
+        - imported
+        - skipped
     UpdateConsumptionRequest:
       type: object
       properties:

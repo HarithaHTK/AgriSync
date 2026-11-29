@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
+import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { checkProductRows, PRODUCT_COLUMNS, PRODUCT_REQUIRED } from "./products-import.js";
 import type {
   CategoryDto,
   CreateCategoryDto,
@@ -127,6 +129,59 @@ export class ProductsService {
   async deleteProduct(user: User, id: string): Promise<void> {
     const { count } = await this.prisma.product.deleteMany({ where: { id, userId: user.id } });
     if (!count) throw new NotFoundException("Product not found.");
+  }
+
+  // ---- CSV import ----
+
+  private async checkImport(user: User, csv: string) {
+    const { rows, warnings } = readImportCsv(csv, PRODUCT_COLUMNS, PRODUCT_REQUIRED);
+    const [products, categories] = await Promise.all([
+      this.prisma.product.findMany({ where: { userId: user.id }, select: { name: true } }),
+      this.prisma.productCategory.findMany({ where: { userId: user.id }, select: { id: true, name: true } }),
+    ]);
+    const checked = checkProductRows(
+      rows,
+      products.map((p) => p.name),
+      categories.map((c) => c.name),
+    );
+    return { checked, warnings, categories };
+  }
+
+  /** Validates a products CSV without saving anything. */
+  async previewImport(user: User, csv: string): Promise<ImportPreviewDto> {
+    const { checked, warnings } = await this.checkImport(user, csv);
+    return toPreview(PRODUCT_COLUMNS, checked, warnings);
+  }
+
+  /** Re-validates the CSV and saves the accepted rows (creating missing categories) in one transaction. */
+  async importCsv(user: User, csv: string): Promise<ImportResultDto> {
+    const { checked, categories } = await this.checkImport(user, csv);
+    const accepted = checked.flatMap((c) => (c.ok ? [c.value] : []));
+    if (!accepted.length) throw new BadRequestException("No valid rows to import. Fix the rejected rows and upload again.");
+
+    const created = await uniqueName("product", () =>
+      this.prisma.$transaction(async (tx) => {
+        const idByName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+        const createdCategories: string[] = [];
+        for (const v of accepted) {
+          if (!v.category || idByName.has(v.category.toLowerCase())) continue;
+          const c = await tx.productCategory.create({ data: { userId: user.id, name: v.category } });
+          idByName.set(v.category.toLowerCase(), c.id);
+          createdCategories.push(c.name);
+        }
+        await tx.product.createMany({
+          data: accepted.map((v) => ({
+            userId: user.id,
+            name: v.name,
+            unit: v.unit,
+            description: v.description,
+            categoryId: v.category ? idByName.get(v.category.toLowerCase())! : null,
+          })),
+        });
+        return createdCategories;
+      }),
+    );
+    return { imported: accepted.length, skipped: checked.length - accepted.length, createdCategories: created };
   }
 
   private async categoryOrThrow(user: User, id: string) {
