@@ -5,6 +5,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { HealthModule } from "./health/health.module.js";
+import { PricesModule } from "./prices/prices.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ProductsModule } from "./products/products.module.js";
 
@@ -23,6 +24,7 @@ import { ProductsModule } from "./products/products.module.js";
     AdminModule,
     ConsumptionModule,
     ProductsModule,
+    PricesModule,
   ],
 })
 export class AppModule {}
