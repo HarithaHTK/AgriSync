@@ -4,20 +4,19 @@ import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
 import { DataTable } from "primereact/datatable";
-import { Dialog } from "primereact/dialog";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import { apiRequest } from "@/lib/api";
 import {
   CONSUMPTION_PERIODS,
   type ConsumptionPeriod,
   type ConsumptionRow,
   formatLkr,
+  type Product,
   PERIOD_LABELS,
 } from "@/lib/types";
-import { FormErrors } from "../form-errors";
+import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { SectionCard } from "../section-card";
 import { AddConsumptionDialog } from "./add-consumption-dialog";
 
@@ -46,7 +45,13 @@ export function formatPeriod(row: Pick<ConsumptionRow, "period" | "periodStart" 
 const formatQty = (n: number) => n.toLocaleString("en-LK", { maximumFractionDigits: 3 });
 
 /** Consumption tabs (Daily / Weekly / Monthly) with entered and calculated rows; refreshes the page after changes. */
-export function ConsumptionView({ rows }: { rows: Record<ConsumptionPeriod, ConsumptionRow[]> }) {
+export function ConsumptionView({
+  rows,
+  products,
+}: {
+  rows: Record<ConsumptionPeriod, ConsumptionRow[]>;
+  products: Product[];
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState(0);
@@ -89,6 +94,7 @@ export function ConsumptionView({ rows }: { rows: Record<ConsumptionPeriod, Cons
       {adding && (
         <AddConsumptionDialog
           defaultPeriod={CONSUMPTION_PERIODS[tab]}
+          products={products}
           onClose={() => setAdding(false)}
           onSaved={(count, period) => {
             setTab(CONSUMPTION_PERIODS.indexOf(period));
@@ -97,11 +103,17 @@ export function ConsumptionView({ rows }: { rows: Record<ConsumptionPeriod, Cons
         />
       )}
       {deleting && (
-        <DeleteRecordDialog
-          row={deleting}
+        <ConfirmDeleteDialog
+          header="Delete record?"
+          confirmLabel="Delete record"
+          endpoint={`/api/consumption/${deleting.id}`}
           onClose={() => setDeleting(null)}
           onDeleted={() => done(`Deleted ${deleting.product} (${formatPeriod(deleting)}).`)}
-        />
+        >
+          <strong>{deleting.product}</strong> ({formatQty(deleting.quantity)} {deleting.unit},{" "}
+          {formatLkr(deleting.amountSpent)}) for {formatPeriod(deleting)} will be deleted. Calculated weekly and
+          monthly totals update automatically.
+        </ConfirmDeleteDialog>
       )}
     </>
   );
@@ -166,60 +178,5 @@ function PeriodTable({ rows, onDelete }: { rows: ConsumptionRow[]; onDelete: (ro
         }
       />
     </DataTable>
-  );
-}
-
-function DeleteRecordDialog({
-  row,
-  onClose,
-  onDeleted,
-}: {
-  row: ConsumptionRow;
-  onClose: () => void;
-  onDeleted: () => void;
-}) {
-  const [errors, setErrors] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-
-  async function confirmDelete() {
-    setBusy(true);
-    setErrors([]);
-    const result = await apiRequest("DELETE", `/api/consumption/${row.id}`);
-    setBusy(false);
-    if (result.ok) onDeleted();
-    else setErrors(result.errors);
-  }
-
-  return (
-    <Dialog
-      visible
-      modal
-      draggable={false}
-      style={{ width: "28rem" }}
-      breakpoints={{ "640px": "95vw" }}
-      header="Delete record?"
-      onHide={() => !busy && onClose()}
-      footer={
-        <div className="flex justify-content-end gap-2">
-          <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button
-            type="button"
-            label={busy ? "Deleting…" : "Delete record"}
-            icon="pi pi-trash"
-            severity="danger"
-            onClick={confirmDelete}
-            loading={busy}
-          />
-        </div>
-      }
-    >
-      <div className="flex flex-column gap-3">
-        <FormErrors errors={errors} />
-        <p className="m-0 line-height-3">
-          <strong>{row.product}</strong> ({formatQty(row.quantity)} {row.unit}, {formatLkr(row.amountSpent)}) for{" "}
-          {formatPeriod(row)} will be deleted. Calculated weekly and monthly totals update automatically.
-        </p>
-      </div>
-    </Dialog>
   );
 }

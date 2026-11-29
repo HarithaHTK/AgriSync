@@ -13,11 +13,15 @@ import {
 } from "./consumption.rollup.js";
 import type { ConsumptionPeriodName, ConsumptionRowDto, CreateConsumptionDto } from "./dto/consumption.dto.js";
 
-const toEntry = (r: ConsumptionRecord): EntryLike => ({
+type RecordWithProduct = ConsumptionRecord & { product: { name: string } | null };
+
+/** Shows the product's current name; falls back to the name stored when it was recorded (product deleted). */
+const toEntry = (r: RecordWithProduct): EntryLike => ({
   id: r.id,
   period: r.period,
   periodStart: toIso(r.periodStart),
-  product: r.product,
+  productId: r.productId,
+  product: r.product?.name ?? r.productName,
   unit: r.unit,
   quantity: r.quantity.toNumber(),
   amountSpent: r.amountSpent.toNumber(),
@@ -35,10 +39,28 @@ export class ConsumptionService {
     }
     if (start > toIso(new Date())) throw new BadRequestException("You can't add consumption for a future period.");
 
+    const ids = [...new Set(dto.items.map((i) => i.productId))];
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: ids }, userId: user.id },
+      select: { id: true, name: true },
+    });
+    const names = new Map(products.map((p) => [p.id, p.name]));
+    if (names.size !== ids.length) throw new BadRequestException("Choose one of your products.");
+
     const created = await this.prisma.$transaction(
-      dto.items.map((item) =>
+      dto.items.map(({ productId, quantity, unit, amountSpent }) =>
         this.prisma.consumptionRecord.create({
-          data: { ...item, userId: user.id, period: dto.period, periodStart: toDate(start) },
+          data: {
+            userId: user.id,
+            period: dto.period,
+            periodStart: toDate(start),
+            productId,
+            productName: names.get(productId)!,
+            quantity,
+            unit,
+            amountSpent,
+          },
+          include: { product: { select: { name: true } } },
         }),
       ),
     );
@@ -52,6 +74,7 @@ export class ConsumptionService {
     const records = await this.prisma.consumptionRecord.findMany({
       where: { userId: user.id, period: { in: needed } },
       orderBy: [{ periodStart: "desc" }, { createdAt: "asc" }],
+      include: { product: { select: { name: true } } },
     });
     const entries = records.map(toEntry);
     const of = (p: ConsumptionPeriodName) => entries.filter((e) => e.period === p);

@@ -6,6 +6,7 @@ import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
+import { ProductsModule } from "./products/products.module.js";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { PrismaModule } from "./prisma/prisma.module.js";
     AuthModule,
     AdminModule,
     ConsumptionModule,
+    ProductsModule,
   ],
 })
 export class AppModule {}

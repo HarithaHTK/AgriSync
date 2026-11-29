@@ -19,7 +19,10 @@ export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
   {
     label: "Records",
-    items: [{ label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" }],
+    items: [
+      { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
+      { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
+    ],
   },
 ];
 

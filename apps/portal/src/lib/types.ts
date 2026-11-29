@@ -48,6 +48,7 @@ export type ConsumptionPeriod = "DAILY" | "WEEKLY" | "MONTHLY";
 /** A consumption table row. ENTERED rows were added by the user; CALCULATED rows are system rollups. */
 export interface ConsumptionRow {
   id: string | null;
+  productId: string | null;
   source: "ENTERED" | "CALCULATED";
   period: ConsumptionPeriod;
   periodStart: string; // YYYY-MM-DD
@@ -65,6 +66,23 @@ export const CONSUMPTION_UNITS = ["kg", "g", "L", "ml", "units", "packs"] as con
 const lkr = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", minimumFractionDigits: 2 });
 /** Formats an LKR amount, e.g. "Rs. 1,250.00". */
 export const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+  productCount: number;
+  createdAt: string;
+}
+
+/** A user's own product; `unit` is the default unit when recording consumption. */
+export interface Product {
+  id: string;
+  name: string;
+  unit: string;
+  description: string | null;
+  category: Pick<ProductCategory, "id" | "name"> | null;
+  createdAt: string;
+}
 
 /** NestJS error body; validation errors return an array of messages. */
 export interface ApiError {

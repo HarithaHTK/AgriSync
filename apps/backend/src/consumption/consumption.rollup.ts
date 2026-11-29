@@ -12,6 +12,7 @@ export interface EntryLike {
   id: string;
   period: Period;
   periodStart: string; // normalized YYYY-MM-DD
+  productId: string | null;
   product: string;
   unit: string;
   quantity: number;
@@ -20,6 +21,7 @@ export interface EntryLike {
 
 export interface Row {
   id: string | null;
+  productId: string | null;
   source: "ENTERED" | "CALCULATED";
   period: Period;
   periodStart: string;
@@ -70,6 +72,7 @@ function aggregate(period: Period, start: string, entries: EntryLike[]): Row[] {
     const key = `${e.product.toLowerCase()}\u0000${e.unit}`;
     const row = groups.get(key) ?? {
       id: null,
+      productId: null,
       source: "CALCULATED" as const,
       period,
       periodStart: start,
@@ -138,6 +141,7 @@ export function calculatedMonths(daily: EntryLike[], weekly: EntryLike[]): Row[]
 export function toEnteredRow(e: EntryLike): Row {
   return {
     id: e.id,
+    productId: e.productId,
     source: "ENTERED",
     period: e.period,
     periodStart: e.periodStart,

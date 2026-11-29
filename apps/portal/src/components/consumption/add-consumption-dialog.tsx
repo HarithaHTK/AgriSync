@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
-import { InputText } from "primereact/inputtext";
+import { Message } from "primereact/message";
 import { SelectButton } from "primereact/selectbutton";
 import { type FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
@@ -15,12 +16,13 @@ import {
   type ConsumptionPeriod,
   type ConsumptionRow,
   PERIOD_LABELS,
+  type Product,
 } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 
 interface Line {
   key: number;
-  product: string;
+  productId: string | null;
   quantity: number | null;
   unit: string;
   amountSpent: number | null;
@@ -30,7 +32,21 @@ const PERIOD_OPTIONS = CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p]
 const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 
 let nextKey = 0;
-const newLine = (): Line => ({ key: nextKey++, product: "", quantity: null, unit: "kg", amountSpent: null });
+const newLine = (): Line => ({ key: nextKey++, productId: null, quantity: null, unit: "kg", amountSpent: null });
+
+/** Product dropdown options grouped by category (uncategorized last). */
+function productGroups(products: Product[]) {
+  const groups = new Map<string, { label: string; items: { label: string; value: string }[] }>();
+  for (const p of products) {
+    const label = p.category?.name ?? "Uncategorized";
+    const group = groups.get(label) ?? { label, items: [] };
+    group.items.push({ label: p.name, value: p.id });
+    groups.set(label, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => Number(a.label === "Uncategorized") - Number(b.label === "Uncategorized") || a.label.localeCompare(b.label),
+  );
+}
 
 /** Local calendar date → "YYYY-MM-DD" (the picker works in local time). */
 const toIsoDate = (d: Date) =>
@@ -58,10 +74,12 @@ function periodHint(period: ConsumptionPeriod, d: Date | null): string {
 /** Add one or more products used during a day, week or month, with what was spent (LKR). */
 export function AddConsumptionDialog({
   defaultPeriod,
+  products,
   onClose,
   onSaved,
 }: {
   defaultPeriod: ConsumptionPeriod;
+  products: Product[];
   onClose: () => void;
   onSaved: (count: number, period: ConsumptionPeriod) => void;
 }) {
@@ -72,6 +90,8 @@ export function AddConsumptionDialog({
   const [busy, setBusy] = useState(false);
   const formId = "add-consumption";
   const today = new Date();
+  const groups = productGroups(products);
+  const unitOf = new Map(products.map((p) => [p.id, p.unit]));
 
   const update = (key: number, patch: Partial<Line>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -82,7 +102,7 @@ export function AddConsumptionDialog({
     if (!date) problems.push("Choose a date.");
     lines.forEach((l, i) => {
       const n = lines.length > 1 ? ` (line ${i + 1})` : "";
-      if (!l.product.trim()) problems.push(`Enter a product name${n}.`);
+      if (!l.productId) problems.push(`Choose a product${n}.`);
       if (!l.quantity || l.quantity <= 0) problems.push(`Quantity must be greater than 0${n}.`);
       if (l.amountSpent === null || l.amountSpent < 0) problems.push(`Enter the amount spent${n}.`);
     });
@@ -93,11 +113,11 @@ export function AddConsumptionDialog({
     const result = await apiRequest<ConsumptionRow[]>("POST", "/api/consumption", {
       period,
       date: toIsoDate(date!),
-      items: lines.map(({ product, quantity, unit, amountSpent }) => ({ product: product.trim(), quantity, unit, amountSpent })),
+      items: lines.map(({ productId, quantity, unit, amountSpent }) => ({ productId, quantity, unit, amountSpent })),
     });
     setBusy(false);
     if (result.ok) onSaved(result.data.length, period);
-    // Nested validation messages arrive as "items.0.Enter a product name." → "Line 1: Enter a product name."
+    // Nested validation messages arrive as "items.0.Choose one of your products." → "Line 1: Choose one of your products."
     else setErrors(result.errors.map((m) => m.replace(/^items\.(\d+)\./, (_, i: string) => `Line ${Number(i) + 1}: `)));
   }
 
@@ -113,7 +133,14 @@ export function AddConsumptionDialog({
       footer={
         <div className="flex justify-content-end gap-2">
           <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button type="submit" form={formId} label={busy ? "Saving…" : "Save"} icon="pi pi-check" loading={busy} />
+          <Button
+            type="submit"
+            form={formId}
+            label={busy ? "Saving…" : "Save"}
+            icon="pi pi-check"
+            loading={busy}
+            disabled={products.length === 0}
+          />
         </div>
       }
     >
@@ -152,74 +179,99 @@ export function AddConsumptionDialog({
 
         <fieldset className="border-1 surface-border border-round p-3 m-0 flex flex-column gap-3">
           <legend className="px-2 font-medium">Products used</legend>
-          {lines.map((l, i) => (
-            <div key={l.key} className="grid align-items-end">
-              <div className="col-12 md:col-4 flex flex-column gap-2">
-                <label htmlFor={`product-${l.key}`}>Product</label>
-                <InputText
-                  id={`product-${l.key}`}
-                  value={l.product}
-                  maxLength={100}
-                  placeholder="e.g. Urea fertilizer"
-                  onChange={(e) => update(l.key, { product: e.target.value })}
-                />
-              </div>
-              <div className="col-6 md:col-2 flex flex-column gap-2">
-                <label htmlFor={`quantity-${l.key}`}>Quantity</label>
-                <InputNumber
-                  inputId={`quantity-${l.key}`}
-                  value={l.quantity}
-                  min={0}
-                  maxFractionDigits={3}
-                  onValueChange={(e) => update(l.key, { quantity: e.value ?? null })}
-                  inputClassName="w-full"
-                />
-              </div>
-              <div className="col-6 md:col-2 flex flex-column gap-2">
-                <label htmlFor={`unit-${l.key}`}>Unit</label>
-                <Dropdown
-                  inputId={`unit-${l.key}`}
-                  value={l.unit}
-                  options={UNIT_OPTIONS}
-                  onChange={(e) => update(l.key, { unit: e.value as string })}
-                />
-              </div>
-              <div className="col-10 md:col-3 flex flex-column gap-2">
-                <label htmlFor={`amount-${l.key}`}>Spent (Rs.)</label>
-                <InputNumber
-                  inputId={`amount-${l.key}`}
-                  value={l.amountSpent}
-                  min={0}
-                  minFractionDigits={0}
-                  maxFractionDigits={2}
-                  onValueChange={(e) => update(l.key, { amountSpent: e.value ?? null })}
-                  inputClassName="w-full"
-                />
-              </div>
-              <div className="col-2 md:col-1 flex justify-content-end">
+          {products.length === 0 ? (
+            <Message
+              severity="info"
+              className="w-full justify-content-start"
+              content={
+                <span>
+                  You don&apos;t have any products yet.{" "}
+                  <Link href="/dashboard/products" className="font-semibold">
+                    Add your products
+                  </Link>{" "}
+                  first, then record what you used.
+                </span>
+              }
+            />
+          ) : (
+            <>
+              {lines.map((l, i) => (
+                <div key={l.key} className="grid align-items-end">
+                  <div className="col-12 md:col-4 flex flex-column gap-2">
+                    <label htmlFor={`product-${l.key}`}>Product</label>
+                    <Dropdown
+                      inputId={`product-${l.key}`}
+                      value={l.productId}
+                      options={groups}
+                      optionGroupLabel="label"
+                      optionGroupChildren="items"
+                      placeholder="Choose a product"
+                      filter
+                      emptyFilterMessage="No matching products"
+                      onChange={(e) =>
+                        // Pre-fill the product's default unit; the user can still change it.
+                        update(l.key, { productId: e.value as string, unit: unitOf.get(e.value as string) ?? l.unit })
+                      }
+                    />
+                  </div>
+                  <div className="col-6 md:col-2 flex flex-column gap-2">
+                    <label htmlFor={`quantity-${l.key}`}>Quantity</label>
+                    <InputNumber
+                      inputId={`quantity-${l.key}`}
+                      value={l.quantity}
+                      min={0}
+                      maxFractionDigits={3}
+                      onValueChange={(e) => update(l.key, { quantity: e.value ?? null })}
+                      inputClassName="w-full"
+                    />
+                  </div>
+                  <div className="col-6 md:col-2 flex flex-column gap-2">
+                    <label htmlFor={`unit-${l.key}`}>Unit</label>
+                    <Dropdown
+                      inputId={`unit-${l.key}`}
+                      value={l.unit}
+                      options={UNIT_OPTIONS}
+                      onChange={(e) => update(l.key, { unit: e.value as string })}
+                    />
+                  </div>
+                  <div className="col-10 md:col-3 flex flex-column gap-2">
+                    <label htmlFor={`amount-${l.key}`}>Spent (Rs.)</label>
+                    <InputNumber
+                      inputId={`amount-${l.key}`}
+                      value={l.amountSpent}
+                      min={0}
+                      minFractionDigits={0}
+                      maxFractionDigits={2}
+                      onValueChange={(e) => update(l.key, { amountSpent: e.value ?? null })}
+                      inputClassName="w-full"
+                    />
+                  </div>
+                  <div className="col-2 md:col-1 flex justify-content-end">
+                    <Button
+                      type="button"
+                      icon="pi pi-times"
+                      rounded
+                      text
+                      severity="secondary"
+                      aria-label={`Remove line ${i + 1}`}
+                      disabled={lines.length === 1}
+                      onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                    />
+                  </div>
+                </div>
+              ))}
+              <div>
                 <Button
                   type="button"
-                  icon="pi pi-times"
-                  rounded
+                  label="Add another product"
+                  icon="pi pi-plus"
                   text
-                  severity="secondary"
-                  aria-label={`Remove line ${i + 1}`}
-                  disabled={lines.length === 1}
-                  onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                  disabled={lines.length >= 50}
+                  onClick={() => setLines((ls) => [...ls, newLine()])}
                 />
               </div>
-            </div>
-          ))}
-          <div>
-            <Button
-              type="button"
-              label="Add another product"
-              icon="pi pi-plus"
-              text
-              disabled={lines.length >= 50}
-              onClick={() => setLines((ls) => [...ls, newLine()])}
-            />
-          </div>
+            </>
+          )}
         </fieldset>
       </form>
     </Dialog>

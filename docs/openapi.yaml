@@ -272,6 +272,228 @@ paths:
       summary: Delete one of your entered consumption records
       tags:
         - consumption
+  /api/products:
+    get:
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your products
+      tags:
+        - products
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Validation failed, or the category isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '409':
+          description: You already have a product with this name.
+      security:
+        - agrisync_session: []
+      summary: Add a product
+      tags:
+        - products
+  /api/products/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Validation failed, or the category isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such product of yours.
+        '409':
+          description: You already have a product with this name.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your products
+      tags:
+        - products
+    delete:
+      description: Past consumption records are kept and still show the product's name.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such product of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your products
+      tags:
+        - products
+  /api/product-categories:
+    get:
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductCategory'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your product categories (with product counts)
+      tags:
+        - products
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductCategoryRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '409':
+          description: You already have a category with this name.
+      security:
+        - agrisync_session: []
+      summary: Add a product category
+      tags:
+        - products
+  /api/product-categories/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductCategoryRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such category of yours.
+        '409':
+          description: You already have a category with this name.
+      security:
+        - agrisync_session: []
+      summary: Rename one of your product categories
+      tags:
+        - products
+    delete:
+      description: Its products are kept, uncategorized.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such category of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your categories
+      tags:
+        - products
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -527,6 +749,13 @@ components:
           format: uuid
           nullable: true
           description: Null for calculated rows.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            The product this row is for; null for calculated rows and records whose product was
+            deleted.
         source:
           allOf:
             - $ref: '#/components/schemas/ConsumptionRowSource'
@@ -570,9 +799,10 @@ components:
     ConsumptionItem:
       type: object
       properties:
-        product:
+        productId:
           type: string
-          example: Urea fertilizer
+          format: uuid
+          description: One of your products (see /api/products).
         quantity:
           type: number
           example: 2.5
@@ -593,7 +823,7 @@ components:
           description: Money spent in LKR (up to 2 decimals).
       description: One product used during the period.
       required:
-        - product
+        - productId
         - quantity
         - unit
         - amountSpent
@@ -621,3 +851,149 @@ components:
         - period
         - date
         - items
+    ProductCategoryRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Fertilizer
+      required:
+        - id
+        - name
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Urea fertilizer
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        description:
+          type: string
+          nullable: true
+        category:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ProductCategoryRef'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - unit
+        - description
+        - category
+        - createdAt
+    CreateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Urea fertilizer
+          maxLength: 100
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your categories; null for none.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: Default unit when recording consumption.
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+      required:
+        - name
+        - unit
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Urea fertilizer
+          maxLength: 100
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your categories; null for none.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: Default unit when recording consumption.
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+      description: Fields to change; omitted fields are left as they are.
+    ProductCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Fertilizer
+        productCount:
+          type: number
+          example: 3
+          description: How many of your products are in this category.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - productCount
+        - createdAt
+    CreateProductCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Fertilizer
+          maxLength: 60
+      required:
+        - name
+    UpdateProductCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Fertilizer
+          maxLength: 60
+      required:
+        - name

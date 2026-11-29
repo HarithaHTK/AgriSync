@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
+import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -7,12 +7,10 @@ import {
   IsDateString,
   IsIn,
   IsNumber,
-  IsString,
+  IsUUID,
   Matches,
   Max,
-  MaxLength,
   Min,
-  MinLength,
   ValidateNested,
 } from "class-validator";
 
@@ -23,17 +21,12 @@ export const CONSUMPTION_UNITS = ["kg", "g", "L", "ml", "units", "packs"] as con
 
 export const ROW_SOURCES = ["ENTERED", "CALCULATED"] as const;
 
-const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
-
 // Validators run bottom-up and stop at the first failure (see app.setup.ts).
 @ApiSchema({ name: "ConsumptionItem", description: "One product used during the period." })
 export class ConsumptionItemDto {
-  @ApiProperty({ example: "Urea fertilizer" })
-  @Transform(trim)
-  @MaxLength(100, { message: "Product name must be at most 100 characters." })
-  @MinLength(1, { message: "Enter a product name." })
-  @IsString({ message: "Enter a product name." })
-  product: string;
+  @ApiProperty({ format: "uuid", description: "One of your products (see /api/products)." })
+  @IsUUID("all", { message: "Choose one of your products." })
+  productId: string;
 
   @ApiProperty({ example: 2.5, description: "Amount used, greater than 0 (up to 3 decimals)." })
   @Max(999_999_999, { message: "Quantity is too large." })
@@ -93,6 +86,14 @@ export class ListConsumptionQueryDto {
 export class ConsumptionRowDto {
   @ApiPropertyOptional({ format: "uuid", nullable: true, type: String, description: "Null for calculated rows." })
   id: string | null;
+
+  @ApiPropertyOptional({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "The product this row is for; null for calculated rows and records whose product was deleted.",
+  })
+  productId: string | null;
 
   @ApiProperty({ enum: ROW_SOURCES, enumName: "ConsumptionRowSource" })
   source: (typeof ROW_SOURCES)[number];
