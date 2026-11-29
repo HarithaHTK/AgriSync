@@ -144,7 +144,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               minLength={mode === "register" ? 8 : undefined}
               feedback={mode === "register"}
               toggleMask
-              className="w-full"
+              className="w-full p-fluid"
               inputClassName="w-full"
             />
           </div>
@@ -159,7 +159,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 minLength={8}
                 feedback={false}
                 toggleMask
-                className="w-full"
+                className="w-full p-fluid"
                 inputClassName="w-full"
               />
             </div>

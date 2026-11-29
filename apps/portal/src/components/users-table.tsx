@@ -211,7 +211,7 @@ function EditUserDialog({
                 autoComplete="new-password"
                 minLength={8}
                 toggleMask
-                className="w-full"
+                className="w-full p-fluid"
                 inputClassName="w-full"
               />
             </div>
@@ -224,7 +224,7 @@ function EditUserDialog({
                 minLength={8}
                 feedback={false}
                 toggleMask
-                className="w-full"
+                className="w-full p-fluid"
                 inputClassName="w-full"
               />
             </div>
