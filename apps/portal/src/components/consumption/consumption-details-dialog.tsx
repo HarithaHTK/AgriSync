@@ -7,7 +7,7 @@ import { DataTable } from "primereact/datatable";
 import { Dialog } from "primereact/dialog";
 import { Tag } from "primereact/tag";
 import type { ReactNode } from "react";
-import { formatLkr, PERIOD_LABELS, type Supply } from "@/lib/types";
+import { type ConsumptionRow, formatLkr, PERIOD_LABELS, type Supply } from "@/lib/types";
 import { formatDue, formatQty, SUPPLY_STATUS_LABELS, SUPPLY_STATUS_SEVERITY } from "../supply-demand/demand-utils";
 import { formatPeriod } from "./period-dates";
 import type { PeriodGroup, ProductLine } from "./reconcile";
@@ -33,13 +33,15 @@ function demandLabel(s: Supply) {
   return `${PERIOD_LABELS[s.demandPeriod]} · ${period}${s.portionDueDate ? ` · portion due ${formatDue(s.portionDueDate)}` : ""}`;
 }
 
-/** Read-only details of one product in one period, with the supplier deliveries that make it up. */
+/** Details of one product in one period: its records (each with edit/delete) and the supplier deliveries behind them. */
 export function ConsumptionDetailsDialog({
   group,
   line,
   supplies,
   sourceTag,
   onClose,
+  onEdit,
+  onDelete,
 }: {
   group: PeriodGroup;
   line: ProductLine;
@@ -47,6 +49,8 @@ export function ConsumptionDetailsDialog({
   /** The line's Entered/Calculated tag, as shown in the table (weekly/monthly only). */
   sourceTag?: ReactNode;
   onClose: () => void;
+  onEdit: (row: ConsumptionRow) => void;
+  onDelete: (row: ConsumptionRow) => void;
 }) {
   const { effective } = line;
   const { delivered, expected } = suppliesFor(line, group, supplies);
@@ -57,6 +61,8 @@ export function ConsumptionDetailsDialog({
   const sameUnit = delivered.every((s) => s.unit === effective.unit);
   const byHand = sameUnit ? round3(effective.quantity - fromSupplies.quantity) : 0;
   const unitPrice = effective.quantity > 0 ? round2(effective.amountSpent / effective.quantity) : null;
+  /** The supply that created a record, if any. */
+  const supplyOf = new Map(supplies.filter((s) => s.consumptionRecordId).map((s) => [s.consumptionRecordId!, s]));
 
   return (
     <Dialog
@@ -107,6 +113,86 @@ export function ConsumptionDetailsDialog({
             </div>
           )}
         </dl>
+
+        {line.entered.length > 0 && (
+          <section className="flex flex-column gap-2">
+            <h3 className="m-0 text-base font-semibold">
+              {line.entered.length === 1 ? "Record" : `Records (${line.entered.length})`}
+            </h3>
+            <DataTable value={line.entered} dataKey="id" size="small" className="app-table">
+              <Column
+                header="Quantity"
+                body={(r: ConsumptionRow) => (
+                  <strong className="white-space-nowrap">
+                    {formatQty(r.quantity)} {r.unit}
+                  </strong>
+                )}
+              />
+              <Column
+                header="Unit price"
+                body={(r: ConsumptionRow) =>
+                  r.quantity > 0 ? (
+                    <span className="white-space-nowrap">
+                      {formatLkr(round2(r.amountSpent / r.quantity))} <span className="text-color-secondary">/ {r.unit}</span>
+                    </span>
+                  ) : (
+                    "—"
+                  )
+                }
+              />
+              <Column header="Spent" body={(r: ConsumptionRow) => formatLkr(r.amountSpent)} />
+              <Column
+                header="From"
+                body={(r: ConsumptionRow) => {
+                  const s = r.id ? supplyOf.get(r.id) : undefined;
+                  return s ? (
+                    <span className="flex flex-column gap-1">
+                      <Tag value={`Supply · ${s.supplierName}`} severity="success" />
+                      <small className="text-color-secondary">Supplied {formatDue(s.date, true)}</small>
+                    </span>
+                  ) : (
+                    <span className="text-color-secondary">Entered by hand</span>
+                  );
+                }}
+              />
+              <Column
+                header={<span className="p-hidden-accessible">Actions</span>}
+                align="right"
+                body={(r: ConsumptionRow) => (
+                  <div className="flex justify-content-end gap-1">
+                    <Button
+                      type="button"
+                      icon="pi pi-pencil"
+                      rounded
+                      text
+                      aria-label={`Edit this ${formatQty(r.quantity)} ${r.unit} record`}
+                      tooltip="Edit"
+                      tooltipOptions={{ position: "top" }}
+                      onClick={() => onEdit(r)}
+                    />
+                    <Button
+                      type="button"
+                      icon="pi pi-trash"
+                      rounded
+                      text
+                      severity="danger"
+                      aria-label={`Delete this ${formatQty(r.quantity)} ${r.unit} record`}
+                      tooltip="Delete"
+                      tooltipOptions={{ position: "top" }}
+                      onClick={() => onDelete(r)}
+                    />
+                  </div>
+                )}
+              />
+            </DataTable>
+            {line.entered.some((r) => r.id && supplyOf.has(r.id)) && (
+              <small className="text-color-secondary line-height-3">
+                Records from a supply follow that supply. To change the quantity or price, edit the supply on the Supply &amp;
+                demand page; editing the record here changes only your consumption.
+              </small>
+            )}
+          </section>
+        )}
 
         <section className="flex flex-column gap-2">
           <h3 className="m-0 text-base font-semibold">Supply breakdown</h3>

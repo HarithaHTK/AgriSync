@@ -247,6 +247,14 @@ export function ConsumptionView({
           supplies={supplies}
           sourceTag={viewing.group.period !== "DAILY" ? <StatusTag status={viewing.line.status} /> : undefined}
           onClose={() => setViewing(null)}
+          onEdit={(r) => {
+            setViewing(null);
+            setEditing(r);
+          }}
+          onDelete={(r) => {
+            setViewing(null);
+            setDeleting(r);
+          }}
         />
       )}
       {editing && (
@@ -496,38 +504,31 @@ function PeriodDetail({
                   onClick={() => onEditCalculated(group, [l.calculated!])}
                 />
               ) : (
-                <div className="flex flex-column align-items-end gap-1">
-                  {l.entered.map((r) => (
-                    <div key={r.id} className="flex align-items-center gap-1">
-                      {l.entered.length > 1 && (
-                        <small className="text-color-secondary white-space-nowrap">
-                          {formatQty(r.quantity)} {r.unit}
-                        </small>
-                      )}
-                      <Button
-                        type="button"
-                        icon="pi pi-pencil"
-                        rounded
-                        text
-                        aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
-                        tooltip="Edit"
-                        tooltipOptions={{ position: "top" }}
-                        onClick={() => onEdit(r)}
-                      />
-                      <Button
-                        type="button"
-                        icon="pi pi-trash"
-                        rounded
-                        text
-                        severity="danger"
-                        aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
-                        tooltip="Delete"
-                        tooltipOptions={{ position: "top" }}
-                        onClick={() => onDelete(r)}
-                      />
-                    </div>
-                  ))}
-                </div>
+                // One edit/delete per row. With several records (e.g. a supply plus one entered by hand),
+                // they open the details, where each record has its own edit/delete.
+                <>
+                  <Button
+                    type="button"
+                    icon="pi pi-pencil"
+                    rounded
+                    text
+                    aria-label={`Edit ${l.product} for ${formatPeriod(group)}`}
+                    tooltip={l.entered.length > 1 ? `Edit (${l.entered.length} records, choose one in the details)` : "Edit"}
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => (l.entered.length > 1 ? onView(group, l) : onEdit(l.entered[0]))}
+                  />
+                  <Button
+                    type="button"
+                    icon="pi pi-trash"
+                    rounded
+                    text
+                    severity="danger"
+                    aria-label={`Delete ${l.product} for ${formatPeriod(group)}`}
+                    tooltip={l.entered.length > 1 ? `Delete (${l.entered.length} records, choose one in the details)` : "Delete"}
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => (l.entered.length > 1 ? onView(group, l) : onDelete(l.entered[0]))}
+                  />
+                </>
               )}
             </div>
           )}
