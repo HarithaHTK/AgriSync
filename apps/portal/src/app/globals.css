@@ -197,3 +197,15 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { background: transparent; }
 .app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
 .app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }
+
+/* ---- Expandable period rows (components/consumption/consumption-view.tsx) ---- */
+.app-period-table.p-datatable .p-datatable-tbody > tr:not(.p-datatable-row-expansion) { cursor: pointer; }
+.app-period-table.p-datatable .p-datatable-tbody > tr.p-datatable-row-expansion > td { padding: 0; background: var(--ds-muted); }
+.app-period-table.p-datatable .p-datatable-tbody > tr.p-datatable-row-expansion:hover { background: var(--ds-muted); }
+.app-period-detail { padding: .5rem 1.5rem .75rem 4.5rem; }
+.app-period-detail .app-table.p-datatable {
+  border: 1px solid var(--ds-border); border-radius: 8px; overflow: hidden; background: var(--surface-ground);
+}
+.app-period-detail .app-table.p-datatable .p-datatable-thead > tr > th,
+.app-period-detail .app-table.p-datatable .p-datatable-tbody > tr > td { padding: .5rem 1rem; }
+@media (max-width: 640px) { .app-period-detail { padding: .5rem .75rem .75rem; } }
