@@ -14,6 +14,12 @@ import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-date
 import { FormErrors } from "../form-errors";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
+/** A portion's due day as the default supply day; supplies can't be in the future, so later days become today. */
+function portionDay(dueDate: string): Date {
+  const today = new Date();
+  return dueDate > toIsoDate(today) ? today : fromIsoDate(dueDate);
+}
+
 /** Record a supply against `demand` (no `supply`) or edit one. Quantity is in the demand's unit. */
 export function SupplyDialog({
   demand,
@@ -35,7 +41,10 @@ export function SupplyDialog({
   const [portionId, setPortionId] = useState<string | null>(supply ? supply.portionId : (firstOpen?.id ?? null));
   const [supplierName, setSupplierName] = useState(supply?.supplierName ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [date, setDate] = useState<Date | null>(() => (supply ? fromIsoDate(supply.date) : new Date()));
+  // New supplies start on the chosen portion's due day; the user can still pick another day.
+  const [date, setDate] = useState<Date | null>(() =>
+    supply ? fromIsoDate(supply.date) : usesPortions && firstOpen ? portionDay(firstOpen.dueDate) : new Date(),
+  );
   const [quantity, setQuantity] = useState<number | null>(() => {
     if (supply) return supply.quantity;
     const left = firstOpen && usesPortions ? remainingOf(firstOpen.quantity, firstOpen.supplied) : remainingOf(demand.quantity, demand.supplied);
@@ -146,7 +155,10 @@ export function SupplyDialog({
               onChange={(e) => {
                 setPortionId(e.value as string);
                 const p = demand.portions.find((x) => x.id === e.value);
-                if (!supply && p) setQuantity(remainingOf(p.quantity, p.supplied) || null);
+                if (!supply && p) {
+                  setQuantity(remainingOf(p.quantity, p.supplied) || null);
+                  setDate(portionDay(p.dueDate));
+                }
               }}
             />
             {portion && (
