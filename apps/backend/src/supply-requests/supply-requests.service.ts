@@ -70,7 +70,7 @@ export class SupplyRequestsService {
   async send(seller: User, dto: SendSupplyRequestDto): Promise<SupplyRequestDto> {
     const post = await this.prisma.feedPost.findUnique({
       where: { id: dto.postId },
-      include: { demand: { select: { id: true, fulfillment: true, period: true, periodStart: true } } },
+      include: { demand: { select: { id: true, fulfillment: true } } },
     });
     if (!post || !post.demand) throw new BadRequestException("This post is no longer on the feed.");
     if (post.status !== "OPEN") throw new BadRequestException("This post is closed; the buyer doesn't need more supply.");
@@ -87,17 +87,9 @@ export class SupplyRequestsService {
       throw new BadRequestException("This demand isn't split into portions.");
     }
 
-    const start = toIso(demand.periodStart);
-    const end = portion?.dueDate ?? periodEnd(demand.period, start);
+    // Any day from today: the seller proposes it (it defaults to the portion's day) and the buyer decides.
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid delivery date.");
     if (dto.date < toIso(new Date())) throw new BadRequestException("Choose today or a later day for delivery.");
-    if (dto.date < start || dto.date > end) {
-      throw new BadRequestException(
-        portion
-          ? `Deliver between ${start} and the portion's day, ${end}.`
-          : `Deliver within the demand's period (${start} to ${end}).`,
-      );
-    }
 
     const remaining = portion ? portion.remaining : post.remaining.toNumber();
     if (milli(dto.quantity) > milli(remaining)) {

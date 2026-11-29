@@ -38,7 +38,7 @@ export class SendSupplyRequestDto {
 
   @ApiProperty({
     example: "2026-12-02",
-    description: "Day you'd deliver (YYYY-MM-DD): today or later, inside the demand's period, and by the portion's day.",
+    description: "Day you'd deliver (YYYY-MM-DD), today or later. Usually the portion's day; the buyer sees it and decides.",
   })
   @IsDateString({ strict: true }, { message: "Choose a valid delivery date." })
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid delivery date." })

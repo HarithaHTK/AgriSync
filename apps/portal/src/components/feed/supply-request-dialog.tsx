@@ -27,21 +27,30 @@ export function SupplyRequestDialog({
   onSent: (r: SupplyRequest) => void;
 }) {
   const usesPortions = post.fulfillment === "PORTIONS";
-  const openPortions = post.portions.filter((p) => p.remaining > 0 && !takenPortionIds.includes(p.id));
-  const [portionId, setPortionId] = useState<string | null>(usesPortions ? (openPortions[0]?.id ?? null) : null);
-  const portion = post.portions.find((p) => p.id === portionId);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  /** A portion's day is a sensible default delivery date; if it has passed, today. */
+  const defaultDateFor = (iso: string) => {
+    const d = fromIsoDate(iso);
+    return d < today ? today : d;
+  };
+
+  // Portions are keyed by their day (unique within a demand), so the choice never depends on the id alone.
+  const taken = (p: FeedPost["portions"][number]) => !!p.id && takenPortionIds.includes(p.id);
+  const firstOpen = post.portions.find((p) => p.remaining > 0 && !taken(p));
+  const [portionDay, setPortionDay] = useState<string | null>(usesPortions ? (firstOpen?.dueDate ?? null) : null);
+  const portion = post.portions.find((p) => p.dueDate === portionDay);
   /** What the post (or chosen portion) still needs: the most a seller can request. */
   const max = usesPortions ? (portion?.remaining ?? 0) : post.remaining;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const periodStart = fromIsoDate(post.periodStart);
-  const minDate = periodStart > today ? periodStart : today;
-  const maxDate = fromIsoDate(portion?.dueDate ?? post.periodEnd);
-
   const [quantity, setQuantity] = useState<number | null>(max > 0 ? max : null);
   const [unitPrice, setUnitPrice] = useState<number | null>(null);
-  const [date, setDate] = useState<Date | null>(minDate <= maxDate ? minDate : null);
+  const [date, setDate] = useState<Date | null>(() =>
+    portion ? defaultDateFor(portion.dueDate) : defaultDateFor(post.periodStart),
+  );
+  /** Soft hint when the chosen day is after the portion's day or the period: allowed, the buyer decides. */
+  const lateFor = portion?.dueDate ?? post.periodEnd;
+  const late = date !== null && toIsoDate(date) > lateFor;
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,7 +60,8 @@ export function SupplyRequestDialog({
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const problems: string[] = [];
-    if (usesPortions && !portionId) problems.push("Choose which portion you'd supply.");
+    if (usesPortions && !portion) problems.push("Choose which portion you'd supply.");
+    else if (usesPortions && !portion?.id) problems.push("This post is out of date. Refresh the page and try again.");
     if (!quantity || quantity <= 0) problems.push("Enter how much you can supply.");
     else if (quantity > max) problems.push(`The buyer still needs ${qty(max)}; request that much or less.`);
     if (unitPrice === null) problems.push("Enter your unit price.");
@@ -62,7 +72,7 @@ export function SupplyRequestDialog({
     setErrors([]);
     const result = await apiRequest<SupplyRequest>("POST", "/api/supply-requests", {
       postId: post.id,
-      ...(usesPortions ? { portionId } : {}),
+      ...(usesPortions ? { portionId: portion?.id } : {}),
       quantity,
       unitPrice,
       date: toIsoDate(date!),
@@ -118,22 +128,21 @@ export function SupplyRequestDialog({
             <label htmlFor="request-portion">Which portion can you supply?</label>
             <Dropdown
               inputId="request-portion"
-              value={portionId}
+              value={portionDay}
               options={post.portions.map((p) => ({
                 label: `Due ${formatDue(p.dueDate)} · ${
-                  takenPortionIds.includes(p.id) ? "you already requested" : p.remaining > 0 ? `${qty(p.remaining)} needed` : "nothing needed"
+                  taken(p) ? "you already requested" : p.remaining > 0 ? `${qty(p.remaining)} needed` : "nothing needed"
                 }`,
-                value: p.id,
-                disabled: p.remaining <= 0 || takenPortionIds.includes(p.id),
+                value: p.dueDate,
+                disabled: p.remaining <= 0 || taken(p),
               }))}
               placeholder="Choose a portion"
               onChange={(e) => {
-                const p = post.portions.find((x) => x.id === e.value);
-                setPortionId(e.value as string);
+                const p = post.portions.find((x) => x.dueDate === e.value);
+                setPortionDay(e.value as string);
                 if (p) {
                   setQuantity(p.remaining || null);
-                  const due = fromIsoDate(p.dueDate);
-                  if (date && date > due) setDate(due >= minDate ? due : null);
+                  setDate(defaultDateFor(p.dueDate));
                 }
               }}
             />
@@ -178,14 +187,24 @@ export function SupplyRequestDialog({
             value={date}
             onChange={(e) => setDate((e.value as Date | null) ?? null)}
             dateFormat="dd M yy"
-            minDate={minDate}
-            maxDate={maxDate}
+            minDate={today}
             showIcon
             readOnlyInput
           />
-          <small className="text-color-secondary">
-            {usesPortions && portion ? `By ${formatDue(portion.dueDate, true)}, when this portion is needed.` : `Within ${formatPeriod(post)}.`}
-          </small>
+          {late ? (
+            <small className="flex align-items-center gap-1 line-height-3" style={{ color: "var(--orange-600)" }}>
+              <i className="pi pi-exclamation-triangle text-xs" />
+              {portion
+                ? `That's after this portion is needed (${formatDue(portion.dueDate, true)}). You can still send it; the buyer decides.`
+                : `That's after the demand's period (${formatPeriod(post)}). You can still send it; the buyer decides.`}
+            </small>
+          ) : (
+            <small className="text-color-secondary">
+              {portion
+                ? `This portion is needed by ${formatDue(portion.dueDate, true)}. Choose another day if that suits you better.`
+                : `Needed within ${formatPeriod(post)}. Any day from today.`}
+            </small>
+          )}
         </div>
 
         <div className="flex flex-column gap-2">
