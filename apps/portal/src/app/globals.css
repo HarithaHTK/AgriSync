@@ -73,6 +73,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 }
 .app-user-menu.p-menu { min-width: 16rem; border: 1px solid var(--ds-border); border-radius: 10px; }
 .app-error-text { color: var(--ds-danger-text); }
+/* Price log day-to-day change: dearer is a warning, cheaper is good. */
+.app-price-up { color: var(--ds-danger-text); }
+.app-price-down { color: var(--ds-ring); }
 
 /* ---- Page header, cards, tables ---- */
 .page-title { font-size: 1.75rem; font-weight: 600; color: var(--text-color); line-height: 1.2; }

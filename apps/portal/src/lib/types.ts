@@ -92,6 +92,20 @@ export interface Product {
   createdAt: string;
 }
 
+/** A product's unit price on one day. CONSUMPTION follows that day's daily consumption; MANUAL was set by the user. */
+export interface ProductPrice {
+  id: string;
+  productId: string;
+  product: string;
+  /** The product's current category; null when uncategorized. */
+  category: string | null;
+  date: string; // YYYY-MM-DD
+  unit: string;
+  unitPrice: number; // LKR per unit
+  source: "CONSUMPTION" | "MANUAL";
+  updatedAt: string;
+}
+
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
 export interface ImportRow {
   line: number;
