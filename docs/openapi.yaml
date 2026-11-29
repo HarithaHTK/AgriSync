@@ -26,7 +26,7 @@ paths:
         - health
   /api/auth/register:
     post:
-      description: Creates a BUYER account (SELLER registration is not open yet).
+      description: Creates a BUYER or SELLER account.
       operationId: register
       parameters: []
       requestBody:
@@ -214,7 +214,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List your consumption for one period type
@@ -243,7 +243,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Add consumption for a day, week or month (one record per product)
@@ -275,7 +275,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Check a consumption CSV (nothing is saved)
@@ -306,7 +306,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a consumption CSV
@@ -342,7 +342,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such record of yours.
       security:
@@ -364,7 +364,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such record of yours.
       security:
@@ -415,7 +415,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List your daily unit prices
@@ -442,7 +442,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '409':
           description: This product already has a price on that day.
       security:
@@ -477,7 +477,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Check a price CSV (nothing is saved)
@@ -508,7 +508,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a price CSV
@@ -544,7 +544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such price of yours.
         '409':
@@ -568,7 +568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such price of yours.
       security:
@@ -592,7 +592,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List your products
@@ -619,7 +619,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '409':
           description: You already have a product with this name.
       security:
@@ -653,7 +653,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Check a products CSV (nothing is saved)
@@ -684,7 +684,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a products CSV
@@ -717,7 +717,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such product of yours.
         '409':
@@ -742,7 +742,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such product of yours.
       security:
@@ -766,7 +766,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List your product categories (with product counts)
@@ -793,7 +793,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '409':
           description: You already have a category with this name.
       security:
@@ -828,7 +828,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such category of yours.
         '409':
@@ -853,7 +853,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such category of yours.
       security:
@@ -1262,7 +1262,7 @@ components:
       enum:
         - BUYER
         - SELLER
-      description: Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.
+      description: Buyer or seller.
     RegisterRequest:
       type: object
       properties:
@@ -1285,7 +1285,7 @@ components:
           description: Must equal `password`.
         accountType:
           example: BUYER
-          description: Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.
+          description: Buyer or seller.
           allOf:
             - $ref: '#/components/schemas/AccountType'
       required:
@@ -1339,8 +1339,8 @@ components:
         redirectTo:
           type: string
           description: >-
-            Where the portal should send this user: the admin portal for admins, the dashboard
-            otherwise.
+            Where the portal should send this user: /admin for admins, /seller for sellers,
+            /dashboard for buyers.
           example: /dashboard
       required:
         - user
@@ -1370,9 +1370,7 @@ components:
           type: string
           example: jane@example.com
         role:
-          description: >-
-            Admins can assign any role, including SELLER (even while seller self-registration is
-            closed).
+          description: Admins can assign any role.
           allOf:
             - $ref: '#/components/schemas/Role'
         password:

@@ -37,7 +37,7 @@ export class UpdateUserDto {
   @ApiPropertyOptional({
     enum: ROLES,
     enumName: "Role",
-    description: "Admins can assign any role, including SELLER (even while seller self-registration is closed).",
+    description: "Admins can assign any role.",
   })
   @IsOptional()
   @IsIn(ROLES, { message: "Role must be Admin, Buyer or Seller." })

@@ -37,7 +37,7 @@ const toEntry = (r: RecordWithProduct): EntryLike => ({
   amountSpent: r.amountSpent.toNumber(),
 });
 
-/** Consumption records for buyers/sellers, plus the weekly/monthly rollups calculated from them. */
+/** Consumption records for buyers, plus the weekly/monthly rollups calculated from them. */
 @Injectable()
 export class ConsumptionService {
   constructor(
