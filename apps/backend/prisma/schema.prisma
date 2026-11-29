@@ -238,7 +238,7 @@ model Supply {
   @@map("supplies")
 }
 
-/// OPEN posts still need supply; CLOSED ones were fulfilled or withdrawn. Posts are never deleted.
+/// OPEN posts still need supply; CLOSED ones are fully agreed/supplied or withdrawn. Only the buyer can remove a post.
 enum FeedPostStatus {
   OPEN
   CLOSED
@@ -273,9 +273,9 @@ model FeedPost {
   quantity    Decimal           @db.Decimal(12, 3)
   /// Quantity marked SUPPLIED.
   supplied    Decimal           @db.Decimal(12, 3)
-  /// Everything arranged except CANCELLED supplies.
-  committed   Decimal           @db.Decimal(12, 3)
-  /// What sellers can still offer: quantity − committed, never below 0.
+  /// Quantity in AGREED and SUPPLIED supplies; PENDING ones are still open to sellers.
+  arranged    Decimal           @db.Decimal(12, 3)
+  /// What sellers can still offer: quantity − arranged, never below 0. The post closes at 0.
   remaining   Decimal           @db.Decimal(12, 3)
   /// PORTIONS demands: [{ dueDate, quantity, remaining }], ordered by day.
   portions    Json              @default("[]")

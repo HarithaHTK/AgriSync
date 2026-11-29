@@ -4,7 +4,7 @@ import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { type Demand, type FeedPost, PERIOD_LABELS } from "@/lib/types";
+import { type Demand, type FeedPost, PERIOD_LABELS, type Supply } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { DetailList } from "../detail-list";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
@@ -12,11 +12,14 @@ import { formatDue, formatQty, remainingOf } from "./demand-utils";
 /** Confirms publishing a demand to the AgriSync feed, showing what sellers will see. */
 export function PublishPostDialog({
   demand,
+  supplies,
   buyerName,
   onClose,
   onPublished,
 }: {
   demand: Demand;
+  /** The demand's supplies; only agreed and supplied ones count as taken on the feed. */
+  supplies: Supply[];
   buyerName: string;
   onClose: () => void;
   onPublished: (post: FeedPost) => void;
@@ -24,7 +27,9 @@ export function PublishPostDialog({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const qty = (n: number) => `${formatQty(n)} ${demand.unit}`;
-  const needed = remainingOf(demand.quantity, demand.committed);
+  const needed = remainingOf(demand.quantity, demand.supplied + demand.agreed);
+  const taken = (portionId: string) =>
+    supplies.filter((s) => s.portionId === portionId && (s.status === "AGREED" || s.status === "SUPPLIED")).reduce((n, s) => n + s.quantity, 0);
 
   async function publish() {
     setBusy(true);
@@ -64,15 +69,16 @@ export function PublishPostDialog({
             { label: PERIOD_LABELS[demand.period], value: formatPeriod(demand) },
             { label: "Still needed", value: `${qty(needed)} of ${qty(demand.quantity)}` },
             ...(demand.fulfillment === "PORTIONS"
-              ? [{ label: "Portions", value: demand.portions.map((p) => `${formatDue(p.dueDate)}: ${qty(remainingOf(p.quantity, p.committed))}`).join(" · ") }]
+              ? [{ label: "Portions", value: demand.portions.map((p) => `${formatDue(p.dueDate)}: ${qty(remainingOf(p.quantity, taken(p.id)))}`).join(" · ") }]
               : []),
             ...(demand.notes ? [{ label: "Notes", value: demand.notes }] : []),
             { label: "Posted by", value: buyerName },
           ]}
         />
         <p className="m-0 line-height-3 text-color-secondary">
-          The post follows this demand: when you change the quantity or its supplies, sellers see the new figures and a history of the
-          change. Once it&apos;s fully supplied the post is marked closed, but stays visible. Your email isn&apos;t shown.
+          Pending supplies still count as needed. The post follows this demand: when you change the quantity or a supply is agreed or
+          delivered, sellers see the new figures and a history of the change. Once suppliers have agreed to the whole quantity the post
+          shows as fulfilled and closed, but stays visible. You can remove it from the feed at any time. Your email isn&apos;t shown.
         </p>
       </div>
     </Dialog>

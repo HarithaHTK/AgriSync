@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -54,7 +56,8 @@ export class FeedController {
     summary: "Publish one of your demands to the feed",
     description:
       "Sellers see what's still needed (quantity minus everything arranged). The post updates as you edit the demand " +
-      "and its supplies, and closes once the demand is fully supplied.",
+      "and its supplies (pending supplies still count as needed), and closes once suppliers have agreed to or " +
+      "delivered the whole quantity.",
   })
   @ApiCreatedResponse({ type: FeedPostDto })
   @ApiBadRequestResponse({ description: "Not one of your demands, or it's already fulfilled." })
@@ -62,5 +65,19 @@ export class FeedController {
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
   publish(@CurrentUser() user: User, @Body() dto: PublishFeedPostDto): Promise<FeedPostDto> {
     return this.service.publish(user, dto.demandId);
+  }
+
+  @Delete(":id")
+  @Roles("BUYER")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Remove one of your posts from the feed",
+    description: "Sellers no longer see it, history included. The demand stays and can be published again.",
+  })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: "No such post of yours." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+  remove(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.service.remove(user, id);
   }
 }

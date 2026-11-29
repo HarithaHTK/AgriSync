@@ -1,9 +1,8 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
-import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
-import type { DemandDto } from "../supply-demand/dto/demand.dto.js";
+import { DEMAND_INCLUDE, type DemandRow, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
 import type { FeedPostDto, FeedPostEventTypeName, FeedPostPortionDto, FeedPostStatusName, ListFeedQueryDto } from "./dto/feed.dto.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
@@ -15,31 +14,51 @@ const POST_INCLUDE = {
 type PostRow = Prisma.FeedPostGetPayload<{ include: typeof POST_INCLUDE }>;
 
 /** Still needed: quantity − arranged, never below 0. */
-const remainingOf = (quantity: number, committed: number) => fromMilli(Math.max(0, milli(quantity) - milli(committed)));
+const remainingOf = (quantity: number, arranged: number) => fromMilli(Math.max(0, milli(quantity) - milli(arranged)));
 
-/** A post closes once the demand is fully delivered (SUPPLIED ≥ quantity). */
-const statusFor = (d: DemandDto): FeedPostStatusName => (d.status === "FULFILLED" || d.status === "OVER" ? "CLOSED" : "OPEN");
+/**
+ * What counts as taken on the feed: AGREED and SUPPLIED supplies. PENDING ones are still only being discussed,
+ * so sellers can still offer that quantity. Returns the total and per-portion amounts (in the demand's unit).
+ */
+function arrangedOf(row: DemandRow): { total: number; byPortion: Map<string, number> } {
+  let total = 0;
+  const byPortion = new Map<string, number>();
+  for (const s of row.supplies) {
+    if (s.status !== "AGREED" && s.status !== "SUPPLIED") continue;
+    const q = milli(s.quantity.toNumber());
+    total += q;
+    if (s.portionId) byPortion.set(s.portionId, (byPortion.get(s.portionId) ?? 0) + q);
+  }
+  return { total: fromMilli(total), byPortion: new Map([...byPortion].map(([k, v]) => [k, fromMilli(v)])) };
+}
 
-/** The demand fields a post mirrors. */
-function snapshotOf(d: DemandDto) {
+/** The demand fields a post mirrors, and whether it is still open (agreed + supplied below the quantity). */
+function snapshotOf(row: DemandRow) {
+  const d = toDemandDto(row);
+  const arranged = arrangedOf(row);
   const portions: FeedPostPortionDto[] = d.portions.map((p) => ({
     dueDate: p.dueDate,
     quantity: p.quantity,
-    remaining: remainingOf(p.quantity, p.committed),
+    remaining: remainingOf(p.quantity, arranged.byPortion.get(p.id) ?? 0),
   }));
+  const remaining = remainingOf(d.quantity, arranged.total);
+  const status: FeedPostStatusName = milli(remaining) === 0 ? "CLOSED" : "OPEN";
   return {
-    productName: d.product,
-    category: d.category,
-    period: d.period,
-    periodStart: toDate(d.periodStart),
-    unit: d.unit,
-    fulfillment: d.fulfillment,
-    notes: d.notes,
-    quantity: d.quantity,
-    supplied: d.supplied,
-    committed: d.committed,
-    remaining: remainingOf(d.quantity, d.committed),
-    portions: portions as unknown as Prisma.InputJsonValue,
+    status,
+    data: {
+      productName: d.product,
+      category: d.category,
+      period: d.period,
+      periodStart: toDate(d.periodStart),
+      unit: d.unit,
+      fulfillment: d.fulfillment,
+      notes: d.notes,
+      quantity: d.quantity,
+      supplied: d.supplied,
+      arranged: arranged.total,
+      remaining,
+      portions: portions as unknown as Prisma.InputJsonValue,
+    },
   };
 }
 
@@ -67,7 +86,7 @@ function toPostDto(p: PostRow): FeedPostDto {
     notes: p.notes,
     quantity: num(p.quantity),
     supplied: num(p.supplied),
-    committed: num(p.committed),
+    arranged: num(p.arranged),
     remaining: num(p.remaining),
     portions: (p.portions as unknown as FeedPostPortionDto[]) ?? [],
     status: p.status,
@@ -120,10 +139,11 @@ export class FeedService {
     });
     if (!row) throw new BadRequestException("Choose one of your demands.");
     if (row.feedPost) throw new ConflictException("This demand is already published to the feed.");
-    const demand = toDemandDto(row);
-    if (statusFor(demand) === "CLOSED") throw new BadRequestException("This demand is already fulfilled, so there's nothing to publish.");
+    const { status, data: snapshot } = snapshotOf(row);
+    if (status === "CLOSED") {
+      throw new BadRequestException("Suppliers have already agreed to the whole quantity, so there's nothing to publish.");
+    }
 
-    const snapshot = snapshotOf(demand);
     const created = await this.prisma.feedPost.create({
       data: {
         ...snapshot,
@@ -138,7 +158,7 @@ export class FeedService {
 
   /**
    * Brings a demand's post (if it has one) in line with the demand, and records what changed:
-   * quantity up/down, a new still-needed amount, or the post closing/reopening as SUPPLIED crosses the quantity.
+   * quantity up/down, a new still-needed amount, or the post closing/reopening as agreed + supplied crosses the quantity.
    */
   async syncDemand(db: Db, demandId: string): Promise<void> {
     const post = await db.feedPost.findUnique({ where: { demandId } });
@@ -146,9 +166,7 @@ export class FeedService {
     const row = await db.demand.findUnique({ where: { id: demandId }, include: DEMAND_INCLUDE });
     if (!row) return;
 
-    const demand = toDemandDto(row);
-    const next = snapshotOf(demand);
-    const status = statusFor(demand);
+    const { status, data: next } = snapshotOf(row);
     const before = { quantity: num(post.quantity), remaining: num(post.remaining) };
 
     const events: { type: FeedPostEventTypeName; previousQuantity: number | null; previousRemaining: number | null }[] = [];
@@ -167,7 +185,7 @@ export class FeedService {
     const unchanged =
       !events.length &&
       milli(next.supplied) === milli(num(post.supplied)) &&
-      milli(next.committed) === milli(num(post.committed)) &&
+      milli(next.arranged) === milli(num(post.arranged)) &&
       samePortions(next.portions, post.portions) &&
       next.productName === post.productName &&
       next.category === post.category &&
@@ -187,6 +205,12 @@ export class FeedService {
         events: { create: events.map((e) => ({ ...e, quantity: next.quantity, remaining: next.remaining })) },
       },
     });
+  }
+
+  /** The buyer takes their post off the feed. The demand stays; it can be published again later. */
+  async remove(user: User, id: string): Promise<void> {
+    const { count } = await this.prisma.feedPost.deleteMany({ where: { id, userId: user.id } });
+    if (!count) throw new NotFoundException("Feed post not found.");
   }
 
   /** Called before a demand is deleted: its post closes as withdrawn and stays in the feed. */

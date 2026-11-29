@@ -71,6 +71,7 @@ type Modal =
   | { kind: "markSupplied"; supply: Supply }
   | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
   | { kind: "publish"; demand: Demand }
+  | { kind: "removePost"; post: FeedPost }
   | null;
 
 const qtyWithUnit = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
@@ -204,6 +205,7 @@ export function SupplyDemandView({
             onDelete={(d, s) => setModal({ kind: "deleteSupply", demand: d, supply: s })}
             onStatus={changeStatus}
             onPublish={(d) => setModal({ kind: "publish", demand: d })}
+            onRemovePost={(post) => setModal({ kind: "removePost", post })}
           />
         )}
       </SectionCard>
@@ -279,10 +281,29 @@ export function SupplyDemandView({
       {modal?.kind === "publish" && (
         <PublishPostDialog
           demand={modal.demand}
+          supplies={suppliesByDemand.get(modal.demand.id) ?? []}
           buyerName={buyerName}
           onClose={() => setModal(null)}
           onPublished={() => done(`Published the demand for ${modal.demand.product} to the AgriSync feed. Sellers can see it now.`)}
         />
+      )}
+      {modal?.kind === "removePost" && (
+        <ConfirmDeleteDialog
+          header="Remove this post from the feed?"
+          confirmLabel="Yes, remove post"
+          summary={[
+            { label: "Product", value: modal.post.product },
+            { label: PERIOD_LABELS[modal.post.period], value: formatPeriod(modal.post) },
+            { label: "Still needed", value: qtyWithUnit(modal.post.remaining, modal.post.unit) },
+            { label: "Feed status", value: modal.post.status === "OPEN" ? "Open" : "Closed" },
+          ]}
+          note="Sellers will no longer see this post or its history. Your demand and its supplies stay, and you can publish it again later."
+          endpoint={`/api/feed/${modal.post.id}`}
+          onClose={() => setModal(null)}
+          onDeleted={() => done(`Removed the feed post for ${modal.post.product}.`)}
+        >
+          You&apos;re about to take this post off the AgriSync feed:
+        </ConfirmDeleteDialog>
       )}
       {modal?.kind === "unsupply" && (
         <UnsupplyDialog
@@ -493,6 +514,7 @@ function SupplyTable({
   onDelete,
   onStatus,
   onPublish,
+  onRemovePost,
 }: {
   demands: Demand[];
   suppliesByDemand: Map<string, Supply[]>;
@@ -504,6 +526,7 @@ function SupplyTable({
   onDelete: (d: Demand, s: Supply) => void;
   onStatus: (s: Supply, status: SupplyStatus) => void;
   onPublish: (d: Demand) => void;
+  onRemovePost: (post: FeedPost) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -562,7 +585,7 @@ function SupplyTable({
           align="right"
           body={(d: Demand) => (
             <div className="flex justify-content-end align-items-center gap-2 flex-wrap">
-              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} />
+              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} onRemove={onRemovePost} />
               <Button
                 type="button"
                 label="Add supply"
@@ -582,16 +605,47 @@ function SupplyTable({
   );
 }
 
-/** "Publish to feed" for unfulfilled demands; once published, whether the feed post is still open. */
-function FeedAction({ demand, post, onPublish }: { demand: Demand; post: FeedPost | undefined; onPublish: () => void }) {
+/**
+ * "Publish to feed" while suppliers haven't agreed to the whole quantity (pending supplies don't count);
+ * once published, whether the post is open or closed, and a button to remove it from the feed.
+ */
+function FeedAction({
+  demand,
+  post,
+  onPublish,
+  onRemove,
+}: {
+  demand: Demand;
+  post: FeedPost | undefined;
+  onPublish: () => void;
+  onRemove: (post: FeedPost) => void;
+}) {
   if (post) {
-    return post.status === "OPEN" ? (
-      <Tag value="On feed" icon="pi pi-megaphone" severity="info" title="Published to the AgriSync feed; it updates as this demand changes." />
-    ) : (
-      <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="Sellers still see this post, marked closed." />
+    return (
+      <span className="flex align-items-center gap-1">
+        {post.status === "OPEN" ? (
+          <Tag value="On feed" icon="pi pi-megaphone" severity="info" title="Published to the AgriSync feed; it updates as this demand changes." />
+        ) : (
+          <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="Sellers still see this post, marked fulfilled." />
+        )}
+        <Button
+          type="button"
+          icon="pi pi-eye-slash"
+          rounded
+          text
+          severity="danger"
+          aria-label={`Remove the feed post for ${demand.product}`}
+          tooltip="Remove from feed"
+          tooltipOptions={{ position: "top" }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(post);
+          }}
+        />
+      </span>
     );
   }
-  if (demand.status === "FULFILLED" || demand.status === "OVER") return null;
+  if (remainingOf(demand.quantity, demand.supplied + demand.agreed) === 0) return null;
   return (
     <Button
       type="button"

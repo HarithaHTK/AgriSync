@@ -32,7 +32,7 @@ export class FeedPostPortionDto {
   @ApiProperty({ example: 25 })
   quantity: number;
 
-  @ApiProperty({ example: 15, description: "Still needed for this portion: quantity − arranged, never below 0." })
+  @ApiProperty({ example: 15, description: "Still needed for this portion: quantity − agreed and supplied, never below 0." })
   remaining: number;
 }
 
@@ -73,7 +73,7 @@ export class FeedPostBuyerDto {
   name: "FeedPost",
   description:
     "A buyer's demand published to the AgriSync feed. It follows the demand: quantity and still-needed update as the " +
-    "buyer edits it, and it closes (but stays listed) once the demand is fulfilled or withdrawn.",
+    "buyer edits it, and it closes (but stays listed) once suppliers have agreed to the whole quantity, or the demand is withdrawn.",
 })
 export class FeedPostDto {
   @ApiProperty({ format: "uuid" })
@@ -115,10 +115,10 @@ export class FeedPostDto {
   @ApiProperty({ example: 30, description: "Quantity delivered (SUPPLIED)." })
   supplied: number;
 
-  @ApiProperty({ example: 50, description: "Everything arranged except cancelled supplies." })
-  committed: number;
+  @ApiProperty({ example: 50, description: "Quantity suppliers have agreed to or delivered (AGREED + SUPPLIED). PENDING supplies don't count." })
+  arranged: number;
 
-  @ApiProperty({ example: 50, description: "Still needed: quantity − committed, never below 0." })
+  @ApiProperty({ example: 50, description: "Still needed: quantity − arranged, never below 0. The post closes when this reaches 0." })
   remaining: number;
 
   @ApiProperty({ type: [FeedPostPortionDto], description: "Empty unless the demand is filled in portions." })

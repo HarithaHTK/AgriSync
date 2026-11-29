@@ -65,8 +65,9 @@ export function FeedView({ posts }: { posts: FeedPost[] }) {
   return (
     <SectionCard title={<span>AgriSync feed <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        Demands published by buyers. &ldquo;Still needed&rdquo; is what isn&apos;t arranged with a supplier yet. Posts follow the buyer&apos;s
-        records: changes are listed in each post&apos;s history, and fulfilled or withdrawn demands stay here marked closed.
+        Demands published by buyers. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
+        it. Posts follow the buyer&apos;s records: changes are listed in each post&apos;s history, and fulfilled or withdrawn demands stay
+        here marked closed.
       </p>
       <div className="flex flex-wrap gap-2 px-4 py-3">
         <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
@@ -159,7 +160,7 @@ function PostCard({ post: p }: { post: FeedPost }) {
             <span key={x.dueDate} className="surface-100 border-round px-2 py-1 text-sm">
               <span className="font-medium">{formatDue(x.dueDate)}</span>{" "}
               <span className="text-color-secondary">
-                {x.remaining > 0 ? `${qty(x.remaining)} of ${qty(x.quantity)} needed` : `${qty(x.quantity)} arranged`}
+                {x.remaining > 0 ? `${qty(x.remaining)} of ${qty(x.quantity)} needed` : `${qty(x.quantity)} agreed`}
               </span>
             </span>
           ))}
@@ -234,9 +235,9 @@ function describe(e: FeedPostEvent, qty: (n: number) => string) {
         </>
       );
     case "CLOSED":
-      return <>Closed: the demand is fully supplied</>;
+      return <>Fulfilled: suppliers have agreed to the whole quantity</>;
     case "REOPENED":
-      return <>Reopened: the demand needs supply again</>;
+      return <>Reopened: part of the demand needs a supplier again</>;
     case "WITHDRAWN":
       return <>Closed: withdrawn by the buyer</>;
   }

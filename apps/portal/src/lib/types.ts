@@ -202,8 +202,9 @@ export interface FeedPost {
   notes: string | null;
   quantity: number;
   supplied: number;
-  committed: number;
-  /** Still needed: quantity − everything arranged. */
+  /** Agreed + supplied; pending supplies don't count. */
+  arranged: number;
+  /** Still needed: quantity − arranged. The post closes at 0. */
   remaining: number;
   portions: { dueDate: string; quantity: number; remaining: number }[];
   status: FeedPostStatus;
