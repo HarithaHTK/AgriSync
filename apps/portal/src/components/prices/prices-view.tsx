@@ -9,16 +9,18 @@ import { Dropdown } from "primereact/dropdown";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
+import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
 import { formatLkr, type Product, type ProductPrice } from "@/lib/types";
-import { toIsoDate } from "../consumption/period-dates";
+import { formatPeriod, toIsoDate } from "../consumption/period-dates";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { ExportDialog } from "../export-dialog";
 import { SectionCard } from "../section-card";
 import { PriceDialog } from "./price-dialog";
+import { type PeriodPriceGroup, type PeriodPriceLine, type RollupPeriod, rollupPrices } from "./price-rollup";
 
 const ALL = "__all";
 const SOURCE_LABELS: Record<ProductPrice["source"], string> = { CONSUMPTION: "From consumption", MANUAL: "Manual" };
@@ -44,6 +46,17 @@ interface DayGroup {
 }
 
 const DAYS_PER_PAGE = 10;
+const TABS = ["DAILY", "WEEKLY", "MONTHLY"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABELS: Record<Tab, string> = { DAILY: "Daily", WEEKLY: "Weekly", MONTHLY: "Monthly" };
+const TAB_HINTS: Record<Tab, string> = {
+  DAILY:
+    "Saving daily consumption logs that day's unit price for you (total spent ÷ quantity). Add or edit a price here to keep it as you set it; your consumption records don't change.",
+  WEEKLY:
+    "Each product's average unit price per week (Mon–Sun), from its daily prices, compared with its previous week. Edit prices in the Daily tab.",
+  MONTHLY:
+    "Each product's average unit price per month, from its daily prices, compared with its previous month. Edit prices in the Daily tab.",
+};
 
 type Modal = { kind: "price"; price?: ProductPrice } | { kind: "delete"; price: ProductPrice } | { kind: "export" } | null;
 
@@ -55,6 +68,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
   const [search, setSearch] = useState("");
   const [productFilter, setProductFilter] = useState<string>(ALL);
   const [range, setRange] = useState<(Date | null)[] | null>(null);
+  const [tab, setTab] = useState<Tab>("DAILY");
 
   function done(message: string) {
     setModal(null);
@@ -117,12 +131,34 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
   }, [visible, previous]);
   const dayCount = days.length;
 
+  /** Rollups use every price, so each product's previous period is found even outside the filters. */
+  const rollups = useMemo(
+    () => ({ WEEKLY: rollupPrices(prices, "WEEKLY"), MONTHLY: rollupPrices(prices, "MONTHLY") }),
+    [prices],
+  );
+  const periodGroups = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const keep = (l: PeriodPriceLine) =>
+      (productFilter === ALL || l.productId === productFilter) &&
+      (!q || l.product.toLowerCase().includes(q) || (l.category ?? "").toLowerCase().includes(q));
+    const narrow = (groups: PeriodPriceGroup[]) =>
+      groups
+        // A period is shown when it overlaps the chosen dates.
+        .filter((g) => (!from || g.periodEnd >= from) && (!to || g.periodStart <= to))
+        .map((g) => {
+          const lines = g.lines.filter(keep);
+          const changed = (dir: 1 | -1) =>
+            lines.filter((l) => l.previous !== undefined && Math.sign(l.average - l.previous) === dir).length;
+          return { ...g, lines, up: changed(1), down: changed(-1) };
+        })
+        .filter((g) => g.lines.length > 0);
+    return { WEEKLY: narrow(rollups.WEEKLY), MONTHLY: narrow(rollups.MONTHLY) };
+  }, [rollups, search, productFilter, from, to]);
+  const exportCount = tab === "DAILY" ? visible.length : periodGroups[tab].reduce((n, g) => n + g.lines.length, 0);
+
   function exportPrices(format: ExportFormat) {
-    const filter = [
-      search.trim() && `Search: "${search.trim()}"`,
-      productFilter !== ALL && `Product: ${products.find((p) => p.id === productFilter)?.name}`,
-      from && `Dates: ${from === to ? formatDay(from) : `${formatDay(from)} – ${formatDay(to!)}`}`,
-    ].filter(Boolean);
+    if (tab !== "DAILY") return exportPeriodPrices(format, tab);
+    const filter = filterSummary();
     return exportData(format, {
       filename: `agrisync-prices-${fileDate()}`,
       title: "Unit prices",
@@ -140,6 +176,48 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
     });
   }
 
+  function filterSummary() {
+    return [
+      search.trim() && `Search: "${search.trim()}"`,
+      productFilter !== ALL && `Product: ${products.find((p) => p.id === productFilter)?.name}`,
+      from && `Dates: ${from === to ? formatDay(from) : `${formatDay(from)} – ${formatDay(to!)}`}`,
+    ].filter(Boolean);
+  }
+
+  function exportPeriodPrices(format: ExportFormat, period: RollupPeriod) {
+    const groups = periodGroups[period];
+    const rows = [...groups].reverse().flatMap((group) => group.lines.map((line) => ({ group, line })));
+    const noun = period === "WEEKLY" ? "weeks" : "months";
+    const filter = filterSummary();
+    return exportData(format, {
+      filename: `agrisync-${period === "WEEKLY" ? "weekly" : "monthly"}-prices-${fileDate()}`,
+      title: `${TAB_LABELS[period]} average unit prices`,
+      subtitle: [`${rows.length} averages over ${groups.length} ${noun}${filter.length ? ` · ${filter.join(" · ")}` : ""}`, generatedAt()],
+      sheetName: `${TAB_LABELS[period]} prices`,
+      rows,
+      columns: [
+        { header: period === "WEEKLY" ? "Week" : "Month", csvHeader: "period", value: (r) => formatPeriod(r.group), width: 18 },
+        { header: "Start", csvHeader: "period_start", value: (r) => r.group.periodStart, width: 12 },
+        { header: "End", csvHeader: "period_end", value: (r) => r.group.periodEnd, width: 12 },
+        { header: "Product", csvHeader: "product", value: (r) => r.line.product, width: 28 },
+        { header: "Category", csvHeader: "category", value: (r) => r.line.category ?? "", width: 18 },
+        { header: "Unit", csvHeader: "unit", value: (r) => r.line.unit, width: 8 },
+        { header: "Average price", csvHeader: "average_price", value: (r) => r.line.average, type: "money", width: 14 },
+        { header: "Lowest", csvHeader: "min_price", value: (r) => r.line.min, type: "money", width: 12 },
+        { header: "Highest", csvHeader: "max_price", value: (r) => r.line.max, type: "money", width: 12 },
+        { header: "Days priced", csvHeader: "days", value: (r) => r.line.days, type: "number", width: 11 },
+        { header: "Previous average", csvHeader: "previous_average", value: (r) => r.line.previous ?? null, type: "money", width: 16 },
+        {
+          header: "Change",
+          csvHeader: "change",
+          value: (r) => (r.line.previous === undefined ? null : Math.round((r.line.average - r.line.previous) * 100) / 100),
+          type: "money",
+          width: 12,
+        },
+      ],
+    });
+  }
+
   return (
     <>
       <Toast ref={toast} />
@@ -153,10 +231,29 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
         }
         flush
       >
-        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-          Saving daily consumption logs that day&apos;s unit price for you (total spent ÷ quantity). Add or edit a price
-          here to keep it as you set it; your consumption records don&apos;t change.
-        </p>
+        <TabView
+          activeIndex={TABS.indexOf(tab)}
+          onTabChange={(e) => setTab(TABS[e.index])}
+          className="app-tabs"
+          renderActiveOnly
+        >
+          {TABS.map((t) => (
+            <TabPanel
+              key={t}
+              header={
+                <span className="flex align-items-center gap-2">
+                  {TAB_LABELS[t]}
+                  <Tag
+                    value={String(t === "DAILY" ? dayCount : periodGroups[t].length)}
+                    severity="secondary"
+                    rounded
+                  />
+                </span>
+              }
+            />
+          ))}
+        </TabView>
+        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{TAB_HINTS[tab]}</p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
@@ -191,24 +288,32 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             style={{ minWidth: "15rem" }}
           />
         </div>
-        <DayGroupsTable
-          groups={days}
-          previous={previous}
-          emptyMessage={
-            prices.length
-              ? "No prices match your filters."
-              : "No prices yet. Record daily consumption, or use “Add price” to log one."
-          }
-          onEdit={(p) => setModal({ kind: "price", price: p })}
-          onDelete={(p) => setModal({ kind: "delete", price: p })}
-        />
+        {tab === "DAILY" ? (
+          <DayGroupsTable
+            groups={days}
+            previous={previous}
+            emptyMessage={
+              prices.length
+                ? "No prices match your filters."
+                : "No prices yet. Record daily consumption, or use “Add price” to log one."
+            }
+            onEdit={(p) => setModal({ kind: "price", price: p })}
+            onDelete={(p) => setModal({ kind: "delete", price: p })}
+          />
+        ) : (
+          <PeriodGroupsTable
+            key={tab}
+            groups={periodGroups[tab]}
+            emptyMessage={prices.length ? "No prices match your filters." : "No prices yet."}
+          />
+        )}
       </SectionCard>
 
       {modal?.kind === "export" && (
         <ExportDialog
-          title="Download prices"
-          rowCount={visible.length}
-          noun="prices"
+          title={tab === "DAILY" ? "Download prices" : `Download ${TAB_LABELS[tab].toLowerCase()} average prices`}
+          rowCount={exportCount}
+          noun={tab === "DAILY" ? "prices" : "averages"}
           onExport={exportPrices}
           onClose={() => setModal(null)}
         >
@@ -317,26 +422,7 @@ function DayGroupsTable({
         />
         <Column
           header="Price changes"
-          body={(g: DayGroup) =>
-            g.up || g.down ? (
-              <span className="flex align-items-center gap-3">
-                {g.up > 0 && (
-                  <span className="app-price-up flex align-items-center gap-1" title={`${g.up} went up`}>
-                    <i className="pi pi-arrow-up" style={{ fontSize: "0.75rem" }} aria-hidden />
-                    {g.up} up
-                  </span>
-                )}
-                {g.down > 0 && (
-                  <span className="app-price-down flex align-items-center gap-1" title={`${g.down} went down`}>
-                    <i className="pi pi-arrow-down" style={{ fontSize: "0.75rem" }} aria-hidden />
-                    {g.down} down
-                  </span>
-                )}
-              </span>
-            ) : (
-              <span className="text-color-secondary">No change</span>
-            )
-          }
+          body={(g: DayGroup) => <ChangeCounts up={g.up} down={g.down} />}
         />
         <Column
           header="Manual prices"
@@ -421,6 +507,128 @@ function DayDetail({
         />
       </DataTable>
     </div>
+  );
+}
+
+/** One expandable row per week or month, collapsed by default; expanding it lists each product's average. */
+function PeriodGroupsTable({ groups, emptyMessage }: { groups: PeriodPriceGroup[]; emptyMessage: string }) {
+  const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
+  const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
+  const noun = groups[0]?.period === "MONTHLY" ? "month" : "week";
+
+  const toggle = (g: PeriodPriceGroup) =>
+    setExpanded((e) => {
+      const next = { ...e };
+      if (next[g.key]) delete next[g.key];
+      else next[g.key] = true;
+      return next;
+    });
+
+  return (
+    <>
+      {groups.length > 0 && (
+        <div className="flex justify-content-end px-4 pb-2">
+          <Button
+            type="button"
+            text
+            size="small"
+            icon={allExpanded ? "pi pi-angle-double-up" : "pi pi-angle-double-down"}
+            label={allExpanded ? "Collapse all" : "Expand all"}
+            onClick={() => setExpanded(allExpanded ? {} : Object.fromEntries(groups.map((g) => [g.key, true])))}
+          />
+        </div>
+      )}
+      <DataTable
+        value={groups}
+        dataKey="key"
+        size="small"
+        className="app-table app-period-table"
+        emptyMessage={emptyMessage}
+        paginator={groups.length > DAYS_PER_PAGE}
+        rows={DAYS_PER_PAGE}
+        expandedRows={expanded}
+        onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
+        onRowClick={(e) => toggle(e.data as PeriodPriceGroup)}
+        rowExpansionTemplate={(g: PeriodPriceGroup) => <PeriodDetail group={g} noun={noun} />}
+      >
+        <Column expander style={{ width: "3.5rem" }} />
+        <Column
+          header={noun === "month" ? "Month" : "Week"}
+          field="periodStart"
+          body={(g: PeriodPriceGroup) => formatPeriod(g)}
+          className="font-medium"
+        />
+        <Column header="Products" body={(g: PeriodPriceGroup) => <Tag value={String(g.lines.length)} severity="secondary" rounded />} />
+        <Column header={`Change vs previous ${noun}`} body={(g: PeriodPriceGroup) => <ChangeCounts up={g.up} down={g.down} />} />
+      </DataTable>
+    </>
+  );
+}
+
+/** Each product's average price in one week or month. */
+function PeriodDetail({ group, noun }: { group: PeriodPriceGroup; noun: string }) {
+  return (
+    <div className="app-period-detail">
+      <DataTable value={group.lines} dataKey="key" size="small" className="app-table">
+        <Column header="Product" field="product" sortable className="font-medium" />
+        <Column
+          header="Category"
+          field="category"
+          sortable
+          body={(l: PeriodPriceLine) =>
+            l.category ? <Tag value={l.category} severity="success" /> : <span className="text-color-secondary">Uncategorized</span>
+          }
+        />
+        <Column
+          header="Average price"
+          field="average"
+          sortable
+          body={(l: PeriodPriceLine) => (
+            <span>
+              <strong>{formatLkr(l.average)}</strong> <span className="text-color-secondary">/ {l.unit}</span>
+            </span>
+          )}
+        />
+        <Column
+          header="Range"
+          body={(l: PeriodPriceLine) =>
+            l.min === l.max ? (
+              <span className="text-color-secondary">—</span>
+            ) : (
+              <span className="white-space-nowrap">
+                {formatLkr(l.min)} – {formatLkr(l.max)}
+              </span>
+            )
+          }
+        />
+        <Column header="Days priced" field="days" sortable />
+        <Column
+          header={`vs previous ${noun}`}
+          body={(l: PeriodPriceLine) => <PriceChange current={l.average} previous={l.previous} />}
+        />
+      </DataTable>
+    </div>
+  );
+}
+
+/** "↑ 3 up  ↓ 2 down", or "No change". */
+function ChangeCounts({ up, down }: { up: number; down: number }) {
+  if (!up && !down) return <span className="text-color-secondary">No change</span>;
+  return (
+    <span className="flex align-items-center gap-3">
+      {up > 0 && (
+        <span className="app-price-up flex align-items-center gap-1">
+          <i className="pi pi-arrow-up" style={{ fontSize: "0.75rem" }} aria-hidden />
+          {up} up
+        </span>
+      )}
+      {down > 0 && (
+        <span className="app-price-down flex align-items-center gap-1">
+          <i className="pi pi-arrow-down" style={{ fontSize: "0.75rem" }} aria-hidden />
+          {down} down
+        </span>
+      )}
+    </span>
   );
 }
 
