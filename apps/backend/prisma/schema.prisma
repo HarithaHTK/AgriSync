@@ -18,7 +18,7 @@ model HealthCheck {
   @@map("health_checks")
 }
 
-/// BUYER and SELLER self-register on the portal (SELLER registration is disabled for now);
+/// BUYER and SELLER self-register on the portal;
 /// ADMIN is only created by the startup seed.
 enum Role {
   BUYER
@@ -26,7 +26,7 @@ enum Role {
   SELLER
 }
 
-/// Portal accounts. ADMIN users use the admin portal; BUYER/SELLER accounts use the portal dashboard.
+/// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, BUYERs the portal dashboard.
 /// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
 model User {
   id                 String              @id @default(uuid()) @db.Uuid

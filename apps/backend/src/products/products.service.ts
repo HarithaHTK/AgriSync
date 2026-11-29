@@ -36,7 +36,7 @@ async function uniqueName<T>(what: "product" | "category", run: () => Promise<T>
   }
 }
 
-/** Each buyer/seller's own products and categories. Every query is scoped to the caller. */
+/** Each buyer's own products and categories. Every query is scoped to the caller. */
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}

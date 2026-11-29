@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { AuthResponse } from "./types";
+import type { AuthResponse, Role } from "./types";
 
 // Server-side calls go straight to the backend (same default as the /api rewrite in next.config.ts).
 const backendUrl = () => process.env.BACKEND_URL ?? `http://localhost:${process.env.BACKEND_PORT ?? 3001}`;
@@ -24,21 +24,22 @@ export const getSession = cache(async (): Promise<AuthResponse | null> => {
   }
 });
 
-/** Portal dashboard pages: buyers and sellers. Admins are sent to their own portal. */
-export async function requireUser(): Promise<AuthResponse> {
+/** Requires a signed-in user with the given role; anyone else is sent to their own home (or /login). */
+async function requireRole(role: Role): Promise<AuthResponse> {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.user.role === "ADMIN") redirect("/admin");
+  if (session.user.role !== role) redirect(session.redirectTo);
   return session;
 }
 
-/** Admin portal pages: ADMIN only. The backend enforces this again on every admin API call. */
-export async function requireAdmin(): Promise<AuthResponse> {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  if (session.user.role !== "ADMIN") redirect("/dashboard");
-  return session;
-}
+/** Buyer dashboard pages (/dashboard). The backend enforces this again on every API call. */
+export const requireBuyer = () => requireRole("BUYER");
+
+/** Seller portal pages (/seller). */
+export const requireSeller = () => requireRole("SELLER");
+
+/** Admin portal pages (/admin). The backend enforces this again on every admin API call. */
+export const requireAdmin = () => requireRole("ADMIN");
 
 /** Login/register pages: send already signed-in users to their home. */
 export async function redirectIfSignedIn(): Promise<void> {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { ProductsView } from "@/components/products/products-view";
-import { backendFetch, requireUser } from "@/lib/session";
+import { backendFetch, requireBuyer } from "@/lib/session";
 import type { Product, ProductCategory } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Products · AgriSync" };
@@ -14,7 +14,7 @@ async function load<T>(path: string): Promise<{ data: T[]; status: number | null
 
 /** Each buyer/seller's own products and the categories they group them into. */
 export default async function ProductsPage() {
-  await requireUser();
+  await requireBuyer();
   const [products, categories] = await Promise.all([
     load<Product>("/api/products"),
     load<ProductCategory>("/api/product-categories"),

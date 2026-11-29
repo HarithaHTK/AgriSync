@@ -41,7 +41,7 @@ async function oncePerDay<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Each buyer/seller's daily unit-price log. Every query is scoped to the caller. */
+/** Each buyer's daily unit-price log. Every query is scoped to the caller. */
 @Injectable()
 export class PricesService {
   constructor(private readonly prisma: PrismaService) {}

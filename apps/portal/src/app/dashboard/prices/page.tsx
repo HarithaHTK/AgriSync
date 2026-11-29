@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { PricesView } from "@/components/prices/prices-view";
-import { backendFetch, requireUser } from "@/lib/session";
+import { backendFetch, requireBuyer } from "@/lib/session";
 import type { Product, ProductPrice } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Prices · AgriSync" };
@@ -14,7 +14,7 @@ async function load<T>(path: string): Promise<{ data: T[]; status: number | null
 
 /** Each buyer/seller's daily unit-price log, filled from daily consumption and editable by hand. */
 export default async function PricesPage() {
-  await requireUser();
+  await requireBuyer();
   const [prices, products] = await Promise.all([load<ProductPrice>("/api/prices"), load<Product>("/api/products")]);
   const failed = [prices, products].find((r) => r.status !== null);
 

@@ -17,8 +17,8 @@ export type RoleName = (typeof ROLES)[number];
 /** Account types offered on the registration form. */
 export const ACCOUNT_TYPES = ["BUYER", "SELLER"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
-/** Account types that can currently register. Add "SELLER" here to enable seller sign-up. */
-export const OPEN_ACCOUNT_TYPES: readonly AccountType[] = ["BUYER"];
+/** Account types that can currently register. */
+export const OPEN_ACCOUNT_TYPES: readonly AccountType[] = ["BUYER", "SELLER"];
 
 /** The decorated field must equal another field of the same object (e.g. confirmPassword === password). */
 function Matches(property: string, options?: ValidationOptions) {
@@ -93,7 +93,7 @@ export class RegisterDto {
     enum: ACCOUNT_TYPES,
     enumName: "AccountType",
     example: "BUYER",
-    description: "Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.",
+    description: "Buyer or seller.",
   })
   @IsIn(OPEN_ACCOUNT_TYPES, {
     message: ({ value }) =>
@@ -131,7 +131,7 @@ export class AuthResponseDto {
   user: UserDto;
 
   @ApiProperty({
-    description: "Where the portal should send this user: the admin portal for admins, the dashboard otherwise.",
+    description: "Where the portal should send this user: /admin for admins, /seller for sellers, /dashboard for buyers.",
     example: "/dashboard",
   })
   redirectTo: string;

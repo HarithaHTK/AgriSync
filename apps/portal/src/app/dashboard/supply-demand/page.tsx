@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { SupplyDemandView } from "@/components/supply-demand/supply-demand-view";
-import { backendFetch, requireUser } from "@/lib/session";
+import { backendFetch, requireBuyer } from "@/lib/session";
 import type { Demand, Product, Supply } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Supply & demand · AgriSync" };
@@ -14,7 +14,7 @@ async function load<T>(path: string): Promise<{ data: T[]; status: number | null
 
 /** Each buyer/seller's daily, weekly and monthly demands, and the supplies recorded against them. */
 export default async function SupplyDemandPage() {
-  await requireUser();
+  await requireBuyer();
   const [demands, supplies, products] = await Promise.all([
     load<Demand>("/api/demands"),
     load<Supply>("/api/supplies"),

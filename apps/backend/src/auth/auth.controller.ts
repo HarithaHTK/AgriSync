@@ -29,7 +29,7 @@ export class AuthController {
   @Post("register")
   @ApiOperation({
     summary: "Create a portal account and sign in",
-    description: "Creates a BUYER account (SELLER registration is not open yet).",
+    description: "Creates a BUYER or SELLER account.",
   })
   @ApiCreatedResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie." })
   @ApiBadRequestResponse({ description: "Validation failed." })

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { ConsumptionView } from "@/components/consumption/consumption-view";
 import { PageHeader } from "@/components/page-header";
-import { backendFetch, requireUser } from "@/lib/session";
+import { backendFetch, requireBuyer } from "@/lib/session";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriod, type ConsumptionRow, type Product, type Supply } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Consumption · AgriSync" };
 
 /** Buyers/sellers record what they used per day, week or month; the backend calculates rollups. */
 export default async function ConsumptionPage() {
-  await requireUser();
+  await requireBuyer();
 
   const [results, products, supplies] = await Promise.all([
     Promise.all(

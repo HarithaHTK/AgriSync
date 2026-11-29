@@ -26,8 +26,8 @@ export function toUserDto(u: Pick<User, keyof typeof USER_DTO_SELECT>): UserDto 
   return { id, email, firstName, lastName, role, createdAt: createdAt.toISOString() };
 }
 
-/** Admins land in the admin portal; everyone else in the portal dashboard. */
-export const homeFor = (role: User["role"]) => (role === "ADMIN" ? "/admin" : "/dashboard");
+/** Admins land in the admin portal, sellers in the seller portal, buyers in the dashboard. */
+export const homeFor = (role: User["role"]) => (role === "ADMIN" ? "/admin" : role === "SELLER" ? "/seller" : "/dashboard");
 
 export interface IssuedSession {
   token: string;

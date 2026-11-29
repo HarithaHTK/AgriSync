@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { DetailList } from "@/components/detail-list";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
-import { requireUser } from "@/lib/session";
+import { requireBuyer } from "@/lib/session";
 import { ROLE_LABELS } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard · AgriSync" };
 
-/** Portal dashboard for buyers and sellers. Admins are redirected to /admin. */
+/** Buyer dashboard. Admins and sellers are redirected to their own portals. */
 export default async function DashboardPage() {
-  const { user } = await requireUser();
+  const { user } = await requireBuyer();
 
   return (
     <>
