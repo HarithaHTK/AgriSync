@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { Message } from "primereact/message";
+import { PageHeader } from "@/components/page-header";
+import { SupplyDemandView } from "@/components/supply-demand/supply-demand-view";
+import { backendFetch, requireUser } from "@/lib/session";
+import type { Demand, Product, Supply } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Supply & demand · AgriSync" };
+
+async function load<T>(path: string): Promise<{ data: T[]; status: number | null }> {
+  const res = await backendFetch(path).catch(() => null);
+  return res?.ok ? { data: (await res.json()) as T[], status: null } : { data: [], status: res?.status ?? 0 };
+}
+
+/** Each buyer/seller's daily, weekly and monthly demands, and the supplies recorded against them. */
+export default async function SupplyDemandPage() {
+  await requireUser();
+  const [demands, supplies, products] = await Promise.all([
+    load<Demand>("/api/demands"),
+    load<Supply>("/api/supplies"),
+    load<Product>("/api/products"),
+  ]);
+  const failed = [demands, supplies, products].find((r) => r.status !== null);
+
+  return (
+    <>
+      <PageHeader
+        title="Supply & demand"
+        subtitle="What you need, and what your suppliers have delivered"
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Supply & demand" }]}
+      />
+      {failed && (
+        <Message
+          severity="error"
+          text={`Could not load your supply & demand${failed.status ? ` (HTTP ${failed.status})` : ""}.`}
+          className="w-full justify-content-start mb-3"
+        />
+      )}
+      <SupplyDemandView demands={demands.data} supplies={supplies.data} products={products.data} />
+    </>
+  );
+}

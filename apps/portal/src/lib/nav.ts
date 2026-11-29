@@ -23,6 +23,7 @@ export const PORTAL_NAV: NavSection[] = [
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
       { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
       { label: "Prices", href: "/dashboard/prices", icon: "pi pi-tag" },
+      { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
     ],
   },
 ];
