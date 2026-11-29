@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/session";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { user } = await requireAdmin();
   return (
-    <AppShell title="AgriSync Admin" user={user} items={ADMIN_NAV}>
+    <AppShell title="AgriSync Admin" user={user} sections={ADMIN_NAV}>
       {children}
     </AppShell>
   );

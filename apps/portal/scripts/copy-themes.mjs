@@ -60,10 +60,10 @@ const THEMES = {
       "#1f2937": "#18181b",
       "#111827": "#09090b",
       "#d1d5db": "#e4e4e7", // input borders
-      "#e5e7eb": "#e4e4e7", // borders
+      "#e5e7eb": "#ebebed", // card / table / divider borders (design)
       "#f3f4f6": "#f4f4f5", // muted fills
       "#f9fafb": "#ffffff", // surface-ground: page is white in the design
-      "#dfe7ef": "#e4e4e7", // surface-border
+      "#dfe7ef": "#ebebed", // surface-border (design)
       "#9ca3af": "#a1a1aa", // hover/indicator grays
     },
     rgb: { "16, 185, 129": "43, 127, 255" },

@@ -40,7 +40,7 @@ export function UsersTable({ users, currentUserId }: { users: User[]; currentUse
   return (
     <>
       <Toast ref={toast} />
-      <DataTable value={users} dataKey="id" stripedRows size="small" emptyMessage="No users found." className="shadow-1">
+      <DataTable value={users} dataKey="id" size="small" emptyMessage="No users found." className="app-table">
         <Column
           header="Name"
           field="firstName"

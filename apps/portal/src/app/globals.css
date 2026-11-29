@@ -9,20 +9,119 @@ body {
   background: var(--surface-ground);
 }
 a { color: var(--primary-color); }
-main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
+main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 
-/* ---- Signed-in shell: docked side drawer (see components/app-shell.tsx) ---- */
+/* ---- Dashboard design tokens (sampled from images/ dashboard screenshots) ---- */
+:root {
+  --ds-border: #ebebed;        /* cards, sidebar, dividers */
+  --ds-control-border: #e4e4e7; /* inputs, buttons, dropdowns */
+  --ds-muted: #f4f4f5;         /* active / hover nav item */
+  --ds-label: #9f9fa9;         /* sidebar section labels */
+  --ds-ring: #00c950;          /* avatar ring */
+  --ds-danger-text: #e7000b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ds-border: #27272a;
+    --ds-control-border: #27272a;
+    --ds-muted: #18181b;
+    --ds-label: #52525c;
+    --ds-danger-text: #ff6467;
+  }
+}
+
+/* ---- Signed-in shell (components/app-shell.tsx) ---- */
 .app-nav {
   position: sticky; top: 0; height: 100vh;
-  width: 16rem; flex-shrink: 0;
+  width: 17rem; flex-shrink: 0;
+  background: var(--surface-ground);
+  border-right: 1px solid var(--ds-border);
   transition: width .2s ease;
 }
-.app-nav-collapsed { width: 4.75rem; }
+.app-nav-collapsed { width: 5rem; }
+.app-nav-logo-row { height: 4.5rem; flex-shrink: 0; }
 .app-nav-logo { max-width: 100%; object-fit: contain; display: block; }
-.app-nav-link { color: var(--text-color); transition: background-color .15s; }
-.app-nav-link:hover { background: var(--surface-hover); }
+/* Square collapse button straddling the sidebar's right edge. */
+.app-nav-toggle {
+  position: absolute; top: 1.25rem; right: -1rem; z-index: 2;
+  width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--ds-control-border); border-radius: 8px;
+  background: var(--surface-ground); color: var(--text-color-secondary); cursor: pointer;
+}
+.app-nav-toggle:hover { color: var(--text-color); }
+.app-nav-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-nav-section {
+  padding: 0 .75rem .5rem; font-size: .85rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .02em; color: var(--ds-label);
+}
+.app-nav-section-rule { height: 1px; margin: 0 .5rem .75rem; background: var(--ds-border); }
+.app-nav-link {
+  height: 2.75rem; padding: 0 .75rem; border-radius: 8px;
+  color: var(--text-color); font-weight: 500; transition: background-color .15s, color .15s;
+}
+.app-nav-icon { font-size: 1.15rem; color: var(--text-color-secondary); }
+.app-nav-link:hover { background: var(--ds-muted); }
 .app-nav-link-active,
-.app-nav-link-active:hover { background: var(--highlight-bg); color: var(--highlight-text-color); font-weight: 600; }
+.app-nav-link-active:hover { background: var(--ds-muted); color: var(--primary-color); }
+.app-nav-link-active .app-nav-icon { color: var(--primary-color); }
+.app-topbar { height: 4.5rem; flex-shrink: 0; background: var(--surface-ground); }
+.app-avatar-button { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.app-avatar-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-avatar.p-avatar {
+  width: 2.5rem; height: 2.5rem; font-weight: 600;
+  background: var(--ds-muted); color: var(--text-color);
+  box-shadow: 0 0 0 2px var(--surface-ground), 0 0 0 4px var(--ds-ring);
+}
+.app-user-menu.p-menu { min-width: 16rem; border: 1px solid var(--ds-border); border-radius: 10px; }
+.app-error-text { color: var(--ds-danger-text); }
+
+/* ---- Page header, cards, tables ---- */
+.page-title { font-size: 1.75rem; font-weight: 600; color: var(--text-color); line-height: 1.2; }
+.page-subtitle { font-size: 1.05rem; color: var(--text-color-secondary); }
+.section-card {
+  background: var(--surface-ground);
+  border: 1px solid var(--ds-border); border-radius: 12px; overflow: hidden;
+}
+.section-card-header { min-height: 3.75rem; padding: .75rem 1.5rem; border-bottom: 1px solid var(--ds-border); }
+.section-card-title { font-size: 1.15rem; font-weight: 600; color: var(--text-color); }
+.section-card-body { padding: 1.25rem 1.5rem; }
+.app-table.p-datatable .p-datatable-thead > tr > th {
+  background: transparent; color: var(--text-color-secondary); font-weight: 500;
+  border-color: var(--ds-border); padding: .75rem 1.5rem;
+}
+.app-table.p-datatable .p-datatable-tbody > tr { background: transparent; }
+.app-table.p-datatable .p-datatable-tbody > tr > td { border-color: var(--ds-border); padding: .75rem 1.5rem; }
+.app-table.p-datatable .p-datatable-tbody > tr:last-child > td { border-bottom: 0; }
+.app-table.p-datatable .p-datatable-tbody > tr:hover { background: var(--ds-muted); }
+/* ---- Messages + toasts: flat pastel style. Set explicitly because Lara dark builds success from the
+   same emerald tokens as its primary, which the theme generator remaps to blue. ---- */
+.p-message, .p-inline-message, .p-toast .p-toast-message { border-radius: 10px; border-width: 1px !important; border-style: solid; }
+.p-message.p-message-success, .p-inline-message.p-inline-message-success, .p-toast .p-toast-message.p-toast-message-success { background: #f0fdf4; border-color: #b9f8cf; color: #016630; }
+.p-message.p-message-error, .p-inline-message.p-inline-message-error, .p-toast .p-toast-message.p-toast-message-error { background: #fef2f2; border-color: #ffc9c9; color: #9f0712; }
+.p-message.p-message-info, .p-inline-message.p-inline-message-info, .p-toast .p-toast-message.p-toast-message-info { background: #eff6ff; border-color: #bedbff; color: #193cb8; }
+.p-message.p-message-warn, .p-inline-message.p-inline-message-warn, .p-toast .p-toast-message.p-toast-message-warn { background: #fffbeb; border-color: #fee685; color: #973c00; }
+@media (prefers-color-scheme: dark) {
+  .p-message.p-message-success, .p-inline-message.p-inline-message-success, .p-toast .p-toast-message.p-toast-message-success { background: #032e16; border-color: #016630; color: #05df72; }
+  .p-message.p-message-error, .p-inline-message.p-inline-message-error, .p-toast .p-toast-message.p-toast-message-error { background: #460809; border-color: #82181a; color: #ff6467; }
+  .p-message.p-message-info, .p-inline-message.p-inline-message-info, .p-toast .p-toast-message.p-toast-message-info { background: #162456; border-color: #193cb8; color: #51a2ff; }
+  .p-message.p-message-warn, .p-inline-message.p-inline-message-warn, .p-toast .p-toast-message.p-toast-message-warn { background: #461901; border-color: #7b3306; color: #ffb900; }
+}
+.p-message .p-message-icon, .p-inline-message .p-inline-message-icon, .p-message .p-icon, .p-inline-message .p-icon, .p-toast .p-toast-message .p-toast-message-icon, .p-toast .p-toast-message .p-toast-icon-close { color: inherit !important; }
+/* Narrow screens: let wide tables scroll inside their card instead of being clipped. */
+.app-table .p-datatable-wrapper { overflow-x: auto; }
+
+/* ---- Tags: pastel pills (Tailwind -100 bg / -800 text; dark: -950 bg / -400 text) ---- */
+.p-tag { border-radius: 6px; font-weight: 500; font-size: .8rem; padding: .2rem .55rem; }
+.p-tag.p-tag-success { background: #dcfce7; color: #016630; }
+.p-tag.p-tag-danger { background: #ffe2e2; color: #9f0712; }
+.p-tag.p-tag-info { background: #dbeafe; color: #193cb8; }
+.p-tag.p-tag-secondary { background: #f4f4f5; color: #3f3f46; }
+@media (prefers-color-scheme: dark) {
+  .p-tag.p-tag-success { background: #032e16; color: #05df72; }
+  .p-tag.p-tag-danger { background: #460809; color: #ff6467; }
+  .p-tag.p-tag-info { background: #162456; color: #51a2ff; }
+  .p-tag.p-tag-secondary { background: #27272a; color: #d4d4d8; }
+}
 
 /* ---- Logo ---- */
 /* Wrapper for the full logo (transparent PNG, shown as-is in light and dark). */
@@ -63,3 +162,6 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
   /* Lighter end of the logo palette so the copy stays readable on #09090b. */
   .auth-gradient-text { background-image: linear-gradient(90deg, #2fa84f 0%, #6cc24a 50%, #b4ec1c 100%); }
 }
+.app-table.p-datatable .p-sortable-column .p-sortable-column-icon { color: var(--ds-label); width: .8rem; height: .8rem; }
+.app-table.p-datatable .p-sortable-column.p-highlight .p-sortable-column-icon { color: var(--primary-color); }
+.app-table.p-datatable .p-sortable-column.p-highlight { background: transparent; color: var(--text-color); }

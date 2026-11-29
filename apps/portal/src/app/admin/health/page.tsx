@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HealthDashboard } from "@/components/health-dashboard";
+import { PageHeader } from "@/components/page-header";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "System health · AgriSync Admin" };
@@ -8,7 +9,7 @@ export default async function AdminHealthPage() {
   await requireAdmin();
   return (
     <>
-      <h1 className="text-3xl mt-0 mb-4">System health</h1>
+      <PageHeader title="System health" subtitle="Live status of AgriSync services" />
       <HealthDashboard />
     </>
   );

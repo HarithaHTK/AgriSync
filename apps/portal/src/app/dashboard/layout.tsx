@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const { user } = await requireUser();
   return (
-    <AppShell title="AgriSync Portal" user={user} items={PORTAL_NAV}>
+    <AppShell title="AgriSync Portal" user={user} sections={PORTAL_NAV}>
       {children}
     </AppShell>
   );

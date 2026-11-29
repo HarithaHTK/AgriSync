@@ -4,26 +4,31 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "primereact/avatar";
 import { Button } from "primereact/button";
+import { Menu } from "primereact/menu";
+import type { MenuItem } from "primereact/menuitem";
 import { Sidebar } from "primereact/sidebar";
-import { type ReactNode, useEffect, useState } from "react";
-import { LOGO_FULL, LOGO_MARK, type NavItem } from "@/lib/nav";
-import { fullName, type User } from "@/lib/types";
+import { Tag } from "primereact/tag";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection } from "@/lib/nav";
+import { fullName, ROLE_LABELS, type User } from "@/lib/types";
 
 const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
 /**
- * Signed-in layout: a side drawer menu plus the page. On md+ screens the drawer is docked and can
- * collapse to icons (remembered per browser); on small screens it slides in over the page.
+ * Signed-in layout (dashboard design in images/): a sidebar the same color as the page with a right
+ * border, grouped menu, and a collapse button on its edge; a borderless top bar with the avatar menu.
+ * On md+ the sidebar is docked and can collapse to icons (remembered per browser); on small screens
+ * it slides in over the page.
  */
 export function AppShell({
   title,
   user,
-  items,
+  sections,
   children,
 }: {
   title: string;
   user: User;
-  items: NavItem[];
+  sections: NavSection[];
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -48,31 +53,26 @@ export function AppShell({
     });
   }
 
-  const active = (item: NavItem) => pathname === item.href;
-  const current = items.find(active);
+  const isActive = (item: NavItem) => pathname === item.href;
 
   return (
-    <div className="app-shell flex min-h-screen">
+    <div className="flex min-h-screen">
       <aside
-        className={`app-nav hidden md:flex flex-column surface-card border-right-1 surface-border ${
-          collapsed ? "app-nav-collapsed" : ""
-        }`}
+        className={`app-nav hidden md:flex flex-column ${collapsed ? "app-nav-collapsed" : ""}`}
         aria-label={`${title} navigation`}
       >
-        <NavContent items={items} user={user} collapsed={collapsed} isActive={active} />
-        <div className="p-2 border-top-1 surface-border">
-          <Button
-            type="button"
-            text
-            severity="secondary"
-            className={`w-full ${collapsed ? "justify-content-center" : ""}`}
-            icon={collapsed ? "pi pi-angle-double-right" : "pi pi-angle-double-left"}
-            label={collapsed ? undefined : "Collapse"}
-            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-            aria-expanded={!collapsed}
-            onClick={toggleCollapsed}
-          />
-        </div>
+        <NavLogo collapsed={collapsed} />
+        <button
+          type="button"
+          className="app-nav-toggle"
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
+        >
+          <i className={`pi ${collapsed ? "pi-angle-double-right" : "pi-angle-double-left"}`} aria-hidden />
+        </button>
+        <NavMenu sections={sections} collapsed={collapsed} isActive={isActive} />
       </aside>
 
       <Sidebar
@@ -83,11 +83,12 @@ export function AppShell({
         showCloseIcon={false}
         pt={{ content: { className: "p-0 flex flex-column" }, header: { className: "hidden" } }}
       >
-        <NavContent items={items} user={user} collapsed={false} isActive={active} />
+        <NavLogo collapsed={false} />
+        <NavMenu sections={sections} collapsed={false} isActive={isActive} />
       </Sidebar>
 
       <div className="flex-1 flex flex-column min-w-0">
-        <header className="flex align-items-center gap-2 px-3 py-2 surface-card border-bottom-1 surface-border">
+        <header className="app-topbar flex align-items-center gap-2 px-3 md:px-5">
           <Button
             type="button"
             icon="pi pi-bars"
@@ -98,8 +99,9 @@ export function AppShell({
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
           />
-          <span className="font-semibold text-lg">{current?.label ?? title}</span>
-          <span className="ml-auto text-color-secondary text-sm hidden sm:inline">{title}</span>
+          <div className="ml-auto">
+            <UserMenu user={user} />
+          </div>
         </header>
         <main className="w-full">{children}</main>
       </div>
@@ -107,18 +109,68 @@ export function AppShell({
   );
 }
 
-function NavContent({
-  items,
-  user,
+function NavLogo({ collapsed }: { collapsed: boolean }) {
+  return (
+    <div className={`app-nav-logo-row flex align-items-center ${collapsed ? "justify-content-center" : "px-4"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
+      <img
+        src={collapsed ? LOGO_MARK : LOGO_FULL}
+        alt="AgriSync"
+        className="app-nav-logo"
+        style={{ height: collapsed ? 36 : 44 }}
+      />
+    </div>
+  );
+}
+
+function NavMenu({
+  sections,
   collapsed,
   isActive,
 }: {
-  items: NavItem[];
-  user: User;
+  sections: NavSection[];
   collapsed: boolean;
   isActive: (item: NavItem) => boolean;
 }) {
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 pb-4">
+      {sections.map((section) => (
+        <div key={section.label} className="mt-4">
+          {collapsed ? (
+            <div className="app-nav-section-rule" aria-hidden />
+          ) : (
+            <div className="app-nav-section">{section.label}</div>
+          )}
+          <ul className="list-none m-0 p-0 flex flex-column gap-1">
+            {section.items.map((item) => {
+              const on = isActive(item);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={on ? "page" : undefined}
+                    title={collapsed ? item.label : undefined}
+                    className={`app-nav-link p-ripple flex align-items-center gap-3 no-underline ${
+                      collapsed ? "justify-content-center" : ""
+                    } ${on ? "app-nav-link-active" : ""}`}
+                  >
+                    <i className={`${item.icon} app-nav-icon`} aria-hidden />
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** Avatar (green ring, as in the design) opening a menu with the user's details and Sign out. */
+function UserMenu({ user }: { user: User }) {
   const router = useRouter();
+  const menu = useRef<Menu>(null);
   const [busy, setBusy] = useState(false);
 
   async function signOut() {
@@ -129,71 +181,39 @@ function NavContent({
   }
 
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
+  const items: MenuItem[] = [
+    {
+      template: () => (
+        <div className="flex align-items-center gap-3 px-3 py-3">
+          <Avatar label={initials} shape="circle" className="app-avatar flex-shrink-0" />
+          <div className="flex flex-column min-w-0 gap-1">
+            <span className="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {fullName(user)}
+            </span>
+            <small className="text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {user.email}
+            </small>
+            <Tag value={ROLE_LABELS[user.role]} severity="info" className="align-self-start" />
+          </div>
+        </div>
+      ),
+    },
+    { separator: true },
+    { label: busy ? "Signing out…" : "Sign out", icon: "pi pi-sign-out", disabled: busy, command: signOut },
+  ];
 
   return (
     <>
-      <div className="flex align-items-center justify-content-center px-3 py-3 border-bottom-1 surface-border">
-        {/* The emblem reads fine on dark surfaces; only the full logo needs the dark-mode badge. */}
-        <span className={collapsed ? "inline-flex" : "brand-logo-badge"}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
-          <img
-            src={collapsed ? LOGO_MARK : LOGO_FULL}
-            alt="AgriSync"
-            className="app-nav-logo"
-            style={{ height: collapsed ? 40 : 52 }}
-          />
-        </span>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto p-2">
-        <ul className="list-none m-0 p-0 flex flex-column gap-1">
-          {items.map((item) => {
-            const on = isActive(item);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={on ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  className={`app-nav-link p-ripple flex align-items-center gap-3 px-3 py-2 border-round no-underline ${
-                    collapsed ? "justify-content-center" : ""
-                  } ${on ? "app-nav-link-active" : ""}`}
-                >
-                  <i className={`${item.icon} text-lg`} aria-hidden />
-                  {!collapsed && <span>{item.label}</span>}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      <div className={`p-2 border-top-1 surface-border flex flex-column gap-2 ${collapsed ? "align-items-center" : ""}`}>
-        <div className={`flex align-items-center gap-2 px-2 ${collapsed ? "justify-content-center" : ""}`}>
-          <Avatar label={initials} shape="circle" className="flex-shrink-0" title={collapsed ? fullName(user) : undefined} />
-          {!collapsed && (
-            <div className="flex flex-column min-w-0">
-              <span className="font-medium white-space-nowrap overflow-hidden text-overflow-ellipsis">{fullName(user)}</span>
-              <small className="text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">
-                {user.email}
-              </small>
-            </div>
-          )}
-        </div>
-        <Button
-          type="button"
-          icon="pi pi-sign-out"
-          label={collapsed ? undefined : busy ? "Signing out…" : "Sign out"}
-          aria-label="Sign out"
-          tooltip={collapsed ? "Sign out" : undefined}
-          tooltipOptions={{ position: "right" }}
-          outlined
-          size="small"
-          className={collapsed ? "" : "w-full"}
-          loading={busy}
-          onClick={signOut}
-        />
-      </div>
+      <Menu model={items} popup ref={menu} popupAlignment="right" className="app-user-menu" />
+      <button
+        type="button"
+        className="app-avatar-button"
+        onClick={(e) => menu.current?.toggle(e)}
+        aria-label={`Account menu for ${fullName(user)}`}
+        aria-haspopup="menu"
+      >
+        <Avatar label={initials} shape="circle" className="app-avatar" />
+      </button>
     </>
   );
 }

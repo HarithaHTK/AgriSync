@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Card } from "primereact/card";
 import { DetailList } from "@/components/detail-list";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requireUser } from "@/lib/session";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -12,8 +13,8 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="text-3xl mt-0 mb-4">Welcome, {user.firstName}</h1>
-      <Card title="Your account" style={{ maxWidth: 520 }}>
+      <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Your AgriSync account at a glance" />
+      <SectionCard title="Your account" className="max-w-30rem">
         <DetailList
           items={[
             { label: "Name", value: `${user.firstName} ${user.lastName}` },
@@ -22,7 +23,7 @@ export default async function DashboardPage() {
             { label: "Member since", value: new Date(user.createdAt).toLocaleDateString() },
           ]}
         />
-      </Card>
+      </SectionCard>
     </>
   );
 }
