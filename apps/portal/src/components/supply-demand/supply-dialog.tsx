@@ -14,8 +14,6 @@ import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-date
 import { FormErrors } from "../form-errors";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
-const NO_PORTION = "__none";
-
 /** Record a supply against `demand` (no `supply`) or edit one. Quantity is in the demand's unit. */
 export function SupplyDialog({
   demand,
@@ -31,10 +29,10 @@ export function SupplyDialog({
   onClose: () => void;
   onSaved: (s: Supply) => void;
 }) {
-  const usesPortions = demand.fulfillment === "PORTIONS" && demand.portions.length > 0;
+  const usesPortions = demand.fulfillment === "PORTIONS";
   /** New supplies default to the first portion that still needs something. */
   const firstOpen = demand.portions.find((p) => remainingOf(p.quantity, p.supplied) > 0);
-  const [portionId, setPortionId] = useState<string>(supply ? (supply.portionId ?? NO_PORTION) : (firstOpen?.id ?? NO_PORTION));
+  const [portionId, setPortionId] = useState<string | null>(supply ? supply.portionId : (firstOpen?.id ?? null));
   const [supplierName, setSupplierName] = useState(supply?.supplierName ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [date, setDate] = useState<Date | null>(() => (supply ? fromIsoDate(supply.date) : new Date()));
@@ -49,24 +47,30 @@ export function SupplyDialog({
   const [busy, setBusy] = useState(false);
   const formId = "supply-form";
 
-  const portionOptions = [
-    { label: "No specific portion", value: NO_PORTION },
-    ...demand.portions.map((p) => ({
-      label: `Due ${formatDue(p.dueDate)} · ${formatQty(p.quantity)} ${demand.unit} (${formatQty(p.supplied)} supplied)`,
+  const portionOptions = demand.portions.map((p) => {
+    const left = remainingOf(p.quantity, p.supplied);
+    return {
+      label: `Due ${formatDue(p.dueDate)} · ${formatQty(p.quantity)} ${demand.unit} · ${left > 0 ? `${formatQty(left)} still needed` : "fulfilled"}`,
       value: p.id,
-    })),
-  ];
+    };
+  });
+  const portion = demand.portions.find((p) => p.id === portionId);
+  /** What the chosen portion still needs, not counting this supply when editing it. */
+  const portionLeft = portion
+    ? remainingOf(portion.quantity, portion.supplied - (supply?.portionId === portion.id ? supply.quantity : 0))
+    : 0;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const problems: string[] = [];
     if (!supplierName.trim()) problems.push("Enter the supplier's name.");
+    if (usesPortions && !portionId) problems.push("Choose which portion this supply is for.");
     if (!date) problems.push("Choose the day it was supplied.");
     if (!quantity || quantity <= 0) problems.push("Enter the quantity supplied.");
     if (problems.length) return setErrors(problems);
 
     const body = {
-      portionId: usesPortions && portionId !== NO_PORTION ? portionId : null,
+      portionId: usesPortions ? portionId : null,
       supplierName: supplierName.trim(),
       date: toIsoDate(date!),
       quantity,
@@ -133,17 +137,25 @@ export function SupplyDialog({
         </div>
         {usesPortions && (
           <div className="flex flex-column gap-2">
-            <label htmlFor="supply-portion">For portion</label>
+            <label htmlFor="supply-portion">Which portion is this for?</label>
             <Dropdown
               inputId="supply-portion"
               value={portionId}
               options={portionOptions}
+              placeholder="Choose a portion"
               onChange={(e) => {
                 setPortionId(e.value as string);
                 const p = demand.portions.find((x) => x.id === e.value);
                 if (!supply && p) setQuantity(remainingOf(p.quantity, p.supplied) || null);
               }}
             />
+            {portion && (
+              <small className="text-color-secondary line-height-3">
+                {portionLeft > 0
+                  ? `This portion still needs ${formatQty(portionLeft)} ${demand.unit}. If this supplier brings less, record the rest from another supplier against the same portion.`
+                  : "This portion is already fulfilled; anything more shows as over-supplied."}
+              </small>
+            )}
           </div>
         )}
         <div className="grid">

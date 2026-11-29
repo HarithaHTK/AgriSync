@@ -38,10 +38,11 @@ export class SuppliesController {
   @Post()
   @ApiOperation({
     summary: "Record a supply against a demand",
-    description: "Quantity is in the demand's unit. Supplying more than the demand needs is allowed (it shows as over-supplied).",
+    description: "Quantity is in the demand's unit. For a demand filled in portions, say which portion it fills; several " +
+      "suppliers can share a demand or portion. Supplying more than needed is allowed (it shows as over-supplied).",
   })
   @ApiCreatedResponse({ type: SupplyDto })
-  @ApiBadRequestResponse({ description: "Validation failed, the day is in the future, or the demand/portion isn't yours." })
+  @ApiBadRequestResponse({ description: "Validation failed, the day is in the future, no portion was chosen for a portioned demand, or the demand/portion isn't yours." })
   create(@CurrentUser() user: User, @Body() dto: CreateSupplyDto): Promise<SupplyDto> {
     return this.service.createSupply(user, dto);
   }

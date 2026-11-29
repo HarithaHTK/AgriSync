@@ -1014,8 +1014,9 @@ paths:
         - supply & demand
     post:
       description: >-
-        Quantity is in the demand's unit. Supplying more than the demand needs is allowed (it shows
-        as over-supplied).
+        Quantity is in the demand's unit. For a demand filled in portions, say which portion it
+        fills; several suppliers can share a demand or portion. Supplying more than needed is
+        allowed (it shows as over-supplied).
       operationId: create
       parameters: []
       requestBody:
@@ -1032,7 +1033,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Supply'
         '400':
-          description: Validation failed, the day is in the future, or the demand/portion isn't yours.
+          description: >-
+            Validation failed, the day is in the future, no portion was chosen for a portioned
+            demand, or the demand/portion isn't yours.
         '401':
           description: Not signed in.
         '403':
@@ -2151,7 +2154,10 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: One of the demand's portions, when it is filled in portions. Null for none.
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -2184,7 +2190,10 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: One of the demand's portions, when it is filled in portions. Null for none.
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
         supplierName:
           type: string
           example: Lanka Agro Suppliers

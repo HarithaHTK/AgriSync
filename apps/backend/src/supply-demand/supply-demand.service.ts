@@ -229,17 +229,28 @@ export class SupplyDemandService {
     return toDate(date);
   }
 
-  private async checkPortion(demandId: string, portionId: string | null | undefined) {
-    if (!portionId) return;
-    const portion = await this.prisma.demandPortion.findFirst({ where: { id: portionId, demandId }, select: { id: true } });
+  /**
+   * A demand filled in portions needs every supply tied to one of its portions (several suppliers can share
+   * a portion). `undefined` on an edit keeps the current portion.
+   */
+  private async checkPortion(demand: { id: string; fulfillment: DemandFulfillmentName }, portionId: string | null | undefined) {
+    if (portionId === undefined) return;
+    if (!portionId) {
+      if (demand.fulfillment === "PORTIONS") throw new BadRequestException("Choose which portion this supply is for.");
+      return;
+    }
+    const portion = await this.prisma.demandPortion.findFirst({ where: { id: portionId, demandId: demand.id }, select: { id: true } });
     if (!portion) throw new BadRequestException("Choose one of the demand's portions.");
   }
 
   async createSupply(user: User, dto: CreateSupplyDto): Promise<SupplyDto> {
-    const demand = await this.prisma.demand.findFirst({ where: { id: dto.demandId, userId: user.id }, select: { id: true } });
+    const demand = await this.prisma.demand.findFirst({
+      where: { id: dto.demandId, userId: user.id },
+      select: { id: true, fulfillment: true },
+    });
     if (!demand) throw new BadRequestException("Choose one of your demands.");
     const date = this.supplyDay(dto.date);
-    await this.checkPortion(dto.demandId, dto.portionId);
+    await this.checkPortion(demand, dto.portionId ?? null);
 
     const created = await this.prisma.supply.create({
       data: {
@@ -258,9 +269,12 @@ export class SupplyDemandService {
   }
 
   async updateSupply(user: User, id: string, dto: UpdateSupplyDto): Promise<SupplyDto> {
-    const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { demandId: true } });
+    const existing = await this.prisma.supply.findFirst({
+      where: { id, userId: user.id },
+      select: { demand: { select: { id: true, fulfillment: true } } },
+    });
     if (!existing) throw new NotFoundException("Supply not found.");
-    await this.checkPortion(existing.demandId, dto.portionId);
+    await this.checkPortion(existing.demand, dto.portionId);
 
     const { date, notes, ...fields } = dto;
     const updated = await this.prisma.supply.update({

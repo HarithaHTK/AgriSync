@@ -27,7 +27,9 @@ export class CreateSupplyDto {
     format: "uuid",
     nullable: true,
     type: String,
-    description: "One of the demand's portions, when it is filled in portions. Null for none.",
+    description:
+      "Which of the demand's portions this fills. Required when the demand is filled in portions (several " +
+      "suppliers can fill the same portion); leave out or null for demands filled at once.",
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)

@@ -38,7 +38,7 @@ const TAB_HINTS: Record<Tab, string> = {
   DEMAND:
     "Add how much of a product you need each day, week or month. Weekly and monthly demands can be supplied all at once, or split into portions needed by set days.",
   SUPPLY:
-    "Every demand with what your suppliers have delivered against it. Expand a demand to see its portions and supplies, or add a supply.",
+    "Every demand with what your suppliers have delivered against it. Several suppliers can share a demand: for portioned demands, record each delivery against its portion. Expand a demand to see who supplied what.",
 };
 
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
@@ -445,6 +445,13 @@ function SupplyDetail({
   onEdit: (d: Demand, s: Supply) => void;
   onDelete: (d: Demand, s: Supply) => void;
 }) {
+  /** Each portion's suppliers and how much each brought, e.g. "Lanka Agro 30 kg · Ceylon Farm 20 kg". */
+  const suppliersOf = (portionId: string) => {
+    const totals = new Map<string, number>();
+    for (const s of supplies) if (s.portionId === portionId) totals.set(s.supplierName, (totals.get(s.supplierName) ?? 0) + s.quantity);
+    return [...totals].map(([name, q]) => ({ name, q }));
+  };
+
   return (
     <div className="app-period-detail flex flex-column gap-3">
       {demand.fulfillment === "PORTIONS" && (
@@ -452,6 +459,23 @@ function SupplyDetail({
           <Column header="Needed by" body={(p: Demand["portions"][number]) => formatDue(p.dueDate, true)} className="font-medium" />
           <Column header="Expected" body={(p: Demand["portions"][number]) => qtyWithUnit(p.quantity, demand.unit)} />
           <Column header="Supplied" body={(p: Demand["portions"][number]) => qtyWithUnit(p.supplied, demand.unit)} />
+          <Column
+            header="Suppliers"
+            body={(p: Demand["portions"][number]) => {
+              const list = suppliersOf(p.id);
+              return list.length ? (
+                <span className="flex flex-column gap-1">
+                  {list.map((x) => (
+                    <span key={x.name}>
+                      {x.name} <span className="text-color-secondary">{qtyWithUnit(Math.round(x.q * 1000) / 1000, demand.unit)}</span>
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className="text-color-secondary">—</span>
+              );
+            }}
+          />
           <Column
             header="Still needed"
             body={(p: Demand["portions"][number]) => {
@@ -491,7 +515,9 @@ function SupplyDetail({
         {demand.fulfillment === "PORTIONS" && (
           <Column
             header="Portion"
-            body={(s: Supply) => (s.portionDueDate ? `Due ${formatDue(s.portionDueDate)}` : <span className="text-color-secondary">—</span>)}
+            body={(s: Supply) =>
+              s.portionDueDate ? `Due ${formatDue(s.portionDueDate)}` : <Tag value="Choose a portion" severity="warning" />
+            }
           />
         )}
         <Column
