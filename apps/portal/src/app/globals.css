@@ -28,7 +28,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 /* The full logo's wordmark is dark forest green: in dark mode it sits on a light badge to stay readable. */
 .brand-logo-badge { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }
 @media (prefers-color-scheme: dark) {
-  .brand-logo-badge { background: #f3f7ef; border-radius: 10px; padding: .5rem .75rem; }
+  .brand-logo-badge { background: #fafafa; border-radius: 10px; padding: .5rem .75rem; }
 }
 
 /* ---- Sign-in / register (components/auth-form.tsx, auth-brand-panel.tsx) ---- */
@@ -45,18 +45,11 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 .auth-strong-link { color: var(--text-color); font-weight: 700; text-decoration: none; }
 .auth-panel {
   border-radius: 1rem;
-  background:
-    radial-gradient(60rem 40rem at 85% 110%, var(--primary-100), transparent 60%),
-    radial-gradient(40rem 30rem at 0% 0%, var(--primary-50), transparent 70%),
-    var(--surface-card);
+  /* Neutral wash as in the design mockups (zinc). */
+  background: linear-gradient(135deg, #f4f4f5 0%, #fafafa 45%, #ffffff 100%);
 }
 @media (prefers-color-scheme: dark) {
-  .auth-panel {
-    background:
-      radial-gradient(60rem 40rem at 85% 110%, rgba(143, 209, 79, 0.18), transparent 60%),
-      radial-gradient(40rem 30rem at 0% 0%, rgba(143, 209, 79, 0.06), transparent 70%),
-      var(--surface-card);
-  }
+  .auth-panel { background: linear-gradient(135deg, #18181b 0%, #111113 45%, #09090b 100%); }
 }
 .auth-panel-title { font-size: 2.5rem; font-weight: 700; line-height: 1.15; color: var(--text-color); }
 .auth-panel-text { font-size: 1.25rem; line-height: 1.6; max-width: 32rem; color: var(--text-color-secondary); }
