@@ -1,4 +1,4 @@
-import type { ConsumptionPeriod } from "@/lib/types";
+import type { ConsumptionPeriod, ConsumptionRow } from "@/lib/types";
 
 /** "YYYY-MM-DD" → local Date at midnight (what the Calendar picker works with). */
 export const fromIsoDate = (iso: string) => {
@@ -34,4 +34,18 @@ export function normalizedStart(period: ConsumptionPeriod, iso: string): string 
   if (period === "MONTHLY") return `${iso.slice(0, 7)}-01`;
   if (period === "WEEKLY") return toIsoDate(mondayOf(fromIsoDate(iso)));
   return iso;
+}
+
+const utcDate = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+
+/** "29 Nov 2026" · "23–29 Nov 2026" · "Nov 2026". */
+export function formatPeriod(row: Pick<ConsumptionRow, "period" | "periodStart" | "periodEnd">): string {
+  if (row.period === "MONTHLY") return utcDate(row.periodStart, { month: "short", year: "numeric" });
+  const end = utcDate(row.periodEnd, { day: "numeric", month: "short", year: "numeric" });
+  if (row.period === "DAILY") return end;
+  const sameMonth = row.periodStart.slice(0, 7) === row.periodEnd.slice(0, 7);
+  const sameYear = row.periodStart.slice(0, 4) === row.periodEnd.slice(0, 4);
+  const start = utcDate(row.periodStart, sameMonth ? { day: "numeric" } : { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  return `${start}–${end}`;
 }
