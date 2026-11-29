@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Card } from "primereact/card";
+import { Checkbox } from "primereact/checkbox";
+import { Divider } from "primereact/divider";
 import { InputText } from "primereact/inputtext";
+import { Message } from "primereact/message";
 import { Password } from "primereact/password";
 import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
 import { LOGO_FULL } from "@/lib/nav";
 import type { ApiError, AuthResponse } from "@/lib/types";
+import { AuthBrandPanel } from "./auth-brand-panel";
 import { FormErrors } from "./form-errors";
 
 type Mode = "login" | "register";
@@ -17,17 +21,17 @@ type Mode = "login" | "register";
 const COPY = {
   login: {
     title: "Sign in to AgriSync",
-    submit: "Sign in",
+    google: "Sign in with Google",
     busy: "Signing in…",
     switchText: "Don't have an account?",
-    switchLink: { href: "/register", label: "Create one" },
+    switchLink: { href: "/register", label: "Sign Up" },
   },
   register: {
-    title: "Create your AgriSync account",
-    submit: "Create account",
+    title: "Sign up to AgriSync",
+    google: "Sign up with Google",
     busy: "Creating account…",
     switchText: "Already have an account?",
-    switchLink: { href: "/login", label: "Sign in" },
+    switchLink: { href: "/login", label: "Sign In" },
   },
 } as const;
 
@@ -39,22 +43,40 @@ const ACCOUNT_TYPES = [
 
 type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
 
-/** Posts to /api/auth/{login,register}; the backend sets the session cookie and says where to go. */
+// Placeholders for features the backend doesn't have yet (no OAuth, password reset, or policy page).
+const NOT_YET = {
+  google: "Google sign-in isn't available yet.",
+  forgot: "Password reset isn't available yet. Contact an admin.",
+  privacy: "The Privacy Policy page isn't available yet.",
+};
+
+/**
+ * Posts to /api/auth/{login,register}; the backend sets the session cookie and says where to go.
+ * "Remember me" and the privacy checkbox are controlled and have no `name`, so they are never sent.
+ */
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const copy = COPY[mode];
   const [errors, setErrors] = useState<string[]>([]);
+  const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [accountType, setAccountType] = useState<AccountType>("BUYER");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setInfo(null);
     const body: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(e.currentTarget));
     if (mode === "register") {
       body.accountType = accountType;
-      // Quick client-side check; the backend validates the same rule.
+      // Quick client-side checks; the backend validates the password rule too.
       if (body.password !== body.confirmPassword) {
         setErrors(["Passwords do not match."]);
+        return;
+      }
+      if (!agreed) {
+        setErrors(["Please agree to the Privacy Policy."]);
         return;
       }
     }
@@ -83,108 +105,192 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="flex align-items-center justify-content-center min-h-screen p-3">
-      <Card
-        className="w-full"
-        header={
-          <div className="flex justify-content-center pt-4 px-4">
-            <span className="brand-logo-badge">
-              {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
-              <img src={LOGO_FULL} alt="AgriSync" style={{ height: 72, maxWidth: "100%", objectFit: "contain" }} />
-            </span>
-          </div>
-        }
-        title={<span className="block text-center">{copy.title}</span>}
-        style={{ maxWidth: mode === "register" ? 480 : 400 }}
-      >
-        <form className="flex flex-column gap-3" onSubmit={onSubmit}>
-          <FormErrors errors={errors} />
+    <main className="auth-page grid m-0 min-h-screen">
+      <div className="col-12 lg:col-6 flex flex-column align-items-center justify-content-center p-3 md:p-5">
+        {/* Below lg the brand panel is hidden, so the logo moves above the card. */}
+        <span className="brand-logo-badge lg:hidden mb-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
+          <img src={LOGO_FULL} alt="AgriSync" style={{ height: 56, maxWidth: "100%", objectFit: "contain" }} />
+        </span>
 
-          {mode === "register" && (
-            <>
-              <fieldset className="border-none p-0 m-0 flex flex-column gap-2">
-                <legend className="mb-2 font-medium">Are you a buyer or a seller?</legend>
-                <div className="grid">
-                  {ACCOUNT_TYPES.map((t) => (
-                    <div key={t.value} className="col-6">
-                      <label
-                        htmlFor={`accountType-${t.value}`}
-                        className={`flex align-items-center gap-2 p-3 border-1 border-round surface-border ${
-                          t.enabled ? "cursor-pointer" : "opacity-60 cursor-auto"
-                        } ${accountType === t.value ? "border-primary" : ""}`}
-                      >
-                        <RadioButton
-                          inputId={`accountType-${t.value}`}
-                          value={t.value}
-                          checked={accountType === t.value}
-                          disabled={!t.enabled}
-                          onChange={(ev) => setAccountType(ev.value as AccountType)}
-                        />
-                        <span className="flex flex-column">
-                          <strong>{t.label}</strong>
-                          <small className="text-color-secondary">{t.hint}</small>
-                        </span>
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
+        <Card className="auth-card w-full" style={{ maxWidth: mode === "register" ? 500 : 460 }}>
+          <form className="flex flex-column gap-4" onSubmit={onSubmit}>
+            <h1 className="auth-title text-center m-0">{copy.title}</h1>
 
-              <div className="grid">
-                <div className="col-12 sm:col-6 flex flex-column gap-2">
-                  <label htmlFor="firstName">First name</label>
-                  <InputText id="firstName" name="firstName" autoComplete="given-name" required maxLength={100} />
-                </div>
-                <div className="col-12 sm:col-6 flex flex-column gap-2">
-                  <label htmlFor="lastName">Last name</label>
-                  <InputText id="lastName" name="lastName" autoComplete="family-name" required maxLength={100} />
-                </div>
-              </div>
-            </>
-          )}
+            <FormErrors errors={errors} />
+            {info && <Message severity="info" text={info} className="w-full justify-content-start" />}
 
-          <div className="flex flex-column gap-2">
-            <label htmlFor="email">Email</label>
-            <InputText id="email" name="email" type="email" autoComplete="email" required />
-          </div>
-          <div className="flex flex-column gap-2">
-            <label htmlFor="password">Password</label>
-            <Password
-              inputId="password"
-              name="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              required
-              minLength={mode === "register" ? 8 : undefined}
-              feedback={mode === "register"}
-              toggleMask
-              className="w-full p-fluid"
-              inputClassName="w-full"
-            />
-          </div>
-          {mode === "register" && (
+            <Button
+              type="button"
+              outlined
+              severity="secondary"
+              className="w-full justify-content-center gap-2 auth-google"
+              onClick={() => setInfo(NOT_YET.google)}
+            >
+              <GoogleMark />
+              <span className="font-medium">{copy.google}</span>
+            </Button>
+
+            <Divider align="center" className="my-0">
+              <span className="text-color-secondary text-sm">OR</span>
+            </Divider>
+
+            {mode === "register" && (
+              <>
+                <fieldset className="border-none p-0 m-0 flex flex-column gap-2">
+                  <legend className="mb-2 font-medium">Are you a buyer or a seller?</legend>
+                  <div className="grid">
+                    {ACCOUNT_TYPES.map((t) => (
+                      <div key={t.value} className="col-6">
+                        <label
+                          htmlFor={`accountType-${t.value}`}
+                          className={`flex align-items-center gap-2 p-3 border-1 border-round surface-border ${
+                            t.enabled ? "cursor-pointer" : "opacity-60 cursor-auto"
+                          } ${accountType === t.value ? "border-primary" : ""}`}
+                        >
+                          <RadioButton
+                            inputId={`accountType-${t.value}`}
+                            value={t.value}
+                            checked={accountType === t.value}
+                            disabled={!t.enabled}
+                            onChange={(ev) => setAccountType(ev.value as AccountType)}
+                          />
+                          <span className="flex flex-column">
+                            <strong>{t.label}</strong>
+                            <small className="text-color-secondary">{t.hint}</small>
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className="grid -my-2">
+                  <div className="col-12 sm:col-6 flex flex-column gap-2">
+                    <label htmlFor="firstName" className="font-medium">First name</label>
+                    <InputText
+                      id="firstName"
+                      name="firstName"
+                      placeholder="First name"
+                      autoComplete="given-name"
+                      required
+                      maxLength={100}
+                    />
+                  </div>
+                  <div className="col-12 sm:col-6 flex flex-column gap-2">
+                    <label htmlFor="lastName" className="font-medium">Last name</label>
+                    <InputText
+                      id="lastName"
+                      name="lastName"
+                      placeholder="Last name"
+                      autoComplete="family-name"
+                      required
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
             <div className="flex flex-column gap-2">
-              <label htmlFor="confirmPassword">Confirm password</label>
+              <label htmlFor="email" className="font-medium">Email</label>
+              <InputText id="email" name="email" type="email" placeholder="Your email" autoComplete="email" required />
+            </div>
+
+            <div className="flex flex-column gap-2">
+              <div className="flex justify-content-between align-items-center">
+                <label htmlFor="password" className="font-medium">Password</label>
+                {mode === "login" && (
+                  <button type="button" className="auth-link-button" onClick={() => setInfo(NOT_YET.forgot)}>
+                    Forgot Password?
+                  </button>
+                )}
+              </div>
               <Password
-                inputId="confirmPassword"
-                name="confirmPassword"
-                autoComplete="new-password"
+                inputId="password"
+                name="password"
+                placeholder="Your password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
-                minLength={8}
-                feedback={false}
+                minLength={mode === "register" ? 8 : undefined}
+                feedback={mode === "register"}
                 toggleMask
                 className="w-full p-fluid"
                 inputClassName="w-full"
               />
             </div>
-          )}
 
-          <Button type="submit" label={busy ? copy.busy : copy.submit} loading={busy} className="w-full" />
+            {mode === "register" && (
+              <div className="flex flex-column gap-2">
+                <label htmlFor="confirmPassword" className="font-medium">Confirm Password</label>
+                <Password
+                  inputId="confirmPassword"
+                  name="confirmPassword"
+                  placeholder="Confirm your password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  feedback={false}
+                  toggleMask
+                  className="w-full p-fluid"
+                  inputClassName="w-full"
+                />
+              </div>
+            )}
 
-          <p className="m-0 text-center text-color-secondary">
-            {copy.switchText} <Link href={copy.switchLink.href}>{copy.switchLink.label}</Link>
-          </p>
-        </form>
-      </Card>
+            {mode === "login" ? (
+              <div className="flex align-items-center gap-2">
+                <Checkbox inputId="rememberMe" checked={rememberMe} onChange={(e) => setRememberMe(!!e.checked)} />
+                <label htmlFor="rememberMe" className="text-color-secondary cursor-pointer">
+                  Remember me
+                </label>
+              </div>
+            ) : (
+              <div className="flex align-items-center gap-2">
+                <Checkbox inputId="agree" checked={agreed} onChange={(e) => setAgreed(!!e.checked)} />
+                <label htmlFor="agree" className="text-color-secondary cursor-pointer">
+                  I agree to the{" "}
+                  <a
+                    href="#"
+                    className="auth-strong-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setInfo(NOT_YET.privacy);
+                    }}
+                  >
+                    Privacy Policy
+                  </a>
+                </label>
+              </div>
+            )}
+
+            <Button type="submit" label={busy ? copy.busy : "Continue"} loading={busy} className="w-full" />
+
+            <p className="m-0 text-center text-color-secondary">
+              {copy.switchText}{" "}
+              <Link href={copy.switchLink.href} className="auth-strong-link">
+                {copy.switchLink.label}
+              </Link>
+            </p>
+          </form>
+        </Card>
+      </div>
+
+      <div className="hidden lg:flex lg:col-6 p-4">
+        <AuthBrandPanel />
+      </div>
     </main>
+  );
+}
+
+/** Google's multicolor "G", as used on standard "Sign in with Google" buttons. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden focusable="false">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   );
 }

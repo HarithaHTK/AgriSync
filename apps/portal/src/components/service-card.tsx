@@ -17,7 +17,7 @@ export function ServiceCard({ service }: { service: ServiceHealth }) {
       subTitle={`Response time: ${service.latency}`}
     >
       {service.error && (
-        <p className="mt-0 text-red-500 font-mono text-sm" style={{ wordBreak: "break-word" }}>
+        <p className="mt-0 text-red-500 text-sm" style={{ wordBreak: "break-word", fontFamily: "ui-monospace, monospace" }}>
           {service.error}
         </p>
       )}

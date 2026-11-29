@@ -30,3 +30,34 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 @media (prefers-color-scheme: dark) {
   .brand-logo-badge { background: #f3f7ef; border-radius: 10px; padding: .5rem .75rem; }
 }
+
+/* ---- Sign-in / register (components/auth-form.tsx, auth-brand-panel.tsx) ---- */
+.auth-page { background: var(--surface-ground); max-width: none; padding: 0; }
+.auth-card.p-card { border: 1px solid var(--surface-border); border-radius: 14px; box-shadow: none; }
+.auth-card .p-card-body { padding: 2.25rem 2rem; }
+.auth-title { font-size: 2rem; font-weight: 700; color: var(--text-color); letter-spacing: -0.01em; }
+.auth-google.p-button { color: var(--text-color); border-color: var(--surface-border); }
+.auth-link-button {
+  background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--text-color);
+}
+.auth-link-button:hover, .auth-strong-link:hover { text-decoration: underline; }
+.auth-strong-link { color: var(--text-color); font-weight: 700; text-decoration: none; }
+.auth-panel {
+  border-radius: 1rem;
+  background:
+    radial-gradient(60rem 40rem at 85% 110%, var(--primary-100), transparent 60%),
+    radial-gradient(40rem 30rem at 0% 0%, var(--primary-50), transparent 70%),
+    var(--surface-card);
+}
+@media (prefers-color-scheme: dark) {
+  .auth-panel {
+    background:
+      radial-gradient(60rem 40rem at 85% 110%, rgba(143, 209, 79, 0.18), transparent 60%),
+      radial-gradient(40rem 30rem at 0% 0%, rgba(143, 209, 79, 0.06), transparent 70%),
+      var(--surface-card);
+  }
+}
+.auth-panel-title { font-size: 2.5rem; font-weight: 700; line-height: 1.15; color: var(--text-color); }
+.auth-panel-text { font-size: 1.25rem; line-height: 1.6; max-width: 32rem; color: var(--text-color-secondary); }
+.auth-panel-text strong { color: var(--text-color); }
