@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
+import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
 import { checkPeriodDate, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { checkPriceRows, PRICE_COLUMNS, PRICE_REQUIRED } from "./prices-import.js";
 import type { CreatePriceDto, ListPricesQueryDto, PriceDto, UpdatePriceDto } from "./dto/price.dto.js";
 
 const PRICE_INCLUDE = { product: { select: { name: true, category: { select: { name: true } } } } } as const;
@@ -99,6 +101,77 @@ export class PricesService {
   async remove(user: User, id: string): Promise<void> {
     const { count } = await this.prisma.productPrice.deleteMany({ where: { id, userId: user.id } });
     if (!count) throw new NotFoundException("Price not found.");
+  }
+
+  // ---- CSV import ----
+
+  private async checkImport(user: User, csv: string) {
+    const { rows, warnings } = readImportCsv(csv, PRICE_COLUMNS, PRICE_REQUIRED);
+    const [products, prices] = await Promise.all([
+      this.prisma.product.findMany({ where: { userId: user.id }, select: { id: true, name: true, unit: true } }),
+      this.prisma.productPrice.findMany({
+        where: { userId: user.id },
+        select: { id: true, productId: true, date: true, unit: true, unitPrice: true },
+      }),
+    ]);
+    const existing = prices.map((p) => ({ ...p, date: toIso(p.date), unitPrice: p.unitPrice.toNumber() }));
+    return { checked: checkPriceRows(rows, products, existing), warnings };
+  }
+
+  /** Validates a price CSV without saving anything. */
+  async previewImport(user: User, csv: string): Promise<ImportPreviewDto> {
+    const { checked, warnings } = await this.checkImport(user, csv);
+    return toPreview(PRICE_COLUMNS, checked, warnings);
+  }
+
+  /**
+   * Re-validates the CSV and saves the accepted rows as MANUAL prices in one transaction: creates new products
+   * once each, replaces prices already logged for those days, and adds the rest.
+   */
+  async importCsv(user: User, csv: string): Promise<ImportResultDto> {
+    const { checked } = await this.checkImport(user, csv);
+    const accepted = checked.flatMap((c) => (c.ok ? [c.value] : []));
+    if (!accepted.length) throw new BadRequestException("No valid rows to import. Fix the rejected rows and upload again.");
+
+    const replacing = accepted.filter((v) => v.replacesId);
+    const createdProducts = await this.prisma.$transaction(
+      async (tx) => {
+        const newIds = new Map<string, string>();
+        const created: string[] = [];
+        for (const v of accepted) {
+          if (v.productId || newIds.has(v.productName.toLowerCase())) continue;
+          const p = await tx.product.create({ data: { userId: user.id, name: v.productName, unit: v.unit } });
+          newIds.set(v.productName.toLowerCase(), p.id);
+          created.push(p.name);
+        }
+        for (const v of replacing) {
+          await tx.productPrice.update({
+            where: { id: v.replacesId! },
+            data: { unit: v.unit, unitPrice: v.unitPrice, source: "MANUAL" },
+          });
+        }
+        await tx.productPrice.createMany({
+          data: accepted
+            .filter((v) => !v.replacesId)
+            .map((v) => ({
+              userId: user.id,
+              productId: v.productId ?? newIds.get(v.productName.toLowerCase())!,
+              date: toDate(v.date),
+              unit: v.unit,
+              unitPrice: v.unitPrice,
+              source: "MANUAL" as const,
+            })),
+        });
+        return created;
+      },
+      { timeout: 30_000 },
+    );
+    return {
+      imported: accepted.length,
+      skipped: checked.length - accepted.length,
+      createdProducts,
+      replaced: replacing.length,
+    };
   }
 
   /**

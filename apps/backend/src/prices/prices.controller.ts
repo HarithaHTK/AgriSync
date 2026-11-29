@@ -28,6 +28,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
+import { ImportCsvDto, ImportPreviewDto, ImportResultDto } from "../common/import.js";
 import { CreatePriceDto, ListPricesQueryDto, PriceDto, UpdatePriceDto } from "./dto/price.dto.js";
 import { PricesService } from "./prices.service.js";
 
@@ -61,6 +62,34 @@ export class PricesController {
   @ApiConflictResponse({ description: "This product already has a price on that day." })
   create(@CurrentUser() user: User, @Body() dto: CreatePriceDto): Promise<PriceDto> {
     return this.prices.create(user, dto);
+  }
+
+  @Post("import/preview")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Check a price CSV (nothing is saved)",
+    description:
+      "Columns: date* (YYYY-MM-DD, not in the future), product*, unit, unit_price* (Rs. per unit). Each row comes " +
+      "back ACCEPTED with notes (e.g. a new product will be created, an existing price for that day will be " +
+      "replaced) or REJECTED with reasons. A product + day repeated in the file is rejected after its first row.",
+  })
+  @ApiOkResponse({ type: ImportPreviewDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, or more than 1,000 rows." })
+  previewImport(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportPreviewDto> {
+    return this.prices.previewImport(user, dto.csv);
+  }
+
+  @Post("import")
+  @ApiOperation({
+    summary: "Import the accepted rows of a price CSV",
+    description:
+      "Re-checks the same CSV and saves only accepted rows as MANUAL prices, creating unknown products and " +
+      "replacing prices already logged for those days. Rejected rows are skipped.",
+  })
+  @ApiCreatedResponse({ type: ImportResultDto })
+  @ApiBadRequestResponse({ description: "Empty file, missing columns, too many rows, or no valid rows." })
+  importCsv(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportResultDto> {
+    return this.prices.importCsv(user, dto.csv);
   }
 
   @Patch(":id")
