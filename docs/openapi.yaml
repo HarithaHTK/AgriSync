@@ -861,6 +861,289 @@ paths:
       summary: Delete one of your categories
       tags:
         - products
+  /api/demands:
+    get:
+      description: Newest period first, each with its portions and how much has been supplied so far.
+      operationId: list
+      parameters:
+        - name: period
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsumptionPeriod'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Demand'
+        '400':
+          description: Invalid filter.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your demands
+      tags:
+        - supply & demand
+    post:
+      description: >-
+        Weekly and monthly demands can be filled at once or in portions (each a day inside the
+        period and a quantity; together they must add up to the demand's quantity). Daily demands
+        are always filled at once.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDemandRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demand'
+        '400':
+          description: Validation failed, portions don't fit the period or add up, or the product isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Add a daily, weekly or monthly demand
+      tags:
+        - supply & demand
+  /api/demands/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDemandRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demand'
+        '400':
+          description: Validation failed, or portions don't fit the period or add up.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such demand of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your demands
+      tags:
+        - supply & demand
+    delete:
+      description: Its portions and supplies are deleted too.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such demand of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your demands
+      tags:
+        - supply & demand
+  /api/supplies:
+    get:
+      description: Newest first.
+      operationId: list
+      parameters:
+        - name: demandId
+          required: false
+          in: query
+          description: Only this demand's supplies.
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supply'
+        '400':
+          description: Invalid filter.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List supplies recorded against your demands
+      tags:
+        - supply & demand
+    post:
+      description: >-
+        New supplies start PENDING and may be dated in the future. Quantity is in the demand's unit.
+        For a demand filled in portions, say which portion it fills; several suppliers can share a
+        demand or portion. Supplying more than needed is allowed (it shows as over-supplied).
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSupplyRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supply'
+        '400':
+          description: >-
+            Validation failed, no portion was chosen for a portioned demand, or the demand/portion
+            isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Record an expected supply against a demand
+      tags:
+        - supply & demand
+  /api/supplies/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSupplyRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supply'
+        '400':
+          description: >-
+            Validation failed, a supplied supply dated in the future or without a unit price, or the
+            portion isn't the demand's.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such supply of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your supplies
+      tags:
+        - supply & demand
+    delete:
+      description: If it was SUPPLIED, the consumption record it created is deleted too.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such supply of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your supplies
+      tags:
+        - supply & demand
+  /api/supplies/{id}/status:
+    patch:
+      description: >-
+        PENDING, AGREED, SUPPLIED or CANCELLED. Marking it SUPPLIED adds a daily consumption record
+        (quantity × unit price) and logs that day's price; moving it away from SUPPLIED removes that
+        record. Only SUPPLIED counts as delivered.
+      operationId: updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSupplyStatusRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supply'
+        '400':
+          description: Invalid status, no unit price for SUPPLIED, or a future day for SUPPLIED.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such supply of yours.
+      security:
+        - agrisync_session: []
+      summary: Change a supply's status
+      tags:
+        - supply & demand
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -1608,3 +1891,451 @@ components:
           maxLength: 60
       required:
         - name
+    DemandFulfillment:
+      type: string
+      enum:
+        - AT_ONCE
+        - PORTIONS
+    DemandPortion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        dueDate:
+          type: string
+          format: date
+          example: '2026-12-02'
+        quantity:
+          type: number
+          example: 25
+        supplied:
+          type: number
+          example: 10
+          description: Quantity marked SUPPLIED against this portion.
+        committed:
+          type: number
+          example: 25
+          description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
+      required:
+        - id
+        - dueDate
+        - quantity
+        - supplied
+        - committed
+    DemandStatus:
+      type: string
+      enum:
+        - PENDING
+        - PARTIAL
+        - FULFILLED
+        - OVER
+      description: >-
+        From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly
+        the quantity. OVER: more than needed.
+    Demand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null if the product was deleted.
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-30'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-12-06'
+        quantity:
+          type: number
+          example: 100
+        unit:
+          type: string
+          example: kg
+        fulfillment:
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          description: Empty for AT_ONCE demands; ordered by day.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortion'
+        notes:
+          type: string
+          nullable: true
+        supplied:
+          type: number
+          example: 40
+          description: Quantity marked SUPPLIED (delivered).
+        agreed:
+          type: number
+          example: 30
+          description: Quantity in AGREED supplies.
+        pending:
+          type: number
+          example: 10
+          description: Quantity in PENDING supplies.
+        committed:
+          type: number
+          example: 80
+          description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
+        status:
+          description: >-
+            From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
+            exactly the quantity. OVER: more than needed.
+          allOf:
+            - $ref: '#/components/schemas/DemandStatus'
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        How much of a product you need over a day, week or month, and how much has been supplied so
+        far.
+      required:
+        - id
+        - productId
+        - product
+        - category
+        - period
+        - periodStart
+        - periodEnd
+        - quantity
+        - unit
+        - fulfillment
+        - portions
+        - notes
+        - supplied
+        - agreed
+        - pending
+        - committed
+        - status
+        - createdAt
+    DemandPortionRequest:
+      type: object
+      properties:
+        dueDate:
+          type: string
+          example: '2026-12-02'
+          description: Day this portion is needed by (YYYY-MM-DD), inside the demand's period.
+        quantity:
+          type: number
+          example: 25
+          description: Quantity in the demand's unit (up to 3 decimals).
+      description: How much is needed by one day inside the demand's period.
+      required:
+        - dueDate
+        - quantity
+    CreateDemandRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        period:
+          example: WEEKLY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-30'
+          description: >-
+            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
+            Monday, monthly demands against the 1st. Future periods are allowed.
+        quantity:
+          type: number
+          example: 100
+          description: Total quantity needed over the period (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        fulfillment:
+          description: >-
+            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
+            portions you give.
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          maxItems: 31
+          description: >-
+            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
+            Ignored for AT_ONCE.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortionRequest'
+        notes:
+          type: string
+          example: For the December planting
+          maxLength: 500
+      required:
+        - productId
+        - period
+        - date
+        - quantity
+        - unit
+        - fulfillment
+    UpdateDemandRequest:
+      type: object
+      properties:
+        period:
+          example: WEEKLY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-30'
+          description: >-
+            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
+            Monday, monthly demands against the 1st. Future periods are allowed.
+        quantity:
+          type: number
+          example: 100
+          description: Total quantity needed over the period (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        fulfillment:
+          description: >-
+            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
+            portions you give.
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          maxItems: 31
+          description: >-
+            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
+            Ignored for AT_ONCE.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortionRequest'
+        notes:
+          type: string
+          example: For the December planting
+          maxLength: 500
+      description: >-
+        Fields to change; omitted fields stay as they are. The product can't change. Sending
+        portions replaces them (supplies stay linked to portions whose day is kept).
+    SupplyStatus:
+      type: string
+      enum:
+        - PENDING
+        - AGREED
+        - SUPPLIED
+        - CANCELLED
+    Supply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        portionDueDate:
+          type: string
+          nullable: true
+          format: date
+          description: Due day of the linked portion.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The demand's product; null if it was deleted.
+        product:
+          type: string
+          example: Urea fertilizer
+          description: The demand's product.
+        unit:
+          type: string
+          example: kg
+          description: The demand's unit.
+        demandPeriod:
+          description: The demand's period.
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        demandPeriodStart:
+          type: string
+          format: date
+          example: '2026-11-23'
+        demandPeriodEnd:
+          type: string
+          format: date
+          example: '2026-11-29'
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+        date:
+          type: string
+          format: date
+          example: '2026-11-29'
+        quantity:
+          type: number
+          example: 40
+        unitPrice:
+          type: number
+          nullable: true
+          example: 150
+        notes:
+          type: string
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        consumptionRecordId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The daily consumption record created when this supply was marked SUPPLIED.
+        createdAt:
+          type: string
+          format: date-time
+      description: An expected or completed delivery from a supplier against one of your demands.
+      required:
+        - id
+        - demandId
+        - portionId
+        - portionDueDate
+        - productId
+        - product
+        - unit
+        - demandPeriod
+        - demandPeriodStart
+        - demandPeriodEnd
+        - supplierName
+        - date
+        - quantity
+        - unitPrice
+        - notes
+        - status
+        - consumptionRecordId
+        - createdAt
+    CreateSupplyRequest:
+      type: object
+      properties:
+        demandId:
+          type: string
+          format: uuid
+          description: The demand this supply fills (see /api/demands).
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+          maxLength: 100
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
+        quantity:
+          type: number
+          example: 40
+          description: Quantity supplied, in the demand's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 150
+          nullable: true
+          description: LKR per unit, if known (up to 2 decimals).
+        notes:
+          type: string
+          maxLength: 500
+      required:
+        - demandId
+        - supplierName
+        - date
+        - quantity
+    UpdateSupplyRequest:
+      type: object
+      properties:
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+          maxLength: 100
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
+        quantity:
+          type: number
+          example: 40
+          description: Quantity supplied, in the demand's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 150
+          nullable: true
+          description: LKR per unit, if known (up to 2 decimals).
+        notes:
+          type: string
+          maxLength: 500
+      description: Fields to change; omitted fields stay as they are. The demand can't change.
+    UpdateSupplyStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        date:
+          type: string
+          example: '2026-11-29'
+          description: 'For SUPPLIED: the day it arrived (defaults to the supply''s day).'
+        unitPrice:
+          type: number
+          example: 150
+          description: 'For SUPPLIED: LKR per unit, if not already on the supply.'
+      description: >-
+        SUPPLIED needs a unit price (sent here or already on the supply) and a day that isn't in the
+        future; it adds a daily consumption record (quantity × unit price) and logs that day's
+        price. Moving away from SUPPLIED removes that record.
+      required:
+        - status

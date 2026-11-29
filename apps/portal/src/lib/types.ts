@@ -106,6 +106,72 @@ export interface ProductPrice {
   updatedAt: string;
 }
 
+export type DemandFulfillment = "AT_ONCE" | "PORTIONS";
+export type DemandStatus = "PENDING" | "PARTIAL" | "FULFILLED" | "OVER";
+/** Only SUPPLIED counts as delivered; CANCELLED is ignored in totals. */
+export type SupplyStatus = "PENDING" | "AGREED" | "SUPPLIED" | "CANCELLED";
+
+/** Part of a PORTIONS demand: how much is needed by a day inside the period. */
+export interface DemandPortion {
+  id: string;
+  dueDate: string; // YYYY-MM-DD
+  quantity: number;
+  /** Quantity marked SUPPLIED against this portion. */
+  supplied: number;
+  /** Everything arranged for this portion except CANCELLED supplies. */
+  committed: number;
+}
+
+/** How much of a product the user needs over a day, week or month, and how much has been supplied. */
+export interface Demand {
+  id: string;
+  /** Null when the product was deleted. */
+  productId: string | null;
+  product: string;
+  category: string | null;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  quantity: number;
+  unit: string;
+  fulfillment: DemandFulfillment;
+  /** Empty for AT_ONCE demands; ordered by day. */
+  portions: DemandPortion[];
+  notes: string | null;
+  /** Quantity marked SUPPLIED (delivered). */
+  supplied: number;
+  agreed: number;
+  pending: number;
+  /** supplied + agreed + pending. */
+  committed: number;
+  status: DemandStatus;
+  createdAt: string;
+}
+
+/** A delivery from a supplier against a demand (quantity in the demand's unit). */
+export interface Supply {
+  id: string;
+  demandId: string;
+  portionId: string | null;
+  portionDueDate: string | null;
+  /** The demand's product; null if it was deleted. */
+  productId: string | null;
+  product: string;
+  unit: string;
+  demandPeriod: ConsumptionPeriod;
+  demandPeriodStart: string;
+  demandPeriodEnd: string;
+  supplierName: string;
+  date: string;
+  quantity: number;
+  unitPrice: number | null;
+  notes: string | null;
+  status: SupplyStatus;
+  /** The consumption record created when it was marked SUPPLIED. */
+  consumptionRecordId: string | null;
+  createdAt: string;
+}
+
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
 export interface ImportRow {
   line: number;
