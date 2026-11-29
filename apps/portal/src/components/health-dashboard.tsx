@@ -8,8 +8,8 @@ export function HealthDashboard() {
   const { report, error } = useHealth();
 
   return (
-    <main>
-      <h1>AgriSync System Health</h1>
+    <section className="section">
+      <h2>System health</h2>
 
       {error && (
         <section className="banner status-down">
@@ -34,6 +34,6 @@ export function HealthDashboard() {
       )}
 
       {!report && !error && <p>Loading…</p>}
-    </main>
+    </section>
   );
 }

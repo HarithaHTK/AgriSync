@@ -1,5 +1,8 @@
-import { HealthDashboard } from "@/components/health-dashboard";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
 
-export default function HomePage() {
-  return <HealthDashboard />;
+// Entry point: signed-in users go to their portal (admin or dashboard), everyone else to login.
+export default async function HomePage() {
+  const session = await getSession();
+  redirect(session ? session.redirectTo : "/login");
 }

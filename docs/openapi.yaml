@@ -24,6 +24,168 @@ paths:
       summary: Status of backend, database and portal
       tags:
         - health
+  /api/auth/register:
+    post:
+      description: Creates a BUYER account (SELLER registration is not open yet).
+      operationId: register
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Signed in; sets the session cookie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation failed.
+        '409':
+          description: Email already registered.
+      summary: Create a portal account and sign in
+      tags:
+        - auth
+  /api/auth/login:
+    post:
+      operationId: login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in; sets the session cookie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid email or password.
+      summary: Sign in with email and password
+      tags:
+        - auth
+  /api/auth/logout:
+    post:
+      operationId: logout
+      parameters: []
+      responses:
+        '204':
+          description: ''
+      summary: Sign out (revokes the session and clears the cookie)
+      tags:
+        - auth
+  /api/auth/me:
+    get:
+      operationId: me
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: The signed-in user
+      tags:
+        - auth
+  /api/admin/users:
+    get:
+      operationId: listUsers
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: List all portal accounts (admin only)
+      tags:
+        - admin
+  /api/admin/users/{id}:
+    patch:
+      description: >-
+        Changes name, email, role and/or password. An admin can't remove their own admin role, and
+        the last admin can't be demoted. Setting a password signs that user out everywhere.
+      operationId: updateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Validation failed, or the change would leave no admin.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+        '409':
+          description: Email already used by another account.
+      security:
+        - agrisync_session: []
+      summary: Edit a user (admin only)
+      tags:
+        - admin
+    delete:
+      description: Also ends their sessions. An admin can't delete their own account or the last admin.
+      operationId: deleteUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Deleting yourself or the last admin.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+      security:
+        - agrisync_session: []
+      summary: Delete a user (admin only)
+      tags:
+        - admin
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -32,9 +194,18 @@ info:
 tags:
   - name: health
     description: Service status of the backend, database and portal
+  - name: auth
+    description: Portal registration, login and session
+  - name: admin
+    description: Admin portal (ADMIN role only)
 servers:
   - url: http://localhost:3001
 components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: agrisync_session
   schemas:
     Status:
       type: string
@@ -128,3 +299,126 @@ components:
         - message
         - checkedAt
         - services
+    AccountType:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+      description: Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.
+    RegisterRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        email:
+          type: string
+          example: jane@example.com
+        password:
+          type: string
+          minLength: 8
+          example: a-strong-password
+        confirmPassword:
+          type: string
+          example: a-strong-password
+          description: Must equal `password`.
+        accountType:
+          example: BUYER
+          description: Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.
+          allOf:
+            - $ref: '#/components/schemas/AccountType'
+      required:
+        - firstName
+        - lastName
+        - email
+        - password
+        - confirmPassword
+        - accountType
+    Role:
+      type: string
+      enum:
+        - ADMIN
+        - BUYER
+        - SELLER
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        role:
+          example: BUYER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        createdAt:
+          type: string
+          format: date-time
+      description: A portal account (never includes the password hash).
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - createdAt
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        redirectTo:
+          type: string
+          description: >-
+            Where the portal should send this user: the admin portal for admins, the dashboard
+            otherwise.
+          example: /dashboard
+      required:
+        - user
+        - redirectTo
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          example: admin@agrisync.com
+        password:
+          type: string
+          example: Password@123
+      required:
+        - email
+        - password
+    UpdateUserRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        email:
+          type: string
+          example: jane@example.com
+        role:
+          description: >-
+            Admins can assign any role, including SELLER (even while seller self-registration is
+            closed).
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        password:
+          type: string
+          minLength: 8
+          description: Sets a new password and signs the user out everywhere.
+      description: Fields to change; omitted fields are left as they are.
