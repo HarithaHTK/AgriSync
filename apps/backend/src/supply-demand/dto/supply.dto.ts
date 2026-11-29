@@ -175,6 +175,14 @@ export class SupplyDto {
   })
   consumptionRecordId: string | null;
 
+  @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "The seller's supply request this came from, when it was accepted from the feed.",
+  })
+  requestId: string | null;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
 }

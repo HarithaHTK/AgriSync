@@ -23,6 +23,7 @@ import type {
 const SUPPLY_INCLUDE = {
   demand: { select: { productId: true, productName: true, unit: true, period: true, periodStart: true } },
   portion: { select: { dueDate: true } },
+  request: { select: { id: true } },
 } as const satisfies Prisma.SupplyInclude;
 type SupplyRow = Prisma.SupplyGetPayload<{ include: typeof SUPPLY_INCLUDE }>;
 
@@ -44,6 +45,7 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   notes: s.notes,
   status: s.status,
   consumptionRecordId: s.consumptionRecordId,
+  requestId: s.request?.id ?? null,
   createdAt: s.createdAt.toISOString(),
 });
 

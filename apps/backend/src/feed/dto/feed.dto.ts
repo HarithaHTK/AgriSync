@@ -26,6 +26,9 @@ export class ListFeedQueryDto {
 
 @ApiSchema({ name: "FeedPostPortion" })
 export class FeedPostPortionDto {
+  @ApiProperty({ format: "uuid", description: "The demand portion; sellers pass it when requesting to supply this portion." })
+  id: string;
+
   @ApiProperty({ format: "date", example: "2026-12-02" })
   dueDate: string;
 

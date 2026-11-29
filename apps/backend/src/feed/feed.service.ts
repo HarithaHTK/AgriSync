@@ -37,6 +37,7 @@ function snapshotOf(row: DemandRow) {
   const d = toDemandDto(row);
   const arranged = arrangedOf(row);
   const portions: FeedPostPortionDto[] = d.portions.map((p) => ({
+    id: p.id,
     dueDate: p.dueDate,
     quantity: p.quantity,
     remaining: remainingOf(p.quantity, arranged.byPortion.get(p.id) ?? 0),
@@ -64,7 +65,7 @@ function snapshotOf(row: DemandRow) {
 
 /** Compares stored portion lists field by field (jsonb doesn't keep key order). */
 const portionKey = (v: unknown) =>
-  ((v as FeedPostPortionDto[] | null) ?? []).map((p) => `${p.dueDate}:${milli(p.quantity)}:${milli(p.remaining)}`).join("|");
+  ((v as FeedPostPortionDto[] | null) ?? []).map((p) => `${p.id}:${p.dueDate}:${milli(p.quantity)}:${milli(p.remaining)}`).join("|");
 const samePortions = (a: unknown, b: unknown) => portionKey(a) === portionKey(b);
 
 const num = (d: Prisma.Decimal) => d.toNumber();
@@ -209,14 +210,27 @@ export class FeedService {
 
   /** The buyer takes their post off the feed. The demand stays; it can be published again later. */
   async remove(user: User, id: string): Promise<void> {
-    const { count } = await this.prisma.feedPost.deleteMany({ where: { id, userId: user.id } });
-    if (!count) throw new NotFoundException("Feed post not found.");
+    const post = await this.prisma.feedPost.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+    if (!post) throw new NotFoundException("Feed post not found.");
+    await this.prisma.$transaction(async (tx) => {
+      await this.cancelPendingRequests(tx, id);
+      await tx.feedPost.delete({ where: { id } });
+    });
+  }
+
+  /** Sellers' requests still waiting on a post that is going away are cancelled (the rows stay for the seller). */
+  private async cancelPendingRequests(db: Db, postId: string): Promise<void> {
+    await db.supplyRequest.updateMany({
+      where: { postId, status: "PENDING" },
+      data: { status: "CANCELLED", decidedAt: new Date() },
+    });
   }
 
   /** Called before a demand is deleted: its post closes as withdrawn and stays in the feed. */
   async withdrawForDemand(db: Db, demandId: string): Promise<void> {
     const post = await db.feedPost.findUnique({ where: { demandId } });
     if (!post) return;
+    await this.cancelPendingRequests(db, post.id);
     await db.feedPost.update({
       where: { id: post.id },
       data: {
