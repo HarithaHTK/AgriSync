@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Column } from "primereact/column";
-import { DataTable } from "primereact/datatable";
+import { DataTable, type DataTableExpandedRows } from "primereact/datatable";
 import { Dropdown } from "primereact/dropdown";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
@@ -32,6 +32,18 @@ const formatDay = (iso: string) =>
     month: "short",
     year: "numeric",
   });
+
+interface DayGroup {
+  key: string;
+  date: string;
+  prices: ProductPrice[];
+  /** Prices higher / lower than the product's previous logged price. */
+  up: number;
+  down: number;
+  manual: number;
+}
+
+const DAYS_PER_PAGE = 10;
 
 type Modal = { kind: "price"; price?: ProductPrice } | { kind: "delete"; price: ProductPrice } | { kind: "export" } | null;
 
@@ -89,12 +101,21 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
   }, [prices, search, productFilter, from, to]);
 
   const filtered = !!search.trim() || productFilter !== ALL || !!from;
-  const perDay = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of visible) counts.set(p.date, (counts.get(p.date) ?? 0) + 1);
-    return counts;
-  }, [visible]);
-  const dayCount = perDay.size;
+  /** One group per day, newest first; `visible` is already newest-first from the API. */
+  const days = useMemo(() => {
+    const groups = new Map<string, DayGroup>();
+    for (const p of visible) {
+      const g = groups.get(p.date) ?? { key: p.date, date: p.date, prices: [], up: 0, down: 0, manual: 0 };
+      g.prices.push(p);
+      const prev = previous.get(p.id);
+      if (prev !== undefined && p.unitPrice > prev) g.up++;
+      if (prev !== undefined && p.unitPrice < prev) g.down++;
+      if (p.source === "MANUAL") g.manual++;
+      groups.set(p.date, g);
+    }
+    return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
+  }, [visible, previous]);
+  const dayCount = days.length;
 
   function exportPrices(format: ExportFormat) {
     const filter = [
@@ -170,85 +191,17 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             style={{ minWidth: "15rem" }}
           />
         </div>
-        <DataTable
-          value={visible}
-          dataKey="id"
-          size="small"
-          className="app-table"
-          rowGroupMode="subheader"
-          groupRowsBy="date"
-          sortField="date"
-          sortOrder={-1}
-          paginator={visible.length > 50}
-          rows={50}
-          rowGroupHeaderTemplate={(p: ProductPrice) => (
-            <span className="flex align-items-center gap-2 font-semibold">
-              <i className="pi pi-calendar text-color-secondary" aria-hidden />
-              {formatDay(p.date)}
-              <Tag value={String(perDay.get(p.date) ?? 0)} severity="secondary" rounded />
-            </span>
-          )}
+        <DayGroupsTable
+          groups={days}
+          previous={previous}
           emptyMessage={
             prices.length
               ? "No prices match your filters."
               : "No prices yet. Record daily consumption, or use “Add price” to log one."
           }
-        >
-          <Column header="Product" field="product" className="font-medium" />
-          <Column
-            header="Category"
-            field="category"
-            body={(p: ProductPrice) =>
-              p.category ? <Tag value={p.category} severity="success" /> : <span className="text-color-secondary">Uncategorized</span>
-            }
-          />
-          <Column
-            header="Unit price"
-            field="unitPrice"
-            body={(p: ProductPrice) => (
-              <span>
-                <strong>{formatLkr(p.unitPrice)}</strong> <span className="text-color-secondary">/ {p.unit}</span>
-              </span>
-            )}
-          />
-          <Column header="Change" body={(p: ProductPrice) => <PriceChange current={p.unitPrice} previous={previous.get(p.id)} />} />
-          <Column
-            header="Source"
-            field="source"
-            body={(p: ProductPrice) => (
-              <Tag value={SOURCE_LABELS[p.source]} severity={p.source === "MANUAL" ? "info" : "secondary"} />
-            )}
-          />
-          <Column
-            header={<span className="p-hidden-accessible">Actions</span>}
-            align="right"
-            body={(p: ProductPrice) => (
-              <div className="flex justify-content-end gap-2">
-                <Button
-                  type="button"
-                  icon="pi pi-pencil"
-                  rounded
-                  text
-                  aria-label={`Edit price of ${p.product} on ${formatDay(p.date)}`}
-                  tooltip="Edit"
-                  tooltipOptions={{ position: "top" }}
-                  onClick={() => setModal({ kind: "price", price: p })}
-                />
-                <Button
-                  type="button"
-                  icon="pi pi-trash"
-                  rounded
-                  text
-                  severity="danger"
-                  aria-label={`Delete price of ${p.product} on ${formatDay(p.date)}`}
-                  tooltip="Delete"
-                  tooltipOptions={{ position: "top" }}
-                  onClick={() => setModal({ kind: "delete", price: p })}
-                />
-              </div>
-            )}
-          />
-        </DataTable>
+          onEdit={(p) => setModal({ kind: "price", price: p })}
+          onDelete={(p) => setModal({ kind: "delete", price: p })}
+        />
       </SectionCard>
 
       {modal?.kind === "export" && (
@@ -301,6 +254,182 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
         </ConfirmDeleteDialog>
       )}
     </>
+  );
+}
+
+/**
+ * One expandable row per day; expanding it lists that day's prices. Every day starts expanded: we track the
+ * days the user collapsed, so days that appear later (new prices, filter changes) are expanded too.
+ */
+function DayGroupsTable({
+  groups,
+  previous,
+  emptyMessage,
+  onEdit,
+  onDelete,
+}: {
+  groups: DayGroup[];
+  previous: Map<string, number>;
+  emptyMessage: string;
+  onEdit: (p: ProductPrice) => void;
+  onDelete: (p: ProductPrice) => void;
+}) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const expanded: DataTableExpandedRows = Object.fromEntries(
+    groups.filter((g) => !collapsed.has(g.key)).map((g) => [g.key, true]),
+  );
+  const allExpanded = groups.every((g) => !collapsed.has(g.key));
+
+  const toggle = (g: DayGroup) =>
+    setCollapsed((c) => {
+      const next = new Set(c);
+      if (next.has(g.key)) next.delete(g.key);
+      else next.add(g.key);
+      return next;
+    });
+
+  return (
+    <>
+      {groups.length > 0 && (
+        <div className="flex justify-content-end px-4 pb-2">
+          <Button
+            type="button"
+            text
+            size="small"
+            icon={allExpanded ? "pi pi-angle-double-up" : "pi pi-angle-double-down"}
+            label={allExpanded ? "Collapse all" : "Expand all"}
+            onClick={() => setCollapsed(allExpanded ? new Set(groups.map((g) => g.key)) : new Set())}
+          />
+        </div>
+      )}
+      <DataTable
+        value={groups}
+        dataKey="key"
+        size="small"
+        className="app-table app-period-table"
+        emptyMessage={emptyMessage}
+        paginator={groups.length > DAYS_PER_PAGE}
+        rows={DAYS_PER_PAGE}
+        expandedRows={expanded}
+        onRowToggle={(e) => {
+          const open = e.data as DataTableExpandedRows;
+          setCollapsed(new Set(groups.filter((g) => !open[g.key]).map((g) => g.key)));
+        }}
+        onRowClick={(e) => toggle(e.data as DayGroup)}
+        rowExpansionTemplate={(g: DayGroup) => <DayDetail group={g} previous={previous} onEdit={onEdit} onDelete={onDelete} />}
+      >
+        <Column expander style={{ width: "3.5rem" }} />
+        <Column header="Day" field="date" body={(g: DayGroup) => formatDay(g.date)} className="font-medium" />
+        <Column
+          header="Products"
+          body={(g: DayGroup) => <Tag value={String(g.prices.length)} severity="secondary" rounded />}
+        />
+        <Column
+          header="Price changes"
+          body={(g: DayGroup) =>
+            g.up || g.down ? (
+              <span className="flex align-items-center gap-3">
+                {g.up > 0 && (
+                  <span className="app-price-up flex align-items-center gap-1" title={`${g.up} went up`}>
+                    <i className="pi pi-arrow-up" style={{ fontSize: "0.75rem" }} aria-hidden />
+                    {g.up} up
+                  </span>
+                )}
+                {g.down > 0 && (
+                  <span className="app-price-down flex align-items-center gap-1" title={`${g.down} went down`}>
+                    <i className="pi pi-arrow-down" style={{ fontSize: "0.75rem" }} aria-hidden />
+                    {g.down} down
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="text-color-secondary">No change</span>
+            )
+          }
+        />
+        <Column
+          header="Manual prices"
+          body={(g: DayGroup) =>
+            g.manual ? <Tag value={String(g.manual)} severity="info" rounded /> : <span className="text-color-secondary">—</span>
+          }
+        />
+      </DataTable>
+    </>
+  );
+}
+
+/** The prices logged on one day. */
+function DayDetail({
+  group,
+  previous,
+  onEdit,
+  onDelete,
+}: {
+  group: DayGroup;
+  previous: Map<string, number>;
+  onEdit: (p: ProductPrice) => void;
+  onDelete: (p: ProductPrice) => void;
+}) {
+  return (
+    <div className="app-period-detail">
+      <DataTable value={group.prices} dataKey="id" size="small" className="app-table">
+        <Column header="Product" field="product" sortable className="font-medium" />
+        <Column
+          header="Category"
+          field="category"
+          sortable
+          body={(p: ProductPrice) =>
+            p.category ? <Tag value={p.category} severity="success" /> : <span className="text-color-secondary">Uncategorized</span>
+          }
+        />
+        <Column
+          header="Unit price"
+          field="unitPrice"
+          sortable
+          body={(p: ProductPrice) => (
+            <span>
+              <strong>{formatLkr(p.unitPrice)}</strong> <span className="text-color-secondary">/ {p.unit}</span>
+            </span>
+          )}
+        />
+        <Column header="Change" body={(p: ProductPrice) => <PriceChange current={p.unitPrice} previous={previous.get(p.id)} />} />
+        <Column
+          header="Source"
+          field="source"
+          sortable
+          body={(p: ProductPrice) => <Tag value={SOURCE_LABELS[p.source]} severity={p.source === "MANUAL" ? "info" : "secondary"} />}
+        />
+        <Column
+          header={<span className="p-hidden-accessible">Actions</span>}
+          align="right"
+          body={(p: ProductPrice) => (
+            <div className="flex justify-content-end gap-2">
+              <Button
+                type="button"
+                icon="pi pi-pencil"
+                rounded
+                text
+                aria-label={`Edit price of ${p.product} on ${formatDay(p.date)}`}
+                tooltip="Edit"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onEdit(p)}
+              />
+              <Button
+                type="button"
+                icon="pi pi-trash"
+                rounded
+                text
+                severity="danger"
+                aria-label={`Delete price of ${p.product} on ${formatDay(p.date)}`}
+                tooltip="Delete"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onDelete(p)}
+              />
+            </div>
+          )}
+        />
+      </DataTable>
+    </div>
   );
 }
 
