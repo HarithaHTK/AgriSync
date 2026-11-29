@@ -885,7 +885,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List your demands
@@ -916,7 +916,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Add a daily, weekly or monthly demand
@@ -949,7 +949,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such demand of yours.
       security:
@@ -972,7 +972,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such demand of yours.
       security:
@@ -1006,7 +1006,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: List supplies recorded against your demands
@@ -1039,7 +1039,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
       security:
         - agrisync_session: []
       summary: Record an expected supply against a demand
@@ -1074,7 +1074,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such supply of yours.
       security:
@@ -1097,7 +1097,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such supply of yours.
       security:
@@ -1136,7 +1136,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer.
         '404':
           description: No such supply of yours.
       security:

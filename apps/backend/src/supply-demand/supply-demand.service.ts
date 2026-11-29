@@ -157,7 +157,7 @@ function checkDemand(d: DemandShape): { periodStart: string; portions: { dueDate
   return { periodStart, portions: [...d.portions].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) };
 }
 
-/** Each buyer/seller's demands and the supplies recorded against them. Every query is scoped to the caller. */
+/** Each buyer's demands and the supplies recorded against them. Every query is scoped to the caller. */
 @Injectable()
 export class SupplyDemandService {
   constructor(
