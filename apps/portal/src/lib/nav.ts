@@ -15,6 +15,7 @@ export const ADMIN_NAV: NavSection[] = [
   { label: "System", items: [{ label: "System health", href: "/admin/health", icon: "pi pi-heart" }] },
 ];
 
+/** Buyer dashboard (/dashboard). */
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
   {
@@ -26,6 +27,11 @@ export const PORTAL_NAV: NavSection[] = [
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
     ],
   },
+];
+
+/** Seller portal (/seller). */
+export const SELLER_NAV: NavSection[] = [
+  { label: "Main", items: [{ label: "Dashboard", href: "/seller", icon: "pi pi-home" }] },
 ];
 
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */

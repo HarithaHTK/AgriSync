@@ -35,10 +35,10 @@ const COPY = {
   },
 } as const;
 
-/** Registration account types. Flip `enabled` (and OPEN_ACCOUNT_TYPES in the backend) to open seller sign-up. */
+/** Registration account types. `enabled` must match OPEN_ACCOUNT_TYPES in the backend. */
 const ACCOUNT_TYPES = [
   { value: "BUYER", label: "Buyer", hint: "I want to buy produce", enabled: true },
-  { value: "SELLER", label: "Seller", hint: "Coming soon", enabled: false },
+  { value: "SELLER", label: "Seller", hint: "I want to sell produce", enabled: true },
 ] as const;
 
 type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
