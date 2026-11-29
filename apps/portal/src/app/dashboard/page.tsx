@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Card } from "primereact/card";
 import { AppHeader } from "@/components/app-header";
+import { DetailList } from "@/components/detail-list";
 import { requireUser } from "@/lib/session";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -13,30 +15,17 @@ export default async function DashboardPage() {
     <>
       <AppHeader title="AgriSync Portal" user={user} />
       <main>
-        <h1>Welcome, {user.firstName}</h1>
-        <section className="card">
-          <h2>Your account</h2>
-          <dl>
-            <div className="row">
-              <dt>Name</dt>
-              <dd>
-                {user.firstName} {user.lastName}
-              </dd>
-            </div>
-            <div className="row">
-              <dt>Account type</dt>
-              <dd>{ROLE_LABELS[user.role]}</dd>
-            </div>
-            <div className="row">
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </div>
-            <div className="row">
-              <dt>Member since</dt>
-              <dd>{new Date(user.createdAt).toLocaleDateString()}</dd>
-            </div>
-          </dl>
-        </section>
+        <h1 className="text-3xl mt-0 mb-4">Welcome, {user.firstName}</h1>
+        <Card title="Your account" style={{ maxWidth: 520 }}>
+          <DetailList
+            items={[
+              { label: "Name", value: `${user.firstName} ${user.lastName}` },
+              { label: "Account type", value: ROLE_LABELS[user.role] },
+              { label: "Email", value: user.email },
+              { label: "Member since", value: new Date(user.createdAt).toLocaleDateString() },
+            ]}
+          />
+        </Card>
       </main>
     </>
   );

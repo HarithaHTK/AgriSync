@@ -1,11 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "primereact/button";
+import { Column } from "primereact/column";
+import { DataTable } from "primereact/datatable";
+import { Dialog } from "primereact/dialog";
+import { Dropdown } from "primereact/dropdown";
+import { InputText } from "primereact/inputtext";
+import { Password } from "primereact/password";
+import { Tag, type TagProps } from "primereact/tag";
+import { Toast } from "primereact/toast";
+import { type FormEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { fullName, ROLE_LABELS, type Role, type User } from "@/lib/types";
+import { FormErrors } from "./form-errors";
 
-const ROLES = Object.keys(ROLE_LABELS) as Role[];
+const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({ label: ROLE_LABELS[r], value: r }));
+const ROLE_SEVERITY: Record<Role, TagProps["severity"]> = { ADMIN: "danger", BUYER: "success", SELLER: "info" };
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 /**
  * Admin users table with Edit / Delete. Rows come from the server page; after a change we
@@ -13,73 +26,74 @@ const ROLES = Object.keys(ROLE_LABELS) as Role[];
  */
 export function UsersTable({ users, currentUserId }: { users: User[]; currentUserId: string }) {
   const router = useRouter();
+  const toast = useRef<Toast>(null);
   const [editing, setEditing] = useState<User | null>(null);
   const [deleting, setDeleting] = useState<User | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   function done(message: string) {
     setEditing(null);
     setDeleting(null);
-    setNotice(message);
+    toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
   }
 
   return (
     <>
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Joined</th>
-              <th className="actions-col">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => {
-              const isSelf = u.id === currentUserId;
-              return (
-                <tr key={u.id}>
-                  <td>
-                    {fullName(u)}
-                    {isSelf && <small className="you"> (you)</small>}
-                  </td>
-                  <td>{u.email}</td>
-                  <td>
-                    <span className={`role role-${u.role.toLowerCase()}`}>{ROLE_LABELS[u.role]}</span>
-                  </td>
-                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-                  <td className="actions-col">
-                    <div className="row-actions">
-                      <button type="button" className="btn-secondary" onClick={() => setEditing(u)}>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-danger-outline"
-                        onClick={() => setDeleting(u)}
-                        disabled={isSelf}
-                        title={isSelf ? "You can't delete your own account" : undefined}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <Toast ref={toast} />
+      <DataTable value={users} dataKey="id" stripedRows size="small" emptyMessage="No users found." className="shadow-1">
+        <Column
+          header="Name"
+          field="firstName"
+          sortable
+          body={(u: User) => (
+            <span className="flex align-items-center gap-2">
+              {fullName(u)}
+              {u.id === currentUserId && <Tag value="you" severity="secondary" rounded />}
+            </span>
+          )}
+        />
+        <Column header="Email" field="email" sortable />
+        <Column
+          header="Role"
+          field="role"
+          sortable
+          body={(u: User) => <Tag value={ROLE_LABELS[u.role]} severity={ROLE_SEVERITY[u.role]} />}
+        />
+        <Column header="Joined" field="createdAt" sortable body={(u: User) => formatDate(u.createdAt)} />
+        <Column
+          header={<span className="p-hidden-accessible">Actions</span>}
+          align="right"
+          body={(u: User) => {
+            const isSelf = u.id === currentUserId;
+            return (
+              <div className="flex justify-content-end gap-2">
+                <Button
+                  type="button"
+                  icon="pi pi-pencil"
+                  rounded
+                  text
+                  aria-label={`Edit ${fullName(u)}`}
+                  tooltip="Edit"
+                  tooltipOptions={{ position: "top" }}
+                  onClick={() => setEditing(u)}
+                />
+                <Button
+                  type="button"
+                  icon="pi pi-trash"
+                  rounded
+                  text
+                  severity="danger"
+                  aria-label={`Delete ${fullName(u)}`}
+                  tooltip={isSelf ? "You can't delete your own account" : "Delete"}
+                  tooltipOptions={{ position: "top", showOnDisabled: true }}
+                  disabled={isSelf}
+                  onClick={() => setDeleting(u)}
+                />
+              </div>
+            );
+          }}
+        />
+      </DataTable>
 
       {editing && (
         <EditUserDialog
@@ -100,36 +114,13 @@ export function UsersTable({ users, currentUserId }: { users: User[]; currentUse
   );
 }
 
-/**
- * Native <dialog> opened as a modal: focus trapping, Esc to close and the backdrop come for free.
- * The parent closes it by unmounting it; removing an open dialog from the DOM also closes it.
- * (No dialog.close() in an effect cleanup: under Strict Mode's mount→cleanup→mount, that fires
- * the async "close" event → onClose → the parent unmounts the dialog right after opening it.)
- */
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} className="modal" onClose={onClose} aria-labelledby="modal-title">
-      <h2 id="modal-title">{title}</h2>
-      {children}
-    </dialog>
-  );
-}
-
-function Errors({ errors }: { errors: string[] }) {
-  if (!errors.length) return null;
-  return (
-    <div className="form-error" role="alert">
-      {errors.map((m) => (
-        <p key={m}>{m}</p>
-      ))}
-    </div>
-  );
-}
+const DIALOG_PROPS = {
+  visible: true,
+  modal: true,
+  draggable: false,
+  style: { width: "36rem" },
+  breakpoints: { "640px": "95vw" },
+} as const;
 
 function EditUserDialog({
   user,
@@ -144,13 +135,16 @@ function EditUserDialog({
 }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [role, setRole] = useState<Role>(user.role);
+  const formId = `edit-user-${user.id}`;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const form = { ...Object.fromEntries(new FormData(e.currentTarget)), role } as Record<string, string>;
     // Send only what changed; a blank password means "keep the current one".
     const changes: Record<string, string> = {};
     for (const key of ["firstName", "lastName", "email", "role"] as const) {
+      if (key === "role" && isSelf) continue;
       if (form[key] !== undefined && form[key].trim() !== user[key]) changes[key] = form[key];
     }
     if (form.password) {
@@ -168,58 +162,79 @@ function EditUserDialog({
   }
 
   return (
-    <Modal title={`Edit ${fullName(user)}`} onClose={onClose}>
-      <form className="modal-form" onSubmit={onSubmit}>
-        <Errors errors={errors} />
-        <div className="field-row">
-          <label>
-            First name
-            <input name="firstName" defaultValue={user.firstName} required maxLength={100} />
-          </label>
-          <label>
-            Last name
-            <input name="lastName" defaultValue={user.lastName} required maxLength={100} />
-          </label>
+    <Dialog
+      {...DIALOG_PROPS}
+      header={`Edit ${fullName(user)}`}
+      onHide={() => !busy && onClose()}
+      footer={
+        <div className="flex justify-content-end gap-2">
+          <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
+          <Button type="submit" form={formId} label={busy ? "Saving…" : "Save changes"} icon="pi pi-check" loading={busy} />
         </div>
-        <label>
-          Email
-          <input name="email" type="email" defaultValue={user.email} required />
-        </label>
-        <label>
-          Role
-          <select name="role" defaultValue={user.role} disabled={isSelf}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-          {isSelf && <small>You can't change your own role.</small>}
-        </label>
-        <fieldset className="password-reset">
-          <legend>Reset password (optional)</legend>
-          <div className="field-row">
-            <label>
-              New password
-              <input name="password" type="password" autoComplete="new-password" minLength={8} />
-            </label>
-            <label>
-              Confirm
-              <input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} />
-            </label>
+      }
+    >
+      <form id={formId} className="flex flex-column gap-3" onSubmit={onSubmit}>
+        <FormErrors errors={errors} />
+        <div className="grid">
+          <div className="col-12 sm:col-6 flex flex-column gap-2">
+            <label htmlFor="edit-firstName">First name</label>
+            <InputText id="edit-firstName" name="firstName" defaultValue={user.firstName} required maxLength={100} />
           </div>
-          <small>Leave blank to keep the current password. Setting one signs the user out everywhere.</small>
-        </fieldset>
-        <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? "Saving…" : "Save changes"}
-          </button>
+          <div className="col-12 sm:col-6 flex flex-column gap-2">
+            <label htmlFor="edit-lastName">Last name</label>
+            <InputText id="edit-lastName" name="lastName" defaultValue={user.lastName} required maxLength={100} />
+          </div>
         </div>
+        <div className="flex flex-column gap-2">
+          <label htmlFor="edit-email">Email</label>
+          <InputText id="edit-email" name="email" type="email" defaultValue={user.email} required />
+        </div>
+        <div className="flex flex-column gap-2">
+          <label htmlFor="edit-role">Role</label>
+          <Dropdown
+            inputId="edit-role"
+            value={role}
+            options={ROLE_OPTIONS}
+            onChange={(e) => setRole(e.value as Role)}
+            disabled={isSelf}
+          />
+          {isSelf && <small className="text-color-secondary">You can't change your own role.</small>}
+        </div>
+        <fieldset className="border-1 surface-border border-round p-3 m-0 flex flex-column gap-2">
+          <legend className="px-2 font-medium">Reset password (optional)</legend>
+          <div className="grid">
+            <div className="col-12 sm:col-6 flex flex-column gap-2">
+              <label htmlFor="edit-password">New password</label>
+              <Password
+                inputId="edit-password"
+                name="password"
+                autoComplete="new-password"
+                minLength={8}
+                toggleMask
+                className="w-full"
+                inputClassName="w-full"
+              />
+            </div>
+            <div className="col-12 sm:col-6 flex flex-column gap-2">
+              <label htmlFor="edit-confirmPassword">Confirm</label>
+              <Password
+                inputId="edit-confirmPassword"
+                name="confirmPassword"
+                autoComplete="new-password"
+                minLength={8}
+                feedback={false}
+                toggleMask
+                className="w-full"
+                inputClassName="w-full"
+              />
+            </div>
+          </div>
+          <small className="text-color-secondary">
+            Leave blank to keep the current password. Setting one signs the user out everywhere.
+          </small>
+        </fieldset>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -237,22 +252,32 @@ function DeleteUserDialog({ user, onClose, onDeleted }: { user: User; onClose: (
   }
 
   return (
-    <Modal title="Delete user?" onClose={onClose}>
-      <div className="modal-form">
-        <Errors errors={errors} />
-        <p>
+    <Dialog
+      {...DIALOG_PROPS}
+      style={{ width: "28rem" }}
+      header="Delete user?"
+      onHide={() => !busy && onClose()}
+      footer={
+        <div className="flex justify-content-end gap-2">
+          <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
+          <Button
+            type="button"
+            label={busy ? "Deleting…" : "Delete user"}
+            icon="pi pi-trash"
+            severity="danger"
+            onClick={confirmDelete}
+            loading={busy}
+          />
+        </div>
+      }
+    >
+      <div className="flex flex-column gap-3">
+        <FormErrors errors={errors} />
+        <p className="m-0 line-height-3">
           <strong>{fullName(user)}</strong> ({user.email}) will be permanently deleted and signed out. This can't be
           undone.
         </p>
-        <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="button" className="btn-danger" onClick={confirmDelete} disabled={busy}>
-            {busy ? "Deleting…" : "Delete user"}
-          </button>
-        </div>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

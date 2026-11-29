@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Button } from "primereact/button";
+import { Card } from "primereact/card";
+import { InputText } from "primereact/inputtext";
+import { Password } from "primereact/password";
+import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
 import type { ApiError, AuthResponse } from "@/lib/types";
+import { FormErrors } from "./form-errors";
 
 type Mode = "login" | "register";
 
@@ -30,20 +36,26 @@ const ACCOUNT_TYPES = [
   { value: "SELLER", label: "Seller", hint: "Coming soon", enabled: false },
 ] as const;
 
+type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
+
 /** Posts to /api/auth/{login,register}; the backend sets the session cookie and says where to go. */
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const copy = COPY[mode];
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [accountType, setAccountType] = useState<AccountType>("BUYER");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget));
-    // Quick client-side check; the backend validates the same rule.
-    if (mode === "register" && body.password !== body.confirmPassword) {
-      setErrors(["Passwords do not match."]);
-      return;
+    const body: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(e.currentTarget));
+    if (mode === "register") {
+      body.accountType = accountType;
+      // Quick client-side check; the backend validates the same rule.
+      if (body.password !== body.confirmPassword) {
+        setErrors(["Passwords do not match."]);
+        return;
+      }
     }
 
     setBusy(true);
@@ -70,84 +82,96 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="auth-page">
-      <form className="auth-card" onSubmit={onSubmit}>
-        <h1>{copy.title}</h1>
+    <main className="flex align-items-center justify-content-center min-h-screen p-3">
+      <Card title={copy.title} className="w-full" style={{ maxWidth: mode === "register" ? 480 : 400 }}>
+        <form className="flex flex-column gap-3" onSubmit={onSubmit}>
+          <FormErrors errors={errors} />
 
-        {errors.length > 0 && (
-          <div className="form-error" role="alert">
-            {errors.map((m) => (
-              <p key={m}>{m}</p>
-            ))}
-          </div>
-        )}
+          {mode === "register" && (
+            <>
+              <fieldset className="border-none p-0 m-0 flex flex-column gap-2">
+                <legend className="mb-2 font-medium">Are you a buyer or a seller?</legend>
+                <div className="grid">
+                  {ACCOUNT_TYPES.map((t) => (
+                    <div key={t.value} className="col-6">
+                      <label
+                        htmlFor={`accountType-${t.value}`}
+                        className={`flex align-items-center gap-2 p-3 border-1 border-round surface-border ${
+                          t.enabled ? "cursor-pointer" : "opacity-60 cursor-auto"
+                        } ${accountType === t.value ? "border-primary" : ""}`}
+                      >
+                        <RadioButton
+                          inputId={`accountType-${t.value}`}
+                          value={t.value}
+                          checked={accountType === t.value}
+                          disabled={!t.enabled}
+                          onChange={(ev) => setAccountType(ev.value as AccountType)}
+                        />
+                        <span className="flex flex-column">
+                          <strong>{t.label}</strong>
+                          <small className="text-color-secondary">{t.hint}</small>
+                        </span>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
 
-        {mode === "register" && (
-          <>
-            <fieldset className="account-type">
-              <legend>Are you a buyer or a seller?</legend>
-              <div className="choice-group">
-                {ACCOUNT_TYPES.map((t) => (
-                  <label key={t.value} className={`choice${t.enabled ? "" : " choice-disabled"}`}>
-                    <input
-                      type="radio"
-                      name="accountType"
-                      value={t.value}
-                      defaultChecked={t.value === "BUYER"}
-                      disabled={!t.enabled}
-                      required
-                    />
-                    <span>
-                      <strong>{t.label}</strong>
-                      <small>{t.hint}</small>
-                    </span>
-                  </label>
-                ))}
+              <div className="grid">
+                <div className="col-12 sm:col-6 flex flex-column gap-2">
+                  <label htmlFor="firstName">First name</label>
+                  <InputText id="firstName" name="firstName" autoComplete="given-name" required maxLength={100} />
+                </div>
+                <div className="col-12 sm:col-6 flex flex-column gap-2">
+                  <label htmlFor="lastName">Last name</label>
+                  <InputText id="lastName" name="lastName" autoComplete="family-name" required maxLength={100} />
+                </div>
               </div>
-            </fieldset>
+            </>
+          )}
 
-            <div className="field-row">
-              <label>
-                First name
-                <input name="firstName" type="text" autoComplete="given-name" required maxLength={100} />
-              </label>
-              <label>
-                Last name
-                <input name="lastName" type="text" autoComplete="family-name" required maxLength={100} />
-              </label>
+          <div className="flex flex-column gap-2">
+            <label htmlFor="email">Email</label>
+            <InputText id="email" name="email" type="email" autoComplete="email" required />
+          </div>
+          <div className="flex flex-column gap-2">
+            <label htmlFor="password">Password</label>
+            <Password
+              inputId="password"
+              name="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              required
+              minLength={mode === "register" ? 8 : undefined}
+              feedback={mode === "register"}
+              toggleMask
+              className="w-full"
+              inputClassName="w-full"
+            />
+          </div>
+          {mode === "register" && (
+            <div className="flex flex-column gap-2">
+              <label htmlFor="confirmPassword">Confirm password</label>
+              <Password
+                inputId="confirmPassword"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                feedback={false}
+                toggleMask
+                className="w-full"
+                inputClassName="w-full"
+              />
             </div>
-          </>
-        )}
+          )}
 
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            required
-            minLength={mode === "register" ? 8 : undefined}
-          />
-        </label>
-        {mode === "register" && (
-          <label>
-            Confirm password
-            <input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} />
-          </label>
-        )}
+          <Button type="submit" label={busy ? copy.busy : copy.submit} loading={busy} className="w-full" />
 
-        <button type="submit" className="btn-primary" disabled={busy}>
-          {busy ? copy.busy : copy.submit}
-        </button>
-
-        <p className="auth-switch">
-          {copy.switchText} <Link href={copy.switchLink.href}>{copy.switchLink.label}</Link>
-        </p>
-      </form>
+          <p className="m-0 text-center text-color-secondary">
+            {copy.switchText} <Link href={copy.switchLink.href}>{copy.switchLink.label}</Link>
+          </p>
+        </form>
+      </Card>
     </main>
   );
 }

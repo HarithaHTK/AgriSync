@@ -1,22 +1,27 @@
+import { Card } from "primereact/card";
+import { Tag } from "primereact/tag";
 import type { ServiceHealth } from "@/lib/types";
+import { DetailList } from "./detail-list";
 
 export function ServiceCard({ service }: { service: ServiceHealth }) {
+  const up = service.status === "up";
   return (
-    <article className={`card status-${service.status}`}>
-      <header className="card-head">
-        <h2>{service.name}</h2>
-        <span className="pill">{service.label}</span>
-      </header>
-      <p className="latency">Response time: {service.latency}</p>
-      {service.error && <p className="error">{service.error}</p>}
-      <dl>
-        {service.details.map((d) => (
-          <div key={d.label} className="row">
-            <dt>{d.label}</dt>
-            <dd>{d.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </article>
+    <Card
+      className={`h-full border-top-3 ${up ? "border-green-500" : "border-red-500"}`}
+      title={
+        <div className="flex justify-content-between align-items-center gap-2">
+          <span className="text-lg">{service.name}</span>
+          <Tag value={service.label} severity={up ? "success" : "danger"} rounded />
+        </div>
+      }
+      subTitle={`Response time: ${service.latency}`}
+    >
+      {service.error && (
+        <p className="mt-0 text-red-500 font-mono text-sm" style={{ wordBreak: "break-word" }}>
+          {service.error}
+        </p>
+      )}
+      <DetailList items={service.details} />
+    </Card>
   );
 }

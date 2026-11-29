@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/next.mjs dev",
-    "build": "next build",
+    "themes": "node scripts/copy-themes.mjs",
+    "dev": "node scripts/copy-themes.mjs && node scripts/next.mjs dev",
+    "build": "node scripts/copy-themes.mjs && next build",
     "start": "node scripts/next.mjs start"
   },
   "dependencies": {
     "next": "16.4.6",
+    "primeflex": "^4.0.0",
+    "primeicons": "^7.0.0",
+    "primereact": "^10.9.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"

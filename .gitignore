@@ -3,3 +3,6 @@ dist
 .env
 *.log
 .DS_Store
+
+# Copied from primereact by apps/portal/scripts/copy-themes.mjs
+apps/portal/public/themes
