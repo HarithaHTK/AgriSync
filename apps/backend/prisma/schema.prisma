@@ -29,15 +29,16 @@ enum Role {
 /// Portal accounts. ADMIN users use the admin portal; BUYER/SELLER accounts use the portal dashboard.
 /// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
-  firstName    String    @map("first_name")
-  lastName     String    @map("last_name")
-  passwordHash String    @map("password_hash")
-  role         Role
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  sessions     Session[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  email              String              @unique
+  firstName          String              @map("first_name")
+  lastName           String              @map("last_name")
+  passwordHash       String              @map("password_hash")
+  role               Role
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions           Session[]
+  consumptionRecords ConsumptionRecord[]
 
   @@map("users")
 }
@@ -53,4 +54,29 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+/// How long a consumption record covers. Calculated rollups (daily → weekly → monthly) are never stored.
+enum ConsumptionPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// One product a buyer/seller used over a period and what they spent on it (LKR).
+/// periodStart is normalized: the day itself (DAILY), the Monday of the week (WEEKLY), or the 1st (MONTHLY).
+model ConsumptionRecord {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period      ConsumptionPeriod
+  periodStart DateTime          @map("period_start") @db.Date
+  product     String
+  quantity    Decimal           @db.Decimal(12, 3)
+  unit        String
+  amountSpent Decimal           @map("amount_spent") @db.Decimal(12, 2)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, period, periodStart])
+  @@map("consumption_records")
 }

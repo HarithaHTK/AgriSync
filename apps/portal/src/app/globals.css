@@ -181,3 +181,19 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-inputswitch.p-highlight .p-inputswitch-slider,
 .p-inputswitch.p-highlight:not(.p-disabled):hover .p-inputswitch-slider { background: var(--primary-color); }
 .p-inputswitch.p-highlight .p-inputswitch-slider:before { background: #ffffff; }
+
+/* ---- Breadcrumbs (components/breadcrumbs.tsx) ---- */
+.app-breadcrumb.p-breadcrumb { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.app-breadcrumb .p-menuitem-link { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; border-radius: 6px; }
+.app-breadcrumb .app-breadcrumb-link { color: var(--text-color-secondary); }
+.app-breadcrumb .app-breadcrumb-link:hover { color: var(--text-color); }
+.app-breadcrumb .app-breadcrumb-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-breadcrumb .app-breadcrumb-current { color: var(--text-color); font-weight: 500; }
+.app-breadcrumb .app-breadcrumb-icon { font-size: 1rem; }
+.app-breadcrumb .p-menuitem-separator { color: var(--ds-label); margin: 0 .5rem; }
+
+/* ---- Tabs inside a flush section card (e.g. consumption) ---- */
+.app-tabs.p-tabview .p-tabview-nav { background: transparent; border-color: var(--ds-border); padding: 0 1rem; }
+.app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { background: transparent; }
+.app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
+.app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }

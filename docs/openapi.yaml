@@ -186,6 +186,92 @@ paths:
       summary: Delete a user (admin only)
       tags:
         - admin
+  /api/consumption:
+    get:
+      description: >-
+        Returns your entered records for the period plus calculated rollups: a WEEKLY row for every
+        Mon–Sun week where all 7 days have daily records, and a MONTHLY row for every calendar month
+        fully covered by daily records and/or entered weeks inside the month. Entered weekly or
+        monthly figures are never split into smaller periods.
+      operationId: list
+      parameters:
+        - name: period
+          required: true
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsumptionPeriod'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Invalid period.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your consumption for one period type
+      tags:
+        - consumption
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsumptionRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Validation failed, or the period starts in the future.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: Add consumption for a day, week or month (one record per product)
+      tags:
+        - consumption
+  /api/consumption/{id}:
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such record of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your entered consumption records
+      tags:
+        - consumption
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -422,3 +508,116 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    ConsumptionPeriod:
+      type: string
+      enum:
+        - DAILY
+        - WEEKLY
+        - MONTHLY
+    ConsumptionRowSource:
+      type: string
+      enum:
+        - ENTERED
+        - CALCULATED
+    ConsumptionRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null for calculated rows.
+        source:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionRowSource'
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-23'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-11-29'
+          description: Inclusive.
+        product:
+          type: string
+          example: Urea fertilizer
+        unit:
+          type: string
+          example: kg
+        quantity:
+          type: number
+          example: 17.5
+        amountSpent:
+          type: number
+          example: 8750
+          description: LKR.
+      description: >-
+        A row in the consumption tables. ENTERED rows are records the user added; CALCULATED rows
+        are rolled up by the system from complete weeks (7 daily days) or complete months.
+      required:
+        - source
+        - period
+        - periodStart
+        - periodEnd
+        - product
+        - unit
+        - quantity
+        - amountSpent
+    ConsumptionItem:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Urea fertilizer
+        quantity:
+          type: number
+          example: 2.5
+          description: Amount used, greater than 0 (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        amountSpent:
+          type: number
+          example: 1250
+          description: Money spent in LKR (up to 2 decimals).
+      description: One product used during the period.
+      required:
+        - product
+        - quantity
+        - unit
+        - amountSpent
+    CreateConsumptionRequest:
+      type: object
+      properties:
+        period:
+          example: DAILY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-29'
+          description: >-
+            Any day in the period (YYYY-MM-DD). Weekly records are stored against that week's
+            Monday, monthly records against the 1st of the month. Periods starting in the future are
+            rejected.
+        items:
+          minItems: 1
+          maxItems: 50
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumptionItem'
+      required:
+        - period
+        - date
+        - items

@@ -17,6 +17,10 @@ export const ADMIN_NAV: NavSection[] = [
 
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
+  {
+    label: "Records",
+    items: [{ label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" }],
+  },
 ];
 
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */

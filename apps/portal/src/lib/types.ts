@@ -43,6 +43,29 @@ export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstN
 
 export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller" };
 
+export type ConsumptionPeriod = "DAILY" | "WEEKLY" | "MONTHLY";
+
+/** A consumption table row. ENTERED rows were added by the user; CALCULATED rows are system rollups. */
+export interface ConsumptionRow {
+  id: string | null;
+  source: "ENTERED" | "CALCULATED";
+  period: ConsumptionPeriod;
+  periodStart: string; // YYYY-MM-DD
+  periodEnd: string; // YYYY-MM-DD, inclusive
+  product: string;
+  unit: string;
+  quantity: number;
+  amountSpent: number; // LKR
+}
+
+export const CONSUMPTION_PERIODS: ConsumptionPeriod[] = ["DAILY", "WEEKLY", "MONTHLY"];
+export const PERIOD_LABELS: Record<ConsumptionPeriod, string> = { DAILY: "Daily", WEEKLY: "Weekly", MONTHLY: "Monthly" };
+export const CONSUMPTION_UNITS = ["kg", "g", "L", "ml", "units", "packs"] as const;
+
+const lkr = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", minimumFractionDigits: 2 });
+/** Formats an LKR amount, e.g. "Rs. 1,250.00". */
+export const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
+
 /** NestJS error body; validation errors return an array of messages. */
 export interface ApiError {
   message: string | string[];
