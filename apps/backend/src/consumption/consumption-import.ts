@@ -13,7 +13,7 @@ const PERIODS: Record<string, Period> = {
 };
 
 const lkr = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", minimumFractionDigits: 2 });
-const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
+export const formatLkr = (n: number) => lkr.format(n).replace(/^LKR\s?/, "Rs. ");
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => toDate(iso).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
 
 /** "Week 16–22 Nov 2026" / "Nov 2026" for notes on normalized weekly and monthly rows. */
@@ -24,13 +24,17 @@ function periodLabel(period: Period, start: string): string {
   return `week ${fmt(start, sameMonth ? { day: "numeric" } : { day: "numeric", month: "short" })}–${fmt(end, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
+/** Strips a leading "Rs." / "LKR", thousands separators and spaces: "Rs. 1,250.50" → "1250.50". */
+const cleanAmount = (raw: string) => raw.replace(/^(rs\.?|lkr)\s*/i, "").replace(/[,\s]/g, "");
+
 /** "1,250.50", "Rs. 1250", "LKR 1250" → 1250.5; null when not a plain non-negative number. */
-function parseAmount(raw: string): number | null {
-  const s = raw.replace(/^(rs\.?|lkr)\s*/i, "").replace(/[,\s]/g, "");
+export function parseAmount(raw: string): number | null {
+  const s = cleanAmount(raw);
   return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null;
 }
 
-const decimals = (n: string) => (n.split(".")[1] ?? "").length;
+/** Decimal places as written, ignoring a currency prefix ("Rs. 1,250.5" → 1). */
+export const decimals = (raw: string) => (cleanAmount(raw).split(".")[1] ?? "").length;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface ConsumptionImportValue {
@@ -91,7 +95,7 @@ export function checkConsumptionRows(
     const quantity = parseAmount(values.quantity);
     if (!values.quantity) reasons.push("Quantity is required.");
     else if (quantity === null || quantity <= 0) reasons.push(`Quantity '${values.quantity}' must be a number greater than 0.`);
-    else if (decimals(values.quantity.replace(/,/g, "")) > 3) reasons.push("Quantity can have at most 3 decimals.");
+    else if (decimals(values.quantity) > 3) reasons.push("Quantity can have at most 3 decimals.");
 
     let unit: string | null = null;
     if (values.unit) {
@@ -109,8 +113,8 @@ export function checkConsumptionRows(
     const total = values.amount_spent ? parseAmount(values.amount_spent) : null;
     if (values.unit_price && price === null) reasons.push(`Unit price '${values.unit_price}' must be a number (0 or more).`);
     if (values.amount_spent && total === null) reasons.push(`Amount spent '${values.amount_spent}' must be a number (0 or more).`);
-    if (values.unit_price && price !== null && decimals(values.unit_price.replace(/[^\d.]/g, "")) > 2) reasons.push("Unit price can have at most 2 decimals.");
-    if (values.amount_spent && total !== null && decimals(values.amount_spent.replace(/[^\d.]/g, "")) > 2) reasons.push("Amount spent can have at most 2 decimals.");
+    if (values.unit_price && price !== null && decimals(values.unit_price) > 2) reasons.push("Unit price can have at most 2 decimals.");
+    if (values.amount_spent && total !== null && decimals(values.amount_spent) > 2) reasons.push("Amount spent can have at most 2 decimals.");
     if (!values.unit_price && !values.amount_spent) reasons.push("Give either unit_price or amount_spent.");
 
     let amountSpent: number | null = null;
