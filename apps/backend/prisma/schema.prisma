@@ -44,6 +44,7 @@ model User {
   productPrices      ProductPrice[]
   demands            Demand[]
   supplies           Supply[]
+  feedPosts          FeedPost[]
 
   @@map("users")
 }
@@ -179,6 +180,7 @@ model Demand {
   updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   portions    DemandPortion[]
   supplies    Supply[]
+  feedPost    FeedPost?
 
   @@index([userId, period, periodStart])
   @@index([productId])
@@ -234,4 +236,72 @@ model Supply {
   @@index([demandId])
   @@index([portionId])
   @@map("supplies")
+}
+
+/// OPEN posts still need supply; CLOSED ones were fulfilled or withdrawn. Posts are never deleted.
+enum FeedPostStatus {
+  OPEN
+  CLOSED
+}
+
+/// What changed on a feed post, so sellers can see how a demand moved over time.
+enum FeedPostEventType {
+  PUBLISHED
+  INCREASED
+  REDUCED
+  ARRANGED
+  CLOSED
+  REOPENED
+  WITHDRAWN
+}
+
+/// A buyer's demand published to the AgriSync feed for sellers. It holds a snapshot of the demand that is
+/// kept in sync whenever the demand or its supplies change, so it survives the demand being deleted.
+model FeedPost {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  demandId    String?           @unique @map("demand_id") @db.Uuid
+  demand      Demand?           @relation(fields: [demandId], references: [id], onDelete: SetNull)
+  productName String            @map("product")
+  category    String?
+  period      ConsumptionPeriod
+  periodStart DateTime          @map("period_start") @db.Date
+  unit        String
+  fulfillment DemandFulfillment
+  notes       String?
+  quantity    Decimal           @db.Decimal(12, 3)
+  /// Quantity marked SUPPLIED.
+  supplied    Decimal           @db.Decimal(12, 3)
+  /// Everything arranged except CANCELLED supplies.
+  committed   Decimal           @db.Decimal(12, 3)
+  /// What sellers can still offer: quantity − committed, never below 0.
+  remaining   Decimal           @db.Decimal(12, 3)
+  /// PORTIONS demands: [{ dueDate, quantity, remaining }], ordered by day.
+  portions    Json              @default("[]")
+  status      FeedPostStatus    @default(OPEN)
+  closedAt    DateTime?         @map("closed_at") @db.Timestamptz(6)
+  publishedAt DateTime          @default(now()) @map("published_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  events      FeedPostEvent[]
+
+  @@index([status, updatedAt])
+  @@index([userId])
+  @@map("feed_posts")
+}
+
+/// One change to a feed post: the quantity and still-needed amount after it, and before it when they changed.
+model FeedPostEvent {
+  id                String            @id @default(uuid()) @db.Uuid
+  postId            String            @map("post_id") @db.Uuid
+  post              FeedPost          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  type              FeedPostEventType
+  quantity          Decimal           @db.Decimal(12, 3)
+  remaining         Decimal           @db.Decimal(12, 3)
+  previousQuantity  Decimal?          @map("previous_quantity") @db.Decimal(12, 3)
+  previousRemaining Decimal?          @map("previous_remaining") @db.Decimal(12, 3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([postId, createdAt])
+  @@map("feed_post_events")
 }
