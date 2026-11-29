@@ -1,0 +1,249 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Avatar } from "primereact/avatar";
+import { Button } from "primereact/button";
+import { InputSwitch } from "primereact/inputswitch";
+import { OverlayPanel } from "primereact/overlaypanel";
+import { Sidebar } from "primereact/sidebar";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection } from "@/lib/nav";
+import { useTheme } from "@/lib/theme";
+import { fullName, ROLE_LABELS, type User } from "@/lib/types";
+
+const COLLAPSED_KEY = "agrisync.nav.collapsed";
+
+/**
+ * Signed-in layout (dashboard design in images/): a sidebar the same color as the page with a right
+ * border, grouped menu, and a collapse button on its edge; a borderless top bar with the avatar menu.
+ * On md+ the sidebar is docked and can collapse to icons (remembered per browser); on small screens
+ * it slides in over the page.
+ */
+export function AppShell({
+  title,
+  user,
+  sections,
+  children,
+}: {
+  title: string;
+  user: User;
+  sections: NavSection[];
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
+    } catch {}
+  }, []);
+
+  // Close the mobile drawer after navigating.
+  useEffect(() => setMobileOpen(false), [pathname]);
+
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1");
+      } catch {}
+      return !c;
+    });
+  }
+
+  const isActive = (item: NavItem) => pathname === item.href;
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        className={`app-nav hidden md:flex flex-column ${collapsed ? "app-nav-collapsed" : ""}`}
+        aria-label={`${title} navigation`}
+      >
+        <NavLogo collapsed={collapsed} />
+        <button
+          type="button"
+          className="app-nav-toggle"
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
+        >
+          <i className={`pi ${collapsed ? "pi-angle-double-right" : "pi-angle-double-left"}`} aria-hidden />
+        </button>
+        <NavMenu sections={sections} collapsed={collapsed} isActive={isActive} />
+      </aside>
+
+      <Sidebar
+        visible={mobileOpen}
+        onHide={() => setMobileOpen(false)}
+        className="md:hidden"
+        style={{ width: "17rem" }}
+        showCloseIcon={false}
+        pt={{ content: { className: "p-0 flex flex-column" }, header: { className: "hidden" } }}
+      >
+        <NavLogo collapsed={false} />
+        <NavMenu sections={sections} collapsed={false} isActive={isActive} />
+      </Sidebar>
+
+      <div className="flex-1 flex flex-column min-w-0">
+        <header className="app-topbar flex align-items-center gap-2 px-3 md:px-5">
+          <Button
+            type="button"
+            icon="pi pi-bars"
+            text
+            rounded
+            severity="secondary"
+            className="md:hidden"
+            aria-label="Open menu"
+            onClick={() => setMobileOpen(true)}
+          />
+          <div className="ml-auto">
+            <UserMenu user={user} />
+          </div>
+        </header>
+        <main className="w-full">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function NavLogo({ collapsed }: { collapsed: boolean }) {
+  return (
+    <div className={`app-nav-logo-row flex align-items-center ${collapsed ? "justify-content-center" : "px-4"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
+      <img
+        src={collapsed ? LOGO_MARK : LOGO_FULL}
+        alt="AgriSync"
+        className="app-nav-logo"
+        style={{ height: collapsed ? 36 : 44 }}
+      />
+    </div>
+  );
+}
+
+function NavMenu({
+  sections,
+  collapsed,
+  isActive,
+}: {
+  sections: NavSection[];
+  collapsed: boolean;
+  isActive: (item: NavItem) => boolean;
+}) {
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 pb-4">
+      {sections.map((section) => (
+        <div key={section.label} className="mt-4">
+          {collapsed ? (
+            <div className="app-nav-section-rule" aria-hidden />
+          ) : (
+            <div className="app-nav-section">{section.label}</div>
+          )}
+          <ul className="list-none m-0 p-0 flex flex-column gap-1">
+            {section.items.map((item) => {
+              const on = isActive(item);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={on ? "page" : undefined}
+                    title={collapsed ? item.label : undefined}
+                    className={`app-nav-link p-ripple flex align-items-center gap-3 no-underline ${
+                      collapsed ? "justify-content-center" : ""
+                    } ${on ? "app-nav-link-active" : ""}`}
+                  >
+                    <i className={`${item.icon} app-nav-icon`} aria-hidden />
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * Avatar (green ring) opening the profile panel from the design: user header with role badge,
+ * Dark Mode switch, and Logout.
+ */
+function UserMenu({ user }: { user: User }) {
+  const router = useRouter();
+  const panel = useRef<OverlayPanel>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useTheme();
+
+  async function signOut() {
+    setBusy(true);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    router.replace("/login");
+    router.refresh();
+  }
+
+  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
+
+  return (
+    <>
+      <button
+        type="button"
+        className="app-avatar-button"
+        onClick={(e) => panel.current?.toggle(e)}
+        aria-label={`Account menu for ${fullName(user)}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+      >
+        <Avatar label={initials} shape="circle" className="app-avatar" />
+      </button>
+
+      <OverlayPanel
+        ref={panel}
+        className="app-user-panel"
+        onShow={() => setOpen(true)}
+        onHide={() => setOpen(false)}
+        aria-label="Account"
+      >
+        <div className="app-user-panel-header flex align-items-center gap-3">
+          <Avatar label={initials} shape="circle" className="app-avatar flex-shrink-0" />
+          <div className="flex flex-column min-w-0 flex-1">
+            <span className="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {fullName(user)}
+            </span>
+            <small className="text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">
+              {user.email}
+            </small>
+          </div>
+          <span className="app-role-badge">{ROLE_LABELS[user.role]}</span>
+        </div>
+
+        <div className="app-user-panel-row flex align-items-center gap-3">
+          <i className="pi pi-moon text-color-secondary" aria-hidden />
+          <label htmlFor="dark-mode" className="flex-1 cursor-pointer">
+            Dark Mode
+          </label>
+          <InputSwitch
+            inputId="dark-mode"
+            checked={theme === "dark"}
+            onChange={(e) => setTheme(e.value ? "dark" : "light")}
+          />
+        </div>
+
+        <div className="app-user-panel-footer">
+          <Button
+            type="button"
+            label={busy ? "Logging out…" : "Logout"}
+            outlined
+            severity="secondary"
+            className="w-full app-logout"
+            loading={busy}
+            onClick={signOut}
+          />
+        </div>
+      </OverlayPanel>
+    </>
+  );
+}

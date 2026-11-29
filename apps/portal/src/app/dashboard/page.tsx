@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/app-header";
+import { DetailList } from "@/components/detail-list";
+import { PageHeader } from "@/components/page-header";
+import { SectionCard } from "@/components/section-card";
 import { requireUser } from "@/lib/session";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -11,33 +13,17 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <AppHeader title="AgriSync Portal" user={user} />
-      <main>
-        <h1>Welcome, {user.firstName}</h1>
-        <section className="card">
-          <h2>Your account</h2>
-          <dl>
-            <div className="row">
-              <dt>Name</dt>
-              <dd>
-                {user.firstName} {user.lastName}
-              </dd>
-            </div>
-            <div className="row">
-              <dt>Account type</dt>
-              <dd>{ROLE_LABELS[user.role]}</dd>
-            </div>
-            <div className="row">
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </div>
-            <div className="row">
-              <dt>Member since</dt>
-              <dd>{new Date(user.createdAt).toLocaleDateString()}</dd>
-            </div>
-          </dl>
-        </section>
-      </main>
+      <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Your AgriSync account at a glance" />
+      <SectionCard title="Your account" className="max-w-30rem">
+        <DetailList
+          items={[
+            { label: "Name", value: `${user.firstName} ${user.lastName}` },
+            { label: "Account type", value: ROLE_LABELS[user.role] },
+            { label: "Email", value: user.email },
+            { label: "Member since", value: new Date(user.createdAt).toLocaleDateString() },
+          ]}
+        />
+      </SectionCard>
     </>
   );
 }
