@@ -61,17 +61,20 @@ export function AppShell({
         className={`app-nav hidden md:flex flex-column ${collapsed ? "app-nav-collapsed" : ""}`}
         aria-label={`${title} navigation`}
       >
-        <NavLogo collapsed={collapsed} />
-        <button
-          type="button"
-          className="app-nav-toggle"
-          onClick={toggleCollapsed}
-          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand menu" : "Collapse menu"}
-        >
-          <i className={`pi ${collapsed ? "pi-angle-double-right" : "pi-angle-double-left"}`} aria-hidden />
-        </button>
+        {/* The toggle is positioned against this header: beside the logo when expanded, below the mark when collapsed. */}
+        <div className="app-nav-head">
+          <NavLogo collapsed={collapsed} />
+          <button
+            type="button"
+            className="app-nav-toggle"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand menu" : "Collapse menu"}
+          >
+            <i className={`pi ${collapsed ? "pi-angle-double-right" : "pi-angle-double-left"}`} aria-hidden />
+          </button>
+        </div>
         <NavMenu sections={sections} collapsed={collapsed} isActive={isActive} />
       </aside>
 
@@ -111,13 +114,12 @@ export function AppShell({
 
 function NavLogo({ collapsed }: { collapsed: boolean }) {
   return (
-    <div className={`app-nav-logo-row flex align-items-center ${collapsed ? "justify-content-center" : "px-4"}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; height-bound */}
+    <div className={`app-nav-logo-row ${collapsed ? "app-nav-logo-row-collapsed" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- logos have no fixed size; width-bound */}
       <img
         src={collapsed ? LOGO_MARK : LOGO_FULL}
         alt="AgriSync"
-        className="app-nav-logo"
-        style={{ height: collapsed ? 36 : 44 }}
+        className={`app-nav-logo ${collapsed ? "app-nav-logo-mark" : "app-nav-logo-full"}`}
       />
     </div>
   );
