@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "primereact/badge";
+import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { IconField } from "primereact/iconfield";
@@ -8,12 +11,21 @@ import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Paginator } from "primereact/paginator";
 import { Tag } from "primereact/tag";
-import { useEffect, useMemo, useState } from "react";
+import { Toast } from "primereact/toast";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PAGE_SIZE } from "@/lib/pagination";
-import { CONSUMPTION_PERIODS, type FeedPost, type FeedPostEvent, type FeedPostEventType, PERIOD_LABELS } from "@/lib/types";
+import {
+  CONSUMPTION_PERIODS,
+  type FeedPost,
+  type FeedPostEvent,
+  type FeedPostEventType,
+  PERIOD_LABELS,
+  type SupplyRequest,
+} from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { SupplyRequestDialog } from "./supply-request-dialog";
 
 const ALL = "__all";
 const STATUS_FILTER = [
@@ -73,7 +85,16 @@ const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Read-only feed of buyers' published demands, with search, filters and each post's change history. */
-export function FeedView({ posts }: { posts: FeedPost[] }) {
+export function FeedView({ posts, myRequests }: { posts: FeedPost[]; /** The signed-in seller's requests. */ myRequests: SupplyRequest[] }) {
+  const router = useRouter();
+  const toast = useRef<Toast>(null);
+  const [requesting, setRequesting] = useState<FeedPost | null>(null);
+  /** The seller's pending requests, by post. */
+  const pendingByPost = useMemo(() => {
+    const map = new Map<string, SupplyRequest[]>();
+    for (const r of myRequests) if (r.status === "PENDING" && r.postId) map.set(r.postId, [...(map.get(r.postId) ?? []), r]);
+    return map;
+  }, [myRequests]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("OPEN");
   const [periodFilter, setPeriodFilter] = useState<string>(ALL);
@@ -100,6 +121,8 @@ export function FeedView({ posts }: { posts: FeedPost[] }) {
   };
 
   return (
+    <>
+    <Toast ref={toast} />
     <SectionCard title={<span>AgriSync feed <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
         Demands published by buyers. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
@@ -134,7 +157,7 @@ export function FeedView({ posts }: { posts: FeedPost[] }) {
       </div>
       <div className="flex flex-column gap-3 px-4 pb-4">
         {page.length ? (
-          page.map((p) => <PostCard key={p.id} post={p} />)
+          page.map((p) => <PostCard key={p.id} post={p} pending={pendingByPost.get(p.id) ?? []} onRequest={() => setRequesting(p)} />)
         ) : (
           <p className="text-color-secondary m-0 py-4 text-center">
             {posts.length ? "No posts match your filters." : "No buyer has published a demand yet."}
@@ -145,10 +168,28 @@ export function FeedView({ posts }: { posts: FeedPost[] }) {
         <Paginator first={first} rows={PAGE_SIZE} totalRecords={visible.length} onPageChange={(e) => setFirst(e.first)} />
       )}
     </SectionCard>
+    {requesting && (
+      <SupplyRequestDialog
+        post={requesting}
+        takenPortionIds={(pendingByPost.get(requesting.id) ?? []).map((r) => r.portionId).filter((x): x is string => !!x)}
+        onClose={() => setRequesting(null)}
+        onSent={(r) => {
+          setRequesting(null);
+          toast.current?.show({
+            severity: "success",
+            summary: "Request sent",
+            detail: `${r.buyer.firstName} ${r.buyer.lastName} will review your offer of ${formatQty(r.quantity)} ${r.unit} of ${r.product}.`,
+            life: 5000,
+          });
+          router.refresh();
+        }}
+      />
+    )}
+    </>
   );
 }
 
-function PostCard({ post: p }: { post: FeedPost }) {
+function PostCard({ post: p, pending, onRequest }: { post: FeedPost; pending: SupplyRequest[]; onRequest: () => void }) {
   const [showHistory, setShowHistory] = useState(false);
   const qty = (n: number) => `${formatQty(n)} ${p.unit}`;
   const closed = p.status === "CLOSED";
@@ -209,6 +250,26 @@ function PostCard({ post: p }: { post: FeedPost }) {
       )}
 
       {p.notes && <p className="m-0 line-height-3">{p.notes}</p>}
+
+      {!closed && p.demandId && (
+        <footer className="flex flex-wrap align-items-center justify-content-between gap-2 border-top-1 surface-border pt-3">
+          {pending.length ? (
+            <Link href="/seller/requests" className="no-underline">
+              <Tag
+                severity="warning"
+                icon="pi pi-clock"
+                value={`You requested ${pending.map((r) => `${formatQty(r.quantity)} ${r.unit}${r.portionDueDate ? ` (due ${formatDue(r.portionDueDate)})` : ""}`).join(", ")} · awaiting review`}
+              />
+            </Link>
+          ) : (
+            <small className="text-color-secondary">Can you supply this? Send the buyer an offer.</small>
+          )}
+          {/* Portioned posts can take one pending request per portion; others one in total. */}
+          {(!pending.length || (p.fulfillment === "PORTIONS" && pending.length < p.portions.filter((x) => x.remaining > 0).length)) && (
+            <Button type="button" label="Request to supply" icon="pi pi-send" size="small" onClick={onRequest} />
+          )}
+        </footer>
+      )}
 
       {showHistory && <HistoryDialog post={p} qty={qty} onClose={() => setShowHistory(false)} />}
     </article>

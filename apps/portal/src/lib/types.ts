@@ -169,6 +169,8 @@ export interface Supply {
   status: SupplyStatus;
   /** The consumption record created when it was marked SUPPLIED. */
   consumptionRecordId: string | null;
+  /** The seller's supply request this came from, when accepted from the feed. */
+  requestId: string | null;
   createdAt: string;
 }
 
@@ -206,13 +208,49 @@ export interface FeedPost {
   arranged: number;
   /** Still needed: quantity − arranged. The post closes at 0. */
   remaining: number;
-  portions: { dueDate: string; quantity: number; remaining: number }[];
+  /** `id` is the demand portion; sellers pass it when requesting to supply that portion. */
+  portions: { id: string; dueDate: string; quantity: number; remaining: number }[];
   status: FeedPostStatus;
   closedAt: string | null;
   publishedAt: string;
   updatedAt: string;
   /** Newest first. */
   events: FeedPostEvent[];
+}
+
+export type SupplyRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
+
+/** A seller's request, made from a feed post, to supply part of a buyer's demand. */
+export interface SupplyRequest {
+  id: string;
+  status: SupplyRequestStatus;
+  seller: { firstName: string; lastName: string };
+  buyer: { firstName: string; lastName: string };
+  /** Null once the post was removed. */
+  postId: string | null;
+  postStatus: FeedPostStatus | null;
+  /** Null once the demand was deleted. */
+  demandId: string | null;
+  portionId: string | null;
+  portionDueDate: string | null;
+  product: string;
+  unit: string;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  quantity: number;
+  /** LKR per unit. */
+  unitPrice: number;
+  /** Proposed delivery day. */
+  date: string;
+  notes: string | null;
+  rejectReason: string | null;
+  /** The supply created when the buyer accepted it. */
+  supplyId: string | null;
+  /** Buyer view: accepting would go over what's still not arranged (pending supplies included). */
+  overCommits: boolean;
+  decidedAt: string | null;
+  createdAt: string;
 }
 
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */

@@ -1,0 +1,191 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "primereact/button";
+import { Column } from "primereact/column";
+import { DataTable } from "primereact/datatable";
+import { Dialog } from "primereact/dialog";
+import { Dropdown } from "primereact/dropdown";
+import { IconField } from "primereact/iconfield";
+import { InputIcon } from "primereact/inputicon";
+import { InputText } from "primereact/inputtext";
+import { Tag } from "primereact/tag";
+import { Toast } from "primereact/toast";
+import { useMemo, useRef, useState } from "react";
+import { apiRequest } from "@/lib/api";
+import { usePagination } from "@/lib/pagination";
+import { formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
+import { formatPeriod } from "../consumption/period-dates";
+import { SectionCard } from "../section-card";
+import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, REQUEST_STATUSES, requestTotal } from "./request-utils";
+
+const ALL = "__all";
+const STATUS_FILTER = [{ label: "Any status", value: ALL }, ...REQUEST_STATUSES.map((s) => ({ label: REQUEST_STATUS_LABELS[s], value: s }))];
+
+/** Explains a request's status in a line, e.g. why it was cancelled. */
+function statusNote(r: SupplyRequest): string | null {
+  switch (r.status) {
+    case "ACCEPTED":
+      return "Added to the buyer's supplies";
+    case "REJECTED":
+      return r.rejectReason ? `“${r.rejectReason}”` : null;
+    case "CANCELLED":
+      return r.demandId ? "The buyer removed the post" : "The buyer withdrew the demand";
+    case "PENDING":
+      return r.postStatus === "CLOSED" ? "The post has since closed" : null;
+    default:
+      return null;
+  }
+}
+
+/** The seller's requests with a status filter, search, and Withdraw for pending ones. */
+export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) {
+  const router = useRouter();
+  const toast = useRef<Toast>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>(ALL);
+  const [withdrawing, setWithdrawing] = useState<SupplyRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return requests.filter(
+      (r) =>
+        (statusFilter === ALL || r.status === statusFilter) &&
+        (!q || r.product.toLowerCase().includes(q) || `${r.buyer.firstName} ${r.buyer.lastName}`.toLowerCase().includes(q)),
+    );
+  }, [requests, search, statusFilter]);
+  const filterKey = [search.trim(), statusFilter].join("|");
+  const paging = usePagination(visible.length, filterKey);
+  const pendingCount = requests.filter((r) => r.status === "PENDING").length;
+
+  async function withdraw() {
+    if (!withdrawing) return;
+    setBusy(true);
+    const result = await apiRequest<SupplyRequest>("POST", `/api/supply-requests/${withdrawing.id}/withdraw`);
+    setBusy(false);
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't withdraw", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    setWithdrawing(null);
+    toast.current?.show({ severity: "success", summary: "Withdrawn", detail: `Withdrew your request for ${result.data.product}.`, life: 4000 });
+    router.refresh();
+  }
+
+  return (
+    <>
+      <Toast ref={toast} />
+      <SectionCard
+        title={
+          <span>
+            My requests {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
+          </span>
+        }
+        actions={<Link href="/seller/feed"><Button type="button" label="Browse feed" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        flush
+      >
+        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
+          Buyers review each request. Once accepted it&apos;s added to their supplies and they&apos;ll arrange the delivery with you.
+          You can withdraw a request while it&apos;s awaiting review.
+        </p>
+        <div className="flex flex-wrap gap-2 px-4 py-3">
+          <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
+            <InputIcon className="pi pi-search" />
+            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products or buyers" aria-label="Search" className="w-full" />
+          </IconField>
+          <Dropdown
+            value={statusFilter}
+            options={STATUS_FILTER}
+            onChange={(e) => setStatusFilter(e.value as string)}
+            aria-label="Filter by status"
+            style={{ minWidth: "11rem" }}
+          />
+        </div>
+        <DataTable
+          value={visible}
+          dataKey="id"
+          size="small"
+          className="app-table"
+          emptyMessage={requests.length ? "No requests match your filters." : "No requests yet. Find a post on the feed and choose “Request to supply”."}
+          {...paging}
+        >
+          <Column
+            header="Product"
+            body={(r: SupplyRequest) => (
+              <span className="flex flex-column gap-1">
+                <span className="font-medium">{r.product}</span>
+                <small className="text-color-secondary">
+                  {PERIOD_LABELS[r.period]} · {formatPeriod(r)}
+                  {r.portionDueDate && ` · portion due ${formatDue(r.portionDueDate)}`}
+                </small>
+              </span>
+            )}
+          />
+          <Column header="Buyer" body={(r: SupplyRequest) => `${r.buyer.firstName} ${r.buyer.lastName}`} />
+          <Column
+            header="Offer"
+            body={(r: SupplyRequest) => (
+              <span className="flex flex-column gap-1">
+                <strong className="white-space-nowrap">
+                  {formatQty(r.quantity)} {r.unit}
+                </strong>
+                <small className="text-color-secondary white-space-nowrap">
+                  {formatLkr(r.unitPrice)} / {r.unit} · {formatLkr(requestTotal(r))}
+                </small>
+              </span>
+            )}
+          />
+          <Column header="Delivery" body={(r: SupplyRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
+          <Column
+            header="Status"
+            body={(r: SupplyRequest) => {
+              const note = statusNote(r);
+              return (
+                <span className="flex flex-column gap-1 align-items-start">
+                  <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+                  {note && <small className="text-color-secondary line-height-3">{note}</small>}
+                </span>
+              );
+            }}
+          />
+          <Column header="Sent" body={(r: SupplyRequest) => <small className="text-color-secondary white-space-nowrap">{formatDue(r.createdAt.slice(0, 10), true)}</small>} />
+          <Column
+            header={<span className="p-hidden-accessible">Actions</span>}
+            align="right"
+            body={(r: SupplyRequest) =>
+              r.status !== "PENDING" ? null : (
+                <Button type="button" label="Withdraw" icon="pi pi-undo" size="small" text severity="danger" onClick={() => setWithdrawing(r)} />
+              )
+            }
+          />
+        </DataTable>
+      </SectionCard>
+
+      {withdrawing && (
+        <Dialog
+          visible
+          modal
+          draggable={false}
+          style={{ width: "28rem" }}
+          breakpoints={{ "640px": "95vw" }}
+          header="Withdraw this request?"
+          onHide={() => !busy && setWithdrawing(null)}
+          footer={
+            <div className="flex justify-content-end gap-2">
+              <Button type="button" label="Keep it" severity="secondary" outlined onClick={() => setWithdrawing(null)} disabled={busy} autoFocus />
+              <Button type="button" label={busy ? "Withdrawing…" : "Yes, withdraw"} severity="danger" onClick={withdraw} loading={busy} />
+            </div>
+          }
+        >
+          <p className="m-0 line-height-3">
+            Your offer of {formatQty(withdrawing.quantity)} {withdrawing.unit} of {withdrawing.product} to {withdrawing.buyer.firstName}{" "}
+            {withdrawing.buyer.lastName} will be withdrawn. You can send a new request from the feed while the post is open.
+          </p>
+        </Dialog>
+      )}
+    </>
+  );
+}

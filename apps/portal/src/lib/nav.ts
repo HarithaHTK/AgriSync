@@ -32,7 +32,13 @@ export const PORTAL_NAV: NavSection[] = [
 /** Seller portal (/seller). */
 export const SELLER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/seller", icon: "pi pi-home" }] },
-  { label: "Marketplace", items: [{ label: "Feed", href: "/seller/feed", icon: "pi pi-megaphone" }] },
+  {
+    label: "Marketplace",
+    items: [
+      { label: "Feed", href: "/seller/feed", icon: "pi pi-megaphone" },
+      { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
+    ],
+  },
 ];
 
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */

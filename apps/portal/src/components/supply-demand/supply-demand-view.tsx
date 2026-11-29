@@ -25,6 +25,7 @@ import {
   PERIOD_LABELS,
   type Product,
   type Supply,
+  type SupplyRequest,
   type SupplyStatus,
 } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
@@ -45,16 +46,20 @@ import {
 import { MarkSuppliedDialog } from "./mark-supplied-dialog";
 import { Progress } from "./progress";
 import { PublishPostDialog } from "./publish-post-dialog";
+import { RequestTable } from "./request-table";
+import { ReviewRequestDialog } from "./review-request-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
-const TABS = ["DEMAND", "SUPPLY"] as const;
+const TABS = ["DEMAND", "SUPPLY", "REQUESTS"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_HINTS: Record<Tab, string> = {
   DEMAND:
     "Add how much of a product you need each day, week or month. Weekly and monthly demands can be supplied all at once, or split into portions needed by set days.",
   SUPPLY:
     "Every demand with the supplies you expect for it. A new supply is Pending; change its status to Agreed, Supplied or Cancelled from the list. Marking it Supplied adds a consumption record and logs the price. Several suppliers can share a demand or portion.",
+  REQUESTS:
+    "Offers sellers sent from your feed posts, by demand and portion. Nothing reaches your supplies until you accept: an accepted request is added to the Supply tab as a Pending supply from that seller.",
 };
 
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
@@ -72,6 +77,7 @@ type Modal =
   | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
   | { kind: "publish"; demand: Demand }
   | { kind: "removePost"; post: FeedPost }
+  | { kind: "reviewRequest"; request: SupplyRequest; demand: Demand; mode: "accept" | "reject" }
   | null;
 
 const qtyWithUnit = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
@@ -82,6 +88,7 @@ export function SupplyDemandView({
   supplies,
   products,
   posts,
+  requests,
   buyerName,
 }: {
   demands: Demand[];
@@ -89,6 +96,8 @@ export function SupplyDemandView({
   products: Product[];
   /** The buyer's feed posts, to show which demands are published. */
   posts: FeedPost[];
+  /** Sellers' requests on the buyer's demands. */
+  requests: SupplyRequest[];
   buyerName: string;
 }) {
   const router = useRouter();
@@ -124,6 +133,13 @@ export function SupplyDemandView({
     return map;
   }, [supplies]);
 
+  const requestsByDemand = useMemo(() => {
+    const map = new Map<string, SupplyRequest[]>();
+    for (const r of requests) if (r.demandId) map.set(r.demandId, [...(map.get(r.demandId) ?? []), r]);
+    return map;
+  }, [requests]);
+  const pendingRequests = requests.filter((r) => r.status === "PENDING" && r.demandId).length;
+
   const postsByDemand = useMemo(() => new Map(posts.filter((p) => p.demandId).map((p) => [p.demandId!, p])), [posts]);
 
   const supplierNames = useMemo(
@@ -140,9 +156,10 @@ export function SupplyDemandView({
         (!q ||
           d.product.toLowerCase().includes(q) ||
           (d.category ?? "").toLowerCase().includes(q) ||
-          (suppliesByDemand.get(d.id) ?? []).some((s) => s.supplierName.toLowerCase().includes(q))),
+          (suppliesByDemand.get(d.id) ?? []).some((s) => s.supplierName.toLowerCase().includes(q)) ||
+          (requestsByDemand.get(d.id) ?? []).some((r) => `${r.seller.firstName} ${r.seller.lastName}`.toLowerCase().includes(q))),
     );
-  }, [demands, search, periodFilter, statusFilter, suppliesByDemand]);
+  }, [demands, search, periodFilter, statusFilter, suppliesByDemand, requestsByDemand]);
   const filterKey = [search.trim(), periodFilter, statusFilter].join("|");
   const emptyMessage = demands.length ? "No demands match your filters." : "No demands yet. Use “Add demand” to add one.";
 
@@ -157,6 +174,7 @@ export function SupplyDemandView({
         <TabView activeIndex={TABS.indexOf(tab)} onTabChange={(e) => setTab(TABS[e.index])} className="app-tabs" renderActiveOnly>
           <TabPanel header={<TabHeader label="Demand" count={demands.length} />} />
           <TabPanel header={<TabHeader label="Supply" count={supplies.length} />} />
+          <TabPanel header={<TabHeader label="Requests" count={pendingRequests} highlight={pendingRequests > 0} />} />
         </TabView>
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{TAB_HINTS[tab]}</p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
@@ -165,7 +183,9 @@ export function SupplyDemandView({
             <InputText
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={tab === "SUPPLY" ? "Search products or suppliers" : "Search products or categories"}
+              placeholder={
+                tab === "SUPPLY" ? "Search products or suppliers" : tab === "REQUESTS" ? "Search products or sellers" : "Search products or categories"
+              }
               aria-label="Search"
               className="w-full"
             />
@@ -192,6 +212,20 @@ export function SupplyDemandView({
             emptyMessage={emptyMessage}
             onEdit={(d) => setModal({ kind: "demand", demand: d })}
             onDelete={(d) => setModal({ kind: "deleteDemand", demand: d })}
+          />
+        ) : tab === "REQUESTS" ? (
+          <RequestTable
+            demands={visible.filter((d) => requestsByDemand.has(d.id))}
+            requestsByDemand={requestsByDemand}
+            filterKey={filterKey}
+            emptyMessage={
+              requests.length
+                ? "No requests match your filters."
+                : posts.length
+                  ? "No requests yet. Sellers can send one from your feed posts."
+                  : "No requests yet. Publish a demand to the feed from the Supply tab so sellers can offer to supply it."
+            }
+            onReview={(request, demand, mode) => setModal({ kind: "reviewRequest", request, demand, mode })}
           />
         ) : (
           <SupplyTable
@@ -287,6 +321,21 @@ export function SupplyDemandView({
           onPublished={() => done(`Published the demand for ${modal.demand.product} to the AgriSync feed. Sellers can see it now.`)}
         />
       )}
+      {modal?.kind === "reviewRequest" && (
+        <ReviewRequestDialog
+          request={modal.request}
+          demand={modal.demand}
+          mode={modal.mode}
+          onClose={() => setModal(null)}
+          onDone={(r) =>
+            done(
+              r.status === "ACCEPTED"
+                ? `Added ${r.seller.firstName} ${r.seller.lastName}'s ${qtyWithUnit(r.quantity, r.unit)} of ${r.product} to your supplies as Pending.`
+                : `Rejected ${r.seller.firstName} ${r.seller.lastName}'s request for ${r.product}.`,
+            )
+          }
+        />
+      )}
       {modal?.kind === "removePost" && (
         <ConfirmDeleteDialog
           header="Remove this post from the feed?"
@@ -317,11 +366,11 @@ export function SupplyDemandView({
   );
 }
 
-function TabHeader({ label, count }: { label: string; count: number }) {
+function TabHeader({ label, count, highlight = false }: { label: string; count: number; highlight?: boolean }) {
   return (
     <span className="flex align-items-center gap-2">
       {label}
-      <Tag value={String(count)} severity="secondary" rounded />
+      <Tag value={String(count)} severity={highlight ? "warning" : "secondary"} rounded />
     </span>
   );
 }
@@ -739,7 +788,15 @@ function SupplyDetail({
             </span>
           )}
         />
-        <Column header="Supplier" field="supplierName" />
+        <Column
+          header="Supplier"
+          body={(s: Supply) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <span>{s.supplierName}</span>
+              {s.requestId && <Tag value="Via feed" icon="pi pi-megaphone" severity="info" className="text-xs" title="Accepted from the seller's request on your feed post" />}
+            </span>
+          )}
+        />
         <Column header="Quantity" body={(s: Supply) => <strong>{qtyWithUnit(s.quantity, s.unit)}</strong>} />
         <Column
           header="Unit price"
