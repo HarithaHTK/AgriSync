@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
+import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import {
   IsDateString,
   IsIn,
@@ -130,11 +131,23 @@ export class SupplyDto {
   @ApiProperty({ nullable: true, type: String, format: "date", description: "Due day of the linked portion." })
   portionDueDate: string | null;
 
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The demand's product; null if it was deleted." })
+  productId: string | null;
+
   @ApiProperty({ example: "Urea fertilizer", description: "The demand's product." })
   product: string;
 
   @ApiProperty({ example: "kg", description: "The demand's unit." })
   unit: string;
+
+  @ApiProperty({ enum: CONSUMPTION_PERIODS, enumName: "ConsumptionPeriod", description: "The demand's period." })
+  demandPeriod: ConsumptionPeriodName;
+
+  @ApiProperty({ format: "date", example: "2026-11-23" })
+  demandPeriodStart: string;
+
+  @ApiProperty({ format: "date", example: "2026-11-29" })
+  demandPeriodEnd: string;
 
   @ApiProperty({ example: "Lanka Agro Suppliers" })
   supplierName: string;

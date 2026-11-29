@@ -27,7 +27,7 @@ const DEMAND_INCLUDE = {
 type DemandRow = Prisma.DemandGetPayload<{ include: typeof DEMAND_INCLUDE }>;
 
 const SUPPLY_INCLUDE = {
-  demand: { select: { productName: true, unit: true } },
+  demand: { select: { productId: true, productName: true, unit: true, period: true, periodStart: true } },
   portion: { select: { dueDate: true } },
 } as const satisfies Prisma.SupplyInclude;
 type SupplyRow = Prisma.SupplyGetPayload<{ include: typeof SUPPLY_INCLUDE }>;
@@ -101,8 +101,12 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   demandId: s.demandId,
   portionId: s.portionId,
   portionDueDate: s.portion ? toIso(s.portion.dueDate) : null,
+  productId: s.demand.productId,
   product: s.demand.productName,
   unit: s.demand.unit,
+  demandPeriod: s.demand.period,
+  demandPeriodStart: toIso(s.demand.periodStart),
+  demandPeriodEnd: periodEnd(s.demand.period, toIso(s.demand.periodStart)),
   supplierName: s.supplierName,
   date: toIso(s.date),
   quantity: s.quantity.toNumber(),

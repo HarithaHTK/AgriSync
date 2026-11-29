@@ -17,12 +17,14 @@ import {
   type ImportResult,
   type Product,
   PERIOD_LABELS,
+  type Supply,
 } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { CsvImportDialog } from "../csv-import-dialog";
 import { ConsumptionExportDialog } from "./consumption-export";
 import { SectionCard } from "../section-card";
 import { type AddConsumptionInitial, AddConsumptionDialog } from "./add-consumption-dialog";
+import { ConsumptionDetailsDialog } from "./consumption-details-dialog";
 import { EditConsumptionDialog } from "./edit-consumption-dialog";
 import { formatPeriod } from "./period-dates";
 import {
@@ -98,9 +100,12 @@ function importSummary(r: ImportResult) {
 export function ConsumptionView({
   rows,
   products,
+  supplies,
 }: {
   rows: Record<ConsumptionPeriod, ConsumptionRow[]>;
   products: Product[];
+  /** For each record's supply breakdown. */
+  supplies: Supply[];
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -109,6 +114,7 @@ export function ConsumptionView({
   const [adding, setAdding] = useState<{ initial?: AddConsumptionInitial } | null>(null);
   const [deleting, setDeleting] = useState<ConsumptionRow | null>(null);
   const [editing, setEditing] = useState<ConsumptionRow | null>(null);
+  const [viewing, setViewing] = useState<{ group: PeriodGroup; line: ProductLine } | null>(null);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const groups = useMemo(
@@ -176,6 +182,7 @@ export function ConsumptionView({
                 onEdit={setEditing}
                 onDelete={setDeleting}
                 onEditCalculated={editCalculated}
+                onView={(group, line) => setViewing({ group, line })}
               />
             </TabPanel>
           ))}
@@ -233,6 +240,15 @@ export function ConsumptionView({
           onImported={(r) => done(importSummary(r))}
         />
       )}
+      {viewing && (
+        <ConsumptionDetailsDialog
+          group={viewing.group}
+          line={viewing.line}
+          supplies={supplies}
+          sourceTag={viewing.group.period !== "DAILY" ? <StatusTag status={viewing.line.status} /> : undefined}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {editing && (
         <EditConsumptionDialog
           row={editing}
@@ -276,12 +292,14 @@ function PeriodGroupsTable({
   onEdit,
   onDelete,
   onEditCalculated,
+  onView,
 }: {
   hint: string;
   groups: PeriodGroup[];
   onEdit: (row: ConsumptionRow) => void;
   onDelete: (row: ConsumptionRow) => void;
   onEditCalculated: (g: PeriodGroup, rows: ConsumptionRow[]) => void;
+  onView: (g: PeriodGroup, line: ProductLine) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
@@ -325,7 +343,7 @@ function PeriodGroupsTable({
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as PeriodGroup)}
         rowExpansionTemplate={(g: PeriodGroup) => (
-          <PeriodDetail group={g} onEdit={onEdit} onDelete={onDelete} onEditCalculated={onEditCalculated} />
+          <PeriodDetail group={g} onEdit={onEdit} onDelete={onDelete} onEditCalculated={onEditCalculated} onView={onView} />
         )}
         footer={
           groups.length > 0 && (
@@ -399,11 +417,13 @@ function PeriodDetail({
   onEdit,
   onDelete,
   onEditCalculated,
+  onView,
 }: {
   group: PeriodGroup;
   onEdit: (row: ConsumptionRow) => void;
   onDelete: (row: ConsumptionRow) => void;
   onEditCalculated: (g: PeriodGroup, rows: ConsumptionRow[]) => void;
+  onView: (g: PeriodGroup, line: ProductLine) => void;
 }) {
   const systemFor = (l: ProductLine) => (l.status === "adjusted" && l.calculated ? l.calculated : null);
 
@@ -451,53 +471,66 @@ function PeriodDetail({
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
-          body={(l: ProductLine) =>
-            l.entered.length === 0 ? (
+          body={(l: ProductLine) => (
+            <div className="flex align-items-start justify-content-end gap-1">
               <Button
                 type="button"
-                icon="pi pi-pencil"
+                icon="pi pi-eye"
                 rounded
                 text
-                aria-label={`Edit calculated ${l.product} for ${formatPeriod(group)}`}
-                tooltip="Edit (saves your own figures for this period)"
+                severity="secondary"
+                aria-label={`View details of ${l.product} for ${formatPeriod(group)}`}
+                tooltip="View details"
                 tooltipOptions={{ position: "top" }}
-                onClick={() => onEditCalculated(group, [l.calculated!])}
+                onClick={() => onView(group, l)}
               />
-            ) : (
-              <div className="flex flex-column align-items-end gap-1">
-                {l.entered.map((r) => (
-                  <div key={r.id} className="flex align-items-center gap-1">
-                    {l.entered.length > 1 && (
-                      <small className="text-color-secondary white-space-nowrap">
-                        {formatQty(r.quantity)} {r.unit}
-                      </small>
-                    )}
-                    <Button
-                      type="button"
-                      icon="pi pi-pencil"
-                      rounded
-                      text
-                      aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
-                      tooltip="Edit"
-                      tooltipOptions={{ position: "top" }}
-                      onClick={() => onEdit(r)}
-                    />
-                    <Button
-                      type="button"
-                      icon="pi pi-trash"
-                      rounded
-                      text
-                      severity="danger"
-                      aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
-                      tooltip="Delete"
-                      tooltipOptions={{ position: "top" }}
-                      onClick={() => onDelete(r)}
-                    />
-                  </div>
-                ))}
-              </div>
-            )
-          }
+              {l.entered.length === 0 ? (
+                <Button
+                  type="button"
+                  icon="pi pi-pencil"
+                  rounded
+                  text
+                  aria-label={`Edit calculated ${l.product} for ${formatPeriod(group)}`}
+                  tooltip="Edit (saves your own figures for this period)"
+                  tooltipOptions={{ position: "top" }}
+                  onClick={() => onEditCalculated(group, [l.calculated!])}
+                />
+              ) : (
+                <div className="flex flex-column align-items-end gap-1">
+                  {l.entered.map((r) => (
+                    <div key={r.id} className="flex align-items-center gap-1">
+                      {l.entered.length > 1 && (
+                        <small className="text-color-secondary white-space-nowrap">
+                          {formatQty(r.quantity)} {r.unit}
+                        </small>
+                      )}
+                      <Button
+                        type="button"
+                        icon="pi pi-pencil"
+                        rounded
+                        text
+                        aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
+                        tooltip="Edit"
+                        tooltipOptions={{ position: "top" }}
+                        onClick={() => onEdit(r)}
+                      />
+                      <Button
+                        type="button"
+                        icon="pi pi-trash"
+                        rounded
+                        text
+                        severity="danger"
+                        aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
+                        tooltip="Delete"
+                        tooltipOptions={{ position: "top" }}
+                        onClick={() => onDelete(r)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         />
       </DataTable>
     </div>

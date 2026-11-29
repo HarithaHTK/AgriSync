@@ -154,8 +154,13 @@ export interface Supply {
   demandId: string;
   portionId: string | null;
   portionDueDate: string | null;
+  /** The demand's product; null if it was deleted. */
+  productId: string | null;
   product: string;
   unit: string;
+  demandPeriod: ConsumptionPeriod;
+  demandPeriodStart: string;
+  demandPeriodEnd: string;
   supplierName: string;
   date: string;
   quantity: number;

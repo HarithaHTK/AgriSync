@@ -2170,6 +2170,11 @@ components:
           nullable: true
           format: date
           description: Due day of the linked portion.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The demand's product; null if it was deleted.
         product:
           type: string
           example: Urea fertilizer
@@ -2178,6 +2183,18 @@ components:
           type: string
           example: kg
           description: The demand's unit.
+        demandPeriod:
+          description: The demand's period.
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        demandPeriodStart:
+          type: string
+          format: date
+          example: '2026-11-23'
+        demandPeriodEnd:
+          type: string
+          format: date
+          example: '2026-11-29'
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -2212,8 +2229,12 @@ components:
         - demandId
         - portionId
         - portionDueDate
+        - productId
         - product
         - unit
+        - demandPeriod
+        - demandPeriodStart
+        - demandPeriodEnd
         - supplierName
         - date
         - quantity

@@ -3,7 +3,7 @@ import { Message } from "primereact/message";
 import { ConsumptionView } from "@/components/consumption/consumption-view";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireUser } from "@/lib/session";
-import { CONSUMPTION_PERIODS, type ConsumptionPeriod, type ConsumptionRow, type Product } from "@/lib/types";
+import { CONSUMPTION_PERIODS, type ConsumptionPeriod, type ConsumptionRow, type Product, type Supply } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Consumption · AgriSync" };
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Consumption · AgriSync" };
 export default async function ConsumptionPage() {
   await requireUser();
 
-  const [results, products] = await Promise.all([
+  const [results, products, supplies] = await Promise.all([
     Promise.all(
       CONSUMPTION_PERIODS.map(async (period) => {
         const res = await backendFetch(`/api/consumption?period=${period}`).catch(() => null);
@@ -22,6 +22,10 @@ export default async function ConsumptionPage() {
     backendFetch("/api/products")
       .then(async (res) => (res.ok ? ((await res.json()) as Product[]) : []))
       .catch(() => [] as Product[]),
+    // For the supply breakdown in each record's details; the page still works without it.
+    backendFetch("/api/supplies")
+      .then(async (res) => (res.ok ? ((await res.json()) as Supply[]) : []))
+      .catch(() => [] as Supply[]),
   ]);
   const rows = Object.fromEntries(results.map((r) => [r.period, r.rows])) as Record<ConsumptionPeriod, ConsumptionRow[]>;
   const failed = results.find((r) => r.status !== null);
@@ -40,7 +44,7 @@ export default async function ConsumptionPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <ConsumptionView rows={rows} products={products} />
+      <ConsumptionView rows={rows} products={products} supplies={supplies} />
     </>
   );
 }
