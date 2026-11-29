@@ -372,6 +372,146 @@ paths:
       summary: Delete one of your entered consumption records
       tags:
         - consumption
+  /api/prices:
+    get:
+      description: >-
+        One price per product per day, newest first. Saving daily consumption logs that day's price
+        automatically (source CONSUMPTION); prices you add or edit are MANUAL and are never
+        overwritten.
+      operationId: list
+      parameters:
+        - name: productId
+          required: false
+          in: query
+          description: Only this product's prices.
+          schema:
+            format: uuid
+            type: string
+        - name: from
+          required: false
+          in: query
+          description: First day to include (YYYY-MM-DD).
+          schema:
+            example: '2026-11-01'
+            type: string
+        - name: to
+          required: false
+          in: query
+          description: Last day to include (YYYY-MM-DD).
+          schema:
+            example: '2026-11-30'
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductPrice'
+        '400':
+          description: Invalid filter.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+      security:
+        - agrisync_session: []
+      summary: List your daily unit prices
+      tags:
+        - prices
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductPriceRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPrice'
+        '400':
+          description: Validation failed, the day is in the future, or the product isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '409':
+          description: This product already has a price on that day.
+      security:
+        - agrisync_session: []
+      summary: Add a unit price for a product on a day
+      tags:
+        - prices
+  /api/prices/{id}:
+    patch:
+      description: >-
+        Change the day, unit or unit price. The price becomes MANUAL. Consumption records are not
+        changed.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductPriceRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPrice'
+        '400':
+          description: Validation failed, or the day is in the future.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such price of yours.
+        '409':
+          description: This product already has a price on that day.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your prices
+      tags:
+        - prices
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such price of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete one of your prices
+      tags:
+        - prices
   /api/products:
     get:
       operationId: list
@@ -1146,6 +1286,115 @@ components:
       description: >-
         Fields to change on one entered record; omitted fields are left as they are. The period type
         can't change.
+    PriceSource:
+      type: string
+      enum:
+        - CONSUMPTION
+        - MANUAL
+    ProductPrice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+          description: The product's current category.
+        date:
+          type: string
+          format: date
+          example: '2026-11-29'
+        unit:
+          type: string
+          example: kg
+        unitPrice:
+          type: number
+          example: 250
+          description: LKR per unit.
+        source:
+          allOf:
+            - $ref: '#/components/schemas/PriceSource'
+        updatedAt:
+          type: string
+          format: date-time
+      description: >-
+        A product's unit price on one day. CONSUMPTION prices follow that day's daily consumption
+        (total spent ÷ total quantity); MANUAL prices were added or edited by you and are kept as
+        they are.
+      required:
+        - id
+        - productId
+        - product
+        - category
+        - date
+        - unit
+        - unitPrice
+        - source
+        - updatedAt
+    CreateProductPriceRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        date:
+          type: string
+          example: '2026-11-29'
+          description: The day this price applies to (YYYY-MM-DD). Future days are rejected.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: The unit the price is per.
+        unitPrice:
+          type: number
+          example: 250
+          description: Price per unit in LKR (up to 2 decimals).
+      required:
+        - productId
+        - date
+        - unit
+        - unitPrice
+    UpdateProductPriceRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-11-29'
+          description: The day this price applies to (YYYY-MM-DD). Future days are rejected.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+          description: The unit the price is per.
+        unitPrice:
+          type: number
+          example: 250
+          description: Price per unit in LKR (up to 2 decimals).
+      description: >-
+        Fields to change; omitted fields are left as they are. The product can't change. Any edit
+        marks the price MANUAL.
     ProductCategoryRef:
       type: object
       properties:
