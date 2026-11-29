@@ -114,11 +114,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-tag.p-tag-danger { background: #ffe2e2; color: #9f0712; }
 .p-tag.p-tag-info { background: #dbeafe; color: #193cb8; }
 .p-tag.p-tag-secondary { background: #f4f4f5; color: #3f3f46; }
+.p-tag.p-tag-warning { background: #fef3c6; color: #973c00; }
 /* dark theme (data-theme set by the theme bootstrap / toggle) */
 :root[data-theme="dark"] .p-tag.p-tag-success { background: #032e16; color: #05df72; }
 :root[data-theme="dark"] .p-tag.p-tag-danger { background: #460809; color: #ff6467; }
 :root[data-theme="dark"] .p-tag.p-tag-info { background: #162456; color: #51a2ff; }
 :root[data-theme="dark"] .p-tag.p-tag-secondary { background: #27272a; color: #d4d4d8; }
+:root[data-theme="dark"] .p-tag.p-tag-warning { background: #461901; color: #ffb900; }
 
 /* ---- Logo ---- */
 /* Wrapper for the full logo (transparent PNG, shown as-is in light and dark). */

@@ -18,15 +18,23 @@ import {
 } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { SectionCard } from "../section-card";
-import { AddConsumptionDialog } from "./add-consumption-dialog";
+import { type AddConsumptionInitial, AddConsumptionDialog } from "./add-consumption-dialog";
 import { EditConsumptionDialog } from "./edit-consumption-dialog";
+import {
+  type Amount,
+  calculatedOnlyIndex,
+  type GroupStatus,
+  type PeriodGroup,
+  type ProductLine,
+  reconcile,
+} from "./reconcile";
 
 const HINTS: Record<ConsumptionPeriod, string> = {
   DAILY: "What you used on individual days.",
   WEEKLY:
-    "Weeks run Monday to Sunday. When all 7 days of a week have daily records, the week is calculated automatically.",
+    "Weeks run Monday to Sunday. When all 7 days of a week have daily records, the week is calculated automatically. Edit a calculated week to save your own figures; where they differ, the system's amount is shown alongside.",
   MONTHLY:
-    "A month is calculated automatically once every day in it is covered by daily records or weeks entered inside the month. Monthly figures are never split into weeks or days.",
+    "A month is calculated automatically once every day in it is covered by daily records or weeks entered inside the month. Edit a calculated month to save your own figures. Monthly figures are never split into weeks or days.",
 };
 
 const date = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -45,55 +53,7 @@ export function formatPeriod(row: Pick<ConsumptionRow, "period" | "periodStart" 
 
 const formatQty = (n: number) => n.toLocaleString("en-LK", { maximumFractionDigits: 3 });
 
-/** One summary row: all products of one period from one source (entered and calculated are never mixed). */
-export interface PeriodGroup {
-  key: string;
-  period: ConsumptionPeriod;
-  periodStart: string;
-  periodEnd: string;
-  source: ConsumptionRow["source"];
-  items: ConsumptionRow[];
-  productCount: number;
-  /** Distinct named categories in this period (sorted). */
-  categories: string[];
-  /** Whether any product in this period has no category. */
-  hasUncategorized: boolean;
-  totalSpent: number;
-}
-
-const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
-
-/** Groups rows by period + source; newest period first, entered before calculated. */
-export function groupByPeriod(rows: ConsumptionRow[]): PeriodGroup[] {
-  const groups = new Map<string, PeriodGroup>();
-  for (const r of rows) {
-    const key = `${r.periodStart}:${r.source}`;
-    const g = groups.get(key) ?? {
-      key,
-      period: r.period,
-      periodStart: r.periodStart,
-      periodEnd: r.periodEnd,
-      source: r.source,
-      items: [],
-      productCount: 0,
-      categories: [],
-      hasUncategorized: false,
-      totalSpent: 0,
-    };
-    g.items.push(r);
-    g.totalSpent = round(g.totalSpent + r.amountSpent, 2);
-    groups.set(key, g);
-  }
-  return [...groups.values()]
-    .map((g) => ({
-      ...g,
-      productCount: new Set(g.items.map((i) => i.product.toLowerCase())).size,
-      categories: [...new Set(g.items.flatMap((i) => (i.category ? [i.category] : [])))].sort(),
-      hasUncategorized: g.items.some((i) => !i.category),
-      items: [...g.items].sort((a, b) => a.product.localeCompare(b.product)),
-    }))
-    .sort((a, b) => b.periodStart.localeCompare(a.periodStart) || a.source.localeCompare(b.source));
-}
+const formatAmount = (a: Amount) => `${formatQty(a.quantity)} ${a.unit}`;
 
 const categoriesTooltip = (g: PeriodGroup) =>
   [...g.categories, ...(g.hasUncategorized ? ["Uncategorized"] : [])].join(", ");
@@ -101,14 +61,32 @@ const categoriesTooltip = (g: PeriodGroup) =>
 const CategoryCell = ({ category }: { category: string | null }) =>
   category ? <Tag value={category} severity="success" /> : <span className="text-color-secondary">Uncategorized</span>;
 
-const SourceTag = ({ source }: { source: ConsumptionRow["source"] }) =>
-  source === "ENTERED" ? (
-    <Tag value="Entered" severity="success" />
-  ) : (
-    <Tag value="Calculated" severity="info" icon="pi pi-calculator" />
-  );
+const STATUS_TAG: Record<GroupStatus, { value: string; severity: "success" | "info" | "warning"; icon?: string; title: string }> = {
+  entered: { value: "Entered", severity: "success", title: "Entered by you." },
+  calculated: { value: "Calculated", severity: "info", icon: "pi pi-calculator", title: "Calculated by the system from your daily or weekly records." },
+  confirmed: { value: "Confirmed", severity: "success", icon: "pi pi-check", title: "Your figures match the system-calculated ones." },
+  adjusted: { value: "Adjusted", severity: "warning", icon: "pi pi-pencil", title: "Your figures differ from the system-calculated ones." },
+  mixed: { value: "Mixed", severity: "info", icon: "pi pi-clone", title: "Some figures are yours, others are still system-calculated." },
+};
 
-/** Consumption tabs (Daily / Weekly / Monthly) with entered and calculated rows; refreshes the page after changes. */
+const StatusTag = ({ status }: { status: GroupStatus }) => {
+  const t = STATUS_TAG[status];
+  return <Tag value={t.value} severity={t.severity} icon={t.icon} title={t.title} />;
+};
+
+/** Effective value, with the system's figure underneath when the user's differs. */
+function Compared({ main, system }: { main: string; system?: string | null }) {
+  return (
+    <span className="flex flex-column">
+      <span>{main}</span>
+      {system && <small className="text-color-secondary white-space-nowrap">System: {system}</small>}
+    </span>
+  );
+}
+
+const unitLabel = (p: ConsumptionPeriod) => (p === "MONTHLY" ? "month" : "week");
+
+/** Consumption tabs (Daily / Weekly / Monthly). Entered and calculated figures are reconciled per period. */
 export function ConsumptionView({
   rows,
   products,
@@ -119,20 +97,41 @@ export function ConsumptionView({
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState(0);
-  const [adding, setAdding] = useState(false);
+  /** Add dialog: `{}` opens it blank, `initial` pre-fills/locks it. */
+  const [adding, setAdding] = useState<{ initial?: AddConsumptionInitial } | null>(null);
   const [deleting, setDeleting] = useState<ConsumptionRow | null>(null);
   const [editing, setEditing] = useState<ConsumptionRow | null>(null);
   const groups = useMemo(
-    () => Object.fromEntries(CONSUMPTION_PERIODS.map((p) => [p, groupByPeriod(rows[p])])) as Record<ConsumptionPeriod, PeriodGroup[]>,
+    () => Object.fromEntries(CONSUMPTION_PERIODS.map((p) => [p, reconcile(rows[p])])) as Record<ConsumptionPeriod, PeriodGroup[]>,
     [rows],
+  );
+  const calculatedByPeriod = useMemo(
+    () => ({ ...calculatedOnlyIndex(groups.WEEKLY), ...calculatedOnlyIndex(groups.MONTHLY) }),
+    [groups],
   );
 
   function done(message: string) {
-    setAdding(false);
+    setAdding(null);
     setDeleting(null);
     setEditing(null);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
+  }
+
+  /** Edit a calculated line (one product) or review a whole calculated period: saves entered records for it. */
+  function editCalculated(g: PeriodGroup, calcRows: ConsumptionRow[]) {
+    const single = calcRows.length === 1;
+    setAdding({
+      initial: {
+        period: g.period,
+        date: g.periodStart,
+        rows: calcRows,
+        lockPeriod: true,
+        header: single
+          ? `Edit ${calcRows[0].product} · ${formatPeriod(g)}`
+          : `Review & edit ${unitLabel(g.period)} · ${formatPeriod(g)}`,
+      },
+    });
   }
 
   return (
@@ -140,7 +139,7 @@ export function ConsumptionView({
       <Toast ref={toast} />
       <SectionCard
         title="Consumption records"
-        actions={<Button type="button" label="Add consumption" icon="pi pi-plus" onClick={() => setAdding(true)} />}
+        actions={<Button type="button" label="Add consumption" icon="pi pi-plus" onClick={() => setAdding({})} />}
         flush
       >
         <TabView activeIndex={tab} onTabChange={(e) => setTab(e.index)} className="app-tabs">
@@ -159,6 +158,7 @@ export function ConsumptionView({
                 groups={groups[period]}
                 onEdit={setEditing}
                 onDelete={setDeleting}
+                onEditCalculated={editCalculated}
               />
             </TabPanel>
           ))}
@@ -169,10 +169,12 @@ export function ConsumptionView({
         <AddConsumptionDialog
           defaultPeriod={CONSUMPTION_PERIODS[tab]}
           products={products}
-          onClose={() => setAdding(false)}
+          calculatedByPeriod={calculatedByPeriod}
+          initial={adding.initial}
+          onClose={() => setAdding(null)}
           onSaved={(count, period) => {
             setTab(CONSUMPTION_PERIODS.indexOf(period));
-            done(`Added ${count} ${count === 1 ? "record" : "records"}.`);
+            done(`Saved ${count} ${count === 1 ? "record" : "records"}.`);
           }}
         />
       )}
@@ -199,7 +201,11 @@ export function ConsumptionView({
             { label: "Quantity", value: `${formatQty(deleting.quantity)} ${deleting.unit}` },
             { label: "Spent", value: formatLkr(deleting.amountSpent) },
           ]}
-          note="This can't be undone. Calculated weekly and monthly totals that include this record will be recalculated."
+          note={
+            deleting.period === "DAILY"
+              ? "This can't be undone. Calculated weekly and monthly totals that include this record will be recalculated."
+              : "This can't be undone. If the system has a calculated figure for this period, it will show again."
+          }
         >
           You&apos;re about to permanently delete this consumption record:
         </ConfirmDeleteDialog>
@@ -208,21 +214,24 @@ export function ConsumptionView({
   );
 }
 
-/** One expandable row per period with totals; expanding it lists that period's products. */
+/** One expandable row per period with reconciled totals; expanding it lists that period's products. */
 function PeriodGroupsTable({
   hint,
   groups,
   onEdit,
   onDelete,
+  onEditCalculated,
 }: {
   hint: string;
   groups: PeriodGroup[];
   onEdit: (row: ConsumptionRow) => void;
   onDelete: (row: ConsumptionRow) => void;
+  onEditCalculated: (g: PeriodGroup, rows: ConsumptionRow[]) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
   const total = groups.reduce((sum, g) => sum + g.totalSpent, 0);
+  const hasCalculated = groups.some((g) => g.calculatedOnly.length > 0);
 
   const toggle = (g: PeriodGroup) =>
     setExpanded((e) => {
@@ -258,11 +267,13 @@ function PeriodGroupsTable({
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as PeriodGroup)}
-        rowExpansionTemplate={(g: PeriodGroup) => <PeriodDetail group={g} onEdit={onEdit} onDelete={onDelete} />}
+        rowExpansionTemplate={(g: PeriodGroup) => (
+          <PeriodDetail group={g} onEdit={onEdit} onDelete={onDelete} onEditCalculated={onEditCalculated} />
+        )}
         footer={
           groups.length > 0 && (
             <div className="flex justify-content-end gap-2 px-4">
-              <span className="text-color-secondary">Total spent (entered + calculated):</span>
+              <span className="text-color-secondary">Total spent:</span>
               <strong>{formatLkr(total)}</strong>
             </div>
           )
@@ -290,70 +301,129 @@ function PeriodGroupsTable({
             />
           )}
         />
-        <Column header="Total spent" field="totalSpent" sortable body={(g: PeriodGroup) => formatLkr(g.totalSpent)} />
-        <Column header="Source" field="source" sortable body={(g: PeriodGroup) => <SourceTag source={g.source} />} />
+        <Column
+          header="Total spent"
+          field="totalSpent"
+          sortable
+          body={(g: PeriodGroup) => (
+            <Compared
+              main={formatLkr(g.totalSpent)}
+              system={g.status === "adjusted" && g.systemTotal !== null ? formatLkr(g.systemTotal) : null}
+            />
+          )}
+        />
+        <Column header="Source" field="status" sortable body={(g: PeriodGroup) => <StatusTag status={g.status} />} />
+        {hasCalculated && (
+          <Column
+            header={<span className="p-hidden-accessible">Actions</span>}
+            align="right"
+            body={(g: PeriodGroup) =>
+              g.calculatedOnly.length > 0 && (
+                <Button
+                  type="button"
+                  size="small"
+                  outlined
+                  icon="pi pi-pencil"
+                  label={`Review & edit ${unitLabel(g.period)}`}
+                  onClick={() => onEditCalculated(g, g.calculatedOnly)}
+                />
+              )
+            }
+          />
+        )}
       </DataTable>
     </>
   );
 }
 
-/** The products recorded (or calculated) for one period. */
+/** The products for one period: the user's figure (or the system's), with the system's shown when they differ. */
 function PeriodDetail({
   group,
   onEdit,
   onDelete,
+  onEditCalculated,
 }: {
   group: PeriodGroup;
   onEdit: (row: ConsumptionRow) => void;
   onDelete: (row: ConsumptionRow) => void;
+  onEditCalculated: (g: PeriodGroup, rows: ConsumptionRow[]) => void;
 }) {
+  const systemFor = (l: ProductLine) => (l.status === "adjusted" && l.calculated ? l.calculated : null);
+
   return (
     <div className="app-period-detail">
-      <DataTable
-        value={group.items}
-        dataKey={(r: ConsumptionRow) => r.id ?? `calc-${r.periodStart}-${r.product}-${r.unit}`}
-        size="small"
-        className="app-table"
-      >
+      <DataTable value={group.lines} dataKey="key" size="small" className="app-table">
         <Column header="Product" field="product" sortable className="font-medium" />
-        <Column header="Category" field="category" sortable body={(r: ConsumptionRow) => <CategoryCell category={r.category} />} />
+        <Column header="Category" field="category" sortable body={(l: ProductLine) => <CategoryCell category={l.category} />} />
         <Column
           header="Quantity"
-          field="quantity"
+          field="effective.quantity"
           sortable
-          body={(r: ConsumptionRow) => `${formatQty(r.quantity)} ${r.unit}`}
+          body={(l: ProductLine) => {
+            const sys = systemFor(l);
+            return <Compared main={formatAmount(l.effective)} system={sys && formatAmount(sys)} />;
+          }}
         />
-        <Column header="Spent" field="amountSpent" sortable body={(r: ConsumptionRow) => formatLkr(r.amountSpent)} />
+        <Column
+          header="Spent"
+          field="effective.amountSpent"
+          sortable
+          body={(l: ProductLine) => {
+            const sys = systemFor(l);
+            return <Compared main={formatLkr(l.effective.amountSpent)} system={sys && formatLkr(sys.amountSpent)} />;
+          }}
+        />
+        {group.period !== "DAILY" && (
+          <Column header="Source" field="status" sortable body={(l: ProductLine) => <StatusTag status={l.status} />} />
+        )}
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
-          body={(r: ConsumptionRow) =>
-            r.id ? (
-              <div className="flex justify-content-end gap-1">
-                <Button
-                  type="button"
-                  icon="pi pi-pencil"
-                  rounded
-                  text
-                  aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
-                  tooltip="Edit"
-                  tooltipOptions={{ position: "top" }}
-                  onClick={() => onEdit(r)}
-                />
-                <Button
-                  type="button"
-                  icon="pi pi-trash"
-                  rounded
-                  text
-                  severity="danger"
-                  aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
-                  tooltip="Delete"
-                  tooltipOptions={{ position: "top" }}
-                  onClick={() => onDelete(r)}
-                />
-              </div>
+          body={(l: ProductLine) =>
+            l.entered.length === 0 ? (
+              <Button
+                type="button"
+                icon="pi pi-pencil"
+                rounded
+                text
+                aria-label={`Edit calculated ${l.product} for ${formatPeriod(group)}`}
+                tooltip="Edit (saves your own figures for this period)"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onEditCalculated(group, [l.calculated!])}
+              />
             ) : (
-              <span className="text-color-secondary text-sm">Calculated</span>
+              <div className="flex flex-column align-items-end gap-1">
+                {l.entered.map((r) => (
+                  <div key={r.id} className="flex align-items-center gap-1">
+                    {l.entered.length > 1 && (
+                      <small className="text-color-secondary white-space-nowrap">
+                        {formatQty(r.quantity)} {r.unit}
+                      </small>
+                    )}
+                    <Button
+                      type="button"
+                      icon="pi pi-pencil"
+                      rounded
+                      text
+                      aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
+                      tooltip="Edit"
+                      tooltipOptions={{ position: "top" }}
+                      onClick={() => onEdit(r)}
+                    />
+                    <Button
+                      type="button"
+                      icon="pi pi-trash"
+                      rounded
+                      text
+                      severity="danger"
+                      aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
+                      tooltip="Delete"
+                      tooltipOptions={{ position: "top" }}
+                      onClick={() => onDelete(r)}
+                    />
+                  </div>
+                ))}
+              </div>
             )
           }
         />

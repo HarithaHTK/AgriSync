@@ -21,7 +21,7 @@ import {
   type Product,
 } from "@/lib/types";
 import { FormErrors } from "../form-errors";
-import { periodHint, toIsoDate } from "./period-dates";
+import { fromIsoDate, normalizedStart, periodHint, toIsoDate } from "./period-dates";
 import { productGroups } from "./product-options";
 
 interface Line {
@@ -31,6 +31,23 @@ interface Line {
   unit: string;
   /** LKR per unit; amount spent is calculated from it. */
   unitPrice: number | null;
+  /**
+   * Exact spend carried over from a system-calculated total. Used as-is until quantity or unit price
+   * change, so deriving a unit price (e.g. 1000 / 3) never shifts the amount by rounding.
+   */
+  fixedSpent?: number;
+}
+
+/** Opening state, e.g. from "Edit" on a calculated row or "Review & edit week". */
+export interface AddConsumptionInitial {
+  period: ConsumptionPeriod;
+  /** YYYY-MM-DD, any day in the period. */
+  date: string;
+  /** Calculated rows to pre-fill as lines. */
+  rows?: ConsumptionRow[];
+  /** Period and date are fixed (the record must land in this exact period). */
+  lockPeriod?: boolean;
+  header?: string;
 }
 
 const PERIOD_OPTIONS = CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }));
@@ -39,21 +56,52 @@ const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 let nextKey = 0;
 const newLine = (): Line => ({ key: nextKey++, productId: null, quantity: null, unit: "kg", unitPrice: null });
 
+const spentOf = (l: Line) => l.fixedSpent ?? calcSpent(l.quantity, l.unitPrice);
+const isBlank = (l: Line) => !l.productId && l.quantity === null && l.unitPrice === null;
+
+/** A form line pre-filled from a calculated row (unit price derived; the exact total kept in fixedSpent). */
+function lineFromRow(r: ConsumptionRow, products: Product[]): Line {
+  return {
+    key: nextKey++,
+    productId: r.productId ?? products.find((p) => p.name.toLowerCase() === r.product.toLowerCase())?.id ?? null,
+    quantity: r.quantity,
+    unit: r.unit,
+    unitPrice: r.quantity > 0 ? Math.round((r.amountSpent / r.quantity) * 100) / 100 : 0,
+    fixedSpent: r.amountSpent,
+  };
+}
+
 /** Add one or more products used during a day, week or month, with what was spent (LKR). */
 export function AddConsumptionDialog({
   defaultPeriod,
   products,
+  calculatedByPeriod = {},
+  initial,
   onClose,
   onSaved,
 }: {
   defaultPeriod: ConsumptionPeriod;
   products: Product[];
+  /** Calculated rows the user hasn't entered yet, keyed "PERIOD:periodStart" (see reconcile.ts). */
+  calculatedByPeriod?: Record<string, ConsumptionRow[]>;
+  initial?: AddConsumptionInitial;
   onClose: () => void;
   onSaved: (count: number, period: ConsumptionPeriod) => void;
 }) {
-  const [period, setPeriod] = useState<ConsumptionPeriod>(defaultPeriod);
-  const [date, setDate] = useState<Date | null>(new Date());
-  const [lines, setLines] = useState<Line[]>(() => [newLine()]);
+  const calculatedFor = (p: ConsumptionPeriod, d: Date | null) =>
+    d && p !== "DAILY" ? (calculatedByPeriod[`${p}:${normalizedStart(p, toIsoDate(d))}`] ?? []) : [];
+
+  const [period, setPeriod] = useState<ConsumptionPeriod>(initial?.period ?? defaultPeriod);
+  const [date, setDate] = useState<Date | null>(() => (initial ? fromIsoDate(initial.date) : new Date()));
+  const [lines, setLines] = useState<Line[]>(() => {
+    const rows = initial?.rows ?? calculatedFor(initial?.period ?? defaultPeriod, initial ? fromIsoDate(initial.date) : new Date());
+    return rows.length ? rows.map((r) => lineFromRow(r, products)) : [newLine()];
+  });
+  /** Set while the lines hold system-calculated values the user hasn't edited yet. */
+  const [prefilled, setPrefilled] = useState(() => lines.some((l) => l.fixedSpent !== undefined));
+  const locked = !!initial?.lockPeriod;
+  /** Any manual change to the lines; once set, picking another period never replaces them. */
+  const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formId = "add-consumption";
@@ -61,8 +109,32 @@ export function AddConsumptionDialog({
   const groups = productGroups(products);
   const unitOf = new Map(products.map((p) => [p.id, p.unit]));
 
-  const update = (key: number, patch: Partial<Line>) =>
-    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const update = (key: number, patch: Partial<Line>) => {
+    setDirty(true);
+    setLines((ls) =>
+      ls.map((l) =>
+        l.key !== key
+          ? l
+          : // Editing quantity or price switches the line from the carried-over total to quantity × price.
+            { ...l, ...patch, ...("quantity" in patch || "unitPrice" in patch ? { fixedSpent: undefined } : {}) },
+      ),
+    );
+  };
+
+  /** Pre-fill from the system's calculated totals when the user picks an already-calculated week/month. */
+  function choosePeriod(nextPeriod: ConsumptionPeriod, nextDate: Date | null) {
+    setPeriod(nextPeriod);
+    setDate(nextDate);
+    const rows = calculatedFor(nextPeriod, nextDate);
+    if (dirty && !lines.every(isBlank)) return; // never overwrite what the user typed
+    if (rows.length) {
+      setLines(rows.map((r) => lineFromRow(r, products)));
+      setPrefilled(true);
+    } else if (prefilled) {
+      setLines([newLine()]);
+      setPrefilled(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -81,11 +153,11 @@ export function AddConsumptionDialog({
     const result = await apiRequest<ConsumptionRow[]>("POST", "/api/consumption", {
       period,
       date: toIsoDate(date!),
-      items: lines.map(({ productId, quantity, unit, unitPrice }) => ({
+      items: lines.map(({ productId, quantity, unit, unitPrice, fixedSpent }) => ({
         productId,
         quantity,
         unit,
-        amountSpent: calcSpent(quantity, unitPrice),
+        amountSpent: spentOf({ key: 0, productId, quantity, unit, unitPrice, fixedSpent }),
       })),
     });
     setBusy(false);
@@ -101,7 +173,7 @@ export function AddConsumptionDialog({
       draggable={false}
       style={{ width: "48rem" }}
       breakpoints={{ "960px": "90vw", "640px": "95vw" }}
-      header="Add consumption"
+      header={initial?.header ?? "Add consumption"}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -128,7 +200,8 @@ export function AddConsumptionDialog({
               value={period}
               options={PERIOD_OPTIONS}
               allowEmpty={false}
-              onChange={(e) => e.value && setPeriod(e.value as ConsumptionPeriod)}
+              disabled={locked}
+              onChange={(e) => e.value && choosePeriod(e.value as ConsumptionPeriod, date)}
             />
           </div>
           <div className="col-12 md:col-6 flex flex-column gap-2">
@@ -139,7 +212,8 @@ export function AddConsumptionDialog({
               key={period /* remount so the month view resets cleanly */}
               inputId="consumption-date"
               value={date}
-              onChange={(e) => setDate((e.value as Date | null) ?? null)}
+              onChange={(e) => choosePeriod(period, (e.value as Date | null) ?? null)}
+              disabled={locked}
               view={period === "MONTHLY" ? "month" : "date"}
               dateFormat={period === "MONTHLY" ? "MM yy" : "dd M yy"}
               maxDate={today}
@@ -152,6 +226,13 @@ export function AddConsumptionDialog({
 
         <fieldset className="border-1 surface-border border-round p-3 m-0 flex flex-column gap-3">
           <legend className="px-2 font-medium">Products used</legend>
+          {prefilled && products.length > 0 && (
+            <Message
+              severity="info"
+              className="w-full justify-content-start"
+              text={`Pre-filled from the system-calculated totals for this ${period === "MONTHLY" ? "month" : "week"}. Change what's needed and save. Products you've already entered for this ${period === "MONTHLY" ? "month" : "week"} aren't included; edit those from the table.`}
+            />
+          )}
           {products.length === 0 ? (
             <Message
               severity="info"
@@ -226,7 +307,7 @@ export function AddConsumptionDialog({
                     <span id={`spent-label-${l.key}`}>Spent</span>
                     <output className="app-calc-field" aria-labelledby={`spent-label-${l.key}`} aria-live="polite">
                       {(() => {
-                        const spent = calcSpent(l.quantity, l.unitPrice);
+                        const spent = spentOf(l);
                         return spent === null ? <span className="text-color-secondary">—</span> : formatLkr(spent);
                       })()}
                     </output>
@@ -240,7 +321,10 @@ export function AddConsumptionDialog({
                       severity="secondary"
                       aria-label={`Remove line ${i + 1}`}
                       disabled={lines.length === 1}
-                      onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                      onClick={() => {
+                          setDirty(true);
+                          setLines((ls) => ls.filter((x) => x.key !== l.key));
+                        }}
                     />
                   </div>
                 </div>
@@ -252,11 +336,14 @@ export function AddConsumptionDialog({
                   icon="pi pi-plus"
                   text
                   disabled={lines.length >= 50}
-                  onClick={() => setLines((ls) => [...ls, newLine()])}
+                  onClick={() => {
+                    setDirty(true);
+                    setLines((ls) => [...ls, newLine()]);
+                  }}
                 />
                 <span>
                   <span className="text-color-secondary">Total spent: </span>
-                  <strong>{formatLkr(lines.reduce((sum, l) => sum + (calcSpent(l.quantity, l.unitPrice) ?? 0), 0))}</strong>
+                  <strong>{formatLkr(lines.reduce((sum, l) => sum + (spentOf(l) ?? 0), 0))}</strong>
                 </span>
               </div>
             </>
