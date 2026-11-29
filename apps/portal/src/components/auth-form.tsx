@@ -107,14 +107,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <main className="auth-page grid m-0 min-h-screen">
       <div className="col-12 lg:col-6 flex flex-column align-items-center justify-content-center p-3 md:p-5">
-        {/* Below lg the brand panel is hidden, so the logo moves above the card. */}
-        <span className="brand-logo-badge lg:hidden mb-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
-          <img src={LOGO_FULL} alt="AgriSync" style={{ height: 56, maxWidth: "100%", objectFit: "contain" }} />
-        </span>
-
         <Card className="auth-card w-full" style={{ maxWidth: mode === "register" ? 500 : 460 }}>
           <form className="flex flex-column gap-4" onSubmit={onSubmit}>
+            <div className="flex justify-content-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
+              <img src={LOGO_FULL} alt="AgriSync" style={{ height: 64, maxWidth: "100%", objectFit: "contain" }} />
+            </div>
             <h1 className="auth-title text-center m-0">{copy.title}</h1>
 
             <FormErrors errors={errors} />
