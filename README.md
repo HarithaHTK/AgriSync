@@ -24,7 +24,7 @@ pnpm install             # also generates the Prisma client
 pnpm start               # = db:up → db:deploy (apply migrations) → dev
 ```
 
-Open http://localhost:3000 (or whatever `PORTAL_PORT` is set to).
+Open http://localhost:3000 (or whatever `PORTAL_PORT` is set to) and sign in.
 
 Ports and credentials live in the root `.env`; see `.env.example`. `BACKEND_URL` / `PORTAL_URL` default to `localhost` plus those ports.
 
@@ -53,6 +53,8 @@ Target one app with `--filter`, e.g. `pnpm --filter @agrisync/backend add zod`.
 | `app.setup.ts` | Shared wiring (`/api` prefix, CORS, shutdown hooks, Swagger) |
 | `swagger.ts` | OpenAPI document + Swagger UI setup |
 | `health/` | `GET /api/health`: controller, service, response DTOs |
+| `auth/` | Register/login/logout/me, session cookie, `AuthGuard` + `@Roles()`, default-admin seed |
+| `admin/` | Admin-only user management: `GET /api/admin/users`, `PATCH` / `DELETE /api/admin/users/:id` |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
 New features go in their own module (`src/<feature>/<feature>.module.ts`) and are added to `AppModule`.
@@ -79,7 +81,8 @@ to refresh the committed `docs/openapi.yaml`.
 |---|---|
 | `app/` | App Router: `layout.tsx`, `page.tsx`, `globals.css` |
 | `components/` | UI components (`"use client"` only where needed) |
-| `lib/` | Data hooks + API types (mirror `docs/openapi.yaml`) |
+| `lib/` | Data hooks + API types (mirror `docs/openapi.yaml`); `session.ts` = server-side session checks |
+| `proxy.ts` | Optimistic redirect to `/login` when there is no session cookie |
 
 `next.config.ts` rewrites `/api/*` to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`).
 `scripts/next.mjs` starts `next dev` / `next start` on `PORTAL_PORT` (the Next CLI can't read the root `.env` itself).
@@ -89,6 +92,37 @@ to refresh the committed `docs/openapi.yaml`.
 - The Prisma client is generated into `apps/backend/src/generated/prisma` (git-ignored) and imported from `src/db.ts`.
 - The connection URL is built from the `POSTGRES_*` vars in `.env`; set `DATABASE_URL` to override it.
 - Never edit an applied migration; create a new one with `pnpm db:migrate`.
+
+## Authentication
+
+| Route | Who | What |
+|---|---|---|
+| `/login`, `/register` | Anyone | Sign-in / sign-up forms |
+| `/dashboard` | `BUYER`, `SELLER` | Portal dashboard (admins are redirected to `/admin`) |
+| `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health (buyers/sellers are redirected to `/dashboard`) |
+| `/` | | Redirects to the signed-in user's portal, or `/login` |
+
+**Roles**: `ADMIN`, `BUYER`, `SELLER`. Registration asks for first name, last name, email, password + confirmation,
+and whether the user is a buyer or a seller. **Seller sign-up is disabled for now**: the option is shown but greyed
+out, and the backend rejects it. To open it, add `"SELLER"` to `OPEN_ACCOUNT_TYPES` in
+`apps/backend/src/auth/dto/auth.dto.ts` and set `enabled: true` for it in `apps/portal/src/components/auth-form.tsx`.
+`ADMIN` can never be chosen at registration.
+
+**User management safety rules** (enforced by the backend): an admin can't delete their own account or remove their
+own admin role, the last remaining admin can't be demoted or deleted, and a password reset signs that user out everywhere.
+Admins can assign any role, including `SELLER`, even while seller self-registration is closed.
+
+**Default admin**: on startup the backend creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME`
+(defaults `admin@agrisync.com` / `Password@123`) if no `ADMIN` user exists. It never modifies an existing admin,
+so changing `ADMIN_PASSWORD` later has no effect; set it before the first start.
+
+**Sessions**: login sets an httpOnly `agrisync_session` cookie holding a random token; only its SHA-256 is stored
+(`sessions` table), so logout revokes it server-side. Passwords are hashed with scrypt. The portal calls the backend
+through the `/api` rewrite, so the cookie lives on the portal's origin.
+
+**Protecting endpoints**: add `@UseGuards(AuthGuard)` (signed in) plus `@Roles("ADMIN")` (role) to a controller or
+handler, and import `AuthModule` in its module; `@CurrentUser()` injects the user. The backend is the source of
+truth: the portal's page checks only decide where to redirect.
 
 ## Health check: `GET /api/health`
 

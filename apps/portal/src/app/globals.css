@@ -57,3 +57,98 @@ dl { margin: 12px 0 0; }
 .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); font-size: .9rem; }
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; word-break: break-word; }
+
+/* ---- Auth + app shell ---- */
+:root { --accent: #2e7d32; --accent-text: #ffffff; --input-bg: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --accent: #4cc07e; --accent-text: #0d1a12; --input-bg: #11151a; }
+}
+h2 { font-size: 1.15rem; margin: 0 0 12px; }
+a { color: var(--accent); }
+.section { margin-bottom: 32px; }
+section.card { border-top: 1px solid var(--border); max-width: 520px; }
+
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.auth-card {
+  width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 28px;
+}
+.auth-card h1 { font-size: 1.35rem; margin: 0 0 4px; }
+.auth-card label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); }
+.auth-card input {
+  font: inherit; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+}
+.auth-card input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.auth-switch { margin: 0; font-size: .9rem; color: var(--muted); text-align: center; }
+.form-error { background: var(--down-bg); color: var(--down); border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
+.form-error p { margin: 0; }
+.form-error p + p { margin-top: 4px; }
+
+button { font: inherit; cursor: pointer; border-radius: 8px; padding: 10px 16px; }
+button:disabled { opacity: .6; cursor: progress; }
+.btn-primary { background: var(--accent); color: var(--accent-text); border: 0; font-weight: 600; }
+.btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 6px 12px; }
+
+.app-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+}
+.app-header-user { display: flex; align-items: center; gap: 12px; font-size: .9rem; }
+.app-header-user small { color: var(--muted); }
+
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; }
+tbody tr:last-child td { border-bottom: 0; }
+.role { font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--up-bg); color: var(--up); }
+.role-admin { background: var(--down-bg); color: var(--down); }
+
+/* ---- Registration: name row + buyer/seller choice ---- */
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .field-row { grid-template-columns: 1fr; } }
+.auth-card .field-row label { min-width: 0; }
+.account-type { border: 0; margin: 0; padding: 0; min-width: 0; }
+.account-type legend { font-size: .9rem; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.choice-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-card label.choice {
+  flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text);
+}
+.auth-card label.choice:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.choice input { margin: 3px 0 0; accent-color: var(--accent); }
+.choice span { display: flex; flex-direction: column; gap: 2px; }
+.choice small { color: var(--muted); font-size: .8rem; }
+.auth-card label.choice-disabled { opacity: .55; cursor: not-allowed; }
+.role-seller { background: var(--border); color: var(--text); }
+
+/* ---- Admin: user actions + dialogs ---- */
+.actions-col { text-align: right; white-space: nowrap; }
+.row-actions { display: inline-flex; gap: 8px; }
+.you { color: var(--muted); }
+.notice { background: var(--up-bg); color: var(--up); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; font-size: .9rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn-danger { background: var(--down); color: #fff; border: 0; font-weight: 600; }
+.btn-danger-outline { background: transparent; color: var(--down); border: 1px solid var(--border); padding: 6px 12px; }
+.btn-danger-outline:disabled { color: var(--muted); }
+
+.modal {
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+}
+.modal::backdrop { background: rgb(0 0 0 / .45); }
+.modal h2 { margin: 0 0 16px; }
+.modal p { margin: 0; line-height: 1.5; }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }
+.modal-form label { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); min-width: 0; }
+.modal-form label small, .password-reset > small { font-size: .8rem; color: var(--muted); }
+.modal-form input, .modal-form select {
+  font: inherit; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
+}
+.modal-form select:disabled { opacity: .6; }
+.modal-form input:focus, .modal-form select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.password-reset { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.password-reset legend { font-size: .9rem; color: var(--muted); padding: 0 4px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }

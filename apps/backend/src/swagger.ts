@@ -9,7 +9,10 @@ export function createOpenApiDocument(app: INestApplication, serverUrl?: string)
     .setTitle("AgriSync API")
     .setDescription("AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.")
     .setVersion("0.1.0")
-    .addTag("health", "Service status of the backend, database and portal");
+    .addTag("health", "Service status of the backend, database and portal")
+    .addTag("auth", "Portal registration, login and session")
+    .addTag("admin", "Admin portal (ADMIN role only)")
+    .addCookieAuth("agrisync_session");
   if (serverUrl) builder.addServer(serverUrl);
   return SwaggerModule.createDocument(app, builder.build(), {
     // Use the handler name as operationId (e.g. "getHealth") instead of "HealthController_getHealth".

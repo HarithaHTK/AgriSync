@@ -17,3 +17,40 @@ model HealthCheck {
 
   @@map("health_checks")
 }
+
+/// BUYER and SELLER self-register on the portal (SELLER registration is disabled for now);
+/// ADMIN is only created by the startup seed.
+enum Role {
+  BUYER
+  ADMIN
+  SELLER
+}
+
+/// Portal accounts. ADMIN users use the admin portal; BUYER/SELLER accounts use the portal dashboard.
+/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  firstName    String    @map("first_name")
+  lastName     String    @map("last_name")
+  passwordHash String    @map("password_hash")
+  role         Role
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions     Session[]
+
+  @@map("users")
+}
+
+/// Login sessions. The browser holds a random token in an httpOnly cookie; only its SHA-256 is stored.
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("sessions")
+}

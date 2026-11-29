@@ -1,0 +1,138 @@
+import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import {
+  IsEmail,
+  IsIn,
+  IsString,
+  MaxLength,
+  MinLength,
+  registerDecorator,
+  type ValidationArguments,
+  type ValidationOptions,
+} from "class-validator";
+
+export const ROLES = ["ADMIN", "BUYER", "SELLER"] as const;
+export type RoleName = (typeof ROLES)[number];
+
+/** Account types offered on the registration form. */
+export const ACCOUNT_TYPES = ["BUYER", "SELLER"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+/** Account types that can currently register. Add "SELLER" here to enable seller sign-up. */
+export const OPEN_ACCOUNT_TYPES: readonly AccountType[] = ["BUYER"];
+
+/** The decorated field must equal another field of the same object (e.g. confirmPassword === password). */
+function Matches(property: string, options?: ValidationOptions) {
+  return (object: object, propertyName: string) =>
+    registerDecorator({
+      name: "matches",
+      target: object.constructor,
+      propertyName,
+      constraints: [property],
+      options,
+      validator: {
+        validate: (value: unknown, args: ValidationArguments) =>
+          value === (args.object as Record<string, unknown>)[args.constraints[0] as string],
+      },
+    });
+}
+
+const normalizeEmail = ({ value }: { value: unknown }) =>
+  typeof value === "string" ? value.trim().toLowerCase() : value;
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+
+@ApiSchema({ name: "LoginRequest" })
+export class LoginDto {
+  @ApiProperty({ example: "admin@agrisync.com" })
+  @Transform(normalizeEmail)
+  @IsEmail({}, { message: "Enter a valid email address." })
+  email: string;
+
+  @ApiProperty({ example: "Password@123" })
+  @MaxLength(200)
+  @MinLength(1, { message: "Enter your password." })
+  @IsString({ message: "Enter your password." })
+  password: string;
+}
+
+// Validators run bottom-up and stop at the first failure (stopAtFirstError), so the most basic
+// check ("is it there?") goes last and its message is what a user sees for an empty field.
+@ApiSchema({ name: "RegisterRequest" })
+export class RegisterDto {
+  @ApiProperty({ example: "Jane" })
+  @Transform(trim)
+  @MaxLength(100)
+  @MinLength(1, { message: "Enter your first name." })
+  @IsString({ message: "Enter your first name." })
+  firstName: string;
+
+  @ApiProperty({ example: "Farmer" })
+  @Transform(trim)
+  @MaxLength(100)
+  @MinLength(1, { message: "Enter your last name." })
+  @IsString({ message: "Enter your last name." })
+  lastName: string;
+
+  @ApiProperty({ example: "jane@example.com" })
+  @Transform(normalizeEmail)
+  @MaxLength(254)
+  @IsEmail({}, { message: "Enter a valid email address." })
+  email: string;
+
+  @ApiProperty({ minLength: 8, example: "a-strong-password" })
+  @MaxLength(200)
+  @MinLength(8, { message: "Password must be at least 8 characters." })
+  @IsString({ message: "Enter a password." })
+  password: string;
+
+  @ApiProperty({ example: "a-strong-password", description: "Must equal `password`." })
+  @Matches("password", { message: "Passwords do not match." })
+  @IsString({ message: "Confirm your password." })
+  confirmPassword: string;
+
+  @ApiProperty({
+    enum: ACCOUNT_TYPES,
+    enumName: "AccountType",
+    example: "BUYER",
+    description: "Buyer or seller. Only BUYER is accepted for now; seller registration is not open yet.",
+  })
+  @IsIn(OPEN_ACCOUNT_TYPES, {
+    message: ({ value }) =>
+      (ACCOUNT_TYPES as readonly unknown[]).includes(value)
+        ? `${value === "SELLER" ? "Seller" : value} registration is not available yet. Please register as a buyer.`
+        : "Choose whether you are a buyer or a seller.",
+  })
+  accountType: AccountType;
+}
+
+@ApiSchema({ name: "User", description: "A portal account (never includes the password hash)." })
+export class UserDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "jane@example.com" })
+  email: string;
+
+  @ApiProperty({ example: "Jane" })
+  firstName: string;
+
+  @ApiProperty({ example: "Farmer" })
+  lastName: string;
+
+  @ApiProperty({ enum: ROLES, enumName: "Role", example: "BUYER" })
+  role: RoleName;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+}
+
+@ApiSchema({ name: "AuthResponse" })
+export class AuthResponseDto {
+  @ApiProperty({ type: UserDto })
+  user: UserDto;
+
+  @ApiProperty({
+    description: "Where the portal should send this user: the admin portal for admins, the dashboard otherwise.",
+    example: "/dashboard",
+  })
+  redirectTo: string;
+}

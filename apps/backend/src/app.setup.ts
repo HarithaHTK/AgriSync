@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "./config/configuration.js";
 import { setupSwagger } from "./swagger.js";
@@ -10,7 +10,10 @@ export function configureApp(app: INestApplication) {
   const config = app.get<ConfigService<AppConfig, true>>(ConfigService);
 
   app.setGlobalPrefix(API_PREFIX);
-  app.enableCors({ origin: config.get("portalUrl", { infer: true }) });
+  // Validates request bodies against DTO class-validator rules; unknown fields are rejected.
+  // stopAtFirstError: one message per field, so forms can show them directly.
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, stopAtFirstError: true }));
+  app.enableCors({ origin: config.get("portalUrl", { infer: true }), credentials: true });
   app.enableShutdownHooks(); // closes the Prisma client + pg pool on SIGINT/SIGTERM
   setupSwagger(app);
 }
