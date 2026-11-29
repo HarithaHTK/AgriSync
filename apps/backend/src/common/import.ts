@@ -64,6 +64,9 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({ type: [String], description: "Products created along the way." })
   createdProducts?: string[];
+
+  @ApiPropertyOptional({ description: "Existing entries that were replaced (e.g. a product's price on a day)." })
+  replaced?: number;
 }
 
 /** One validated row: either a reason list (rejected) or a value to save plus notes (accepted). */

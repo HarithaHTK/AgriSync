@@ -41,6 +41,7 @@ model User {
   consumptionRecords ConsumptionRecord[]
   products           Product[]
   productCategories  ProductCategory[]
+  productPrices      ProductPrice[]
 
   @@map("users")
 }
@@ -113,8 +114,35 @@ model Product {
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   consumptionRecords ConsumptionRecord[]
+  prices             ProductPrice[]
 
   @@unique([userId, name])
   @@index([categoryId])
   @@map("products")
+}
+
+/// Where a logged price came from. CONSUMPTION rows follow that day's daily consumption;
+/// MANUAL rows were added or edited by the user and are never overwritten by consumption.
+enum PriceSource {
+  CONSUMPTION
+  MANUAL
+}
+
+/// A product's unit price (LKR) on one day, so each product keeps a price history.
+model ProductPrice {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String      @map("product_id") @db.Uuid
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  unit      String
+  unitPrice Decimal     @map("unit_price") @db.Decimal(12, 2)
+  source    PriceSource
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([productId, date])
+  @@index([userId, date])
+  @@map("product_prices")
 }

@@ -1,0 +1,621 @@
+date,product,unit,unit_price
+2026-05-01,Carrots,kg,411
+2026-05-01,Leeks,kg,341
+2026-05-01,Tomatoes,kg,462
+2026-05-01,Big onions,kg,326
+2026-05-01,Green chillies,kg,944
+2026-05-01,Bananas (Ambul),kg,241
+2026-05-01,Papaya,kg,218
+2026-05-01,Pineapple,units,322
+2026-05-01,Mangoes (TJC),kg,630
+2026-05-01,Watermelon,units,567
+2026-05-01,Seer fish (Thora),kg,3363
+2026-05-01,Yellowfin tuna (Kelawalla),kg,1909
+2026-05-01,Prawns (medium),kg,2668
+2026-05-01,Cuttlefish,kg,2239
+2026-05-01,Sprats (Halmasso),packs,662
+2026-05-01,Fresh milk,L,452
+2026-05-01,Curd (buffalo),units,541
+2026-05-01,Cheddar cheese,kg,4265
+2026-05-01,Butter,packs,1103
+2026-05-01,Eggs,units,53
+2026-05-02,Carrots,kg,413
+2026-05-02,Leeks,kg,347
+2026-05-02,Tomatoes,kg,461
+2026-05-02,Big onions,kg,325
+2026-05-02,Green chillies,kg,961
+2026-05-02,Bananas (Ambul),kg,245
+2026-05-02,Papaya,kg,215
+2026-05-02,Pineapple,units,328
+2026-05-02,Mangoes (TJC),kg,632
+2026-05-02,Watermelon,units,557
+2026-05-02,Seer fish (Thora),kg,3300
+2026-05-02,Yellowfin tuna (Kelawalla),kg,1903
+2026-05-02,Prawns (medium),kg,2704
+2026-05-02,Cuttlefish,kg,2277
+2026-05-02,Sprats (Halmasso),packs,663
+2026-05-02,Fresh milk,L,454
+2026-05-02,Curd (buffalo),units,546
+2026-05-02,Cheddar cheese,kg,4220
+2026-05-02,Butter,packs,1088
+2026-05-02,Eggs,units,53
+2026-05-03,Carrots,kg,420
+2026-05-03,Leeks,kg,342
+2026-05-03,Tomatoes,kg,462
+2026-05-03,Big onions,kg,328
+2026-05-03,Green chillies,kg,946
+2026-05-03,Bananas (Ambul),kg,241
+2026-05-03,Papaya,kg,213
+2026-05-03,Pineapple,units,331
+2026-05-03,Mangoes (TJC),kg,626
+2026-05-03,Watermelon,units,554
+2026-05-03,Seer fish (Thora),kg,3314
+2026-05-03,Yellowfin tuna (Kelawalla),kg,1877
+2026-05-03,Prawns (medium),kg,2651
+2026-05-03,Cuttlefish,kg,2270
+2026-05-03,Sprats (Halmasso),packs,654
+2026-05-03,Fresh milk,L,451
+2026-05-03,Curd (buffalo),units,555
+2026-05-03,Cheddar cheese,kg,4190
+2026-05-03,Butter,packs,1086
+2026-05-03,Eggs,units,55
+2026-05-04,Carrots,kg,420
+2026-05-04,Leeks,kg,339
+2026-05-04,Tomatoes,kg,466
+2026-05-04,Big onions,kg,324
+2026-05-04,Green chillies,kg,961
+2026-05-04,Bananas (Ambul),kg,239
+2026-05-04,Papaya,kg,214
+2026-05-04,Pineapple,units,334
+2026-05-04,Mangoes (TJC),kg,630
+2026-05-04,Watermelon,units,553
+2026-05-04,Seer fish (Thora),kg,3261
+2026-05-04,Yellowfin tuna (Kelawalla),kg,1898
+2026-05-04,Prawns (medium),kg,2601
+2026-05-04,Cuttlefish,kg,2274
+2026-05-04,Sprats (Halmasso),packs,659
+2026-05-04,Fresh milk,L,454
+2026-05-04,Curd (buffalo),units,554
+2026-05-04,Cheddar cheese,kg,4163
+2026-05-04,Butter,packs,1086
+2026-05-04,Eggs,units,54
+2026-05-05,Carrots,kg,412
+2026-05-05,Leeks,kg,345
+2026-05-05,Tomatoes,kg,458
+2026-05-05,Big onions,kg,330
+2026-05-05,Green chillies,kg,980
+2026-05-05,Bananas (Ambul),kg,242
+2026-05-05,Papaya,kg,212
+2026-05-05,Pineapple,units,336
+2026-05-05,Mangoes (TJC),kg,618
+2026-05-05,Watermelon,units,561
+2026-05-05,Seer fish (Thora),kg,3206
+2026-05-05,Yellowfin tuna (Kelawalla),kg,1935
+2026-05-05,Prawns (medium),kg,2560
+2026-05-05,Cuttlefish,kg,2257
+2026-05-05,Sprats (Halmasso),packs,650
+2026-05-05,Fresh milk,L,459
+2026-05-05,Curd (buffalo),units,550
+2026-05-05,Cheddar cheese,kg,4126
+2026-05-05,Butter,packs,1070
+2026-05-05,Eggs,units,54
+2026-05-06,Carrots,kg,407
+2026-05-06,Leeks,kg,350
+2026-05-06,Tomatoes,kg,459
+2026-05-06,Big onions,kg,324
+2026-05-06,Green chillies,kg,993
+2026-05-06,Bananas (Ambul),kg,240
+2026-05-06,Papaya,kg,209
+2026-05-06,Pineapple,units,332
+2026-05-06,Mangoes (TJC),kg,621
+2026-05-06,Watermelon,units,567
+2026-05-06,Seer fish (Thora),kg,3160
+2026-05-06,Yellowfin tuna (Kelawalla),kg,1898
+2026-05-06,Prawns (medium),kg,2528
+2026-05-06,Cuttlefish,kg,2228
+2026-05-06,Sprats (Halmasso),packs,656
+2026-05-06,Fresh milk,L,458
+2026-05-06,Curd (buffalo),units,545
+2026-05-06,Cheddar cheese,kg,4200
+2026-05-06,Butter,packs,1080
+2026-05-06,Eggs,units,54
+2026-05-07,Carrots,kg,400
+2026-05-07,Leeks,kg,354
+2026-05-07,Tomatoes,kg,458
+2026-05-07,Big onions,kg,323
+2026-05-07,Green chillies,kg,992
+2026-05-07,Bananas (Ambul),kg,240
+2026-05-07,Papaya,kg,205
+2026-05-07,Pineapple,units,335
+2026-05-07,Mangoes (TJC),kg,611
+2026-05-07,Watermelon,units,569
+2026-05-07,Seer fish (Thora),kg,3138
+2026-05-07,Yellowfin tuna (Kelawalla),kg,1880
+2026-05-07,Prawns (medium),kg,2536
+2026-05-07,Cuttlefish,kg,2226
+2026-05-07,Sprats (Halmasso),packs,666
+2026-05-07,Fresh milk,L,467
+2026-05-07,Curd (buffalo),units,543
+2026-05-07,Cheddar cheese,kg,4215
+2026-05-07,Butter,packs,1068
+2026-05-07,Eggs,units,55
+2026-05-08,Carrots,kg,393
+2026-05-08,Leeks,kg,361
+2026-05-08,Tomatoes,kg,459
+2026-05-08,Big onions,kg,330
+2026-05-08,Green chillies,kg,980
+2026-05-08,Bananas (Ambul),kg,237
+2026-05-08,Papaya,kg,208
+2026-05-08,Pineapple,units,335
+2026-05-08,Mangoes (TJC),kg,606
+2026-05-08,Watermelon,units,575
+2026-05-08,Seer fish (Thora),kg,3080
+2026-05-08,Yellowfin tuna (Kelawalla),kg,1907
+2026-05-08,Prawns (medium),kg,2538
+2026-05-08,Cuttlefish,kg,2260
+2026-05-08,Sprats (Halmasso),packs,662
+2026-05-08,Fresh milk,L,463
+2026-05-08,Curd (buffalo),units,548
+2026-05-08,Cheddar cheese,kg,4291
+2026-05-08,Butter,packs,1067
+2026-05-08,Eggs,units,56
+2026-05-09,Carrots,kg,397
+2026-05-09,Leeks,kg,361
+2026-05-09,Tomatoes,kg,457
+2026-05-09,Big onions,kg,336
+2026-05-09,Green chillies,kg,983
+2026-05-09,Bananas (Ambul),kg,237
+2026-05-09,Papaya,kg,205
+2026-05-09,Pineapple,units,333
+2026-05-09,Mangoes (TJC),kg,598
+2026-05-09,Watermelon,units,578
+2026-05-09,Seer fish (Thora),kg,3083
+2026-05-09,Yellowfin tuna (Kelawalla),kg,1890
+2026-05-09,Prawns (medium),kg,2528
+2026-05-09,Cuttlefish,kg,2224
+2026-05-09,Sprats (Halmasso),packs,656
+2026-05-09,Fresh milk,L,455
+2026-05-09,Curd (buffalo),units,555
+2026-05-09,Cheddar cheese,kg,4340
+2026-05-09,Butter,packs,1066
+2026-05-09,Eggs,units,57
+2026-05-10,Carrots,kg,401
+2026-05-10,Leeks,kg,361
+2026-05-10,Tomatoes,kg,454
+2026-05-10,Big onions,kg,337
+2026-05-10,Green chillies,kg,991
+2026-05-10,Bananas (Ambul),kg,241
+2026-05-10,Papaya,kg,202
+2026-05-10,Pineapple,units,337
+2026-05-10,Mangoes (TJC),kg,593
+2026-05-10,Watermelon,units,581
+2026-05-10,Seer fish (Thora),kg,3025
+2026-05-10,Yellowfin tuna (Kelawalla),kg,1899
+2026-05-10,Prawns (medium),kg,2578
+2026-05-10,Cuttlefish,kg,2238
+2026-05-10,Sprats (Halmasso),packs,665
+2026-05-10,Fresh milk,L,458
+2026-05-10,Curd (buffalo),units,553
+2026-05-10,Cheddar cheese,kg,4357
+2026-05-10,Butter,packs,1066
+2026-05-10,Eggs,units,57
+2026-05-11,Carrots,kg,398
+2026-05-11,Leeks,kg,355
+2026-05-11,Tomatoes,kg,463
+2026-05-11,Big onions,kg,338
+2026-05-11,Green chillies,kg,975
+2026-05-11,Bananas (Ambul),kg,237
+2026-05-11,Papaya,kg,200
+2026-05-11,Pineapple,units,334
+2026-05-11,Mangoes (TJC),kg,585
+2026-05-11,Watermelon,units,579
+2026-05-11,Seer fish (Thora),kg,3086
+2026-05-11,Yellowfin tuna (Kelawalla),kg,1931
+2026-05-11,Prawns (medium),kg,2553
+2026-05-11,Cuttlefish,kg,2224
+2026-05-11,Sprats (Halmasso),packs,668
+2026-05-11,Fresh milk,L,461
+2026-05-11,Curd (buffalo),units,553
+2026-05-11,Cheddar cheese,kg,4299
+2026-05-11,Butter,packs,1078
+2026-05-11,Eggs,units,57
+2026-05-12,Carrots,kg,395
+2026-05-12,Leeks,kg,356
+2026-05-12,Tomatoes,kg,467
+2026-05-12,Big onions,kg,335
+2026-05-12,Green chillies,kg,964
+2026-05-12,Bananas (Ambul),kg,240
+2026-05-12,Papaya,kg,198
+2026-05-12,Pineapple,units,331
+2026-05-12,Mangoes (TJC),kg,574
+2026-05-12,Watermelon,units,591
+2026-05-12,Seer fish (Thora),kg,3066
+2026-05-12,Yellowfin tuna (Kelawalla),kg,1921
+2026-05-12,Prawns (medium),kg,2585
+2026-05-12,Cuttlefish,kg,2214
+2026-05-12,Sprats (Halmasso),packs,660
+2026-05-12,Fresh milk,L,466
+2026-05-12,Curd (buffalo),units,560
+2026-05-12,Cheddar cheese,kg,4338
+2026-05-12,Butter,packs,1080
+2026-05-12,Eggs,units,58
+2026-05-13,Carrots,kg,390
+2026-05-13,Leeks,kg,360
+2026-05-13,Tomatoes,kg,471
+2026-05-13,Big onions,kg,340
+2026-05-13,Green chillies,kg,947
+2026-05-13,Bananas (Ambul),kg,241
+2026-05-13,Papaya,kg,201
+2026-05-13,Pineapple,units,328
+2026-05-13,Mangoes (TJC),kg,574
+2026-05-13,Watermelon,units,587
+2026-05-13,Seer fish (Thora),kg,3089
+2026-05-13,Yellowfin tuna (Kelawalla),kg,1898
+2026-05-13,Prawns (medium),kg,2537
+2026-05-13,Cuttlefish,kg,2225
+2026-05-13,Sprats (Halmasso),packs,663
+2026-05-13,Fresh milk,L,465
+2026-05-13,Curd (buffalo),units,564
+2026-05-13,Cheddar cheese,kg,4391
+2026-05-13,Butter,packs,1092
+2026-05-13,Eggs,units,58
+2026-05-14,Carrots,kg,391
+2026-05-14,Leeks,kg,354
+2026-05-14,Tomatoes,kg,472
+2026-05-14,Big onions,kg,340
+2026-05-14,Green chillies,kg,941
+2026-05-14,Bananas (Ambul),kg,245
+2026-05-14,Papaya,kg,201
+2026-05-14,Pineapple,units,333
+2026-05-14,Mangoes (TJC),kg,581
+2026-05-14,Watermelon,units,583
+2026-05-14,Seer fish (Thora),kg,3058
+2026-05-14,Yellowfin tuna (Kelawalla),kg,1883
+2026-05-14,Prawns (medium),kg,2552
+2026-05-14,Cuttlefish,kg,2205
+2026-05-14,Sprats (Halmasso),packs,655
+2026-05-14,Fresh milk,L,462
+2026-05-14,Curd (buffalo),units,573
+2026-05-14,Cheddar cheese,kg,4346
+2026-05-14,Butter,packs,1087
+2026-05-14,Eggs,units,58
+2026-05-15,Carrots,kg,386
+2026-05-15,Leeks,kg,354
+2026-05-15,Tomatoes,kg,465
+2026-05-15,Big onions,kg,344
+2026-05-15,Green chillies,kg,957
+2026-05-15,Bananas (Ambul),kg,243
+2026-05-15,Papaya,kg,202
+2026-05-15,Pineapple,units,327
+2026-05-15,Mangoes (TJC),kg,585
+2026-05-15,Watermelon,units,587
+2026-05-15,Seer fish (Thora),kg,3042
+2026-05-15,Yellowfin tuna (Kelawalla),kg,1858
+2026-05-15,Prawns (medium),kg,2548
+2026-05-15,Cuttlefish,kg,2172
+2026-05-15,Sprats (Halmasso),packs,659
+2026-05-15,Fresh milk,L,454
+2026-05-15,Curd (buffalo),units,584
+2026-05-15,Cheddar cheese,kg,4390
+2026-05-15,Butter,packs,1105
+2026-05-15,Eggs,units,59
+2026-05-16,Carrots,kg,392
+2026-05-16,Leeks,kg,353
+2026-05-16,Tomatoes,kg,466
+2026-05-16,Big onions,kg,350
+2026-05-16,Green chillies,kg,957
+2026-05-16,Bananas (Ambul),kg,242
+2026-05-16,Papaya,kg,202
+2026-05-16,Pineapple,units,330
+2026-05-16,Mangoes (TJC),kg,576
+2026-05-16,Watermelon,units,596
+2026-05-16,Seer fish (Thora),kg,3070
+2026-05-16,Yellowfin tuna (Kelawalla),kg,1835
+2026-05-16,Prawns (medium),kg,2569
+2026-05-16,Cuttlefish,kg,2173
+2026-05-16,Sprats (Halmasso),packs,654
+2026-05-16,Fresh milk,L,448
+2026-05-16,Curd (buffalo),units,583
+2026-05-16,Cheddar cheese,kg,4336
+2026-05-16,Butter,packs,1110
+2026-05-16,Eggs,units,58
+2026-05-17,Carrots,kg,391
+2026-05-17,Leeks,kg,349
+2026-05-17,Tomatoes,kg,466
+2026-05-17,Big onions,kg,350
+2026-05-17,Green chillies,kg,942
+2026-05-17,Bananas (Ambul),kg,244
+2026-05-17,Papaya,kg,203
+2026-05-17,Pineapple,units,335
+2026-05-17,Mangoes (TJC),kg,573
+2026-05-17,Watermelon,units,605
+2026-05-17,Seer fish (Thora),kg,3069
+2026-05-17,Yellowfin tuna (Kelawalla),kg,1803
+2026-05-17,Prawns (medium),kg,2604
+2026-05-17,Cuttlefish,kg,2132
+2026-05-17,Sprats (Halmasso),packs,661
+2026-05-17,Fresh milk,L,441
+2026-05-17,Curd (buffalo),units,579
+2026-05-17,Cheddar cheese,kg,4421
+2026-05-17,Butter,packs,1109
+2026-05-17,Eggs,units,57
+2026-05-18,Carrots,kg,395
+2026-05-18,Leeks,kg,349
+2026-05-18,Tomatoes,kg,460
+2026-05-18,Big onions,kg,345
+2026-05-18,Green chillies,kg,925
+2026-05-18,Bananas (Ambul),kg,245
+2026-05-18,Papaya,kg,201
+2026-05-18,Pineapple,units,335
+2026-05-18,Mangoes (TJC),kg,569
+2026-05-18,Watermelon,units,602
+2026-05-18,Seer fish (Thora),kg,3013
+2026-05-18,Yellowfin tuna (Kelawalla),kg,1775
+2026-05-18,Prawns (medium),kg,2574
+2026-05-18,Cuttlefish,kg,2164
+2026-05-18,Sprats (Halmasso),packs,653
+2026-05-18,Fresh milk,L,433
+2026-05-18,Curd (buffalo),units,589
+2026-05-18,Cheddar cheese,kg,4422
+2026-05-18,Butter,packs,1093
+2026-05-18,Eggs,units,58
+2026-05-19,Carrots,kg,393
+2026-05-19,Leeks,kg,354
+2026-05-19,Tomatoes,kg,464
+2026-05-19,Big onions,kg,339
+2026-05-19,Green chillies,kg,922
+2026-05-19,Bananas (Ambul),kg,244
+2026-05-19,Papaya,kg,201
+2026-05-19,Pineapple,units,338
+2026-05-19,Mangoes (TJC),kg,567
+2026-05-19,Watermelon,units,612
+2026-05-19,Seer fish (Thora),kg,2995
+2026-05-19,Yellowfin tuna (Kelawalla),kg,1800
+2026-05-19,Prawns (medium),kg,2565
+2026-05-19,Cuttlefish,kg,2155
+2026-05-19,Sprats (Halmasso),packs,662
+2026-05-19,Fresh milk,L,430
+2026-05-19,Curd (buffalo),units,586
+2026-05-19,Cheddar cheese,kg,4506
+2026-05-19,Butter,packs,1074
+2026-05-19,Eggs,units,58
+2026-05-20,Carrots,kg,390
+2026-05-20,Leeks,kg,354
+2026-05-20,Tomatoes,kg,460
+2026-05-20,Big onions,kg,333
+2026-05-20,Green chillies,kg,933
+2026-05-20,Bananas (Ambul),kg,248
+2026-05-20,Papaya,kg,203
+2026-05-20,Pineapple,units,341
+2026-05-20,Mangoes (TJC),kg,561
+2026-05-20,Watermelon,units,606
+2026-05-20,Seer fish (Thora),kg,2989
+2026-05-20,Yellowfin tuna (Kelawalla),kg,1790
+2026-05-20,Prawns (medium),kg,2613
+2026-05-20,Cuttlefish,kg,2185
+2026-05-20,Sprats (Halmasso),packs,665
+2026-05-20,Fresh milk,L,433
+2026-05-20,Curd (buffalo),units,591
+2026-05-20,Cheddar cheese,kg,4446
+2026-05-20,Butter,packs,1084
+2026-05-20,Eggs,units,59
+2026-05-21,Carrots,kg,385
+2026-05-21,Leeks,kg,353
+2026-05-21,Tomatoes,kg,459
+2026-05-21,Big onions,kg,333
+2026-05-21,Green chillies,kg,946
+2026-05-21,Bananas (Ambul),kg,245
+2026-05-21,Papaya,kg,204
+2026-05-21,Pineapple,units,344
+2026-05-21,Mangoes (TJC),kg,564
+2026-05-21,Watermelon,units,605
+2026-05-21,Seer fish (Thora),kg,2949
+2026-05-21,Yellowfin tuna (Kelawalla),kg,1813
+2026-05-21,Prawns (medium),kg,2638
+2026-05-21,Cuttlefish,kg,2210
+2026-05-21,Sprats (Halmasso),packs,655
+2026-05-21,Fresh milk,L,430
+2026-05-21,Curd (buffalo),units,592
+2026-05-21,Cheddar cheese,kg,4379
+2026-05-21,Butter,packs,1099
+2026-05-21,Eggs,units,59
+2026-05-22,Carrots,kg,382
+2026-05-22,Leeks,kg,355
+2026-05-22,Tomatoes,kg,459
+2026-05-22,Big onions,kg,333
+2026-05-22,Green chillies,kg,938
+2026-05-22,Bananas (Ambul),kg,244
+2026-05-22,Papaya,kg,206
+2026-05-22,Pineapple,units,344
+2026-05-22,Mangoes (TJC),kg,554
+2026-05-22,Watermelon,units,609
+2026-05-22,Seer fish (Thora),kg,2938
+2026-05-22,Yellowfin tuna (Kelawalla),kg,1807
+2026-05-22,Prawns (medium),kg,2656
+2026-05-22,Cuttlefish,kg,2222
+2026-05-22,Sprats (Halmasso),packs,649
+2026-05-22,Fresh milk,L,426
+2026-05-22,Curd (buffalo),units,599
+2026-05-22,Cheddar cheese,kg,4422
+2026-05-22,Butter,packs,1083
+2026-05-22,Eggs,units,58
+2026-05-23,Carrots,kg,381
+2026-05-23,Leeks,kg,356
+2026-05-23,Tomatoes,kg,450
+2026-05-23,Big onions,kg,329
+2026-05-23,Green chillies,kg,938
+2026-05-23,Bananas (Ambul),kg,240
+2026-05-23,Papaya,kg,209
+2026-05-23,Pineapple,units,343
+2026-05-23,Mangoes (TJC),kg,553
+2026-05-23,Watermelon,units,608
+2026-05-23,Seer fish (Thora),kg,2886
+2026-05-23,Yellowfin tuna (Kelawalla),kg,1787
+2026-05-23,Prawns (medium),kg,2631
+2026-05-23,Cuttlefish,kg,2233
+2026-05-23,Sprats (Halmasso),packs,639
+2026-05-23,Fresh milk,L,435
+2026-05-23,Curd (buffalo),units,611
+2026-05-23,Cheddar cheese,kg,4403
+2026-05-23,Butter,packs,1062
+2026-05-23,Eggs,units,59
+2026-05-24,Carrots,kg,377
+2026-05-24,Leeks,kg,358
+2026-05-24,Tomatoes,kg,442
+2026-05-24,Big onions,kg,327
+2026-05-24,Green chillies,kg,922
+2026-05-24,Bananas (Ambul),kg,244
+2026-05-24,Papaya,kg,210
+2026-05-24,Pineapple,units,340
+2026-05-24,Mangoes (TJC),kg,549
+2026-05-24,Watermelon,units,598
+2026-05-24,Seer fish (Thora),kg,2908
+2026-05-24,Yellowfin tuna (Kelawalla),kg,1789
+2026-05-24,Prawns (medium),kg,2676
+2026-05-24,Cuttlefish,kg,2279
+2026-05-24,Sprats (Halmasso),packs,643
+2026-05-24,Fresh milk,L,436
+2026-05-24,Curd (buffalo),units,616
+2026-05-24,Cheddar cheese,kg,4430
+2026-05-24,Butter,packs,1076
+2026-05-24,Eggs,units,58
+2026-05-25,Carrots,kg,376
+2026-05-25,Leeks,kg,355
+2026-05-25,Tomatoes,kg,443
+2026-05-25,Big onions,kg,332
+2026-05-25,Green chillies,kg,912
+2026-05-25,Bananas (Ambul),kg,245
+2026-05-25,Papaya,kg,211
+2026-05-25,Pineapple,units,345
+2026-05-25,Mangoes (TJC),kg,557
+2026-05-25,Watermelon,units,602
+2026-05-25,Seer fish (Thora),kg,2936
+2026-05-25,Yellowfin tuna (Kelawalla),kg,1785
+2026-05-25,Prawns (medium),kg,2675
+2026-05-25,Cuttlefish,kg,2266
+2026-05-25,Sprats (Halmasso),packs,643
+2026-05-25,Fresh milk,L,437
+2026-05-25,Curd (buffalo),units,608
+2026-05-25,Cheddar cheese,kg,4458
+2026-05-25,Butter,packs,1083
+2026-05-25,Eggs,units,57
+2026-05-26,Carrots,kg,375
+2026-05-26,Leeks,kg,362
+2026-05-26,Tomatoes,kg,443
+2026-05-26,Big onions,kg,327
+2026-05-26,Green chillies,kg,909
+2026-05-26,Bananas (Ambul),kg,247
+2026-05-26,Papaya,kg,212
+2026-05-26,Pineapple,units,345
+2026-05-26,Mangoes (TJC),kg,568
+2026-05-26,Watermelon,units,596
+2026-05-26,Seer fish (Thora),kg,2938
+2026-05-26,Yellowfin tuna (Kelawalla),kg,1775
+2026-05-26,Prawns (medium),kg,2712
+2026-05-26,Cuttlefish,kg,2232
+2026-05-26,Sprats (Halmasso),packs,648
+2026-05-26,Fresh milk,L,441
+2026-05-26,Curd (buffalo),units,617
+2026-05-26,Cheddar cheese,kg,4430
+2026-05-26,Butter,packs,1091
+2026-05-26,Eggs,units,57
+2026-05-27,Carrots,kg,379
+2026-05-27,Leeks,kg,360
+2026-05-27,Tomatoes,kg,441
+2026-05-27,Big onions,kg,329
+2026-05-27,Green chillies,kg,916
+2026-05-27,Bananas (Ambul),kg,249
+2026-05-27,Papaya,kg,209
+2026-05-27,Pineapple,units,344
+2026-05-27,Mangoes (TJC),kg,577
+2026-05-27,Watermelon,units,605
+2026-05-27,Seer fish (Thora),kg,2965
+2026-05-27,Yellowfin tuna (Kelawalla),kg,1785
+2026-05-27,Prawns (medium),kg,2696
+2026-05-27,Cuttlefish,kg,2230
+2026-05-27,Sprats (Halmasso),packs,655
+2026-05-27,Fresh milk,L,448
+2026-05-27,Curd (buffalo),units,624
+2026-05-27,Cheddar cheese,kg,4359
+2026-05-27,Butter,packs,1098
+2026-05-27,Eggs,units,58
+2026-05-28,Carrots,kg,385
+2026-05-28,Leeks,kg,358
+2026-05-28,Tomatoes,kg,435
+2026-05-28,Big onions,kg,325
+2026-05-28,Green chillies,kg,929
+2026-05-28,Bananas (Ambul),kg,249
+2026-05-28,Papaya,kg,212
+2026-05-28,Pineapple,units,343
+2026-05-28,Mangoes (TJC),kg,589
+2026-05-28,Watermelon,units,598
+2026-05-28,Seer fish (Thora),kg,3022
+2026-05-28,Yellowfin tuna (Kelawalla),kg,1807
+2026-05-28,Prawns (medium),kg,2694
+2026-05-28,Cuttlefish,kg,2196
+2026-05-28,Sprats (Halmasso),packs,648
+2026-05-28,Fresh milk,L,446
+2026-05-28,Curd (buffalo),units,636
+2026-05-28,Cheddar cheese,kg,4275
+2026-05-28,Butter,packs,1097
+2026-05-28,Eggs,units,58
+2026-05-29,Carrots,kg,379
+2026-05-29,Leeks,kg,352
+2026-05-29,Tomatoes,kg,439
+2026-05-29,Big onions,kg,320
+2026-05-29,Green chillies,kg,924
+2026-05-29,Bananas (Ambul),kg,254
+2026-05-29,Papaya,kg,208
+2026-05-29,Pineapple,units,348
+2026-05-29,Mangoes (TJC),kg,591
+2026-05-29,Watermelon,units,587
+2026-05-29,Seer fish (Thora),kg,3066
+2026-05-29,Yellowfin tuna (Kelawalla),kg,1818
+2026-05-29,Prawns (medium),kg,2645
+2026-05-29,Cuttlefish,kg,2226
+2026-05-29,Sprats (Halmasso),packs,653
+2026-05-29,Fresh milk,L,438
+2026-05-29,Curd (buffalo),units,640
+2026-05-29,Cheddar cheese,kg,4193
+2026-05-29,Butter,packs,1097
+2026-05-29,Eggs,units,57
+2026-05-30,Carrots,kg,379
+2026-05-30,Leeks,kg,353
+2026-05-30,Tomatoes,kg,440
+2026-05-30,Big onions,kg,319
+2026-05-30,Green chillies,kg,917
+2026-05-30,Bananas (Ambul),kg,251
+2026-05-30,Papaya,kg,208
+2026-05-30,Pineapple,units,350
+2026-05-30,Mangoes (TJC),kg,584
+2026-05-30,Watermelon,units,592
+2026-05-30,Seer fish (Thora),kg,3096
+2026-05-30,Yellowfin tuna (Kelawalla),kg,1795
+2026-05-30,Prawns (medium),kg,2658
+2026-05-30,Cuttlefish,kg,2223
+2026-05-30,Sprats (Halmasso),packs,653
+2026-05-30,Fresh milk,L,443
+2026-05-30,Curd (buffalo),units,630
+2026-05-30,Cheddar cheese,kg,4154
+2026-05-30,Butter,packs,1115
+2026-05-30,Eggs,units,58
+2026-05-31,Carrots,kg,379
+2026-05-31,Leeks,kg,356
+2026-05-31,Tomatoes,kg,440
+2026-05-31,Big onions,kg,315
+2026-05-31,Green chillies,kg,901
+2026-05-31,Bananas (Ambul),kg,252
+2026-05-31,Papaya,kg,205
+2026-05-31,Pineapple,units,343
+2026-05-31,Mangoes (TJC),kg,575
+2026-05-31,Watermelon,units,588
+2026-05-31,Seer fish (Thora),kg,3109
+2026-05-31,Yellowfin tuna (Kelawalla),kg,1814
+2026-05-31,Prawns (medium),kg,2611
+2026-05-31,Cuttlefish,kg,2251
+2026-05-31,Sprats (Halmasso),packs,664
+2026-05-31,Fresh milk,L,441
+2026-05-31,Curd (buffalo),units,631
+2026-05-31,Cheddar cheese,kg,4207
+2026-05-31,Butter,packs,1116
+2026-05-31,Eggs,units,57

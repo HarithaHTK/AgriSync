@@ -8,6 +8,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { usePagination } from "@/lib/pagination";
 import {
   CONSUMPTION_PERIODS,
   type ConsumptionPeriod,
@@ -44,6 +45,9 @@ const HINTS: Record<ConsumptionPeriod, string> = {
 const formatQty = (n: number) => n.toLocaleString("en-LK", { maximumFractionDigits: 3 });
 
 const formatAmount = (a: Amount) => `${formatQty(a.quantity)} ${a.unit}`;
+/** Spent ÷ quantity per unit, e.g. "Rs. 250.00 / kg". */
+const formatUnitPrice = (a: Amount) =>
+  a.quantity > 0 ? `${formatLkr(Math.round((a.amountSpent / a.quantity) * 100) / 100)} / ${a.unit}` : "—";
 
 const categoriesTooltip = (g: PeriodGroup) =>
   [...g.categories, ...(g.hasUncategorized ? ["Uncategorized"] : [])].join(", ");
@@ -281,6 +285,7 @@ function PeriodGroupsTable({
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
+  const paging = usePagination(groups.length);
   const total = groups.reduce((sum, g) => sum + g.totalSpent, 0);
   const hasCalculated = groups.some((g) => g.calculatedOnly.length > 0);
 
@@ -314,6 +319,7 @@ function PeriodGroupsTable({
         dataKey="key"
         size="small"
         className="app-table app-period-table"
+        {...paging}
         emptyMessage="No records yet. Use “Add consumption” to record what you used."
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
@@ -413,6 +419,21 @@ function PeriodDetail({
           body={(l: ProductLine) => {
             const sys = systemFor(l);
             return <Compared main={formatAmount(l.effective)} system={sys && formatAmount(sys)} />;
+          }}
+        />
+        <Column
+          header="Unit price"
+          sortField="unitPrice"
+          sortable
+          sortFunction={(e) =>
+            [...e.data].sort((x: ProductLine, y: ProductLine) => {
+              const price = (l: ProductLine) => (l.effective.quantity > 0 ? l.effective.amountSpent / l.effective.quantity : 0);
+              return (price(x) - price(y)) * (e.order ?? 1);
+            })
+          }
+          body={(l: ProductLine) => {
+            const sys = systemFor(l);
+            return <Compared main={formatUnitPrice(l.effective)} system={sys && formatUnitPrice(sys)} />;
           }}
         />
         <Column

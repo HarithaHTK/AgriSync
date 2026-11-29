@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { ConsumptionRecord, User } from "../generated/prisma/client.js";
 import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
+import { PricesService } from "../prices/prices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { CONSUMPTION_COLUMNS, CONSUMPTION_REQUIRED, checkConsumptionRows } from "./consumption-import.js";
 import {
@@ -39,7 +40,10 @@ const toEntry = (r: RecordWithProduct): EntryLike => ({
 /** Consumption records for buyers/sellers, plus the weekly/monthly rollups calculated from them. */
 @Injectable()
 export class ConsumptionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly prices: PricesService,
+  ) {}
 
   /** Validates a YYYY-MM-DD date and returns the start of its period; rejects impossible dates and future periods. */
   private periodStartFor(period: ConsumptionPeriodName, date: string): string {
@@ -59,23 +63,30 @@ export class ConsumptionService {
     const names = new Map(products.map((p) => [p.id, p.name]));
     if (names.size !== ids.length) throw new BadRequestException("Choose one of your products.");
 
-    const created = await this.prisma.$transaction(
-      dto.items.map(({ productId, quantity, unit, amountSpent }) =>
-        this.prisma.consumptionRecord.create({
-          data: {
-            userId: user.id,
-            period: dto.period,
-            periodStart: toDate(start),
-            productId,
-            productName: names.get(productId)!,
-            quantity,
-            unit,
-            amountSpent,
-          },
-          include: PRODUCT_INCLUDE,
-        }),
-      ),
-    );
+    const created = await this.prisma.$transaction(async (tx) => {
+      const rows = [];
+      for (const { productId, quantity, unit, amountSpent } of dto.items) {
+        rows.push(
+          await tx.consumptionRecord.create({
+            data: {
+              userId: user.id,
+              period: dto.period,
+              periodStart: toDate(start),
+              productId,
+              productName: names.get(productId)!,
+              quantity,
+              unit,
+              amountSpent,
+            },
+            include: PRODUCT_INCLUDE,
+          }),
+        );
+      }
+      if (dto.period === "DAILY") {
+        await this.prices.syncFromConsumption(tx, user.id, ids.map((productId) => ({ productId, date: start })));
+      }
+      return rows;
+    });
     return created.map((r) => toEnteredRow(toEntry(r)));
   }
 
@@ -118,10 +129,18 @@ export class ConsumptionService {
     const { date, ...fields } = dto;
     const periodStart = date ? toDate(this.periodStartFor(record.period, date)) : undefined;
 
-    const updated = await this.prisma.consumptionRecord.update({
-      where: { id },
-      data: { ...fields, ...(productName ? { productName } : {}), ...(periodStart ? { periodStart } : {}) },
-      include: PRODUCT_INCLUDE,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.consumptionRecord.update({
+        where: { id },
+        data: { ...fields, ...(productName ? { productName } : {}), ...(periodStart ? { periodStart } : {}) },
+        include: PRODUCT_INCLUDE,
+      });
+      if (record.period === "DAILY") {
+        // The old day/product may lose its price and the new one may gain one.
+        const keys = [record, row].flatMap((r) => (r.productId ? [{ productId: r.productId, date: toIso(r.periodStart) }] : []));
+        await this.prices.syncFromConsumption(tx, user.id, keys);
+      }
+      return row;
     });
     return toEnteredRow(toEntry(updated));
   }
@@ -180,13 +199,25 @@ export class ConsumptionService {
           amountSpent: v.amountSpent,
         })),
       });
+      const daily = accepted.filter((v) => v.period === "DAILY");
+      await this.prices.syncFromConsumption(
+        tx,
+        user.id,
+        daily.map((v) => ({ productId: v.productId ?? newIds.get(v.productName.toLowerCase())!, date: v.periodStart })),
+      );
       return created;
-    });
+    }, { timeout: 30_000 });
     return { imported: accepted.length, skipped: checked.length - accepted.length, createdProducts };
   }
 
   async remove(user: User, id: string): Promise<void> {
-    const { count } = await this.prisma.consumptionRecord.deleteMany({ where: { id, userId: user.id } });
-    if (!count) throw new NotFoundException("Consumption record not found.");
+    const record = await this.prisma.consumptionRecord.findFirst({ where: { id, userId: user.id } });
+    if (!record) throw new NotFoundException("Consumption record not found.");
+    await this.prisma.$transaction(async (tx) => {
+      await tx.consumptionRecord.delete({ where: { id } });
+      if (record.period === "DAILY" && record.productId) {
+        await this.prices.syncFromConsumption(tx, user.id, [{ productId: record.productId, date: toIso(record.periodStart) }]);
+      }
+    });
   }
 }
