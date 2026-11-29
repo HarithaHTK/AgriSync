@@ -8,6 +8,7 @@ import { InputText } from "primereact/inputtext";
 import { Password } from "primereact/password";
 import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
+import { LOGO_FULL } from "@/lib/nav";
 import type { ApiError, AuthResponse } from "@/lib/types";
 import { FormErrors } from "./form-errors";
 
@@ -83,7 +84,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className="flex align-items-center justify-content-center min-h-screen p-3">
-      <Card title={copy.title} className="w-full" style={{ maxWidth: mode === "register" ? 480 : 400 }}>
+      <Card
+        className="w-full"
+        header={
+          <div className="flex justify-content-center pt-4 px-4">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo has no fixed size; height-bound */}
+            <img src={LOGO_FULL} alt="AgriSync" style={{ height: 72, maxWidth: "100%", objectFit: "contain" }} />
+          </div>
+        }
+        title={<span className="block text-center">{copy.title}</span>}
+        style={{ maxWidth: mode === "register" ? 480 : 400 }}
+      >
         <form className="flex flex-column gap-3" onSubmit={onSubmit}>
           <FormErrors errors={errors} />
 

@@ -10,9 +10,7 @@ export function HealthDashboard() {
   const { report, error } = useHealth();
 
   return (
-    <section className="mb-5">
-      <h2 className="text-xl mt-0 mb-3">System health</h2>
-
+    <section>
       {error && (
         <Message
           severity="error"

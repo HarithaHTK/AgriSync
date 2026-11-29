@@ -10,3 +10,16 @@ body {
 }
 a { color: var(--primary-color); }
 main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
+
+/* ---- Signed-in shell: docked side drawer (see components/app-shell.tsx) ---- */
+.app-nav {
+  position: sticky; top: 0; height: 100vh;
+  width: 16rem; flex-shrink: 0;
+  transition: width .2s ease;
+}
+.app-nav-collapsed { width: 4.75rem; }
+.app-nav-logo { max-width: 100%; object-fit: contain; display: block; }
+.app-nav-link { color: var(--text-color); transition: background-color .15s; }
+.app-nav-link:hover { background: var(--surface-hover); }
+.app-nav-link-active,
+.app-nav-link-active:hover { background: var(--highlight-bg); color: var(--highlight-text-color); font-weight: 600; }
