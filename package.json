@@ -1,0 +1,20 @@
+{
+  "name": "agrisync",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate": "pnpm --filter @agrisync/backend db:migrate",
+    "db:deploy": "pnpm --filter @agrisync/backend db:deploy",
+    "db:studio": "pnpm --filter @agrisync/backend db:studio",
+    "dev": "pnpm --recursive --parallel --stream dev",
+    "build": "pnpm --recursive build",
+    "start": "pnpm db:up && pnpm db:deploy && pnpm dev",
+    "openapi": "pnpm --filter @agrisync/backend openapi"
+  }
+}

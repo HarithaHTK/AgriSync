@@ -1,0 +1,20 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { configuration } from "./config/configuration.js";
+import { HealthModule } from "./health/health.module.js";
+import { PrismaModule } from "./prisma/prisma.module.js";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      // Repo-root .env (scripts run from apps/backend). Real env vars take precedence.
+      envFilePath: "../../.env",
+      load: [configuration],
+    }),
+    PrismaModule,
+    HealthModule,
+  ],
+})
+export class AppModule {}

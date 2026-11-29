@@ -1,0 +1,130 @@
+# Generated from apps/backend by `pnpm openapi`. Do not edit by hand.
+openapi: 3.0.0
+paths:
+  /api/health:
+    get:
+      description: >-
+        The backend checks itself, performs a write + read round-trip against PostgreSQL, and probes
+        the portal over HTTP. The response is display-ready: the portal renders it as-is.
+      operationId: getHealth
+      parameters: []
+      responses:
+        '200':
+          description: All services are up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+        '503':
+          description: One or more services are down (same body shape).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+      summary: Status of backend, database and portal
+      tags:
+        - health
+info:
+  title: AgriSync API
+  description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
+  version: 0.1.0
+  contact: {}
+tags:
+  - name: health
+    description: Service status of the backend, database and portal
+servers:
+  - url: http://localhost:3001
+components:
+  schemas:
+    Status:
+      type: string
+      enum:
+        - up
+        - down
+    ServiceId:
+      type: string
+      enum:
+        - backend
+        - database
+        - portal
+    Detail:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Version
+        value:
+          type: string
+          example: PostgreSQL 16.14
+      required:
+        - label
+        - value
+    ServiceHealth:
+      type: object
+      properties:
+        id:
+          example: database
+          allOf:
+            - $ref: '#/components/schemas/ServiceId'
+        name:
+          type: string
+          example: PostgreSQL Database
+        status:
+          example: up
+          allOf:
+            - $ref: '#/components/schemas/Status'
+        label:
+          type: string
+          description: Display label for the status.
+          example: Up
+        latency:
+          type: string
+          description: How long the check took, display-ready.
+          example: 3 ms
+        error:
+          type: string
+          nullable: true
+          description: Why the service is down; null when it is up.
+          example: null
+        details:
+          description: Label/value rows to display, in order.
+          type: array
+          items:
+            $ref: '#/components/schemas/Detail'
+      description: Status of one service, display-ready.
+      required:
+        - id
+        - name
+        - status
+        - label
+        - latency
+        - error
+        - details
+    HealthReport:
+      type: object
+      properties:
+        status:
+          example: up
+          allOf:
+            - $ref: '#/components/schemas/Status'
+        label:
+          type: string
+          example: All systems operational
+        message:
+          type: string
+          example: Database, backend and portal are up, connected and communicating.
+        checkedAt:
+          type: string
+          format: date-time
+          example: '2026-11-29T09:00:00.000Z'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceHealth'
+      description: Overall status plus one entry per service.
+      required:
+        - status
+        - label
+        - message
+        - checkedAt
+        - services

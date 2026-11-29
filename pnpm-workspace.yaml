@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+
+# pnpm 10 blocks dependency install scripts unless listed here.
+onlyBuiltDependencies:
+  - esbuild
+  - prisma
+  - "@prisma/engines"
+
+# Install scripts we deliberately keep blocked (usage telemetry from swagger-ui-dist).
+ignoredBuiltDependencies:
+  - "@scarf/scarf"
