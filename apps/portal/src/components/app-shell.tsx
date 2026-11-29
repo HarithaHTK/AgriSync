@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "primereact/avatar";
 import { Button } from "primereact/button";
-import { Menu } from "primereact/menu";
-import type { MenuItem } from "primereact/menuitem";
+import { InputSwitch } from "primereact/inputswitch";
+import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
-import { Tag } from "primereact/tag";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection } from "@/lib/nav";
+import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
 
 const COLLAPSED_KEY = "agrisync.nav.collapsed";
@@ -167,11 +167,16 @@ function NavMenu({
   );
 }
 
-/** Avatar (green ring, as in the design) opening a menu with the user's details and Sign out. */
+/**
+ * Avatar (green ring) opening the profile panel from the design: user header with role badge,
+ * Dark Mode switch, and Logout.
+ */
 function UserMenu({ user }: { user: User }) {
   const router = useRouter();
-  const menu = useRef<Menu>(null);
+  const panel = useRef<OverlayPanel>(null);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useTheme();
 
   async function signOut() {
     setBusy(true);
@@ -181,39 +186,64 @@ function UserMenu({ user }: { user: User }) {
   }
 
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
-  const items: MenuItem[] = [
-    {
-      template: () => (
-        <div className="flex align-items-center gap-3 px-3 py-3">
+
+  return (
+    <>
+      <button
+        type="button"
+        className="app-avatar-button"
+        onClick={(e) => panel.current?.toggle(e)}
+        aria-label={`Account menu for ${fullName(user)}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+      >
+        <Avatar label={initials} shape="circle" className="app-avatar" />
+      </button>
+
+      <OverlayPanel
+        ref={panel}
+        className="app-user-panel"
+        onShow={() => setOpen(true)}
+        onHide={() => setOpen(false)}
+        aria-label="Account"
+      >
+        <div className="app-user-panel-header flex align-items-center gap-3">
           <Avatar label={initials} shape="circle" className="app-avatar flex-shrink-0" />
-          <div className="flex flex-column min-w-0 gap-1">
+          <div className="flex flex-column min-w-0 flex-1">
             <span className="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">
               {fullName(user)}
             </span>
             <small className="text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">
               {user.email}
             </small>
-            <Tag value={ROLE_LABELS[user.role]} severity="info" className="align-self-start" />
           </div>
+          <span className="app-role-badge">{ROLE_LABELS[user.role]}</span>
         </div>
-      ),
-    },
-    { separator: true },
-    { label: busy ? "Signing out…" : "Sign out", icon: "pi pi-sign-out", disabled: busy, command: signOut },
-  ];
 
-  return (
-    <>
-      <Menu model={items} popup ref={menu} popupAlignment="right" className="app-user-menu" />
-      <button
-        type="button"
-        className="app-avatar-button"
-        onClick={(e) => menu.current?.toggle(e)}
-        aria-label={`Account menu for ${fullName(user)}`}
-        aria-haspopup="menu"
-      >
-        <Avatar label={initials} shape="circle" className="app-avatar" />
-      </button>
+        <div className="app-user-panel-row flex align-items-center gap-3">
+          <i className="pi pi-moon text-color-secondary" aria-hidden />
+          <label htmlFor="dark-mode" className="flex-1 cursor-pointer">
+            Dark Mode
+          </label>
+          <InputSwitch
+            inputId="dark-mode"
+            checked={theme === "dark"}
+            onChange={(e) => setTheme(e.value ? "dark" : "light")}
+          />
+        </div>
+
+        <div className="app-user-panel-footer">
+          <Button
+            type="button"
+            label={busy ? "Logging out…" : "Logout"}
+            outlined
+            severity="secondary"
+            className="w-full app-logout"
+            loading={busy}
+            onClick={signOut}
+          />
+        </div>
+      </OverlayPanel>
     </>
   );
 }

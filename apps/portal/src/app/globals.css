@@ -20,14 +20,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
   --ds-ring: #00c950;          /* avatar ring */
   --ds-danger-text: #e7000b;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ds-border: #27272a;
-    --ds-control-border: #27272a;
-    --ds-muted: #18181b;
-    --ds-label: #52525c;
-    --ds-danger-text: #ff6467;
-  }
+/* dark theme (data-theme set by the theme bootstrap / toggle) */
+:root[data-theme="dark"] {
+  --ds-border: #27272a;
+  --ds-control-border: #27272a;
+  --ds-muted: #18181b;
+  --ds-label: #52525c;
+  --ds-danger-text: #ff6467;
 }
 
 /* ---- Signed-in shell (components/app-shell.tsx) ---- */
@@ -100,12 +99,11 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-message.p-message-error, .p-inline-message.p-inline-message-error, .p-toast .p-toast-message.p-toast-message-error { background: #fef2f2; border-color: #ffc9c9; color: #9f0712; }
 .p-message.p-message-info, .p-inline-message.p-inline-message-info, .p-toast .p-toast-message.p-toast-message-info { background: #eff6ff; border-color: #bedbff; color: #193cb8; }
 .p-message.p-message-warn, .p-inline-message.p-inline-message-warn, .p-toast .p-toast-message.p-toast-message-warn { background: #fffbeb; border-color: #fee685; color: #973c00; }
-@media (prefers-color-scheme: dark) {
-  .p-message.p-message-success, .p-inline-message.p-inline-message-success, .p-toast .p-toast-message.p-toast-message-success { background: #032e16; border-color: #016630; color: #05df72; }
-  .p-message.p-message-error, .p-inline-message.p-inline-message-error, .p-toast .p-toast-message.p-toast-message-error { background: #460809; border-color: #82181a; color: #ff6467; }
-  .p-message.p-message-info, .p-inline-message.p-inline-message-info, .p-toast .p-toast-message.p-toast-message-info { background: #162456; border-color: #193cb8; color: #51a2ff; }
-  .p-message.p-message-warn, .p-inline-message.p-inline-message-warn, .p-toast .p-toast-message.p-toast-message-warn { background: #461901; border-color: #7b3306; color: #ffb900; }
-}
+/* dark theme (data-theme set by the theme bootstrap / toggle) */
+:root[data-theme="dark"] .p-message.p-message-success, :root[data-theme="dark"] .p-inline-message.p-inline-message-success, :root[data-theme="dark"] .p-toast .p-toast-message.p-toast-message-success { background: #032e16; border-color: #016630; color: #05df72; }
+:root[data-theme="dark"] .p-message.p-message-error, :root[data-theme="dark"] .p-inline-message.p-inline-message-error, :root[data-theme="dark"] .p-toast .p-toast-message.p-toast-message-error { background: #460809; border-color: #82181a; color: #ff6467; }
+:root[data-theme="dark"] .p-message.p-message-info, :root[data-theme="dark"] .p-inline-message.p-inline-message-info, :root[data-theme="dark"] .p-toast .p-toast-message.p-toast-message-info { background: #162456; border-color: #193cb8; color: #51a2ff; }
+:root[data-theme="dark"] .p-message.p-message-warn, :root[data-theme="dark"] .p-inline-message.p-inline-message-warn, :root[data-theme="dark"] .p-toast .p-toast-message.p-toast-message-warn { background: #461901; border-color: #7b3306; color: #ffb900; }
 .p-message .p-message-icon, .p-inline-message .p-inline-message-icon, .p-message .p-icon, .p-inline-message .p-icon, .p-toast .p-toast-message .p-toast-message-icon, .p-toast .p-toast-message .p-toast-icon-close { color: inherit !important; }
 /* Narrow screens: let wide tables scroll inside their card instead of being clipped. */
 .app-table .p-datatable-wrapper { overflow-x: auto; }
@@ -116,12 +114,11 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .p-tag.p-tag-danger { background: #ffe2e2; color: #9f0712; }
 .p-tag.p-tag-info { background: #dbeafe; color: #193cb8; }
 .p-tag.p-tag-secondary { background: #f4f4f5; color: #3f3f46; }
-@media (prefers-color-scheme: dark) {
-  .p-tag.p-tag-success { background: #032e16; color: #05df72; }
-  .p-tag.p-tag-danger { background: #460809; color: #ff6467; }
-  .p-tag.p-tag-info { background: #162456; color: #51a2ff; }
-  .p-tag.p-tag-secondary { background: #27272a; color: #d4d4d8; }
-}
+/* dark theme (data-theme set by the theme bootstrap / toggle) */
+:root[data-theme="dark"] .p-tag.p-tag-success { background: #032e16; color: #05df72; }
+:root[data-theme="dark"] .p-tag.p-tag-danger { background: #460809; color: #ff6467; }
+:root[data-theme="dark"] .p-tag.p-tag-info { background: #162456; color: #51a2ff; }
+:root[data-theme="dark"] .p-tag.p-tag-secondary { background: #27272a; color: #d4d4d8; }
 
 /* ---- Logo ---- */
 /* Wrapper for the full logo (transparent PNG, shown as-is in light and dark). */
@@ -145,9 +142,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
   background: linear-gradient(135deg, #f4f4f5 0%, #fafafa 45%, #ffffff 100%);
   padding-bottom: 12% !important; /* nudge the logo + copy group above center */
 }
-@media (prefers-color-scheme: dark) {
-  .auth-panel { background: linear-gradient(135deg, #18181b 0%, #111113 45%, #09090b 100%); }
-}
+/* dark theme (data-theme set by the theme bootstrap / toggle) */
+:root[data-theme="dark"] .auth-panel { background: linear-gradient(135deg, #18181b 0%, #111113 45%, #09090b 100%); }
 .auth-panel-logo { width: 100%; max-width: 40rem; max-height: 45vh; object-fit: contain; display: block; }
 .auth-panel-title { font-size: 2.5rem; font-weight: 700; line-height: 1.15; }
 .auth-panel-text { font-size: 1.25rem; line-height: 1.6; max-width: 32rem; }
@@ -158,10 +154,30 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
   color: transparent; -webkit-text-fill-color: transparent;
 }
 .auth-gradient-text strong { -webkit-text-fill-color: transparent; }
-@media (prefers-color-scheme: dark) {
-  /* Lighter end of the logo palette so the copy stays readable on #09090b. */
-  .auth-gradient-text { background-image: linear-gradient(90deg, #2fa84f 0%, #6cc24a 50%, #b4ec1c 100%); }
-}
+/* dark theme (data-theme set by the theme bootstrap / toggle) */
+/* Lighter end of the logo palette so the copy stays readable on #09090b. */
+:root[data-theme="dark"] .auth-gradient-text { background-image: linear-gradient(90deg, #2fa84f 0%, #6cc24a 50%, #b4ec1c 100%); }
 .app-table.p-datatable .p-sortable-column .p-sortable-column-icon { color: var(--ds-label); width: .8rem; height: .8rem; }
 .app-table.p-datatable .p-sortable-column.p-highlight .p-sortable-column-icon { color: var(--primary-color); }
 .app-table.p-datatable .p-sortable-column.p-highlight { background: transparent; color: var(--text-color); }
+
+/* ---- Profile panel (UserMenu in components/app-shell.tsx), sampled from the design ---- */
+:root { --ds-menu-divider: #f4f4f5; --ds-badge-bg: #dbeafe; --ds-badge-text: #155dfc; }
+:root[data-theme="dark"] { --ds-menu-divider: #18181b; --ds-badge-bg: #162456; --ds-badge-text: #155dfc; }
+.app-user-panel.p-overlaypanel {
+  width: 20rem; margin-top: .5rem;
+  background: var(--surface-ground); border: 1px solid var(--ds-border); border-radius: 12px;
+}
+.app-user-panel.p-overlaypanel::before, .app-user-panel.p-overlaypanel::after { display: none; } /* no arrow */
+.app-user-panel .p-overlaypanel-content { padding: 0; }
+.app-user-panel-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-menu-divider); }
+.app-user-panel-row { padding: .875rem 1.25rem; }
+.app-user-panel-footer { padding: 0 1.25rem 1.25rem; }
+.app-role-badge {
+  flex-shrink: 0; padding: .2rem .55rem; border-radius: 6px; font-size: .8rem; font-weight: 500;
+  background: var(--ds-badge-bg); color: var(--ds-badge-text);
+}
+.app-logout.p-button.p-button-outlined { color: var(--text-color); border-color: var(--ds-control-border); }
+.p-inputswitch.p-highlight .p-inputswitch-slider,
+.p-inputswitch.p-highlight:not(.p-disabled):hover .p-inputswitch-slider { background: var(--primary-color); }
+.p-inputswitch.p-highlight .p-inputswitch-slider:before { background: #ffffff; }
