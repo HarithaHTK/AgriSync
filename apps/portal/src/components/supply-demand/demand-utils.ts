@@ -54,12 +54,15 @@ export function periodRange(period: ConsumptionPeriod, iso: string): { start: st
   return { start, end: toIsoDate(end) };
 }
 
-/** "Wed, 2 Dec" (or with the year). */
-export const formatDue = (iso: string, withYear = false) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
-    timeZone: "UTC",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    ...(withYear ? { year: "numeric" } : {}),
-  });
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * "Wed, 2 Dec" (or "Wed, 2 Dec 2026"). Built by hand rather than with toLocaleDateString, whose punctuation
+ * differs between Node and browsers and would break hydration of server-rendered pages.
+ */
+export function formatDue(iso: string, withYear = false): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const base = `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return withYear ? `${base} ${d.getUTCFullYear()}` : base;
+}

@@ -20,10 +20,12 @@ import {
   type ConsumptionPeriod,
   type Demand,
   type DemandStatus,
+  type FeedPost,
   formatLkr,
   PERIOD_LABELS,
   type Product,
   type Supply,
+  type SupplyRequest,
   type SupplyStatus,
 } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
@@ -42,16 +44,22 @@ import {
   SUPPLY_STATUSES,
 } from "./demand-utils";
 import { MarkSuppliedDialog } from "./mark-supplied-dialog";
+import { Progress } from "./progress";
+import { PublishPostDialog } from "./publish-post-dialog";
+import { RequestTable } from "./request-table";
+import { ReviewRequestDialog } from "./review-request-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
-const TABS = ["DEMAND", "SUPPLY"] as const;
+const TABS = ["DEMAND", "SUPPLY", "REQUESTS"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_HINTS: Record<Tab, string> = {
   DEMAND:
     "Add how much of a product you need each day, week or month. Weekly and monthly demands can be supplied all at once, or split into portions needed by set days.",
   SUPPLY:
     "Every demand with the supplies you expect for it. A new supply is Pending; change its status to Agreed, Supplied or Cancelled from the list. Marking it Supplied adds a consumption record and logs the price. Several suppliers can share a demand or portion.",
+  REQUESTS:
+    "Offers sellers sent from your feed posts, by demand and portion. Nothing reaches your supplies until you accept: an accepted request is added to the Supply tab as a Pending supply from that seller.",
 };
 
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
@@ -67,12 +75,31 @@ type Modal =
   | { kind: "deleteSupply"; demand: Demand; supply: Supply }
   | { kind: "markSupplied"; supply: Supply }
   | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
+  | { kind: "publish"; demand: Demand }
+  | { kind: "removePost"; post: FeedPost }
+  | { kind: "reviewRequest"; request: SupplyRequest; demand: Demand; mode: "accept" | "reject" }
   | null;
 
 const qtyWithUnit = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
 
 /** Demand and Supply tabs over the same demands. Rows come from the server page; after a change we router.refresh(). */
-export function SupplyDemandView({ demands, supplies, products }: { demands: Demand[]; supplies: Supply[]; products: Product[] }) {
+export function SupplyDemandView({
+  demands,
+  supplies,
+  products,
+  posts,
+  requests,
+  buyerName,
+}: {
+  demands: Demand[];
+  supplies: Supply[];
+  products: Product[];
+  /** The buyer's feed posts, to show which demands are published. */
+  posts: FeedPost[];
+  /** Sellers' requests on the buyer's demands. */
+  requests: SupplyRequest[];
+  buyerName: string;
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -106,6 +133,15 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
     return map;
   }, [supplies]);
 
+  const requestsByDemand = useMemo(() => {
+    const map = new Map<string, SupplyRequest[]>();
+    for (const r of requests) if (r.demandId) map.set(r.demandId, [...(map.get(r.demandId) ?? []), r]);
+    return map;
+  }, [requests]);
+  const pendingRequests = requests.filter((r) => r.status === "PENDING" && r.demandId).length;
+
+  const postsByDemand = useMemo(() => new Map(posts.filter((p) => p.demandId).map((p) => [p.demandId!, p])), [posts]);
+
   const supplierNames = useMemo(
     () => [...new Set(supplies.map((s) => s.supplierName))].sort((a, b) => a.localeCompare(b)),
     [supplies],
@@ -120,9 +156,10 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
         (!q ||
           d.product.toLowerCase().includes(q) ||
           (d.category ?? "").toLowerCase().includes(q) ||
-          (suppliesByDemand.get(d.id) ?? []).some((s) => s.supplierName.toLowerCase().includes(q))),
+          (suppliesByDemand.get(d.id) ?? []).some((s) => s.supplierName.toLowerCase().includes(q)) ||
+          (requestsByDemand.get(d.id) ?? []).some((r) => `${r.seller.firstName} ${r.seller.lastName}`.toLowerCase().includes(q))),
     );
-  }, [demands, search, periodFilter, statusFilter, suppliesByDemand]);
+  }, [demands, search, periodFilter, statusFilter, suppliesByDemand, requestsByDemand]);
   const filterKey = [search.trim(), periodFilter, statusFilter].join("|");
   const emptyMessage = demands.length ? "No demands match your filters." : "No demands yet. Use “Add demand” to add one.";
 
@@ -137,6 +174,7 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
         <TabView activeIndex={TABS.indexOf(tab)} onTabChange={(e) => setTab(TABS[e.index])} className="app-tabs" renderActiveOnly>
           <TabPanel header={<TabHeader label="Demand" count={demands.length} />} />
           <TabPanel header={<TabHeader label="Supply" count={supplies.length} />} />
+          <TabPanel header={<TabHeader label="Requests" count={pendingRequests} highlight={pendingRequests > 0} />} />
         </TabView>
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{TAB_HINTS[tab]}</p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
@@ -145,7 +183,9 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
             <InputText
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={tab === "SUPPLY" ? "Search products or suppliers" : "Search products or categories"}
+              placeholder={
+                tab === "SUPPLY" ? "Search products or suppliers" : tab === "REQUESTS" ? "Search products or sellers" : "Search products or categories"
+              }
               aria-label="Search"
               className="w-full"
             />
@@ -173,16 +213,33 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
             onEdit={(d) => setModal({ kind: "demand", demand: d })}
             onDelete={(d) => setModal({ kind: "deleteDemand", demand: d })}
           />
+        ) : tab === "REQUESTS" ? (
+          <RequestTable
+            demands={visible.filter((d) => requestsByDemand.has(d.id))}
+            requestsByDemand={requestsByDemand}
+            filterKey={filterKey}
+            emptyMessage={
+              requests.length
+                ? "No requests match your filters."
+                : posts.length
+                  ? "No requests yet. Sellers can send one from your feed posts."
+                  : "No requests yet. Publish a demand to the feed from the Supply tab so sellers can offer to supply it."
+            }
+            onReview={(request, demand, mode) => setModal({ kind: "reviewRequest", request, demand, mode })}
+          />
         ) : (
           <SupplyTable
             demands={visible}
             suppliesByDemand={suppliesByDemand}
+            postsByDemand={postsByDemand}
             filterKey={filterKey}
             emptyMessage={emptyMessage}
             onAdd={(d) => setModal({ kind: "supply", demand: d })}
             onEdit={(d, s) => setModal({ kind: "supply", demand: d, supply: s })}
             onDelete={(d, s) => setModal({ kind: "deleteSupply", demand: d, supply: s })}
             onStatus={changeStatus}
+            onPublish={(d) => setModal({ kind: "publish", demand: d })}
+            onRemovePost={(post) => setModal({ kind: "removePost", post })}
           />
         )}
       </SectionCard>
@@ -255,6 +312,48 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
           onSaved={(s) => done(`Marked ${s.supplierName}'s supply as supplied and added it to your consumption.`)}
         />
       )}
+      {modal?.kind === "publish" && (
+        <PublishPostDialog
+          demand={modal.demand}
+          supplies={suppliesByDemand.get(modal.demand.id) ?? []}
+          buyerName={buyerName}
+          onClose={() => setModal(null)}
+          onPublished={() => done(`Published the demand for ${modal.demand.product} to the AgriSync feed. Sellers can see it now.`)}
+        />
+      )}
+      {modal?.kind === "reviewRequest" && (
+        <ReviewRequestDialog
+          request={modal.request}
+          demand={modal.demand}
+          mode={modal.mode}
+          onClose={() => setModal(null)}
+          onDone={(r) =>
+            done(
+              r.status === "ACCEPTED"
+                ? `Added ${r.seller.firstName} ${r.seller.lastName}'s ${qtyWithUnit(r.quantity, r.unit)} of ${r.product} to your supplies as Pending.`
+                : `Rejected ${r.seller.firstName} ${r.seller.lastName}'s request for ${r.product}.`,
+            )
+          }
+        />
+      )}
+      {modal?.kind === "removePost" && (
+        <ConfirmDeleteDialog
+          header="Remove this post from the feed?"
+          confirmLabel="Yes, remove post"
+          summary={[
+            { label: "Product", value: modal.post.product },
+            { label: PERIOD_LABELS[modal.post.period], value: formatPeriod(modal.post) },
+            { label: "Still needed", value: qtyWithUnit(modal.post.remaining, modal.post.unit) },
+            { label: "Feed status", value: modal.post.status === "OPEN" ? "Open" : "Closed" },
+          ]}
+          note="Sellers will no longer see this post or its history. Your demand and its supplies stay, and you can publish it again later."
+          endpoint={`/api/feed/${modal.post.id}`}
+          onClose={() => setModal(null)}
+          onDeleted={() => done(`Removed the feed post for ${modal.post.product}.`)}
+        >
+          You&apos;re about to take this post off the AgriSync feed:
+        </ConfirmDeleteDialog>
+      )}
       {modal?.kind === "unsupply" && (
         <UnsupplyDialog
           supply={modal.supply}
@@ -267,11 +366,11 @@ export function SupplyDemandView({ demands, supplies, products }: { demands: Dem
   );
 }
 
-function TabHeader({ label, count }: { label: string; count: number }) {
+function TabHeader({ label, count, highlight = false }: { label: string; count: number; highlight?: boolean }) {
   return (
     <span className="flex align-items-center gap-2">
       {label}
-      <Tag value={String(count)} severity="secondary" rounded />
+      <Tag value={String(count)} severity={highlight ? "warning" : "secondary"} rounded />
     </span>
   );
 }
@@ -296,42 +395,6 @@ function ProductCell({ d }: { d: Demand }) {
 
 function StatusTag({ status }: { status: DemandStatus }) {
   return <Tag value={STATUS_LABELS[status]} severity={STATUS_SEVERITY[status]} />;
-}
-
-const BAR_COLORS = { supplied: "var(--green-500)", agreed: "var(--blue-400)", pending: "var(--surface-400)" };
-
-/** Stacked bar of supplied / agreed / pending against the demand, with "Supplied 30 · Agreed 20 · Pending 10 of 100 kg". */
-function Progress({ d }: { d: Pick<Demand, "supplied" | "agreed" | "pending" | "quantity" | "unit"> }) {
-  const total = Math.max(d.quantity, d.supplied + d.agreed + d.pending) || 1;
-  const parts = (["supplied", "agreed", "pending"] as const).filter((k) => d[k] > 0);
-  return (
-    <span className="flex flex-column gap-1" style={{ minWidth: "11rem" }}>
-      <span className="line-height-3">
-        {parts.length ? (
-          parts.map((k, i) => (
-            <span key={k}>
-              {i > 0 && <span className="text-color-secondary"> · </span>}
-              <span className="text-color-secondary">{k === "supplied" ? "Supplied" : k === "agreed" ? "Agreed" : "Pending"} </span>
-              {formatQty(d[k])}
-            </span>
-          ))
-        ) : (
-          <span className="text-color-secondary">Nothing arranged</span>
-        )}
-        <span className="text-color-secondary"> of {qtyWithUnit(d.quantity, d.unit)}</span>
-      </span>
-      <span
-        className="flex overflow-hidden border-round"
-        style={{ height: "0.4rem", background: "var(--surface-200)" }}
-        role="img"
-        aria-label={`${formatQty(d.supplied)} supplied, ${formatQty(d.agreed)} agreed, ${formatQty(d.pending)} pending of ${qtyWithUnit(d.quantity, d.unit)}`}
-      >
-        {parts.map((k) => (
-          <span key={k} style={{ width: `${(d[k] / total) * 100}%`, background: BAR_COLORS[k] }} />
-        ))}
-      </span>
-    </span>
-  );
 }
 
 /** Coloured status picker: changing it updates the supply straight away (Supplied asks for the day and price). */
@@ -492,21 +555,27 @@ function DemandTable({
 function SupplyTable({
   demands,
   suppliesByDemand,
+  postsByDemand,
   filterKey,
   emptyMessage,
   onAdd,
   onEdit,
   onDelete,
   onStatus,
+  onPublish,
+  onRemovePost,
 }: {
   demands: Demand[];
   suppliesByDemand: Map<string, Supply[]>;
+  postsByDemand: Map<string, FeedPost>;
   filterKey: string;
   emptyMessage: string;
   onAdd: (d: Demand) => void;
   onEdit: (d: Demand, s: Supply) => void;
   onDelete: (d: Demand, s: Supply) => void;
   onStatus: (s: Supply, status: SupplyStatus) => void;
+  onPublish: (d: Demand) => void;
+  onRemovePost: (post: FeedPost) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -564,21 +633,80 @@ function SupplyTable({
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(d: Demand) => (
-            <Button
-              type="button"
-              label="Add supply"
-              icon="pi pi-plus"
-              size="small"
-              outlined
-              onClick={(e) => {
-                e.stopPropagation();
-                onAdd(d);
-              }}
-            />
+            <div className="flex justify-content-end align-items-center gap-2 flex-wrap">
+              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} onRemove={onRemovePost} />
+              <Button
+                type="button"
+                label="Add supply"
+                icon="pi pi-plus"
+                size="small"
+                outlined
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd(d);
+                }}
+              />
+            </div>
           )}
         />
       </DataTable>
     </>
+  );
+}
+
+/**
+ * "Publish to feed" while suppliers haven't agreed to the whole quantity (pending supplies don't count);
+ * once published, whether the post is open or closed, and a button to remove it from the feed.
+ */
+function FeedAction({
+  demand,
+  post,
+  onPublish,
+  onRemove,
+}: {
+  demand: Demand;
+  post: FeedPost | undefined;
+  onPublish: () => void;
+  onRemove: (post: FeedPost) => void;
+}) {
+  if (post) {
+    return (
+      <span className="flex align-items-center gap-1">
+        {post.status === "OPEN" ? (
+          <Tag value="On feed" icon="pi pi-megaphone" severity="info" title="Published to the AgriSync feed; it updates as this demand changes." />
+        ) : (
+          <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="Sellers still see this post, marked fulfilled." />
+        )}
+        <Button
+          type="button"
+          icon="pi pi-eye-slash"
+          rounded
+          text
+          severity="danger"
+          aria-label={`Remove the feed post for ${demand.product}`}
+          tooltip="Remove from feed"
+          tooltipOptions={{ position: "top" }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(post);
+          }}
+        />
+      </span>
+    );
+  }
+  if (remainingOf(demand.quantity, demand.supplied + demand.agreed) === 0) return null;
+  return (
+    <Button
+      type="button"
+      label="Publish to feed"
+      icon="pi pi-megaphone"
+      size="small"
+      text
+      onClick={(e) => {
+        e.stopPropagation();
+        onPublish();
+      }}
+    />
   );
 }
 
@@ -660,7 +788,15 @@ function SupplyDetail({
             </span>
           )}
         />
-        <Column header="Supplier" field="supplierName" />
+        <Column
+          header="Supplier"
+          body={(s: Supply) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <span>{s.supplierName}</span>
+              {s.requestId && <Tag value="Via feed" icon="pi pi-megaphone" severity="info" className="text-xs" title="Accepted from the seller's request on your feed post" />}
+            </span>
+          )}
+        />
         <Column header="Quantity" body={(s: Supply) => <strong>{qtyWithUnit(s.quantity, s.unit)}</strong>} />
         <Column
           header="Unit price"

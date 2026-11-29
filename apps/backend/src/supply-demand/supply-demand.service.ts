@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { normalizeStart, type Period, periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
+import { FeedService } from "../feed/feed.service.js";
 import { type PriceKey, PricesService } from "../prices/prices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "./demand.mapper.js";
 import type {
   CreateDemandDto,
   DemandDto,
   DemandFulfillmentName,
-  DemandStatusName,
   ListDemandsQueryDto,
   UpdateDemandDto,
 } from "./dto/demand.dto.js";
@@ -19,82 +20,12 @@ import type {
   UpdateSupplyStatusDto,
 } from "./dto/supply.dto.js";
 
-const DEMAND_INCLUDE = {
-  product: { select: { category: { select: { name: true } } } },
-  portions: { orderBy: { dueDate: "asc" } },
-  supplies: { select: { quantity: true, portionId: true, status: true } },
-} as const satisfies Prisma.DemandInclude;
-type DemandRow = Prisma.DemandGetPayload<{ include: typeof DEMAND_INCLUDE }>;
-
 const SUPPLY_INCLUDE = {
   demand: { select: { productId: true, productName: true, unit: true, period: true, periodStart: true } },
   portion: { select: { dueDate: true } },
+  request: { select: { id: true } },
 } as const satisfies Prisma.SupplyInclude;
 type SupplyRow = Prisma.SupplyGetPayload<{ include: typeof SUPPLY_INCLUDE }>;
-
-/** Quantities have 3 decimals; compare them as whole thousandths to avoid float error. */
-const milli = (n: number) => Math.round(n * 1000);
-const fromMilli = (n: number) => n / 1000;
-
-function statusOf(quantity: number, supplied: number): DemandStatusName {
-  const [q, s] = [milli(quantity), milli(supplied)];
-  if (s === 0) return "PENDING";
-  if (s < q) return "PARTIAL";
-  return s === q ? "FULFILLED" : "OVER";
-}
-
-/** Supplied counts only SUPPLIED; committed counts everything except CANCELLED (in thousandths). */
-interface Totals {
-  supplied: number;
-  agreed: number;
-  pending: number;
-}
-const committedOf = (t: Totals) => t.supplied + t.agreed + t.pending;
-const total0 = (): Totals => ({ supplied: 0, agreed: 0, pending: 0 });
-
-function toDemandDto(d: DemandRow): DemandDto {
-  const quantity = d.quantity.toNumber();
-  const total = total0();
-  const byPortion = new Map<string, Totals>();
-  for (const s of d.supplies) {
-    if (s.status === "CANCELLED") continue;
-    const key = s.status === "SUPPLIED" ? "supplied" : s.status === "AGREED" ? "agreed" : "pending";
-    const q = milli(s.quantity.toNumber());
-    total[key] += q;
-    if (s.portionId) {
-      const t = byPortion.get(s.portionId) ?? { supplied: 0, agreed: 0, pending: 0 };
-      t[key] += q;
-      byPortion.set(s.portionId, t);
-    }
-  }
-  const start = toIso(d.periodStart);
-  return {
-    id: d.id,
-    productId: d.productId,
-    product: d.productName,
-    category: d.product?.category?.name ?? null,
-    period: d.period,
-    periodStart: start,
-    periodEnd: periodEnd(d.period, start),
-    quantity,
-    unit: d.unit,
-    fulfillment: d.fulfillment,
-    portions: d.portions.map((p) => ({
-      id: p.id,
-      dueDate: toIso(p.dueDate),
-      quantity: p.quantity.toNumber(),
-      supplied: fromMilli(byPortion.get(p.id)?.supplied ?? 0),
-      committed: fromMilli(committedOf(byPortion.get(p.id) ?? total0())),
-    })),
-    notes: d.notes,
-    supplied: fromMilli(total.supplied),
-    agreed: fromMilli(total.agreed),
-    pending: fromMilli(total.pending),
-    committed: fromMilli(committedOf(total)),
-    status: statusOf(quantity, fromMilli(total.supplied)),
-    createdAt: d.createdAt.toISOString(),
-  };
-}
 
 const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   id: s.id,
@@ -114,6 +45,7 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   notes: s.notes,
   status: s.status,
   consumptionRecordId: s.consumptionRecordId,
+  requestId: s.request?.id ?? null,
   createdAt: s.createdAt.toISOString(),
 });
 
@@ -163,6 +95,7 @@ export class SupplyDemandService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly prices: PricesService,
+    private readonly feed: FeedService,
   ) {}
 
   // ---- Demands ----
@@ -225,7 +158,7 @@ export class SupplyDemandService {
         if (portionId) await tx.demandPortion.update({ where: { id: portionId }, data: { quantity: p.quantity } });
         else await tx.demandPortion.create({ data: { demandId: id, dueDate: toDate(p.dueDate), quantity: p.quantity } });
       }
-      return tx.demand.update({
+      await tx.demand.update({
         where: { id },
         data: {
           period: current.period,
@@ -235,15 +168,21 @@ export class SupplyDemandService {
           ...(dto.unit ? { unit: dto.unit } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
         },
-        include: DEMAND_INCLUDE,
       });
+      await this.feed.syncDemand(tx, id);
+      return tx.demand.findUniqueOrThrow({ where: { id }, include: DEMAND_INCLUDE });
     });
     return toDemandDto(updated);
   }
 
   async removeDemand(user: User, id: string): Promise<void> {
-    const { count } = await this.prisma.demand.deleteMany({ where: { id, userId: user.id } });
-    if (!count) throw new NotFoundException("Demand not found.");
+    const existing = await this.prisma.demand.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+    if (!existing) throw new NotFoundException("Demand not found.");
+    await this.prisma.$transaction(async (tx) => {
+      // The feed post (if any) closes as withdrawn and stays; its demand link is cleared by the FK.
+      await this.feed.withdrawForDemand(tx, id);
+      await tx.demand.delete({ where: { id } });
+    });
   }
 
   // ---- Supplies ----
@@ -290,19 +229,23 @@ export class SupplyDemandService {
     const date = this.supplyDay(dto.date, false);
     await this.checkPortion(demand, dto.portionId ?? null);
 
-    const created = await this.prisma.supply.create({
-      data: {
-        userId: user.id,
-        demandId: dto.demandId,
-        portionId: dto.portionId ?? null,
-        supplierName: dto.supplierName,
-        date,
-        quantity: dto.quantity,
-        unitPrice: dto.unitPrice ?? null,
-        notes: dto.notes || null,
-        status: "PENDING",
-      },
-      include: SUPPLY_INCLUDE,
+    const created = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.supply.create({
+        data: {
+          userId: user.id,
+          demandId: dto.demandId,
+          portionId: dto.portionId ?? null,
+          supplierName: dto.supplierName,
+          date,
+          quantity: dto.quantity,
+          unitPrice: dto.unitPrice ?? null,
+          notes: dto.notes || null,
+          status: "PENDING",
+        },
+        include: SUPPLY_INCLUDE,
+      });
+      await this.feed.syncDemand(tx, dto.demandId);
+      return row;
     });
     return toSupplyDto(created);
   }
@@ -342,6 +285,7 @@ export class SupplyDemandService {
         });
         await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [existing.date, row.date]));
       }
+      await this.feed.syncDemand(tx, existing.demandId);
       return row;
     });
     return toSupplyDto(updated);
@@ -391,11 +335,13 @@ export class SupplyDemandService {
         consumptionRecordId = null;
         if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
       }
-      return tx.supply.update({
+      const row = await tx.supply.update({
         where: { id },
         data: { status: dto.status, date, unitPrice, consumptionRecordId },
         include: SUPPLY_INCLUDE,
       });
+      await this.feed.syncDemand(tx, existing.demandId);
+      return row;
     });
     return toSupplyDto(updated);
   }
@@ -406,7 +352,7 @@ export class SupplyDemandService {
 
   /** Deleting a SUPPLIED supply also deletes the consumption record it created (and re-derives that day's price). */
   async removeSupply(user: User, id: string): Promise<void> {
-    const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { consumptionRecordId: true } });
+    const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { consumptionRecordId: true, demandId: true } });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.prisma.$transaction(async (tx) => {
       await tx.supply.delete({ where: { id } });
@@ -414,6 +360,7 @@ export class SupplyDemandService {
         const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
         if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
       }
+      await this.feed.syncDemand(tx, existing.demandId);
     });
   }
 }
