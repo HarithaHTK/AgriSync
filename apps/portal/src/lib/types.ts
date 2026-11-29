@@ -54,6 +54,8 @@ export interface ConsumptionRow {
   periodStart: string; // YYYY-MM-DD
   periodEnd: string; // YYYY-MM-DD, inclusive
   product: string;
+  /** The product's current category; null when uncategorized (or mixed, for calculated rows). */
+  category: string | null;
   unit: string;
   quantity: number;
   amountSpent: number; // LKR

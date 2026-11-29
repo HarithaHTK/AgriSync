@@ -11,9 +11,15 @@ import {
   toEnteredRow,
   toIso,
 } from "./consumption.rollup.js";
-import type { ConsumptionPeriodName, ConsumptionRowDto, CreateConsumptionDto } from "./dto/consumption.dto.js";
+import type {
+  ConsumptionPeriodName,
+  ConsumptionRowDto,
+  CreateConsumptionDto,
+  UpdateConsumptionDto,
+} from "./dto/consumption.dto.js";
 
-type RecordWithProduct = ConsumptionRecord & { product: { name: string } | null };
+const PRODUCT_INCLUDE = { product: { select: { name: true, category: { select: { name: true } } } } } as const;
+type RecordWithProduct = ConsumptionRecord & { product: { name: string; category: { name: string } | null } | null };
 
 /** Shows the product's current name; falls back to the name stored when it was recorded (product deleted). */
 const toEntry = (r: RecordWithProduct): EntryLike => ({
@@ -22,6 +28,7 @@ const toEntry = (r: RecordWithProduct): EntryLike => ({
   periodStart: toIso(r.periodStart),
   productId: r.productId,
   product: r.product?.name ?? r.productName,
+  category: r.product?.category?.name ?? null,
   unit: r.unit,
   quantity: r.quantity.toNumber(),
   amountSpent: r.amountSpent.toNumber(),
@@ -60,7 +67,7 @@ export class ConsumptionService {
             unit,
             amountSpent,
           },
-          include: { product: { select: { name: true } } },
+          include: PRODUCT_INCLUDE,
         }),
       ),
     );
@@ -74,7 +81,7 @@ export class ConsumptionService {
     const records = await this.prisma.consumptionRecord.findMany({
       where: { userId: user.id, period: { in: needed } },
       orderBy: [{ periodStart: "desc" }, { createdAt: "asc" }],
-      include: { product: { select: { name: true } } },
+      include: PRODUCT_INCLUDE,
     });
     const entries = records.map(toEntry);
     const of = (p: ConsumptionPeriodName) => entries.filter((e) => e.period === p);
@@ -87,6 +94,28 @@ export class ConsumptionService {
           ? calculatedMonths(of("DAILY"), of("WEEKLY"))
           : [];
     return sortRows([...entered, ...calculated]);
+  }
+
+  async update(user: User, id: string, dto: UpdateConsumptionDto): Promise<ConsumptionRowDto> {
+    const record = await this.prisma.consumptionRecord.findFirst({ where: { id, userId: user.id } });
+    if (!record) throw new NotFoundException("Consumption record not found.");
+
+    let productName: string | undefined;
+    if (dto.productId !== undefined && dto.productId !== record.productId) {
+      const product = await this.prisma.product.findFirst({
+        where: { id: dto.productId, userId: user.id },
+        select: { name: true },
+      });
+      if (!product) throw new BadRequestException("Choose one of your products.");
+      productName = product.name;
+    }
+
+    const updated = await this.prisma.consumptionRecord.update({
+      where: { id },
+      data: { ...dto, ...(productName ? { productName } : {}) },
+      include: PRODUCT_INCLUDE,
+    });
+    return toEnteredRow(toEntry(updated));
   }
 
   async remove(user: User, id: string): Promise<void> {

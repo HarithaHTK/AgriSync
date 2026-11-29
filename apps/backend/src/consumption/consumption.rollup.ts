@@ -14,6 +14,7 @@ export interface EntryLike {
   periodStart: string; // normalized YYYY-MM-DD
   productId: string | null;
   product: string;
+  category: string | null;
   unit: string;
   quantity: number;
   amountSpent: number;
@@ -27,6 +28,7 @@ export interface Row {
   periodStart: string;
   periodEnd: string;
   product: string;
+  category: string | null;
   unit: string;
   quantity: number;
   amountSpent: number;
@@ -70,14 +72,21 @@ function aggregate(period: Period, start: string, entries: EntryLike[]): Row[] {
   const groups = new Map<string, Row>();
   for (const e of entries) {
     const key = `${e.product.toLowerCase()}\u0000${e.unit}`;
-    const row = groups.get(key) ?? {
+    const existing = groups.get(key);
+    // productId / category only carry over when every entry in the group agrees.
+    if (existing) {
+      if (existing.productId !== e.productId) existing.productId = null;
+      if (existing.category !== e.category) existing.category = null;
+    }
+    const row = existing ?? {
       id: null,
-      productId: null,
+      productId: e.productId,
       source: "CALCULATED" as const,
       period,
       periodStart: start,
       periodEnd: periodEnd(period, start),
       product: e.product,
+      category: e.category,
       unit: e.unit,
       quantity: 0,
       amountSpent: 0,
@@ -147,6 +156,7 @@ export function toEnteredRow(e: EntryLike): Row {
     periodStart: e.periodStart,
     periodEnd: periodEnd(e.period, e.periodStart),
     product: e.product,
+    category: e.category,
     unit: e.unit,
     quantity: e.quantity,
     amountSpent: e.amountSpent,

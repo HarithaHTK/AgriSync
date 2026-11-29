@@ -19,6 +19,7 @@ import {
   type Product,
 } from "@/lib/types";
 import { FormErrors } from "../form-errors";
+import { productGroups } from "./product-options";
 
 interface Line {
   key: number;
@@ -33,20 +34,6 @@ const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 
 let nextKey = 0;
 const newLine = (): Line => ({ key: nextKey++, productId: null, quantity: null, unit: "kg", amountSpent: null });
-
-/** Product dropdown options grouped by category (uncategorized last). */
-function productGroups(products: Product[]) {
-  const groups = new Map<string, { label: string; items: { label: string; value: string }[] }>();
-  for (const p of products) {
-    const label = p.category?.name ?? "Uncategorized";
-    const group = groups.get(label) ?? { label, items: [] };
-    group.items.push({ label: p.name, value: p.id });
-    groups.set(label, group);
-  }
-  return [...groups.values()].sort(
-    (a, b) => Number(a.label === "Uncategorized") - Number(b.label === "Uncategorized") || a.label.localeCompare(b.label),
-  );
-}
 
 /** Local calendar date → "YYYY-MM-DD" (the picker works in local time). */
 const toIsoDate = (d: Date) =>

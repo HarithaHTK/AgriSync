@@ -194,14 +194,19 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
       )}
       {modal?.kind === "deleteProduct" && (
         <ConfirmDeleteDialog
-          header="Delete product?"
-          confirmLabel="Delete product"
+          header="Delete this product?"
+          confirmLabel="Yes, delete product"
+          summary={[
+            { label: "Product", value: modal.product.name },
+            { label: "Category", value: modal.product.category?.name ?? "Uncategorized" },
+            { label: "Default unit", value: modal.product.unit },
+          ]}
+          note="This can't be undone. Consumption you already recorded for it is kept and still shows its name."
           endpoint={`/api/products/${modal.product.id}`}
           onClose={() => setModal(null)}
           onDeleted={() => done(`Deleted ${modal.product.name}.`)}
         >
-          <strong>{modal.product.name}</strong> will be removed from your products. Consumption you already recorded for
-          it is kept and still shows its name.
+          You&apos;re about to permanently remove this product from your list:
         </ConfirmDeleteDialog>
       )}
       {modal?.kind === "category" && (
@@ -213,16 +218,22 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
       )}
       {modal?.kind === "deleteCategory" && (
         <ConfirmDeleteDialog
-          header="Delete category?"
-          confirmLabel="Delete category"
+          header="Delete this category?"
+          confirmLabel="Yes, delete category"
+          summary={[
+            { label: "Category", value: modal.category.name },
+            { label: "Products in it", value: String(modal.category.productCount) },
+          ]}
+          note={
+            modal.category.productCount > 0
+              ? `This can't be undone. Its ${modal.category.productCount} ${modal.category.productCount === 1 ? "product stays in your list" : "products stay in your list"}, marked Uncategorized.`
+              : "This can't be undone."
+          }
           endpoint={`/api/product-categories/${modal.category.id}`}
           onClose={() => setModal(null)}
           onDeleted={() => done(`Deleted category ${modal.category.name}.`)}
         >
-          The category <strong>{modal.category.name}</strong> will be deleted.{" "}
-          {modal.category.productCount > 0
-            ? `Its ${modal.category.productCount} ${modal.category.productCount === 1 ? "product" : "products"} will become Uncategorized.`
-            : "It has no products."}
+          You&apos;re about to permanently delete this category:
         </ConfirmDeleteDialog>
       )}
     </>

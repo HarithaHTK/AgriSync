@@ -209,3 +209,16 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-period-detail .app-table.p-datatable .p-datatable-thead > tr > th,
 .app-period-detail .app-table.p-datatable .p-datatable-tbody > tr > td { padding: .5rem 1rem; }
 @media (max-width: 640px) { .app-period-detail { padding: .5rem .75rem .75rem; } }
+
+/* ---- Delete confirmation (components/confirm-delete-dialog.tsx) + edit record period ---- */
+:root { --ds-danger-bg: #fef2f2; }
+:root[data-theme="dark"] { --ds-danger-bg: #460809; }
+.app-delete-icon {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ds-danger-bg); color: var(--ds-danger-text); font-size: 1.15rem;
+}
+.app-delete-summary {
+  display: flex; flex-direction: column; gap: .5rem;
+  padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted);
+}
+.app-record-period { padding: .625rem .875rem; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-muted); }

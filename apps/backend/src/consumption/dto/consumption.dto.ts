@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -44,6 +44,12 @@ export class ConsumptionItemDto {
   @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter the amount spent (up to 2 decimals)." })
   amountSpent: number;
 }
+
+@ApiSchema({
+  name: "UpdateConsumptionRequest",
+  description: "Fields to change on one entered record; omitted fields are left as they are. The period can't change.",
+})
+export class UpdateConsumptionDto extends PartialType(ConsumptionItemDto) {}
 
 @ApiSchema({ name: "CreateConsumptionRequest" })
 export class CreateConsumptionDto {
@@ -109,6 +115,9 @@ export class ConsumptionRowDto {
 
   @ApiProperty({ example: "Urea fertilizer" })
   product: string;
+
+  @ApiProperty({ nullable: true, type: String, example: "Fertilizer", description: "The product's current category." })
+  category: string | null;
 
   @ApiProperty({ example: "kg" })
   unit: string;

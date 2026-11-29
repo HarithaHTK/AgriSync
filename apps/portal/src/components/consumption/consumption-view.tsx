@@ -19,6 +19,7 @@ import {
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { SectionCard } from "../section-card";
 import { AddConsumptionDialog } from "./add-consumption-dialog";
+import { EditConsumptionDialog } from "./edit-consumption-dialog";
 
 const HINTS: Record<ConsumptionPeriod, string> = {
   DAILY: "What you used on individual days.",
@@ -53,9 +54,11 @@ export interface PeriodGroup {
   source: ConsumptionRow["source"];
   items: ConsumptionRow[];
   productCount: number;
+  /** Distinct named categories in this period (sorted). */
+  categories: string[];
+  /** Whether any product in this period has no category. */
+  hasUncategorized: boolean;
   totalSpent: number;
-  /** Quantity per unit — different units can't be added together. */
-  usage: { unit: string; quantity: number }[];
 }
 
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
@@ -73,27 +76,30 @@ export function groupByPeriod(rows: ConsumptionRow[]): PeriodGroup[] {
       source: r.source,
       items: [],
       productCount: 0,
+      categories: [],
+      hasUncategorized: false,
       totalSpent: 0,
-      usage: [],
     };
     g.items.push(r);
     g.totalSpent = round(g.totalSpent + r.amountSpent, 2);
-    const u = g.usage.find((x) => x.unit === r.unit);
-    if (u) u.quantity = round(u.quantity + r.quantity, 3);
-    else g.usage.push({ unit: r.unit, quantity: r.quantity });
     groups.set(key, g);
   }
   return [...groups.values()]
     .map((g) => ({
       ...g,
       productCount: new Set(g.items.map((i) => i.product.toLowerCase())).size,
+      categories: [...new Set(g.items.flatMap((i) => (i.category ? [i.category] : [])))].sort(),
+      hasUncategorized: g.items.some((i) => !i.category),
       items: [...g.items].sort((a, b) => a.product.localeCompare(b.product)),
-      usage: g.usage.sort((a, b) => a.unit.localeCompare(b.unit)),
     }))
     .sort((a, b) => b.periodStart.localeCompare(a.periodStart) || a.source.localeCompare(b.source));
 }
 
-const formatUsage = (g: PeriodGroup) => g.usage.map((u) => `${formatQty(u.quantity)} ${u.unit}`).join(" · ");
+const categoriesTooltip = (g: PeriodGroup) =>
+  [...g.categories, ...(g.hasUncategorized ? ["Uncategorized"] : [])].join(", ");
+
+const CategoryCell = ({ category }: { category: string | null }) =>
+  category ? <Tag value={category} severity="success" /> : <span className="text-color-secondary">Uncategorized</span>;
 
 const SourceTag = ({ source }: { source: ConsumptionRow["source"] }) =>
   source === "ENTERED" ? (
@@ -115,6 +121,7 @@ export function ConsumptionView({
   const [tab, setTab] = useState(0);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<ConsumptionRow | null>(null);
+  const [editing, setEditing] = useState<ConsumptionRow | null>(null);
   const groups = useMemo(
     () => Object.fromEntries(CONSUMPTION_PERIODS.map((p) => [p, groupByPeriod(rows[p])])) as Record<ConsumptionPeriod, PeriodGroup[]>,
     [rows],
@@ -123,6 +130,7 @@ export function ConsumptionView({
   function done(message: string) {
     setAdding(false);
     setDeleting(null);
+    setEditing(null);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
   }
@@ -146,7 +154,12 @@ export function ConsumptionView({
                 </span>
               }
             >
-              <PeriodGroupsTable hint={HINTS[period]} groups={groups[period]} onDelete={setDeleting} />
+              <PeriodGroupsTable
+                hint={HINTS[period]}
+                groups={groups[period]}
+                onEdit={setEditing}
+                onDelete={setDeleting}
+              />
             </TabPanel>
           ))}
         </TabView>
@@ -163,17 +176,32 @@ export function ConsumptionView({
           }}
         />
       )}
+      {editing && (
+        <EditConsumptionDialog
+          row={editing}
+          periodLabel={formatPeriod(editing)}
+          products={products}
+          onClose={() => setEditing(null)}
+          onSaved={(r) => done(`Saved changes to ${r.product} (${formatPeriod(r)}).`)}
+        />
+      )}
       {deleting && (
         <ConfirmDeleteDialog
-          header="Delete record?"
-          confirmLabel="Delete record"
+          header="Delete this record?"
+          confirmLabel="Yes, delete record"
           endpoint={`/api/consumption/${deleting.id}`}
           onClose={() => setDeleting(null)}
           onDeleted={() => done(`Deleted ${deleting.product} (${formatPeriod(deleting)}).`)}
+          summary={[
+            { label: "Product", value: deleting.product },
+            { label: "Category", value: deleting.category ?? "Uncategorized" },
+            { label: "Period", value: `${PERIOD_LABELS[deleting.period]} · ${formatPeriod(deleting)}` },
+            { label: "Quantity", value: `${formatQty(deleting.quantity)} ${deleting.unit}` },
+            { label: "Spent", value: formatLkr(deleting.amountSpent) },
+          ]}
+          note="This can't be undone. Calculated weekly and monthly totals that include this record will be recalculated."
         >
-          <strong>{deleting.product}</strong> ({formatQty(deleting.quantity)} {deleting.unit},{" "}
-          {formatLkr(deleting.amountSpent)}) for {formatPeriod(deleting)} will be deleted. Calculated weekly and
-          monthly totals update automatically.
+          You&apos;re about to permanently delete this consumption record:
         </ConfirmDeleteDialog>
       )}
     </>
@@ -184,10 +212,12 @@ export function ConsumptionView({
 function PeriodGroupsTable({
   hint,
   groups,
+  onEdit,
   onDelete,
 }: {
   hint: string;
   groups: PeriodGroup[];
+  onEdit: (row: ConsumptionRow) => void;
   onDelete: (row: ConsumptionRow) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
@@ -228,7 +258,7 @@ function PeriodGroupsTable({
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as PeriodGroup)}
-        rowExpansionTemplate={(g: PeriodGroup) => <PeriodDetail group={g} onDelete={onDelete} />}
+        rowExpansionTemplate={(g: PeriodGroup) => <PeriodDetail group={g} onEdit={onEdit} onDelete={onDelete} />}
         footer={
           groups.length > 0 && (
             <div className="flex justify-content-end gap-2 px-4">
@@ -246,7 +276,20 @@ function PeriodGroupsTable({
           sortable
           body={(g: PeriodGroup) => <Tag value={String(g.productCount)} severity="secondary" rounded />}
         />
-        <Column header="Total usage" body={formatUsage} />
+        <Column
+          header="Categories"
+          field="categories.length"
+          sortable
+          body={(g: PeriodGroup) => (
+            <Tag
+              value={String(g.categories.length)}
+              severity="secondary"
+              rounded
+              title={categoriesTooltip(g)}
+              aria-label={`${g.categories.length} categories: ${categoriesTooltip(g)}`}
+            />
+          )}
+        />
         <Column header="Total spent" field="totalSpent" sortable body={(g: PeriodGroup) => formatLkr(g.totalSpent)} />
         <Column header="Source" field="source" sortable body={(g: PeriodGroup) => <SourceTag source={g.source} />} />
       </DataTable>
@@ -255,7 +298,15 @@ function PeriodGroupsTable({
 }
 
 /** The products recorded (or calculated) for one period. */
-function PeriodDetail({ group, onDelete }: { group: PeriodGroup; onDelete: (row: ConsumptionRow) => void }) {
+function PeriodDetail({
+  group,
+  onEdit,
+  onDelete,
+}: {
+  group: PeriodGroup;
+  onEdit: (row: ConsumptionRow) => void;
+  onDelete: (row: ConsumptionRow) => void;
+}) {
   return (
     <div className="app-period-detail">
       <DataTable
@@ -264,7 +315,8 @@ function PeriodDetail({ group, onDelete }: { group: PeriodGroup; onDelete: (row:
         size="small"
         className="app-table"
       >
-        <Column header="Product" field="product" sortable />
+        <Column header="Product" field="product" sortable className="font-medium" />
+        <Column header="Category" field="category" sortable body={(r: ConsumptionRow) => <CategoryCell category={r.category} />} />
         <Column
           header="Quantity"
           field="quantity"
@@ -277,17 +329,29 @@ function PeriodDetail({ group, onDelete }: { group: PeriodGroup; onDelete: (row:
           align="right"
           body={(r: ConsumptionRow) =>
             r.id ? (
-              <Button
-                type="button"
-                icon="pi pi-trash"
-                rounded
-                text
-                severity="danger"
-                aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
-                tooltip="Delete"
-                tooltipOptions={{ position: "top" }}
-                onClick={() => onDelete(r)}
-              />
+              <div className="flex justify-content-end gap-1">
+                <Button
+                  type="button"
+                  icon="pi pi-pencil"
+                  rounded
+                  text
+                  aria-label={`Edit ${r.product} for ${formatPeriod(r)}`}
+                  tooltip="Edit"
+                  tooltipOptions={{ position: "top" }}
+                  onClick={() => onEdit(r)}
+                />
+                <Button
+                  type="button"
+                  icon="pi pi-trash"
+                  rounded
+                  text
+                  severity="danger"
+                  aria-label={`Delete ${r.product} for ${formatPeriod(r)}`}
+                  tooltip="Delete"
+                  tooltipOptions={{ position: "top" }}
+                  onClick={() => onDelete(r)}
+                />
+              </div>
             ) : (
               <span className="text-color-secondary text-sm">Calculated</span>
             )

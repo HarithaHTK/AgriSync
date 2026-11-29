@@ -250,6 +250,43 @@ paths:
       tags:
         - consumption
   /api/consumption/{id}:
+    patch:
+      description: >-
+        Change the product, quantity, unit or amount spent. The period can't change; calculated
+        rollups update automatically.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConsumptionRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumptionRow'
+        '400':
+          description: Validation failed, or the product isn't yours.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer or seller.
+        '404':
+          description: No such record of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit one of your entered consumption records
+      tags:
+        - consumption
     delete:
       operationId: remove
       parameters:
@@ -774,6 +811,11 @@ components:
         product:
           type: string
           example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+          description: The product's current category.
         unit:
           type: string
           example: kg
@@ -793,6 +835,7 @@ components:
         - periodStart
         - periodEnd
         - product
+        - category
         - unit
         - quantity
         - amountSpent
@@ -851,6 +894,34 @@ components:
         - period
         - date
         - items
+    UpdateConsumptionRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        quantity:
+          type: number
+          example: 2.5
+          description: Amount used, greater than 0 (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        amountSpent:
+          type: number
+          example: 1250
+          description: Money spent in LKR (up to 2 decimals).
+      description: >-
+        Fields to change on one entered record; omitted fields are left as they are. The period
+        can't change.
     ProductCategoryRef:
       type: object
       properties:
