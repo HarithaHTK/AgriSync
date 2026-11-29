@@ -12,6 +12,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { usePagination } from "@/lib/pagination";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
 import { CONSUMPTION_UNITS, type ImportResult, type Product, type ProductCategory } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
@@ -84,6 +85,8 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
   }, [products, search, categoryFilter]);
 
   const onProductsTab = tab === 0;
+  const productPaging = usePagination(visible.length, `${search.trim()}|${categoryFilter}`);
+  const categoryPaging = usePagination(categories.length);
 
   /** Columns match the import template (name, category, unit, description), so a CSV can be re-uploaded. */
   function exportProducts(format: ExportFormat) {
@@ -185,6 +188,7 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
             </div>
             <DataTable
               value={visible}
+              {...productPaging}
               dataKey="id"
               size="small"
               className="app-table"
@@ -237,6 +241,7 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
             </p>
             <DataTable
               value={categories}
+              {...categoryPaging}
               dataKey="id"
               size="small"
               className="app-table"

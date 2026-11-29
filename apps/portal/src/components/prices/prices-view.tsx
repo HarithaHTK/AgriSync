@@ -13,6 +13,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { usePagination } from "@/lib/pagination";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
 import { formatLkr, type Product, type ProductPrice } from "@/lib/types";
 import { formatPeriod, toIsoDate } from "../consumption/period-dates";
@@ -45,7 +46,6 @@ interface DayGroup {
   manual: number;
 }
 
-const DAYS_PER_PAGE = 10;
 const TABS = ["DAILY", "WEEKLY", "MONTHLY"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABELS: Record<Tab, string> = { DAILY: "Daily", WEEKLY: "Weekly", MONTHLY: "Monthly" };
@@ -115,6 +115,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
   }, [prices, search, productFilter, from, to]);
 
   const filtered = !!search.trim() || productFilter !== ALL || !!from;
+  const filterKey = [search.trim(), productFilter, from, to].join("|");
   /** One group per day, newest first; `visible` is already newest-first from the API. */
   const days = useMemo(() => {
     const groups = new Map<string, DayGroup>();
@@ -291,6 +292,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
         {tab === "DAILY" ? (
           <DayGroupsTable
             groups={days}
+            filterKey={filterKey}
             previous={previous}
             emptyMessage={
               prices.length
@@ -304,6 +306,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
           <PeriodGroupsTable
             key={tab}
             groups={periodGroups[tab]}
+            filterKey={filterKey}
             emptyMessage={prices.length ? "No prices match your filters." : "No prices yet."}
           />
         )}
@@ -367,10 +370,13 @@ function DayGroupsTable({
   groups,
   previous,
   emptyMessage,
+  filterKey,
   onEdit,
   onDelete,
 }: {
   groups: DayGroup[];
+  /** Changes when the filters change, to go back to the first page. */
+  filterKey: string;
   previous: Map<string, number>;
   emptyMessage: string;
   onEdit: (p: ProductPrice) => void;
@@ -378,6 +384,7 @@ function DayGroupsTable({
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
+  const paging = usePagination(groups.length, filterKey);
 
   const toggle = (g: DayGroup) =>
     setExpanded((e) => {
@@ -407,8 +414,7 @@ function DayGroupsTable({
         size="small"
         className="app-table app-period-table"
         emptyMessage={emptyMessage}
-        paginator={groups.length > DAYS_PER_PAGE}
-        rows={DAYS_PER_PAGE}
+        {...paging}
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as DayGroup)}
@@ -511,9 +517,19 @@ function DayDetail({
 }
 
 /** One expandable row per week or month, collapsed by default; expanding it lists each product's average. */
-function PeriodGroupsTable({ groups, emptyMessage }: { groups: PeriodPriceGroup[]; emptyMessage: string }) {
+function PeriodGroupsTable({
+  groups,
+  emptyMessage,
+  filterKey,
+}: {
+  groups: PeriodPriceGroup[];
+  emptyMessage: string;
+  /** Changes when the filters change, to go back to the first page. */
+  filterKey: string;
+}) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
+  const paging = usePagination(groups.length, filterKey);
   const noun = groups[0]?.period === "MONTHLY" ? "month" : "week";
 
   const toggle = (g: PeriodPriceGroup) =>
@@ -544,8 +560,7 @@ function PeriodGroupsTable({ groups, emptyMessage }: { groups: PeriodPriceGroup[
         size="small"
         className="app-table app-period-table"
         emptyMessage={emptyMessage}
-        paginator={groups.length > DAYS_PER_PAGE}
-        rows={DAYS_PER_PAGE}
+        {...paging}
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         onRowClick={(e) => toggle(e.data as PeriodPriceGroup)}

@@ -8,6 +8,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { usePagination } from "@/lib/pagination";
 import {
   CONSUMPTION_PERIODS,
   type ConsumptionPeriod,
@@ -284,6 +285,7 @@ function PeriodGroupsTable({
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const allExpanded = groups.length > 0 && groups.every((g) => expanded[g.key]);
+  const paging = usePagination(groups.length);
   const total = groups.reduce((sum, g) => sum + g.totalSpent, 0);
   const hasCalculated = groups.some((g) => g.calculatedOnly.length > 0);
 
@@ -317,6 +319,7 @@ function PeriodGroupsTable({
         dataKey="key"
         size="small"
         className="app-table app-period-table"
+        {...paging}
         emptyMessage="No records yet. Use “Add consumption” to record what you used."
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
