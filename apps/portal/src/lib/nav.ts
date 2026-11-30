@@ -22,8 +22,8 @@ export const PORTAL_NAV: NavSection[] = [
     label: "Records",
     items: [
       { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
-      { label: "Suppliers", href: "/dashboard/suppliers", icon: "pi pi-truck" },
       { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
+      { label: "Suppliers", href: "/dashboard/suppliers", icon: "pi pi-truck" },
       { label: "Prices", href: "/dashboard/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
     ],
