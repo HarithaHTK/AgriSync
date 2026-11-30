@@ -24,6 +24,7 @@ import {
   formatLkr,
   PERIOD_LABELS,
   type Product,
+  type Supplier,
   type Supply,
   type SupplyRequest,
   type SupplyStatus,
@@ -89,6 +90,7 @@ export function SupplyDemandView({
   products,
   posts,
   requests,
+  suppliers,
   buyerName,
 }: {
   demands: Demand[];
@@ -98,6 +100,8 @@ export function SupplyDemandView({
   posts: FeedPost[];
   /** Sellers' requests on the buyer's demands. */
   requests: SupplyRequest[];
+  /** The buyer's Suppliers list, offered when adding a supply. */
+  suppliers: Supplier[];
   buyerName: string;
 }) {
   const router = useRouter();
@@ -277,6 +281,7 @@ export function SupplyDemandView({
           demand={modal.demand}
           supply={modal.supply}
           supplierNames={supplierNames}
+          suppliers={suppliers}
           onClose={() => setModal(null)}
           onSaved={(s) =>
             done(`${modal.supply ? "Saved" : "Added"} ${qtyWithUnit(s.quantity, s.unit)} of ${s.product} from ${s.supplierName}.`)
