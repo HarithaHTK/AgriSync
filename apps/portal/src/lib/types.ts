@@ -247,9 +247,62 @@ export interface SupplyRequest {
   rejectReason: string | null;
   /** The supply created when the buyer accepted it. */
   supplyId: string | null;
+  /** The seller's order, created when the buyer accepted it. */
+  orderId: string | null;
   /** Buyer view: accepting would go over what's still not arranged (pending supplies included). */
   overCommits: boolean;
   decidedAt: string | null;
+  createdAt: string;
+}
+
+export type SellerOrderStatus = "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+export type OrderPieceStatus = "PENDING" | "CONFIRMED" | "RECEIVED" | "CANCELLED";
+
+/** Part of an order the seller sources from a smaller supplier. */
+export interface OrderPiece {
+  id: string;
+  supplierName: string;
+  supplierPhone: string | null;
+  quantity: number;
+  /** LKR per unit the seller pays, when known. */
+  unitPrice: number | null;
+  /** Pickup day. */
+  date: string;
+  notes: string | null;
+  status: OrderPieceStatus;
+  createdAt: string;
+}
+
+/** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
+export interface SellerOrder {
+  id: string;
+  requestId: string;
+  status: SellerOrderStatus;
+  notes: string | null;
+  buyer: { firstName: string; lastName: string };
+  product: string;
+  unit: string;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  portionDueDate: string | null;
+  quantity: number;
+  /** LKR per unit the buyer pays. */
+  unitPrice: number;
+  /** Agreed delivery day. */
+  date: string;
+  /** The buyer's supply for this order; null when the buyer deleted it. */
+  buyerSupplyStatus: SupplyStatus | null;
+  pieces: OrderPiece[];
+  assigned: number;
+  received: number;
+  unassigned: number;
+  revenue: number;
+  cost: number;
+  margin: number;
+  /** Some active pieces have no unit price, so cost is incomplete. */
+  costIncomplete: boolean;
+  deliveredAt: string | null;
   createdAt: string;
 }
 

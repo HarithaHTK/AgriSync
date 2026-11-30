@@ -53,7 +53,9 @@ export function AppShell({
     });
   }
 
-  const isActive = (item: NavItem) => pathname === item.href;
+  // Section pages (e.g. /seller/orders) stay active on their detail pages; portal roots match exactly.
+  const isActive = (item: NavItem) =>
+    pathname === item.href || (item.href.split("/").length > 2 && pathname.startsWith(`${item.href}/`));
 
   return (
     <div className="flex min-h-screen">

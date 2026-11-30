@@ -37,6 +37,7 @@ export const SELLER_NAV: NavSection[] = [
     items: [
       { label: "Feed", href: "/seller/feed", icon: "pi pi-megaphone" },
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
+      { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
     ],
   },
 ];
