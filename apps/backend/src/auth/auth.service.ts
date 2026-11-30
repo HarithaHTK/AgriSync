@@ -45,14 +45,25 @@ export class AuthService {
   /** Self-registration creates a BUYER or SELLER (per OPEN_ACCOUNT_TYPES); admins are only created by the startup seed. */
   async register(dto: RegisterDto): Promise<IssuedSession> {
     try {
-      const user = await this.prisma.user.create({
-        data: {
-          email: dto.email,
-          firstName: dto.firstName,
-          lastName: dto.lastName,
-          passwordHash: await hashPassword(dto.password),
-          role: dto.accountType,
-        },
+      const passwordHash = await hashPassword(dto.password);
+      const user = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            email: dto.email,
+            firstName: dto.firstName,
+            lastName: dto.lastName,
+            passwordHash,
+            role: dto.accountType,
+          },
+        });
+        // A seller signing up from a buyer's invite link becomes that buyer's linked supplier.
+        if (dto.inviteToken && dto.accountType === "SELLER") {
+          await tx.supplier.updateMany({
+            where: { inviteToken: dto.inviteToken, sellerId: null },
+            data: { sellerId: created.id, inviteToken: null },
+          });
+        }
+        return created;
       });
       return this.issueSession(user);
     } catch (e) {

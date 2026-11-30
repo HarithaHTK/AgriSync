@@ -28,7 +28,7 @@ const STATUS_FILTER = [{ label: "Any status", value: ALL }, ...REQUEST_STATUSES.
 function statusNote(r: SupplyRequest): string | null {
   switch (r.status) {
     case "ACCEPTED":
-      return "Added to the buyer's supplies";
+      return "Added to the buyer's supplies · now in Orders";
     case "REJECTED":
       return r.rejectReason ? `“${r.rejectReason}”` : null;
     case "CANCELLED":
@@ -156,9 +156,13 @@ export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) 
             header={<span className="p-hidden-accessible">Actions</span>}
             align="right"
             body={(r: SupplyRequest) =>
-              r.status !== "PENDING" ? null : (
+              r.status === "PENDING" ? (
                 <Button type="button" label="Withdraw" icon="pi pi-undo" size="small" text severity="danger" onClick={() => setWithdrawing(r)} />
-              )
+              ) : r.orderId ? (
+                <Link href={`/seller/orders/${r.orderId}`}>
+                  <Button type="button" label="View order" icon="pi pi-box" size="small" text />
+                </Link>
+              ) : null
             }
           />
         </DataTable>

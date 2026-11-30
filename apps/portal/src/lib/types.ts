@@ -162,6 +162,8 @@ export interface Supply {
   demandPeriodStart: string;
   demandPeriodEnd: string;
   supplierName: string;
+  /** The buyer's supplier entry, when chosen from their Suppliers list. */
+  supplierId: string | null;
   date: string;
   quantity: number;
   unitPrice: number | null;
@@ -224,6 +226,8 @@ export type SupplyRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRA
 export interface SupplyRequest {
   id: string;
   status: SupplyRequestStatus;
+  /** The seller's user id; buyers can look them up (seller details). */
+  sellerId: string;
   seller: { firstName: string; lastName: string };
   buyer: { firstName: string; lastName: string };
   /** Null once the post was removed. */
@@ -247,10 +251,109 @@ export interface SupplyRequest {
   rejectReason: string | null;
   /** The supply created when the buyer accepted it. */
   supplyId: string | null;
+  /** The seller's order, created when the buyer accepted it. */
+  orderId: string | null;
   /** Buyer view: accepting would go over what's still not arranged (pending supplies included). */
   overCommits: boolean;
   decidedAt: string | null;
   createdAt: string;
+}
+
+export type SellerOrderStatus = "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+export type OrderPieceStatus = "PENDING" | "CONFIRMED" | "RECEIVED" | "CANCELLED";
+
+/** Part of an order the seller sources from a smaller supplier. */
+export interface OrderPiece {
+  id: string;
+  supplierName: string;
+  supplierPhone: string | null;
+  quantity: number;
+  /** LKR per unit the seller pays, when known. */
+  unitPrice: number | null;
+  /** Pickup day. */
+  date: string;
+  notes: string | null;
+  status: OrderPieceStatus;
+  createdAt: string;
+}
+
+/** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
+export interface SellerOrder {
+  id: string;
+  requestId: string;
+  status: SellerOrderStatus;
+  notes: string | null;
+  buyer: { firstName: string; lastName: string };
+  product: string;
+  unit: string;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  portionDueDate: string | null;
+  quantity: number;
+  /** LKR per unit the buyer pays. */
+  unitPrice: number;
+  /** Agreed delivery day. */
+  date: string;
+  /** The buyer's supply for this order; null when the buyer deleted it. */
+  buyerSupplyStatus: SupplyStatus | null;
+  pieces: OrderPiece[];
+  assigned: number;
+  received: number;
+  unassigned: number;
+  revenue: number;
+  cost: number;
+  margin: number;
+  /** Some active pieces have no unit price, so cost is incomplete. */
+  costIncomplete: boolean;
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
+/** Someone a buyer gets supplies from, optionally linked to an AgriSync seller. */
+export interface Supplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  location: string | null;
+  /** What they supply, free text. */
+  products: string | null;
+  notes: string | null;
+  /** Set once they're on AgriSync as a seller. */
+  seller: { id: string; firstName: string; lastName: string } | null;
+  /** An invite link is out and hasn't been used yet. */
+  invited: boolean;
+  invitedAt: string | null;
+  supplyCount: number;
+  lastSupplyDate: string | null;
+  createdAt: string;
+}
+
+/** A link the supplier opens to sign up as a seller, linked to the buyer's supplier entry. */
+export interface SupplierInvite {
+  token: string;
+  url: string;
+  supplier: Supplier;
+}
+
+/** What the sign-up page shows for an invite link. */
+export interface InvitePreview {
+  buyerName: string;
+  name: string;
+  email: string | null;
+}
+
+/** Basic details of a seller who has sent the buyer supply requests. */
+export interface SellerDetails {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  memberSince: string;
+  requests: { total: number; pending: number; accepted: number; rejected: number; delivered: number };
+  /** The buyer's supplier entry for them, if they're in the list. */
+  supplierId: string | null;
 }
 
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */

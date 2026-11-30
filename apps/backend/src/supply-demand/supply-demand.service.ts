@@ -39,6 +39,7 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   demandPeriodStart: toIso(s.demand.periodStart),
   demandPeriodEnd: periodEnd(s.demand.period, toIso(s.demand.periodStart)),
   supplierName: s.supplierName,
+  supplierId: s.supplierId,
   date: toIso(s.date),
   quantity: s.quantity.toNumber(),
   unitPrice: s.unitPrice?.toNumber() ?? null,
@@ -219,6 +220,13 @@ export class SupplyDemandService {
     if (!portion) throw new BadRequestException("Choose one of the demand's portions.");
   }
 
+  /** A chosen supplier must be in the buyer's own list. `undefined` on an edit keeps the current one. */
+  private async checkSupplier(userId: string, supplierId: string | null | undefined) {
+    if (!supplierId) return;
+    const found = await this.prisma.supplier.findFirst({ where: { id: supplierId, buyerId: userId }, select: { id: true } });
+    if (!found) throw new BadRequestException("Choose one of your suppliers.");
+  }
+
   /** New supplies are expected deliveries: they start PENDING and may be dated in the future. */
   async createSupply(user: User, dto: CreateSupplyDto): Promise<SupplyDto> {
     const demand = await this.prisma.demand.findFirst({
@@ -228,6 +236,7 @@ export class SupplyDemandService {
     if (!demand) throw new BadRequestException("Choose one of your demands.");
     const date = this.supplyDay(dto.date, false);
     await this.checkPortion(demand, dto.portionId ?? null);
+    await this.checkSupplier(user.id, dto.supplierId);
 
     const created = await this.prisma.$transaction(async (tx) => {
       const row = await tx.supply.create({
@@ -236,6 +245,7 @@ export class SupplyDemandService {
           demandId: dto.demandId,
           portionId: dto.portionId ?? null,
           supplierName: dto.supplierName,
+          supplierId: dto.supplierId ?? null,
           date,
           quantity: dto.quantity,
           unitPrice: dto.unitPrice ?? null,
@@ -258,6 +268,7 @@ export class SupplyDemandService {
     });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.checkPortion(existing.demand, dto.portionId);
+    await this.checkSupplier(user.id, dto.supplierId);
     const delivered = existing.status === "SUPPLIED";
     if (delivered && dto.unitPrice === null) {
       throw new BadRequestException("A supplied supply needs a unit price. Change its status first to remove the price.");
@@ -309,41 +320,55 @@ export class SupplyDemandService {
       return this.updateSupply(user, id, { date: dto.date, unitPrice: dto.unitPrice });
     }
 
+    const updated = await this.prisma.$transaction((tx) => this.applySupplyStatus(tx, user.id, existing, dto));
+    return toSupplyDto(updated);
+  }
+
+  /**
+   * Moves a supply (of buyer `userId`) to a new status inside `tx`, keeping its consumption record, that day's
+   * price and the feed post in step. Used by the buyer's status change and by a seller delivering an order.
+   * `existing` must not already be SUPPLIED when moving to SUPPLIED.
+   */
+  async applySupplyStatus(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    existing: Prisma.SupplyGetPayload<{ include: { demand: { select: { productId: true; productName: true; unit: true } } } }>,
+    dto: UpdateSupplyStatusDto,
+  ): Promise<SupplyRow> {
+    const toSupplied = dto.status === "SUPPLIED";
+    const wasSupplied = existing.status === "SUPPLIED";
     const unitPrice = dto.unitPrice ?? existing.unitPrice?.toNumber() ?? null;
     if (toSupplied && unitPrice === null) throw new BadRequestException("Enter the unit price to mark this supply as supplied.");
     const date = toSupplied ? this.supplyDay(dto.date ?? toIso(existing.date), true) : existing.date;
 
-    const updated = await this.prisma.$transaction(async (tx) => {
-      let consumptionRecordId: string | null = existing.consumptionRecordId;
-      if (toSupplied) {
-        const record = await tx.consumptionRecord.create({
-          data: {
-            userId: user.id,
-            period: "DAILY",
-            periodStart: date,
-            productId: existing.demand.productId,
-            productName: existing.demand.productName,
-            quantity: existing.quantity,
-            unit: existing.demand.unit,
-            amountSpent: amountOf(existing.quantity, new Prisma.Decimal(unitPrice!)),
-          },
-        });
-        consumptionRecordId = record.id;
-        await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [date]));
-      } else if (wasSupplied && existing.consumptionRecordId) {
-        const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
-        consumptionRecordId = null;
-        if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
-      }
-      const row = await tx.supply.update({
-        where: { id },
-        data: { status: dto.status, date, unitPrice, consumptionRecordId },
-        include: SUPPLY_INCLUDE,
+    let consumptionRecordId: string | null = existing.consumptionRecordId;
+    if (toSupplied) {
+      const record = await tx.consumptionRecord.create({
+        data: {
+          userId,
+          period: "DAILY",
+          periodStart: date,
+          productId: existing.demand.productId,
+          productName: existing.demand.productName,
+          quantity: existing.quantity,
+          unit: existing.demand.unit,
+          amountSpent: amountOf(existing.quantity, new Prisma.Decimal(unitPrice!)),
+        },
       });
-      await this.feed.syncDemand(tx, existing.demandId);
-      return row;
+      consumptionRecordId = record.id;
+      await this.prices.syncFromConsumption(tx, userId, priceKeys(record.productId, [date]));
+    } else if (wasSupplied && existing.consumptionRecordId) {
+      const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
+      consumptionRecordId = null;
+      if (record) await this.prices.syncFromConsumption(tx, userId, priceKeys(record.productId, [record.periodStart]));
+    }
+    const row = await tx.supply.update({
+      where: { id: existing.id },
+      data: { status: dto.status, date, unitPrice, consumptionRecordId },
+      include: SUPPLY_INCLUDE,
     });
-    return toSupplyDto(updated);
+    await this.feed.syncDemand(tx, existing.demandId);
+    return row;
   }
 
   private async oneSupply(id: string): Promise<SupplyDto> {

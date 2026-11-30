@@ -1,0 +1,121 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "primereact/button";
+import { Column } from "primereact/column";
+import { DataTable } from "primereact/datatable";
+import { Dropdown } from "primereact/dropdown";
+import { IconField } from "primereact/iconfield";
+import { InputIcon } from "primereact/inputicon";
+import { InputText } from "primereact/inputtext";
+import { Tag } from "primereact/tag";
+import { useMemo, useState } from "react";
+import { usePagination } from "@/lib/pagination";
+import { formatLkr, PERIOD_LABELS, type SellerOrder } from "@/lib/types";
+import { formatPeriod } from "../consumption/period-dates";
+import { SectionCard } from "../section-card";
+import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { AssignProgress } from "./assign-progress";
+import { buyerProblem, ORDER_STATUS_ICONS, ORDER_STATUS_LABELS, ORDER_STATUS_SEVERITY, ORDER_STATUSES } from "./order-utils";
+
+const ALL = "__all";
+const OPEN = "__open";
+const STATUS_FILTER = [
+  { label: "Open orders", value: OPEN },
+  { label: "Any status", value: ALL },
+  ...ORDER_STATUSES.map((s) => ({ label: ORDER_STATUS_LABELS[s], value: s })),
+];
+
+/** The seller's orders with a status filter and search; each links to its page to manage suppliers. */
+export function OrdersView({ orders }: { orders: SellerOrder[] }) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>(OPEN);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter(
+      (o) =>
+        (statusFilter === ALL ||
+          (statusFilter === OPEN ? o.status === "IN_PROGRESS" || o.status === "READY" : o.status === statusFilter)) &&
+        (!q || o.product.toLowerCase().includes(q) || `${o.buyer.firstName} ${o.buyer.lastName}`.toLowerCase().includes(q)),
+    );
+  }, [orders, search, statusFilter]);
+  const filterKey = [search.trim(), statusFilter].join("|");
+  const paging = usePagination(visible.length, filterKey);
+  const openCount = orders.filter((o) => o.status === "IN_PROGRESS" || o.status === "READY").length;
+
+  return (
+    <SectionCard
+      title={<span>Orders {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
+      actions={<Link href="/seller/requests"><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
+      flush
+    >
+      <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
+        When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers, track what
+        you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the buyer&apos;s records.
+      </p>
+      <div className="flex flex-wrap gap-2 px-4 py-3">
+        <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
+          <InputIcon className="pi pi-search" />
+          <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products or buyers" aria-label="Search" className="w-full" />
+        </IconField>
+        <Dropdown value={statusFilter} options={STATUS_FILTER} onChange={(e) => setStatusFilter(e.value as string)} aria-label="Filter by status" style={{ minWidth: "11rem" }} />
+      </div>
+      <DataTable
+        value={visible}
+        dataKey="id"
+        size="small"
+        className="app-table"
+        emptyMessage={orders.length ? "No orders match your filters." : "No orders yet. They appear here when a buyer accepts one of your requests."}
+        {...paging}
+      >
+        <Column
+          header="Product"
+          body={(o: SellerOrder) => (
+            <span className="flex flex-column gap-1">
+              <Link href={`/seller/orders/${o.id}`} className="font-medium text-primary no-underline">
+                {o.product}
+              </Link>
+              <small className="text-color-secondary">
+                {PERIOD_LABELS[o.period]} · {formatPeriod(o)}
+                {o.portionDueDate && ` · portion due ${formatDue(o.portionDueDate)}`}
+              </small>
+            </span>
+          )}
+        />
+        <Column header="Buyer" body={(o: SellerOrder) => `${o.buyer.firstName} ${o.buyer.lastName}`} />
+        <Column
+          header="Order"
+          body={(o: SellerOrder) => (
+            <span className="flex flex-column gap-1">
+              <strong className="white-space-nowrap">
+                {formatQty(o.quantity)} {o.unit}
+              </strong>
+              <small className="text-color-secondary white-space-nowrap">{formatLkr(o.revenue)}</small>
+            </span>
+          )}
+        />
+        <Column header="Suppliers" body={(o: SellerOrder) => <AssignProgress o={o} />} />
+        <Column header="Delivery" body={(o: SellerOrder) => <span className="white-space-nowrap">{formatDue(o.date, true)}</span>} />
+        <Column
+          header="Status"
+          body={(o: SellerOrder) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <Tag value={ORDER_STATUS_LABELS[o.status]} icon={ORDER_STATUS_ICONS[o.status]} severity={ORDER_STATUS_SEVERITY[o.status]} className="white-space-nowrap" />
+              {buyerProblem(o) && <small className="text-orange-500 line-height-3">Buyer cancelled</small>}
+            </span>
+          )}
+        />
+        <Column
+          header={<span className="p-hidden-accessible">Actions</span>}
+          align="right"
+          body={(o: SellerOrder) => (
+            <Link href={`/seller/orders/${o.id}`}>
+              <Button type="button" label="Manage" icon="pi pi-angle-right" iconPos="right" size="small" text />
+            </Link>
+          )}
+        />
+      </DataTable>
+    </SectionCard>
+  );
+}

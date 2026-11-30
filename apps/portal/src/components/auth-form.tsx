@@ -12,7 +12,7 @@ import { Password } from "primereact/password";
 import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
 import { LOGO_FULL } from "@/lib/nav";
-import type { ApiError, AuthResponse } from "@/lib/types";
+import type { ApiError, AuthResponse, InvitePreview } from "@/lib/types";
 import { AuthBrandPanel } from "./auth-brand-panel";
 import { FormErrors } from "./form-errors";
 
@@ -54,13 +54,15 @@ const NOT_YET = {
  * Posts to /api/auth/{login,register}; the backend sets the session cookie and says where to go.
  * "Remember me" and the privacy checkbox are controlled and have no `name`, so they are never sent.
  */
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: string; preview: InvitePreview } }) {
   const router = useRouter();
   const copy = COPY[mode];
   const [errors, setErrors] = useState<string[]>([]);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [accountType, setAccountType] = useState<AccountType>("BUYER");
+  // An invite link from a buyer is always a seller sign-up.
+  const [accountType, setAccountType] = useState<AccountType>(invite ? "SELLER" : "BUYER");
+  const [inviteFirst, ...inviteRest] = (invite?.preview.name ?? "").trim().split(/\s+/);
   const [rememberMe, setRememberMe] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
@@ -70,6 +72,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const body: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(e.currentTarget));
     if (mode === "register") {
       body.accountType = accountType;
+      if (invite) body.inviteToken = invite.token;
       // Quick client-side checks; the backend validates the password rule too.
       if (body.password !== body.confirmPassword) {
         setErrors(["Passwords do not match."]);
@@ -115,6 +118,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </div>
             <h1 className="auth-title text-center m-0">{copy.title}</h1>
 
+            {invite && (
+              <Message
+                severity="success"
+                icon="pi pi-envelope"
+                text={`${invite.preview.buyerName} invited you to supply them on AgriSync. Create your seller account to see their demands and send supply requests.`}
+                className="w-full justify-content-start"
+              />
+            )}
             <FormErrors errors={errors} />
             {info && <Message severity="info" text={info} className="w-full justify-content-start" />}
 
@@ -150,7 +161,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                             inputId={`accountType-${t.value}`}
                             value={t.value}
                             checked={accountType === t.value}
-                            disabled={!t.enabled}
+                            disabled={!t.enabled || (!!invite && t.value !== "SELLER")}
                             onChange={(ev) => setAccountType(ev.value as AccountType)}
                           />
                           <span className="flex flex-column">
@@ -171,6 +182,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       name="firstName"
                       placeholder="First name"
                       autoComplete="given-name"
+                      defaultValue={inviteFirst || undefined}
                       required
                       maxLength={100}
                     />
@@ -182,6 +194,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       name="lastName"
                       placeholder="Last name"
                       autoComplete="family-name"
+                      defaultValue={inviteRest.join(" ") || undefined}
                       required
                       maxLength={100}
                     />
@@ -192,7 +205,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
             <div className="flex flex-column gap-2">
               <label htmlFor="email" className="font-medium">Email</label>
-              <InputText id="email" name="email" type="email" placeholder="Your email" autoComplete="email" required />
+              <InputText
+                id="email"
+                name="email"
+                type="email"
+                placeholder="Your email"
+                autoComplete="email"
+                defaultValue={invite?.preview.email ?? undefined}
+                required
+              />
             </div>
 
             <div className="flex flex-column gap-2">

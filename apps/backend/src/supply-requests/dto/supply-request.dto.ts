@@ -95,6 +95,9 @@ export class SupplyRequestDto {
   @ApiProperty({ enum: SUPPLY_REQUEST_STATUSES, enumName: "SupplyRequestStatus" })
   status: SupplyRequestStatusName;
 
+  @ApiProperty({ format: "uuid", description: "The seller's user id (buyers can look them up at /api/suppliers/sellers/{id})." })
+  sellerId: string;
+
   @ApiProperty({ type: SupplyRequestPartyDto })
   seller: SupplyRequestPartyDto;
 
@@ -148,6 +151,9 @@ export class SupplyRequestDto {
 
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The supply created on accept." })
   supplyId: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The seller's order, created on accept." })
+  orderId: string | null;
 
   @ApiProperty({
     description:

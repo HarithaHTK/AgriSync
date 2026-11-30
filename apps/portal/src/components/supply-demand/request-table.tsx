@@ -8,6 +8,7 @@ import { useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { type Demand, formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
+import { SellerDetailsDialog } from "../suppliers/seller-details-dialog";
 import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, requestTotal } from "../supply-requests/request-utils";
 import { formatDue, formatQty, remainingOf, STATUS_LABELS, STATUS_SEVERITY } from "./demand-utils";
 
@@ -169,85 +170,106 @@ function RequestDetail({ demand, requests, onReview }: { demand: Demand; request
 }
 
 function RequestList({ demand, requests, onReview }: { demand: Demand; requests: SupplyRequest[]; onReview: Review }) {
+  const [viewingSeller, setViewingSeller] = useState<string | null>(null);
   return (
-    <DataTable value={requests} dataKey="id" size="small" className="app-table" rowClassName={(r: SupplyRequest) => (r.status === "PENDING" ? "" : "opacity-70")}>
-      <Column
-        header="Seller"
-        body={(r: SupplyRequest) => (
-          <span className="flex flex-column gap-1">
-            <span className="font-medium">
-              {r.seller.firstName} {r.seller.lastName}
+    <>
+      <DataTable value={requests} dataKey="id" size="small" className="app-table" rowClassName={(r: SupplyRequest) => (r.status === "PENDING" ? "" : "opacity-70")}>
+        <Column
+          header="Seller"
+          body={(r: SupplyRequest) => (
+            <span className="flex flex-column gap-1">
+              <span className="flex align-items-center gap-1">
+                <span className="font-medium">
+                  {r.seller.firstName} {r.seller.lastName}
+                </span>
+                <Button
+                  type="button"
+                  icon="pi pi-id-card"
+                  size="small"
+                  text
+                  rounded
+                  className="p-0 w-2rem h-2rem"
+                  aria-label={`View ${r.seller.firstName} ${r.seller.lastName}'s details`}
+                  tooltip="Seller details"
+                  tooltipOptions={{ position: "top" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setViewingSeller(r.sellerId);
+                  }}
+                />
+              </span>
+              <small className="text-color-secondary white-space-nowrap">Sent {formatDue(r.createdAt.slice(0, 10))}</small>
             </span>
-            <small className="text-color-secondary white-space-nowrap">Sent {formatDue(r.createdAt.slice(0, 10))}</small>
-          </span>
-        )}
-      />
-      <Column
-        header="Offer"
-        body={(r: SupplyRequest) => (
-          <span className="flex flex-column gap-1">
-            <strong className="white-space-nowrap">
-              {formatQty(r.quantity)} {r.unit}
-            </strong>
-            <small className="text-color-secondary white-space-nowrap">
-              {formatLkr(r.unitPrice)} / {r.unit} · {formatLkr(requestTotal(r))}
-            </small>
-          </span>
-        )}
-      />
-      <Column header="Delivery" body={(r: SupplyRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
-      <Column
-        header="Message"
-        body={(r: SupplyRequest) => (r.notes ? <span className="line-height-3">{r.notes}</span> : <span className="text-color-secondary">—</span>)}
-      />
-      <Column
-        header="Status"
-        body={(r: SupplyRequest) => (
-          <span className="flex flex-column gap-1 align-items-start">
-            <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
-            {r.status === "PENDING" && r.overCommits && (
-              <small className="flex align-items-center gap-1 white-space-nowrap" style={{ color: "var(--orange-600)" }} title="Accepting it would go over what isn't arranged with a supplier yet">
-                <i className="pi pi-exclamation-triangle text-xs" /> Over what&apos;s left
+          )}
+        />
+        <Column
+          header="Offer"
+          body={(r: SupplyRequest) => (
+            <span className="flex flex-column gap-1">
+              <strong className="white-space-nowrap">
+                {formatQty(r.quantity)} {r.unit}
+              </strong>
+              <small className="text-color-secondary white-space-nowrap">
+                {formatLkr(r.unitPrice)} / {r.unit} · {formatLkr(requestTotal(r))}
               </small>
-            )}
-            {r.status === "ACCEPTED" && <small className="text-color-secondary">In the Supply tab</small>}
-            {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary">“{r.rejectReason}”</small>}
-          </span>
-        )}
-      />
-      <Column
-        header={<span className="p-hidden-accessible">Actions</span>}
-        align="right"
-        body={(r: SupplyRequest) =>
-          r.status !== "PENDING" ? null : (
-            <div className="flex justify-content-end gap-2 flex-nowrap">
-              <Button
-                type="button"
-                label="Accept"
-                icon="pi pi-check"
-                size="small"
-                severity="success"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onReview(r, demand, "accept");
-                }}
-              />
-              <Button
-                type="button"
-                label="Reject"
-                icon="pi pi-times"
-                size="small"
-                severity="danger"
-                outlined
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onReview(r, demand, "reject");
-                }}
-              />
-            </div>
-          )
-        }
-      />
-    </DataTable>
+            </span>
+          )}
+        />
+        <Column header="Delivery" body={(r: SupplyRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
+        <Column
+          header="Message"
+          body={(r: SupplyRequest) => (r.notes ? <span className="line-height-3">{r.notes}</span> : <span className="text-color-secondary">—</span>)}
+        />
+        <Column
+          header="Status"
+          body={(r: SupplyRequest) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+              {r.status === "PENDING" && r.overCommits && (
+                <small className="flex align-items-center gap-1 white-space-nowrap" style={{ color: "var(--orange-600)" }} title="Accepting it would go over what isn't arranged with a supplier yet">
+                  <i className="pi pi-exclamation-triangle text-xs" /> Over what&apos;s left
+                </small>
+              )}
+              {r.status === "ACCEPTED" && <small className="text-color-secondary">In the Supply tab</small>}
+              {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary">“{r.rejectReason}”</small>}
+            </span>
+          )}
+        />
+        <Column
+          header={<span className="p-hidden-accessible">Actions</span>}
+          align="right"
+          body={(r: SupplyRequest) =>
+            r.status !== "PENDING" ? null : (
+              <div className="flex justify-content-end gap-2 flex-nowrap">
+                <Button
+                  type="button"
+                  label="Accept"
+                  icon="pi pi-check"
+                  size="small"
+                  severity="success"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReview(r, demand, "accept");
+                  }}
+                />
+                <Button
+                  type="button"
+                  label="Reject"
+                  icon="pi pi-times"
+                  size="small"
+                  severity="danger"
+                  outlined
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReview(r, demand, "reject");
+                  }}
+                />
+              </div>
+            )
+          }
+        />
+      </DataTable>
+      {viewingSeller && <SellerDetailsDialog sellerId={viewingSeller} onClose={() => setViewingSeller(null)} />}
+    </>
   );
 }

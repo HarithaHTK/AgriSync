@@ -10,5 +10,6 @@ import { SupplyDemandService } from "./supply-demand.service.js";
   imports: [AuthModule, PricesModule, FeedModule],
   controllers: [DemandsController, SuppliesController],
   providers: [SupplyDemandService],
+  exports: [SupplyDemandService],
 })
 export class SupplyDemandModule {}

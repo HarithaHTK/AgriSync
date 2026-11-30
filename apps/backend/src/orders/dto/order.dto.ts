@@ -1,0 +1,205 @@
+import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
+import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
+import { SUPPLY_STATUSES, type SupplyStatusName } from "../../supply-demand/dto/supply.dto.js";
+import { SupplyRequestPartyDto } from "../../supply-requests/dto/supply-request.dto.js";
+
+export const SELLER_ORDER_STATUSES = ["IN_PROGRESS", "READY", "DELIVERED", "CANCELLED"] as const;
+export type SellerOrderStatusName = (typeof SELLER_ORDER_STATUSES)[number];
+
+export const ORDER_PIECE_STATUSES = ["PENDING", "CONFIRMED", "RECEIVED", "CANCELLED"] as const;
+export type OrderPieceStatusName = (typeof ORDER_PIECE_STATUSES)[number];
+
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "UpdateOrderRequest",
+  description:
+    "DELIVERED marks the buyer's supply SUPPLIED (dated the delivery day, or today if that's still ahead) and can't be " +
+    "undone here. CANCELLED doesn't change the buyer's supply; tell the buyer.",
+})
+export class UpdateOrderDto {
+  @ApiPropertyOptional({ enum: SELLER_ORDER_STATUSES, enumName: "SellerOrderStatus" })
+  @IsOptional()
+  @IsIn(SELLER_ORDER_STATUSES, { message: "Choose in progress, ready, delivered or cancelled." })
+  status?: SellerOrderStatusName;
+
+  @ApiPropertyOptional({ example: "Collect from the Dambulla market", maxLength: 500, nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string | null;
+}
+
+@ApiSchema({ name: "CreateOrderPieceRequest", description: "Part of an order sourced from a smaller supplier." })
+export class CreateOrderPieceDto {
+  @ApiProperty({ example: "Sunil (Nuwara Eliya)", maxLength: 100 })
+  @MaxLength(100, { message: "Supplier name can be at most 100 characters." })
+  @IsNotEmpty({ message: "Enter the supplier's name." })
+  @IsString({ message: "Enter the supplier's name." })
+  @Transform(trim)
+  supplierName: string;
+
+  @ApiPropertyOptional({ example: "0771234567", maxLength: 30, nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @MaxLength(30, { message: "Phone can be at most 30 characters." })
+  @IsString({ message: "Phone must be text." })
+  @Transform(trim)
+  supplierPhone?: string | null;
+
+  @ApiProperty({ example: 20, description: "Quantity in the order's unit (up to 3 decimals)." })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter the quantity (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiPropertyOptional({ example: 120, description: "What you pay, in LKR per unit.", nullable: true, type: Number })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter the unit price (up to 2 decimals)." })
+  unitPrice?: number | null;
+
+  @ApiProperty({ example: "2026-12-02", description: "Day you collect it (YYYY-MM-DD)." })
+  @IsDateString({ strict: true }, { message: "Choose a valid date." })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid date." })
+  date: string;
+
+  @ApiPropertyOptional({ maxLength: 500, nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string | null;
+}
+
+@ApiSchema({ name: "UpdateOrderPieceRequest", description: "Fields to change; omitted fields stay as they are." })
+export class UpdateOrderPieceDto extends PartialType(CreateOrderPieceDto) {
+  @ApiPropertyOptional({ enum: ORDER_PIECE_STATUSES, enumName: "OrderPieceStatus" })
+  @IsOptional()
+  @IsIn(ORDER_PIECE_STATUSES, { message: "Choose pending, confirmed, received or cancelled." })
+  status?: OrderPieceStatusName;
+}
+
+@ApiSchema({ name: "OrderPiece" })
+export class OrderPieceDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "Sunil (Nuwara Eliya)" })
+  supplierName: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  supplierPhone: string | null;
+
+  @ApiProperty({ example: 20 })
+  quantity: number;
+
+  @ApiProperty({ nullable: true, type: Number, description: "LKR per unit you pay." })
+  unitPrice: number | null;
+
+  @ApiProperty({ format: "date" })
+  date: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  notes: string | null;
+
+  @ApiProperty({ enum: ORDER_PIECE_STATUSES, enumName: "OrderPieceStatus" })
+  status: OrderPieceStatusName;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+}
+
+@ApiSchema({
+  name: "SellerOrder",
+  description: "An accepted supply request the seller fills, optionally split into pieces from smaller suppliers.",
+})
+export class OrderDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ format: "uuid" })
+  requestId: string;
+
+  @ApiProperty({ enum: SELLER_ORDER_STATUSES, enumName: "SellerOrderStatus" })
+  status: SellerOrderStatusName;
+
+  @ApiProperty({ nullable: true, type: String })
+  notes: string | null;
+
+  @ApiProperty({ type: SupplyRequestPartyDto })
+  buyer: SupplyRequestPartyDto;
+
+  @ApiProperty({ example: "Carrots" })
+  product: string;
+
+  @ApiProperty({ example: "kg" })
+  unit: string;
+
+  @ApiProperty({ enum: CONSUMPTION_PERIODS, enumName: "ConsumptionPeriod" })
+  period: ConsumptionPeriodName;
+
+  @ApiProperty({ format: "date" })
+  periodStart: string;
+
+  @ApiProperty({ format: "date" })
+  periodEnd: string;
+
+  @ApiProperty({ format: "date", nullable: true, type: String })
+  portionDueDate: string | null;
+
+  @ApiProperty({ example: 100, description: "What you agreed to deliver." })
+  quantity: number;
+
+  @ApiProperty({ example: 150, description: "LKR per unit the buyer pays." })
+  unitPrice: number;
+
+  @ApiProperty({ format: "date", description: "Agreed delivery day." })
+  date: string;
+
+  @ApiProperty({
+    enum: SUPPLY_STATUSES,
+    enumName: "SupplyStatus",
+    nullable: true,
+    description: "The buyer's supply for this order; null when the buyer deleted it.",
+  })
+  buyerSupplyStatus: SupplyStatusName | null;
+
+  @ApiProperty({ type: [OrderPieceDto] })
+  pieces: OrderPieceDto[];
+
+  @ApiProperty({ description: "Quantity in pieces that aren't cancelled." })
+  assigned: number;
+
+  @ApiProperty({ description: "Quantity in RECEIVED pieces." })
+  received: number;
+
+  @ApiProperty({ description: "quantity − assigned, never below 0." })
+  unassigned: number;
+
+  @ApiProperty({ description: "quantity × unitPrice, LKR." })
+  revenue: number;
+
+  @ApiProperty({ description: "Sum of quantity × unit price over pieces that aren't cancelled and have a price, LKR." })
+  cost: number;
+
+  @ApiProperty({ description: "revenue − cost, LKR." })
+  margin: number;
+
+  @ApiProperty({ description: "Some pieces that aren't cancelled have no unit price, so cost is incomplete." })
+  costIncomplete: boolean;
+
+  @ApiProperty({ format: "date-time", nullable: true, type: String })
+  deliveredAt: string | null;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+}
