@@ -31,6 +31,7 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
   return {
     id: r.id,
     status: r.status,
+    sellerId: r.sellerId,
     seller: { firstName: r.seller.firstName, lastName: r.seller.lastName },
     buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
     postId: r.postId,
@@ -197,9 +198,12 @@ export class SupplyRequestsService {
         );
       }
 
+      // Link it to the buyer's supplier entry for this seller, if they have one.
+      const supplier = await tx.supplier.findFirst({ where: { buyerId: buyer.id, sellerId: req.sellerId }, select: { id: true } });
       const supply = await tx.supply.create({
         data: {
           userId: buyer.id,
+          supplierId: supplier?.id ?? null,
           demandId: demand.id,
           portionId,
           supplierName: fullName(req.seller),

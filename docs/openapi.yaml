@@ -1637,6 +1637,233 @@ paths:
       summary: Remove a piece
       tags:
         - orders
+  /api/suppliers:
+    get:
+      description: Sorted by name, with how many supplies you've recorded from each.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supplier'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Your suppliers
+      tags:
+        - suppliers
+    post:
+      description: >-
+        With invite: true the response is a SupplierInvite (the link to share plus the supplier);
+        otherwise a Supplier.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSupplierRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Supplier'
+                  - $ref: '#/components/schemas/SupplierInvite'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Add a supplier
+      tags:
+        - suppliers
+  /api/suppliers/from-seller:
+    post:
+      description: >-
+        Only sellers who've sent you a supply request. Their accepted supplies are linked to the new
+        entry.
+      operationId: addSeller
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSellerAsSupplierRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such seller has sent you a request.
+        '409':
+          description: Already in your suppliers.
+      security:
+        - agrisync_session: []
+      summary: Add an AgriSync seller to your suppliers
+      tags:
+        - suppliers
+  /api/suppliers/sellers/{sellerId}:
+    get:
+      operationId: seller
+      parameters:
+        - name: sellerId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerDetails'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such seller has sent you a request.
+      security:
+        - agrisync_session: []
+      summary: Basic details of a seller who has sent you requests
+      tags:
+        - suppliers
+  /api/suppliers/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSupplierRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such supplier of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit a supplier
+      tags:
+        - suppliers
+    delete:
+      description: Supplies recorded from them keep the supplier's name.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such supplier of yours.
+      security:
+        - agrisync_session: []
+      summary: Remove a supplier
+      tags:
+        - suppliers
+  /api/suppliers/{id}/invite:
+    post:
+      description: >-
+        Creates it the first time. When they sign up as a seller with it, they're linked to this
+        supplier entry.
+      operationId: invite
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvite'
+        '400':
+          description: Already on AgriSync.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such supplier of yours.
+      security:
+        - agrisync_session: []
+      summary: Get an invite link for a supplier
+      tags:
+        - suppliers
+  /api/supplier-invites/{token}:
+    get:
+      description: No sign-in needed.
+      operationId: preview
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvitePreview'
+        '404':
+          description: Unknown or already used.
+      summary: Look up an invite link
+      tags:
+        - suppliers
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -1781,6 +2008,11 @@ components:
           description: Buyer or seller.
           allOf:
             - $ref: '#/components/schemas/AccountType'
+        inviteToken:
+          type: string
+          description: >-
+            Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller
+            with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
       required:
         - firstName
         - lastName
@@ -2689,6 +2921,11 @@ components:
         supplierName:
           type: string
           example: Lanka Agro Suppliers
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your supplier entry, when chosen from your list.
         date:
           type: string
           format: date
@@ -2732,6 +2969,7 @@ components:
         - demandPeriodStart
         - demandPeriodEnd
         - supplierName
+        - supplierId
         - date
         - quantity
         - unitPrice
@@ -2755,6 +2993,13 @@ components:
             Which of the demand's portions this fills. Required when the demand is filled in
             portions (several suppliers can fill the same portion); leave out or null for demands
             filled at once.
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
+            the supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -2793,6 +3038,13 @@ components:
             Which of the demand's portions this fills. Required when the demand is filled in
             portions (several suppliers can fill the same portion); leave out or null for demands
             filled at once.
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
+            the supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -3102,6 +3354,10 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/SupplyRequestStatus'
+        sellerId:
+          type: string
+          format: uuid
+          description: The seller's user id (buyers can look them up at /api/suppliers/sellers/{id}).
         seller:
           $ref: '#/components/schemas/SupplyRequestParty'
         buyer:
@@ -3190,6 +3446,7 @@ components:
       required:
         - id
         - status
+        - sellerId
         - seller
         - buyer
         - postId
@@ -3480,3 +3737,250 @@ components:
           allOf:
             - $ref: '#/components/schemas/OrderPieceStatus'
       description: Fields to change; omitted fields stay as they are.
+    SupplierSeller:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          example: Sunil
+        lastName:
+          type: string
+          example: Perera
+      description: The AgriSync seller a supplier is linked to.
+      required:
+        - id
+        - firstName
+        - lastName
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Sunil Perera
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        products:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        seller:
+          nullable: true
+          description: Set once they're on AgriSync as a seller.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/SupplierSeller'
+        invited:
+          type: boolean
+          description: An invite link is out and hasn't been used yet.
+        invitedAt:
+          type: string
+          format: date-time
+          nullable: true
+        supplyCount:
+          type: number
+          description: Supplies you've recorded from them.
+        lastSupplyDate:
+          type: string
+          format: date
+          nullable: true
+          description: Day of their latest supply.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - location
+        - products
+        - notes
+        - seller
+        - invited
+        - invitedAt
+        - supplyCount
+        - lastSupplyDate
+        - createdAt
+    SupplierInvite:
+      type: object
+      properties:
+        token:
+          type: string
+        url:
+          type: string
+          example: http://localhost:3000/register?invite=…
+        supplier:
+          $ref: '#/components/schemas/Supplier'
+      description: A link the supplier opens to sign up as a seller, linked to you.
+      required:
+        - token
+        - url
+        - supplier
+    CreateSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Sunil Perera
+          maxLength: 100
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          example: sunil@example.com
+          maxLength: 254
+          nullable: true
+        location:
+          type: string
+          example: Nuwara Eliya
+          maxLength: 100
+          nullable: true
+        products:
+          type: string
+          example: Carrots, leeks, cabbage
+          maxLength: 200
+          nullable: true
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+        invite:
+          type: boolean
+          default: false
+          description: Also create an invite link for them to join AgriSync as a seller.
+      description: Someone you get supplies from.
+      required:
+        - name
+    AddSellerAsSupplierRequest:
+      type: object
+      properties:
+        sellerId:
+          type: string
+          format: uuid
+          description: A seller who has sent you a supply request (see SupplyRequest.sellerId).
+      required:
+        - sellerId
+    SellerRequestStats:
+      type: object
+      properties:
+        total:
+          type: number
+        pending:
+          type: number
+        accepted:
+          type: number
+        rejected:
+          type: number
+        delivered:
+          type: number
+          description: Accepted requests the seller has delivered.
+      description: A seller's supply requests to you.
+      required:
+        - total
+        - pending
+        - accepted
+        - rejected
+        - delivered
+    SellerDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          example: Sunil
+        lastName:
+          type: string
+          example: Perera
+        email:
+          type: string
+          example: sunil@example.com
+        memberSince:
+          type: string
+          format: date-time
+        requests:
+          $ref: '#/components/schemas/SellerRequestStats'
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your supplier entry for them, if they're in your list.
+      description: Basic details of a seller who has sent you supply requests.
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - memberSince
+        - requests
+        - supplierId
+    UpdateSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Sunil Perera
+          maxLength: 100
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          example: sunil@example.com
+          maxLength: 254
+          nullable: true
+        location:
+          type: string
+          example: Nuwara Eliya
+          maxLength: 100
+          nullable: true
+        products:
+          type: string
+          example: Carrots, leeks, cabbage
+          maxLength: 200
+          nullable: true
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: Fields to change; omitted fields stay as they are.
+    SupplierInvitePreview:
+      type: object
+      properties:
+        buyerName:
+          type: string
+          example: Nimal Silva
+          description: The buyer who sent the invite.
+        name:
+          type: string
+          example: Sunil Perera
+          description: The name the buyer saved for the supplier.
+        email:
+          type: string
+          nullable: true
+      description: What the sign-up page shows for an invite link.
+      required:
+        - buyerName
+        - name
+        - email

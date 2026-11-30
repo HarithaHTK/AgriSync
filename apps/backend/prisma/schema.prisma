@@ -48,6 +48,8 @@ model User {
   sentRequests       SupplyRequest[]     @relation("SellerRequests")
   receivedRequests   SupplyRequest[]     @relation("BuyerRequests")
   sellerOrders       SellerOrder[]
+  suppliers          Supplier[]          @relation("BuyerSuppliers")
+  supplierOf         Supplier[]          @relation("SellerSupplierLinks")
 
   @@map("users")
 }
@@ -234,6 +236,9 @@ model Supply {
   /// The daily consumption record created when this supply was marked SUPPLIED.
   consumptionRecordId String?            @unique @map("consumption_record_id") @db.Uuid
   consumptionRecord   ConsumptionRecord? @relation(fields: [consumptionRecordId], references: [id], onDelete: SetNull)
+  /// The buyer's supplier entry, when chosen from their Suppliers list. supplierName stays as the snapshot.
+  supplierId          String?            @map("supplier_id") @db.Uuid
+  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   /// The seller's request this supply was created from, when it came through the feed.
   request             SupplyRequest?
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -242,6 +247,7 @@ model Supply {
   @@index([userId, date])
   @@index([demandId])
   @@index([portionId])
+  @@index([supplierId])
   @@map("supplies")
 }
 
@@ -422,4 +428,32 @@ model OrderPiece {
 
   @@index([orderId])
   @@map("order_pieces")
+}
+
+/// Someone a buyer gets supplies from, kept in the buyer's Suppliers list. May be linked to an AgriSync seller,
+/// either added from a seller's request or joined through the buyer's invite link.
+model Supplier {
+  id          String    @id @default(uuid()) @db.Uuid
+  buyerId     String    @map("buyer_id") @db.Uuid
+  buyer       User      @relation("BuyerSuppliers", fields: [buyerId], references: [id], onDelete: Cascade)
+  name        String
+  phone       String?
+  email       String?
+  location    String?
+  /// What they supply, free text.
+  products    String?
+  notes       String?
+  /// The AgriSync seller this supplier is, once linked.
+  sellerId    String?   @map("seller_id") @db.Uuid
+  seller      User?     @relation("SellerSupplierLinks", fields: [sellerId], references: [id], onDelete: SetNull)
+  /// Secret for the invite link; cleared once someone signs up with it.
+  inviteToken String?   @unique @map("invite_token")
+  invitedAt   DateTime? @map("invited_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  supplies    Supply[]
+
+  @@unique([buyerId, sellerId])
+  @@index([buyerId])
+  @@map("suppliers")
 }

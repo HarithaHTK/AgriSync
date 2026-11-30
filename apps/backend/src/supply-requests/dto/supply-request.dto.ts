@@ -95,6 +95,9 @@ export class SupplyRequestDto {
   @ApiProperty({ enum: SUPPLY_REQUEST_STATUSES, enumName: "SupplyRequestStatus" })
   status: SupplyRequestStatusName;
 
+  @ApiProperty({ format: "uuid", description: "The seller's user id (buyers can look them up at /api/suppliers/sellers/{id})." })
+  sellerId: string;
+
   @ApiProperty({ type: SupplyRequestPartyDto })
   seller: SupplyRequestPartyDto;
 

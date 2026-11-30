@@ -1,8 +1,9 @@
-import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import {
   IsEmail,
   IsIn,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -102,6 +103,16 @@ export class RegisterDto {
         : "Choose whether you are a buyer or a seller.",
   })
   accountType: AccountType;
+
+  @ApiPropertyOptional({
+    description:
+      "Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller with it links you to " +
+      "that buyer's supplier entry. Unknown or used tokens are ignored.",
+  })
+  @IsOptional()
+  @MaxLength(100)
+  @IsString()
+  inviteToken?: string;
 }
 
 @ApiSchema({ name: "User", description: "A portal account (never includes the password hash)." })

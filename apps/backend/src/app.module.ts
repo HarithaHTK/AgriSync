@@ -10,6 +10,7 @@ import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { ProductsModule } from "./products/products.module.js";
+import { SuppliersModule } from "./suppliers/suppliers.module.js";
 import { SupplyRequestsModule } from "./supply-requests/supply-requests.module.js";
 import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
 
@@ -33,6 +34,7 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     FeedModule,
     SupplyRequestsModule,
     OrdersModule,
+    SuppliersModule,
   ],
 })
 export class AppModule {}
