@@ -149,6 +149,9 @@ export class SupplyRequestDto {
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The supply created on accept." })
   supplyId: string | null;
 
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The seller's order, created on accept." })
+  orderId: string | null;
+
   @ApiProperty({
     description:
       "Buyer view, pending requests only: accepting would take the demand (or portion) over what's still not arranged " +

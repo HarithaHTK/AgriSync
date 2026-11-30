@@ -12,6 +12,7 @@ const REQUEST_INCLUDE = {
   seller: { select: { firstName: true, lastName: true } },
   buyer: { select: { firstName: true, lastName: true } },
   post: { select: { status: true } },
+  order: { select: { id: true } },
 } as const satisfies Prisma.SupplyRequestInclude;
 type RequestRow = Prisma.SupplyRequestGetPayload<{ include: typeof REQUEST_INCLUDE }>;
 
@@ -48,6 +49,7 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
     notes: r.notes,
     rejectReason: r.rejectReason,
     supplyId: r.supplyId,
+    orderId: r.order?.id ?? null,
     overCommits,
     decidedAt: r.decidedAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
@@ -208,11 +210,13 @@ export class SupplyRequestsService {
           status: "PENDING",
         },
       });
-      const updated = await tx.supplyRequest.update({
+      await tx.supplyRequest.update({
         where: { id },
         data: { status: "ACCEPTED", supplyId: supply.id, portionId, decidedAt: new Date() },
-        include: REQUEST_INCLUDE,
       });
+      // The seller now fills it from their Orders tab.
+      await tx.sellerOrder.create({ data: { sellerId: req.sellerId, requestId: id } });
+      const updated = await tx.supplyRequest.findUniqueOrThrow({ where: { id }, include: REQUEST_INCLUDE });
       await this.feed.syncDemand(tx, demand.id);
       return toDto(updated);
     });

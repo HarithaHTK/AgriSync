@@ -1144,6 +1144,499 @@ paths:
       summary: Change a supply's status
       tags:
         - supply & demand
+  /api/feed:
+    get:
+      description: >-
+        Every published demand, open ones first, then most recently changed. Closed posts (fulfilled
+        or withdrawn) stay listed with their full change history. Buyers are shown by name only.
+      operationId: list
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeedPostStatus'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedPost'
+        '400':
+          description: Invalid filter.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: The AgriSync feed of buyers' demands
+      tags:
+        - feed
+    post:
+      description: >-
+        Sellers see what's still needed (quantity minus everything arranged). The post updates as
+        you edit the demand and its supplies (pending supplies still count as needed), and closes
+        once suppliers have agreed to or delivered the whole quantity.
+      operationId: publish
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishFeedPostRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPost'
+        '400':
+          description: Not one of your demands, or it's already fulfilled.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '409':
+          description: The demand is already published.
+      security:
+        - agrisync_session: []
+      summary: Publish one of your demands to the feed
+      tags:
+        - feed
+  /api/feed/mine:
+    get:
+      description: Newest first; use demandId to match them to your demands.
+      operationId: mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedPost'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Your published posts
+      tags:
+        - feed
+  /api/feed/{id}:
+    delete:
+      description: Sellers no longer see it, history included. The demand stays and can be published again.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such post of yours.
+      security:
+        - agrisync_session: []
+      summary: Remove one of your posts from the feed
+      tags:
+        - feed
+  /api/supply-requests:
+    post:
+      description: >-
+        The buyer reviews it in their Requests tab; nothing is added to their supplies until they
+        accept. Quantity is capped at what the post (or portion) still needs.
+      operationId: send
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: Validation failed, the post is closed or gone, or the quantity is more than needed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '409':
+          description: You already have a pending request for this post (and portion).
+      security:
+        - agrisync_session: []
+      summary: Request to supply part of a feed post
+      tags:
+        - supply requests
+    get:
+      description: Newest first; decided ones stay listed.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplyRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Sellers' requests on your demands
+      tags:
+        - supply requests
+  /api/supply-requests/mine:
+    get:
+      description: Newest first, with where each one stands.
+      operationId: mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplyRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Your supply requests
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/withdraw:
+    post:
+      operationId: withdraw
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such request of yours.
+      security:
+        - agrisync_session: []
+      summary: Withdraw one of your pending requests
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/accept:
+    post:
+      description: >-
+        Adds it to your supplies as a PENDING supply from that seller, against the demand (and
+        portion).
+      operationId: accept
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more, or its demand or portion no longer exists.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such request on your demands.
+        '409':
+          description: 'It would go over what''s still not arranged; send force: true to accept anyway.'
+      security:
+        - agrisync_session: []
+      summary: Accept a request
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/reject:
+    post:
+      description: The seller sees it as rejected, with your reason if you give one.
+      operationId: reject
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such request on your demands.
+      security:
+        - agrisync_session: []
+      summary: Reject a request
+      tags:
+        - supply requests
+  /api/orders:
+    get:
+      description: Supply requests buyers accepted, newest first.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerOrder'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Your orders
+      tags:
+        - orders
+  /api/orders/{id}:
+    get:
+      operationId: get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: One of your orders, with its supplier pieces
+      tags:
+        - orders
+    patch:
+      description: >-
+        DELIVERED also marks the buyer's supply SUPPLIED. Delivered and cancelled orders can't
+        change status.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, the order is closed, or the buyer cancelled or removed the supply.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: Change an order's status or notes
+      tags:
+        - orders
+  /api/orders/{id}/pieces:
+    post:
+      description: Pieces that aren't cancelled can add up to the order quantity. Returns the updated order.
+      operationId: addPiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderPieceRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, too much quantity, or the order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: Add a supplier piece
+      tags:
+        - orders
+  /api/orders/{id}/pieces/{pieceId}:
+    patch:
+      description: Returns the updated order.
+      operationId: updatePiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: pieceId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderPieceRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, too much quantity, or the order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such order or piece.
+      security:
+        - agrisync_session: []
+      summary: Edit a piece or change its status
+      tags:
+        - orders
+    delete:
+      description: Returns the updated order.
+      operationId: removePiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: pieceId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: The order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such order or piece.
+      security:
+        - agrisync_session: []
+      summary: Remove a piece
+      tags:
+        - orders
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -2218,6 +2711,11 @@ components:
           format: uuid
           nullable: true
           description: The daily consumption record created when this supply was marked SUPPLIED.
+        requestId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The seller's supply request this came from, when it was accepted from the feed.
         createdAt:
           type: string
           format: date-time
@@ -2240,6 +2738,7 @@ components:
         - notes
         - status
         - consumptionRecordId
+        - requestId
         - createdAt
     CreateSupplyRequest:
       type: object
@@ -2337,3 +2836,647 @@ components:
         price. Moving away from SUPPLIED removes that record.
       required:
         - status
+    FeedPostStatus:
+      type: string
+      enum:
+        - OPEN
+        - CLOSED
+    FeedPostBuyer:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Nimal
+        lastName:
+          type: string
+          example: Perera
+      required:
+        - firstName
+        - lastName
+    FeedPostPortion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The demand portion; sellers pass it when requesting to supply this portion.
+        dueDate:
+          type: string
+          format: date
+          example: '2026-12-02'
+        quantity:
+          type: number
+          example: 25
+        remaining:
+          type: number
+          example: 15
+          description: 'Still needed for this portion: quantity − agreed and supplied, never below 0.'
+      required:
+        - id
+        - dueDate
+        - quantity
+        - remaining
+    FeedPostEventType:
+      type: string
+      enum:
+        - PUBLISHED
+        - INCREASED
+        - REDUCED
+        - ARRANGED
+        - CLOSED
+        - REOPENED
+        - WITHDRAWN
+    FeedPostEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FeedPostEventType'
+        quantity:
+          type: number
+          example: 150
+        remaining:
+          type: number
+          example: 120
+        previousQuantity:
+          type: number
+          nullable: true
+          example: 100
+        previousRemaining:
+          type: number
+          nullable: true
+          example: 70
+        createdAt:
+          type: string
+          format: date-time
+      description: One change to a post. `previous*` are set when that value changed.
+      required:
+        - id
+        - type
+        - quantity
+        - remaining
+        - previousQuantity
+        - previousRemaining
+        - createdAt
+    FeedPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null once the buyer deleted the demand.
+        buyer:
+          $ref: '#/components/schemas/FeedPostBuyer'
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-30'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-12-06'
+        unit:
+          type: string
+          example: kg
+        fulfillment:
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        notes:
+          type: string
+          nullable: true
+        quantity:
+          type: number
+          example: 100
+        supplied:
+          type: number
+          example: 30
+          description: Quantity delivered (SUPPLIED).
+        arranged:
+          type: number
+          example: 50
+          description: >-
+            Quantity suppliers have agreed to or delivered (AGREED + SUPPLIED). PENDING supplies
+            don't count.
+        remaining:
+          type: number
+          example: 50
+          description: 'Still needed: quantity − arranged, never below 0. The post closes when this reaches 0.'
+        portions:
+          description: Empty unless the demand is filled in portions.
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedPostPortion'
+        status:
+          allOf:
+            - $ref: '#/components/schemas/FeedPostStatus'
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        events:
+          description: Every change, newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedPostEvent'
+      description: >-
+        A buyer's demand published to the AgriSync feed. It follows the demand: quantity and
+        still-needed update as the buyer edits it, and it closes (but stays listed) once suppliers
+        have agreed to the whole quantity, or the demand is withdrawn.
+      required:
+        - id
+        - demandId
+        - buyer
+        - product
+        - category
+        - period
+        - periodStart
+        - periodEnd
+        - unit
+        - fulfillment
+        - notes
+        - quantity
+        - supplied
+        - arranged
+        - remaining
+        - portions
+        - status
+        - closedAt
+        - publishedAt
+        - updatedAt
+        - events
+    PublishFeedPostRequest:
+      type: object
+      properties:
+        demandId:
+          type: string
+          format: uuid
+          description: One of your demands that isn't fulfilled yet.
+      required:
+        - demandId
+    SendSupplyRequestRequest:
+      type: object
+      properties:
+        postId:
+          type: string
+          format: uuid
+          description: An open post from the feed (see /api/feed).
+        portionId:
+          type: string
+          format: uuid
+          description: >-
+            Required when the demand is filled in portions: one of the post's portions
+            (portions[].id).
+        quantity:
+          type: number
+          example: 30
+          description: Quantity in the post's unit, up to what it (or the portion) still needs.
+        unitPrice:
+          type: number
+          example: 150
+          description: Your price in LKR per unit (up to 2 decimals).
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day you'd deliver (YYYY-MM-DD). Defaults to the portion's day in the portal; any day is
+            allowed and the buyer decides.
+        notes:
+          type: string
+          example: Grade A, delivered to your store
+          maxLength: 500
+      description: A seller's offer to supply part of a feed post's demand.
+      required:
+        - postId
+        - quantity
+        - unitPrice
+        - date
+    SupplyRequestStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACCEPTED
+        - REJECTED
+        - WITHDRAWN
+        - CANCELLED
+    SupplyRequestParty:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Nimal
+        lastName:
+          type: string
+          example: Perera
+      required:
+        - firstName
+        - lastName
+    SupplyRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestStatus'
+        seller:
+          $ref: '#/components/schemas/SupplyRequestParty'
+        buyer:
+          $ref: '#/components/schemas/SupplyRequestParty'
+        postId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null once the post was removed.
+        postStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FeedPostStatus'
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null once the demand was deleted.
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        portionDueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Day the portion is needed by, for portioned demands.
+        product:
+          type: string
+          example: Carrots
+        unit:
+          type: string
+          example: kg
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        quantity:
+          type: number
+          example: 30
+        unitPrice:
+          type: number
+          example: 150
+          description: LKR per unit.
+        date:
+          type: string
+          format: date
+          description: Proposed delivery day.
+        notes:
+          type: string
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
+        supplyId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The supply created on accept.
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The seller's order, created on accept.
+        overCommits:
+          type: boolean
+          description: >-
+            Buyer view, pending requests only: accepting would take the demand (or portion) over
+            what's still not arranged with suppliers (counting pending supplies). Always false for
+            sellers.
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        A seller's request, made from a feed post, to supply part of a buyer's demand. Accepting it
+        adds a PENDING supply to the buyer's records.
+      required:
+        - id
+        - status
+        - seller
+        - buyer
+        - postId
+        - postStatus
+        - demandId
+        - portionId
+        - portionDueDate
+        - product
+        - unit
+        - period
+        - periodStart
+        - periodEnd
+        - quantity
+        - unitPrice
+        - date
+        - notes
+        - rejectReason
+        - supplyId
+        - orderId
+        - overCommits
+        - decidedAt
+        - createdAt
+    AcceptSupplyRequestRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          default: false
+          description: >-
+            Accept even if it takes the demand (or portion) over what's still not arranged with
+            suppliers.
+    RejectSupplyRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Price is too high
+          maxLength: 300
+          description: Shown to the seller.
+    SellerOrderStatus:
+      type: string
+      enum:
+        - IN_PROGRESS
+        - READY
+        - DELIVERED
+        - CANCELLED
+    OrderPieceStatus:
+      type: string
+      enum:
+        - PENDING
+        - CONFIRMED
+        - RECEIVED
+        - CANCELLED
+    OrderPiece:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+          example: Sunil (Nuwara Eliya)
+        supplierPhone:
+          type: string
+          nullable: true
+        quantity:
+          type: number
+          example: 20
+        unitPrice:
+          type: number
+          nullable: true
+          description: LKR per unit you pay.
+        date:
+          type: string
+          format: date
+        notes:
+          type: string
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - supplierName
+        - supplierPhone
+        - quantity
+        - unitPrice
+        - date
+        - notes
+        - status
+        - createdAt
+    SellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SellerOrderStatus'
+        notes:
+          type: string
+          nullable: true
+        buyer:
+          $ref: '#/components/schemas/SupplyRequestParty'
+        product:
+          type: string
+          example: Carrots
+        unit:
+          type: string
+          example: kg
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        portionDueDate:
+          type: string
+          format: date
+          nullable: true
+        quantity:
+          type: number
+          example: 100
+          description: What you agreed to deliver.
+        unitPrice:
+          type: number
+          example: 150
+          description: LKR per unit the buyer pays.
+        date:
+          type: string
+          format: date
+          description: Agreed delivery day.
+        buyerSupplyStatus:
+          nullable: true
+          description: The buyer's supply for this order; null when the buyer deleted it.
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        pieces:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPiece'
+        assigned:
+          type: number
+          description: Quantity in pieces that aren't cancelled.
+        received:
+          type: number
+          description: Quantity in RECEIVED pieces.
+        unassigned:
+          type: number
+          description: quantity − assigned, never below 0.
+        revenue:
+          type: number
+          description: quantity × unitPrice, LKR.
+        cost:
+          type: number
+          description: Sum of quantity × unit price over pieces that aren't cancelled and have a price, LKR.
+        margin:
+          type: number
+          description: revenue − cost, LKR.
+        costIncomplete:
+          type: boolean
+          description: Some pieces that aren't cancelled have no unit price, so cost is incomplete.
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        An accepted supply request the seller fills, optionally split into pieces from smaller
+        suppliers.
+      required:
+        - id
+        - requestId
+        - status
+        - notes
+        - buyer
+        - product
+        - unit
+        - period
+        - periodStart
+        - periodEnd
+        - portionDueDate
+        - quantity
+        - unitPrice
+        - date
+        - buyerSupplyStatus
+        - pieces
+        - assigned
+        - received
+        - unassigned
+        - revenue
+        - cost
+        - margin
+        - costIncomplete
+        - deliveredAt
+        - createdAt
+    UpdateOrderRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SellerOrderStatus'
+        notes:
+          type: string
+          example: Collect from the Dambulla market
+          maxLength: 500
+          nullable: true
+      description: >-
+        DELIVERED marks the buyer's supply SUPPLIED (dated the delivery day, or today if that's
+        still ahead) and can't be undone here. CANCELLED doesn't change the buyer's supply; tell the
+        buyer.
+    CreateOrderPieceRequest:
+      type: object
+      properties:
+        supplierName:
+          type: string
+          example: Sunil (Nuwara Eliya)
+          maxLength: 100
+        supplierPhone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        quantity:
+          type: number
+          example: 20
+          description: Quantity in the order's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 120
+          description: What you pay, in LKR per unit.
+          nullable: true
+        date:
+          type: string
+          example: '2026-12-02'
+          description: Day you collect it (YYYY-MM-DD).
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: Part of an order sourced from a smaller supplier.
+      required:
+        - supplierName
+        - quantity
+        - date
+    UpdateOrderPieceRequest:
+      type: object
+      properties:
+        supplierName:
+          type: string
+          example: Sunil (Nuwara Eliya)
+          maxLength: 100
+        supplierPhone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        quantity:
+          type: number
+          example: 20
+          description: Quantity in the order's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 120
+          description: What you pay, in LKR per unit.
+          nullable: true
+        date:
+          type: string
+          example: '2026-12-02'
+          description: Day you collect it (YYYY-MM-DD).
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
+      description: Fields to change; omitted fields stay as they are.
