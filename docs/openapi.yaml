@@ -1148,9 +1148,9 @@ paths:
     get:
       description: >-
         Sellers see buyers' demands. Suppliers see sellers' orders that still need suppliers, plus
-        buyers' demands the buyer shared with suppliers. Open posts first, then most recently
-        changed; closed posts (fulfilled or withdrawn) stay listed with their full change history.
-        Publishers are shown by name only.
+        buyers' demands the buyer shared with suppliers. Buyers see other buyers' demands, view
+        only. Open posts first, then most recently changed; closed posts (fulfilled or withdrawn)
+        stay listed with their full change history. Publishers are shown by name only.
       operationId: list
       parameters:
         - name: status
@@ -1172,7 +1172,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: The AgriSync feed
