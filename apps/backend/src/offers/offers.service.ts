@@ -41,13 +41,14 @@ const MINE_INCLUDE = {
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
 
-/** Whose offers each role sees in the market. Sellers see other sellers' stock to compare prices. */
+/** Whose offers each role sees in the market. Sellers and suppliers see each other's stock to compare prices. */
 const VISIBLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["SELLER", "SUPPLIER"],
   SELLER: ["SELLER", "SUPPLIER"],
+  SUPPLIER: ["SELLER", "SUPPLIER"],
 };
 
-/** Whose offers each role can request: sellers only buy from suppliers. */
+/** Whose offers each role can request: sellers only buy from suppliers; suppliers only sell. */
 const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["SELLER", "SUPPLIER"],
   SELLER: ["SUPPLIER"],
@@ -139,7 +140,7 @@ export class OffersService {
 
   // ---- Offers ----
 
-  /** The market: buyers and sellers see sellers' and suppliers' offers, never their own. */
+  /** The market: everyone but admins sees sellers' and suppliers' offers, never their own. */
   async listMarket(user: User, query: ListProduceOffersQueryDto): Promise<ProduceOfferDto[]> {
     const rows = await this.prisma.produceOffer.findMany({
       where: {

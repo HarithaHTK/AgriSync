@@ -35,11 +35,12 @@ export class OffersController {
   constructor(private readonly service: OffersService) {}
 
   @Get()
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "The produce market",
     description:
-      "Buyers and sellers see sellers' and suppliers' produce offers (sellers can only request suppliers'). Never your own. Open offers " +
+      "Buyers, sellers and suppliers see sellers' and suppliers' produce offers (sellers can only request suppliers'; " +
+      "suppliers only view). Never your own. Open offers " +
       "first, then most recently changed. Posters are shown by name only.",
   })
   @ApiOkResponse({ type: [ProduceOfferDto] })
