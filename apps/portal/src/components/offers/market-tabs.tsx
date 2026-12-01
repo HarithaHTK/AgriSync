@@ -1,0 +1,139 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { TabPanel, TabView } from "primereact/tabview";
+import { Tag } from "primereact/tag";
+import { useState } from "react";
+import type { Demand, FeedPost, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import { FeedView } from "../feed/feed-view";
+import { MarketView } from "./market-view";
+import { MARKET_TABS, type MarketTab } from "./offer-utils";
+
+const isOpen = (o: ProduceOffer) => o.status === "OPEN" && !o.expired && o.available > 0;
+
+type Viewer = "BUYER" | "SELLER" | "SUPPLIER";
+
+/** Who can request offers on which tab (matches the backend's REQUESTABLE_FOR). Feed posts are requested elsewhere. */
+const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = { BUYER: ["SELLER", "SUPPLIER"], SELLER: ["SUPPLIER"], SUPPLIER: [] };
+
+/** Tab labels and intros per viewer. */
+const COPY = {
+  BUYER: {
+    sellers: {
+      title: "Sellers' stock",
+      intro:
+        "Stock sellers have ready that no buyer has taken yet. Found something you need? Request part of it for one of your demands; if the seller accepts, it's added to your supplies at their price.",
+    },
+    suppliers: {
+      title: "Supplier produce",
+      intro:
+        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of it for one of your demands; if the supplier accepts, it's added to your supplies at their price.",
+    },
+  },
+  SELLER: {
+    sellers: {
+      title: "Other sellers' stock",
+      intro: "Stock other sellers have ready that no buyer has taken yet, with their prices. Compare it with your own; only buyers can request it.",
+    },
+    suppliers: {
+      title: "Supplier produce",
+      intro:
+        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of an offer for one of your orders; if the supplier accepts, they're added to the order as a confirmed supplier at their price.",
+    },
+  },
+  SUPPLIER: {
+    sellers: {
+      title: "Sellers' stock",
+      intro: "Stock sellers have ready that no buyer has taken yet, with their prices. Use it to see what's on offer and price your own produce.",
+    },
+    suppliers: {
+      title: "Supplier produce",
+      intro: "Produce other suppliers have grown that no seller or buyer has taken yet, with their prices. Compare it with your own under My produce.",
+    },
+  },
+} as const;
+
+/**
+ * The Market for every role, in one place: what buyers need (for suppliers, also sellers' orders passed on from
+ * buyers; for buyers, other buyers' demands, view only), what sellers have in stock and what suppliers have grown.
+ * Buyers request sellers' and suppliers' offers for a demand, sellers suppliers' offers for an order; the rest is view
+ * only, to compare prices. The tab is kept in `?tab=`.
+ */
+export function MarketTabs({
+  viewer,
+  initialTab,
+  posts,
+  supplyRequests = [],
+  offers,
+  offerRequests = [],
+  orders = [],
+  demands = [],
+}: {
+  viewer: Viewer;
+  initialTab: MarketTab;
+  posts: FeedPost[];
+  supplyRequests?: SupplyRequest[];
+  offers: ProduceOffer[];
+  offerRequests?: OfferRequest[];
+  orders?: SellerOrder[];
+  demands?: Demand[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [tab, setTab] = useState<MarketTab>(initialTab);
+  const sellerOffers = offers.filter((o) => o.posterRole === "SELLER");
+  const supplierOffers = offers.filter((o) => o.posterRole === "SUPPLIER");
+  const copy = COPY[viewer];
+
+  /** One poster role's offers: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
+  function offerTab(role: OfferPosterRole, list: ProduceOffer[], c: { title: string; intro: string }) {
+    const requester = viewer === "SUPPLIER" ? "SELLER" : viewer;
+    return REQUESTABLE[viewer].includes(role) ? (
+      <MarketView
+        offers={list}
+        myRequests={offerRequests.filter((r) => r.posterRole === role)}
+        viewer={requester}
+        demands={demands}
+        orders={orders}
+        title={c.title}
+        intro={c.intro}
+      />
+    ) : (
+      <MarketView offers={list} viewer={requester} readOnly title={c.title} intro={c.intro} />
+    );
+  }
+
+  function choose(next: MarketTab) {
+    setTab(next);
+    router.replace(next === "demands" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
+  }
+
+  return (
+    <>
+      <TabView activeIndex={MARKET_TABS.indexOf(tab)} onTabChange={(e) => choose(MARKET_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Buyer demands" count={posts.filter((p) => p.status === "OPEN").length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-briefcase" label={copy.sellers.title} count={sellerOffers.filter(isOpen).length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.suppliers.title} count={supplierOffers.filter(isOpen).length} />} />
+      </TabView>
+
+      {tab === "demands" &&
+        (viewer === "BUYER" ? (
+          <FeedView posts={posts} viewer="BUYER" />
+        ) : (
+          <FeedView posts={posts} myRequests={supplyRequests} viewer={viewer} requestsHref={viewer === "SELLER" ? "/seller/requests" : "/supplier/requests"} />
+        ))}
+      {tab === "sellers" && offerTab("SELLER", sellerOffers, copy.sellers)}
+      {tab === "suppliers" && offerTab("SUPPLIER", supplierOffers, copy.suppliers)}
+    </>
+  );
+}
+
+function TabHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
+  return (
+    <span className="flex align-items-center gap-2">
+      <i className={icon} />
+      {label}
+      <Tag value={String(count)} severity={count > 0 ? "success" : "secondary"} rounded />
+    </span>
+  );
+}

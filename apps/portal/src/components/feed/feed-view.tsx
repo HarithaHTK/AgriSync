@@ -94,19 +94,21 @@ const dateTime = (iso: string) =>
 /**
  * The AgriSync feed, with search, filters and each post's change history. Sellers see buyers' demands; suppliers see
  * sellers' orders that still need suppliers and buyers' demands shared with suppliers. Both can request to supply.
+ * Buyers see other buyers' demands, view only.
  */
 export function FeedView({
   posts,
-  myRequests,
+  myRequests = [],
   viewer,
-  requestsHref,
+  requestsHref = "",
 }: {
   posts: FeedPost[];
   /** The signed-in user's own requests. */
-  myRequests: SupplyRequest[];
-  viewer: "SELLER" | "SUPPLIER";
+  myRequests?: SupplyRequest[];
+  /** Buyers only view the feed: no requests. */
+  viewer: "BUYER" | "SELLER" | "SUPPLIER";
   /** Their My requests page. */
-  requestsHref: string;
+  requestsHref?: string;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -147,9 +149,14 @@ export function FeedView({
   return (
     <>
     <Toast ref={toast} />
-    <SectionCard title={<span>AgriSync feed <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
+    <SectionCard title={<span>Market <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        {viewer === "SUPPLIER" ? (
+        {viewer === "BUYER" ? (
+          <>
+            Demands other buyers have published, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
+            them. Fulfilled or withdrawn demands stay here marked closed.
+          </>
+        ) : viewer === "SUPPLIER" ? (
           <>
             Sellers post the part of their orders they still need suppliers for, and buyers can share their demands with suppliers too.
             Offer to supply part of a seller&apos;s order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
@@ -169,7 +176,7 @@ export function FeedView({
           <InputText
             value={search}
             onChange={(e) => setFilter(() => setSearch(e.target.value))}
-            placeholder={viewer === "SUPPLIER" ? "Search products, categories or names" : "Search products, categories or buyers"}
+            placeholder={viewer === "SELLER" || viewer === "BUYER" ? "Search products, categories or buyers" : "Search products, categories or names"}
             aria-label="Search"
             className="w-full"
           />
@@ -198,25 +205,28 @@ export function FeedView({
           style={{ minWidth: "10rem" }}
         />
       </div>
-      <div className="flex flex-column gap-3 px-4 pb-4">
+      <div className="grid px-4 pb-4 m-0">
         {page.length ? (
           page.map((p) => (
-            <PostCard
-              key={p.id}
-              post={p}
-              pending={pendingByPost.get(p.id) ?? []}
-              showSource={viewer === "SUPPLIER"}
-              requestsHref={requestsHref}
-              onRequest={() => setRequesting(p)}
-            />
+            <div key={p.id} className="col-12 lg:col-6 p-2">
+              <PostCard
+                post={p}
+                pending={pendingByPost.get(p.id) ?? []}
+                showSource={viewer === "SUPPLIER"}
+                requestsHref={requestsHref}
+                onRequest={viewer === "BUYER" ? undefined : () => setRequesting(p)}
+              />
+            </div>
           ))
         ) : (
-          <p className="text-color-secondary m-0 py-4 text-center">
+          <p className="col-12 text-color-secondary m-0 py-4 text-center">
             {posts.length
               ? "No posts match your filters."
               : viewer === "SUPPLIER"
                 ? "Nothing has been posted for suppliers yet."
-                : "No buyer has published a demand yet."}
+                : viewer === "BUYER"
+                  ? "No other buyer has published a demand yet."
+                  : "No buyer has published a demand yet."}
           </p>
         )}
       </div>
@@ -257,7 +267,8 @@ function PostCard({
   /** Tag the post as a buyer's or a seller's (suppliers see both). */
   showSource: boolean;
   requestsHref: string;
-  onRequest: () => void;
+  /** Without it the post is view only (buyers): no request footer. */
+  onRequest?: () => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const qty = (n: number) => `${formatQty(n)} ${p.unit}`;
@@ -266,45 +277,51 @@ function PostCard({
   const arrangedPct = p.quantity ? Math.min(100, ((p.quantity - p.remaining) / p.quantity) * 100) : 100;
 
   return (
-    <article className="border-1 surface-border border-round p-3 flex flex-column gap-3" style={closed ? { opacity: 0.85 } : undefined}>
-      <header className="flex flex-wrap justify-content-between align-items-start gap-2">
-        <div className="flex flex-column gap-1">
+    <article className="border-1 surface-border border-round p-3 flex flex-column gap-2 h-full" style={closed ? { opacity: 0.8 } : undefined}>
+      <header className="flex justify-content-between align-items-start gap-2">
+        <span className="flex flex-column gap-1">
           <span className="flex align-items-center gap-2 flex-wrap">
             <strong className="text-lg">{p.product}</strong>
             <small className="text-color-secondary">{p.category ?? "Uncategorized"}</small>
+          </span>
+          <small className="text-color-secondary flex align-items-center gap-1 flex-wrap">
+            <i className={`${p.source === "SELLER" ? "pi pi-box" : "pi pi-building"} text-xs`} />
+            {p.postedBy.firstName} {p.postedBy.lastName} · {SOURCE_LABEL[p.source]}
             {showSource && (
               <Tag
                 value={p.source === "SELLER" ? "Seller's order" : "Buyer's demand · direct"}
-                icon={p.source === "SELLER" ? "pi pi-box" : "pi pi-building"}
                 severity={p.source === "SELLER" ? "info" : "warning"}
                 rounded
+                className="ml-1 text-xs"
               />
             )}
-          </span>
-          <small className="text-color-secondary">
-            {PERIOD_LABELS[p.period]} · {formatPeriod(p)}
-            {p.dueDate && <> · needed by {formatDue(p.dueDate)}</>} · posted by {p.postedBy.firstName} {p.postedBy.lastName}
-            {showSource && <> ({SOURCE_LABEL[p.source].toLowerCase()})</>} on <LocalDateTime iso={p.publishedAt} />
-            {p.updatedAt !== p.publishedAt && <> · updated <LocalDateTime iso={p.updatedAt} /></>}
           </small>
-        </div>
-        <div className="flex align-items-center gap-3">
+        </span>
+        <span className="flex align-items-center gap-1 flex-shrink-0">
           {closed ? (
             <Tag value={withdrawn ? "Closed · withdrawn" : "Closed · fulfilled"} icon="pi pi-lock" severity="secondary" />
           ) : (
             <Tag value="Open" icon="pi pi-megaphone" severity="success" />
           )}
           <HistoryButton count={p.events.length} onClick={() => setShowHistory(true)} />
-        </div>
+        </span>
       </header>
 
-      <div className="flex flex-column gap-1">
-        <span className="line-height-3">
-          <span className="text-color-secondary">Still needed </span>
-          <strong className={closed ? "line-through" : undefined}>{qty(p.remaining)}</strong>
-          <span className="text-color-secondary"> of {qty(p.quantity)}</span>
-          {p.supplied > 0 && <span className="text-color-secondary"> · {qty(p.supplied)} delivered</span>}
+      <div className="flex flex-wrap gap-4 align-items-end">
+        <span className="flex flex-column">
+          <small className="text-color-secondary">Still needed</small>
+          <strong className="text-xl">
+            <span className={closed ? "line-through" : undefined}>{qty(p.remaining)}</span>{" "}
+            <span className="text-base font-normal text-color-secondary">of {qty(p.quantity)}</span>
+          </strong>
         </span>
+        <span className="flex flex-column">
+          <small className="text-color-secondary">{p.dueDate ? "Needed by" : PERIOD_LABELS[p.period]}</small>
+          <strong className="text-xl">{p.dueDate ? formatDue(p.dueDate) : formatPeriod(p)}</strong>
+        </span>
+      </div>
+
+      <span className="flex flex-column gap-1">
         <span
           className="flex overflow-hidden border-round"
           style={{ height: "0.4rem", background: "var(--surface-200)" }}
@@ -313,7 +330,8 @@ function PostCard({
         >
           <span style={{ width: `${arrangedPct}%`, background: "var(--green-500)" }} />
         </span>
-      </div>
+        {p.supplied > 0 && <small className="text-color-secondary">{qty(p.supplied)} delivered</small>}
+      </span>
 
       {p.fulfillment === "PORTIONS" && p.portions.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -328,10 +346,16 @@ function PostCard({
         </div>
       )}
 
-      {p.notes && <p className="m-0 line-height-3">{p.notes}</p>}
+      <small className="text-color-secondary">
+        <i className="pi pi-calendar text-xs mr-1" />
+        {p.dueDate && <>{PERIOD_LABELS[p.period]} {formatPeriod(p)} · </>}
+        Posted <LocalDateTime iso={p.publishedAt} />
+        {p.updatedAt !== p.publishedAt && <> · updated <LocalDateTime iso={p.updatedAt} /></>}
+      </small>
+      {p.notes && <small className="text-color-secondary line-height-3">{p.notes}</small>}
 
-      {!closed && (p.demandId || p.orderId) && (
-        <footer className="flex flex-wrap align-items-center justify-content-between gap-2 border-top-1 surface-border pt-3">
+      {onRequest && !closed && (p.demandId || p.orderId) && (
+        <div className="flex align-items-center justify-content-between gap-2 mt-auto pt-2">
           {pending.length ? (
             <Link href={requestsHref} className="no-underline">
               <Tag
@@ -341,13 +365,13 @@ function PostCard({
               />
             </Link>
           ) : (
-            <small className="text-color-secondary">Can you supply this? Send the {SOURCE_LABEL[p.source].toLowerCase()} an offer.</small>
+            <small className="text-color-secondary">Can you supply this?</small>
           )}
           {/* Portioned posts can take one pending request per portion; others one in total. */}
           {(!pending.length || (p.fulfillment === "PORTIONS" && pending.length < p.portions.filter((x) => x.remaining > 0).length)) && (
             <Button type="button" label="Request to supply" icon="pi pi-send" size="small" onClick={onRequest} />
           )}
-        </footer>
+        </div>
       )}
 
       {showHistory && <HistoryDialog post={p} qty={qty} onClose={() => setShowHistory(false)} />}

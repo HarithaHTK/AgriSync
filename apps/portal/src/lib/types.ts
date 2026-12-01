@@ -274,6 +274,8 @@ export interface SupplyRequest {
   supplyId: string | null;
   /** The requester's order, created when a buyer accepted it. */
   orderId: string | null;
+  /** Set when the deal came from a request on a produce offer; the offer's poster is `seller`. */
+  offerId: string | null;
   /** Buyer view: accepting would go over what's still not arranged (pending supplies included). */
   overCommits: boolean;
   decidedAt: string | null;
@@ -413,4 +415,78 @@ export interface ApiError {
   message: string | string[];
   error?: string;
   statusCode: number;
+}
+
+export type ProduceOfferStatus = "OPEN" | "CLOSED";
+export type OfferRequestStatus = SupplyRequestStatus;
+export type OfferPosterRole = "SELLER" | "SUPPLIER";
+export type OfferRequesterRole = "BUYER" | "SELLER";
+
+/**
+ * A request for part of a produce offer: a buyer's against one of their demands, or a seller's against one of their
+ * orders. The poster decides; accepting creates the deal (a supply and an order for the poster, or an order piece).
+ */
+export interface OfferRequest {
+  id: string;
+  status: OfferRequestStatus;
+  /** Null once the offer was deleted. */
+  offerId: string | null;
+  offerStatus: ProduceOfferStatus | null;
+  requesterId: string;
+  requester: { firstName: string; lastName: string };
+  requesterRole: OfferRequesterRole;
+  poster: { firstName: string; lastName: string };
+  posterRole: OfferPosterRole;
+  demandId: string | null;
+  portionId: string | null;
+  portionDueDate: string | null;
+  orderId: string | null;
+  product: string;
+  unit: string;
+  quantity: number;
+  /** The offer's price when requested, LKR per unit. */
+  unitPrice: number;
+  /** Day the requester wants it. */
+  date: string;
+  notes: string | null;
+  rejectReason: string | null;
+  supplyRequestId: string | null;
+  /** Buyer deals: the poster's order, once accepted. */
+  dealOrderId: string | null;
+  /** Poster view: the offer no longer has this much available. */
+  exceedsAvailable: boolean;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+/** Produce a seller or supplier published to the market. */
+export interface ProduceOffer {
+  id: string;
+  posterId: string;
+  postedBy: { firstName: string; lastName: string };
+  posterRole: OfferPosterRole;
+  product: string;
+  category: string | null;
+  unit: string;
+  quantity: number;
+  /** LKR per unit. */
+  unitPrice: number;
+  availableFrom: string;
+  availableUntil: string | null;
+  location: string | null;
+  notes: string | null;
+  /** Quantity in accepted requests. */
+  taken: number;
+  /** What can still be requested. */
+  available: number;
+  status: ProduceOfferStatus;
+  /** The available-until day has passed. */
+  expired: boolean;
+  /** Poster view only. */
+  pendingRequests: number;
+  /** Poster view only: every request on it, newest first. */
+  requests: OfferRequest[];
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

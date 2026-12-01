@@ -1,0 +1,326 @@
+import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
+
+export const PRODUCE_OFFER_STATUSES = ["OPEN", "CLOSED"] as const;
+export type ProduceOfferStatusName = (typeof PRODUCE_OFFER_STATUSES)[number];
+
+export const OFFER_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
+export type OfferRequestStatusName = (typeof OFFER_REQUEST_STATUSES)[number];
+
+const POSTER_ROLES = ["SELLER", "SUPPLIER"] as const;
+export type OfferPosterRole = (typeof POSTER_ROLES)[number];
+const REQUESTER_ROLES = ["BUYER", "SELLER"] as const;
+export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];
+
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({ name: "CreateProduceOfferRequest", description: "Produce you have and want to sell." })
+export class CreateProduceOfferDto {
+  @ApiProperty({ example: "Tomatoes", maxLength: 100 })
+  @MaxLength(100, { message: "Product can be at most 100 characters." })
+  @MinLength(1, { message: "Enter the product." })
+  @IsString({ message: "Enter the product." })
+  @Transform(trim)
+  product: string;
+
+  @ApiPropertyOptional({ example: "Vegetables", maxLength: 60 })
+  @IsOptional()
+  @MaxLength(60, { message: "Category can be at most 60 characters." })
+  @IsString({ message: "Category must be text." })
+  @Transform(trim)
+  category?: string;
+
+  @ApiProperty({ enum: CONSUMPTION_UNITS, example: "kg", description: "Requests must use the same unit." })
+  @IsIn(CONSUMPTION_UNITS, { message: `Unit must be one of: ${CONSUMPTION_UNITS.join(", ")}.` })
+  unit: string;
+
+  @ApiProperty({ example: 500, description: "How much you have (up to 3 decimals)." })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter the quantity (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiProperty({ example: 180, description: "Your price in LKR per unit (up to 2 decimals)." })
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter your unit price (up to 2 decimals)." })
+  unitPrice: number;
+
+  @ApiProperty({ example: "2026-12-03", description: "First day it can be delivered (YYYY-MM-DD)." })
+  @IsDateString({ strict: true }, { message: "Choose a valid available-from date." })
+  @Matches(DATE, { message: "Choose a valid available-from date." })
+  availableFrom: string;
+
+  @ApiPropertyOptional({
+    example: "2026-12-20",
+    nullable: true,
+    type: String,
+    description: "Last day it's available (YYYY-MM-DD); after it, the offer can't be requested. Send null to clear.",
+  })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid available-until date." })
+  @Matches(DATE, { message: "Choose a valid available-until date." })
+  availableUntil?: string | null;
+
+  @ApiPropertyOptional({ example: "Dambulla", maxLength: 100 })
+  @IsOptional()
+  @MaxLength(100, { message: "Location can be at most 100 characters." })
+  @IsString({ message: "Location must be text." })
+  @Transform(trim)
+  location?: string;
+
+  @ApiPropertyOptional({ example: "Grade A, harvested this week", maxLength: 500 })
+  @IsOptional()
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string;
+}
+
+@ApiSchema({
+  name: "UpdateProduceOfferRequest",
+  description:
+    "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. CLOSED takes it " +
+    "off the market and cancels pending requests; OPEN puts it back if something is still available.",
+})
+export class UpdateProduceOfferDto extends PartialType(CreateProduceOfferDto) {
+  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  @IsOptional()
+  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: ProduceOfferStatusName;
+}
+
+@ApiSchema({ name: "ListProduceOffersQuery" })
+export class ListProduceOffersQueryDto {
+  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  @IsOptional()
+  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: ProduceOfferStatusName;
+}
+
+@ApiSchema({
+  name: "SendOfferRequestRequest",
+  description: "A buyer's request for part of an offer against one of their demands, or a seller's against one of their orders.",
+})
+export class SendOfferRequestDto {
+  @ApiProperty({ format: "uuid", description: "An open offer from the market (see /api/offers)." })
+  @IsUUID("all", { message: "Choose an offer from the market." })
+  offerId: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "Buyers (required): one of your demands, in the offer's unit." })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your demands." })
+  demandId?: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "Buyers, required when the demand is filled in portions: one of its portions." })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of the demand's portions." })
+  portionId?: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "Sellers (required): one of your open orders, in the offer's unit." })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your orders." })
+  orderId?: string;
+
+  @ApiProperty({ example: 30, description: "Up to what the offer has available and what your demand (or order) still needs." })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter the quantity (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiProperty({ example: "2026-12-04", description: "Day you want it delivered (YYYY-MM-DD); the poster decides." })
+  @IsDateString({ strict: true }, { message: "Choose a valid delivery date." })
+  @Matches(DATE, { message: "Choose a valid delivery date." })
+  date: string;
+
+  @ApiPropertyOptional({ example: "Please deliver to the Kandy store", maxLength: 500 })
+  @IsOptional()
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string;
+}
+
+@ApiSchema({ name: "RejectOfferRequestRequest" })
+export class RejectOfferRequestDto {
+  @ApiPropertyOptional({ example: "Already promised to another buyer", maxLength: 300, description: "Shown to the requester." })
+  @IsOptional()
+  @MaxLength(300, { message: "The reason can be at most 300 characters." })
+  @IsString({ message: "The reason must be text." })
+  @Transform(trim)
+  reason?: string;
+}
+
+@ApiSchema({ name: "OfferParty" })
+export class OfferPartyDto {
+  @ApiProperty({ example: "Nimal" })
+  firstName: string;
+
+  @ApiProperty({ example: "Perera" })
+  lastName: string;
+}
+
+@ApiSchema({
+  name: "OfferRequest",
+  description:
+    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller (against an order); " +
+    "`poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's demand and an order for " +
+    "the poster, or a confirmed piece on the seller's order.",
+})
+export class OfferRequestDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ enum: OFFER_REQUEST_STATUSES, enumName: "OfferRequestStatus" })
+  status: OfferRequestStatusName;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Null once the offer was deleted." })
+  offerId: string | null;
+
+  @ApiProperty({ enum: ["OPEN", "CLOSED"], enumName: "ProduceOfferStatus", nullable: true })
+  offerStatus: ProduceOfferStatusName | null;
+
+  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  requesterId: string;
+
+  @ApiProperty({ type: OfferPartyDto })
+  requester: OfferPartyDto;
+
+  @ApiProperty({ enum: REQUESTER_ROLES, enumName: "OfferRequesterRole" })
+  requesterRole: OfferRequesterRole;
+
+  @ApiProperty({ type: OfferPartyDto, description: "The offer's poster, who decides." })
+  poster: OfferPartyDto;
+
+  @ApiProperty({ enum: POSTER_ROLES, enumName: "OfferPosterRole" })
+  posterRole: OfferPosterRole;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Buyer requests: the demand (null once deleted)." })
+  demandId: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String })
+  portionId: string | null;
+
+  @ApiProperty({ format: "date", nullable: true, type: String, description: "Day the portion is needed by." })
+  portionDueDate: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Seller requests: the seller's order." })
+  orderId: string | null;
+
+  @ApiProperty({ example: "Tomatoes" })
+  product: string;
+
+  @ApiProperty({ example: "kg" })
+  unit: string;
+
+  @ApiProperty({ example: 30 })
+  quantity: number;
+
+  @ApiProperty({ example: 180, description: "The offer's price when requested, LKR per unit." })
+  unitPrice: number;
+
+  @ApiProperty({ format: "date", description: "Day the requester wants it." })
+  date: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  notes: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  rejectReason: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The accepted deal (a supply request), once accepted." })
+  supplyRequestId: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Buyer deals: the poster's order, once accepted." })
+  dealOrderId: string | null;
+
+  @ApiProperty({
+    description:
+      "Poster view, pending requests only: the offer no longer has this much available (accepting would fail). Always false for requesters.",
+  })
+  exceedsAvailable: boolean;
+
+  @ApiProperty({ format: "date-time", nullable: true, type: String })
+  decidedAt: string | null;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+}
+
+@ApiSchema({
+  name: "ProduceOffer",
+  description:
+    "Produce a seller or supplier has published to the market. Buyers see sellers' and suppliers' offers; sellers see " +
+    "suppliers' offers. Available drops as the poster accepts requests and the offer closes when nothing is left.",
+})
+export class ProduceOfferDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ format: "uuid", description: "The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  posterId: string;
+
+  @ApiProperty({ type: OfferPartyDto, description: "The seller or supplier who posted it (name only)." })
+  postedBy: OfferPartyDto;
+
+  @ApiProperty({ enum: POSTER_ROLES, enumName: "OfferPosterRole" })
+  posterRole: OfferPosterRole;
+
+  @ApiProperty({ example: "Tomatoes" })
+  product: string;
+
+  @ApiProperty({ nullable: true, type: String, example: "Vegetables" })
+  category: string | null;
+
+  @ApiProperty({ example: "kg" })
+  unit: string;
+
+  @ApiProperty({ example: 500 })
+  quantity: number;
+
+  @ApiProperty({ example: 180, description: "LKR per unit." })
+  unitPrice: number;
+
+  @ApiProperty({ format: "date", example: "2026-12-03" })
+  availableFrom: string;
+
+  @ApiProperty({ format: "date", nullable: true, type: String })
+  availableUntil: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: "Dambulla" })
+  location: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  notes: string | null;
+
+  @ApiProperty({ example: 120, description: "Quantity in accepted requests (whose order or piece isn't cancelled)." })
+  taken: number;
+
+  @ApiProperty({ example: 380, description: "What can still be requested: quantity − taken." })
+  available: number;
+
+  @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  status: ProduceOfferStatusName;
+
+  @ApiProperty({ description: "True when the available-until day has passed; it can't be requested any more." })
+  expired: boolean;
+
+  @ApiProperty({ example: 2, description: "Pending requests on it (poster view; 0 in the market)." })
+  pendingRequests: number;
+
+  @ApiProperty({ type: [OfferRequestDto], description: "Poster view (/mine): every request on it, newest first. Empty in the market." })
+  requests: OfferRequestDto[];
+
+  @ApiProperty({ format: "date-time", nullable: true, type: String })
+  closedAt: string | null;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+
+  @ApiProperty({ format: "date-time" })
+  updatedAt: string;
+}

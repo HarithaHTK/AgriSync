@@ -35,6 +35,11 @@ const AUDIENCES_FOR: Partial<Record<User["role"], FeedAudienceName[]>> = {
 };
 /** Whether a user of this role can see (and request on) a post with this audience. */
 export const canSeeAudience = (role: User["role"], audience: FeedAudienceName) => (AUDIENCES_FOR[role] ?? []).includes(audience);
+/** Which audiences each role can list. Buyers also see other buyers' demands (view only: they can't request on them). */
+const VISIBLE_AUDIENCES_FOR: Partial<Record<User["role"], FeedAudienceName[]>> = {
+  ...AUDIENCES_FOR,
+  BUYER: ["SELLERS", "ALL"],
+};
 
 type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
 
@@ -180,11 +185,14 @@ function toPostDto(p: PostRow): FeedPostDto {
 export class FeedService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Posts for the viewer's role (sellers: buyers' posts for sellers; suppliers: posts for suppliers), never their own. */
+  /**
+   * Posts for the viewer's role (sellers: buyers' posts for sellers; suppliers: posts for suppliers; buyers: other
+   * buyers' demands, view only), never their own.
+   */
   async listFeed(user: User, query: ListFeedQueryDto): Promise<FeedPostDto[]> {
     const rows = await this.prisma.feedPost.findMany({
       where: {
-        audience: { in: AUDIENCES_FOR[user.role] ?? [] },
+        audience: { in: VISIBLE_AUDIENCES_FOR[user.role] ?? [] },
         userId: { not: user.id },
         ...(query.status ? { status: query.status } : {}),
       },

@@ -27,17 +27,17 @@ export class FeedController {
   constructor(private readonly service: FeedService) {}
 
   @Get()
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "The AgriSync feed",
     description:
       "Sellers see buyers' demands. Suppliers see sellers' orders that still need suppliers, plus buyers' demands the " +
-      "buyer shared with suppliers. Open posts first, then most recently changed; closed posts (fulfilled or withdrawn) " +
+      "buyer shared with suppliers. Buyers see other buyers' demands, view only. Open posts first, then most recently changed; closed posts (fulfilled or withdrawn) " +
       "stay listed with their full change history. Publishers are shown by name only.",
   })
   @ApiOkResponse({ type: [FeedPostDto] })
   @ApiBadRequestResponse({ description: "Invalid filter." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in as an admin." })
   list(@CurrentUser() user: User, @Query() query: ListFeedQueryDto): Promise<FeedPostDto[]> {
     return this.service.listFeed(user, query);
   }
