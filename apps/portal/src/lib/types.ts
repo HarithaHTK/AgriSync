@@ -421,6 +421,8 @@ export type ProduceOfferStatus = "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
 export type OfferPosterRole = "SELLER" | "SUPPLIER";
 export type OfferRequesterRole = "BUYER" | "SELLER";
+/** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
+export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";
 
 /**
  * A request for part of a produce offer: a buyer's against one of their demands, or a seller's against one of their
@@ -441,6 +443,9 @@ export interface OfferRequest {
   portionId: string | null;
   portionDueDate: string | null;
   orderId: string | null;
+  purpose: OfferRequestPurpose;
+  /** Stock requests: the offer the seller listed this stock in, once they did. */
+  stockOfferId: string | null;
   product: string;
   unit: string;
   quantity: number;

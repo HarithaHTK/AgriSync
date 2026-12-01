@@ -9,7 +9,7 @@ import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { CONSUMPTION_UNITS, formatLkr, type ProduceOffer } from "@/lib/types";
+import { CONSUMPTION_UNITS, formatLkr, type OfferRequest, type ProduceOffer } from "@/lib/types";
 import { fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { formatQty } from "../supply-demand/demand-utils";
@@ -19,18 +19,21 @@ const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 /** Publish produce you have, or change one of your offers. */
 export function OfferDialog({
   offer,
+  fromRequest,
   onClose,
   onSaved,
 }: {
   /** Editing this offer; omitted to publish a new one. */
   offer?: ProduceOffer;
+  /** Publishing stock bought for yourself: prefills it and links the new offer to that purchase. */
+  fromRequest?: OfferRequest;
   onClose: () => void;
   onSaved: (o: ProduceOffer) => void;
 }) {
-  const [product, setProduct] = useState(offer?.product ?? "");
+  const [product, setProduct] = useState(offer?.product ?? fromRequest?.product ?? "");
   const [category, setCategory] = useState(offer?.category ?? "");
-  const [unit, setUnit] = useState(offer?.unit ?? "kg");
-  const [quantity, setQuantity] = useState<number | null>(offer?.quantity ?? null);
+  const [unit, setUnit] = useState(offer?.unit ?? fromRequest?.unit ?? "kg");
+  const [quantity, setQuantity] = useState<number | null>(offer?.quantity ?? fromRequest?.quantity ?? null);
   const [unitPrice, setUnitPrice] = useState<number | null>(offer?.unitPrice ?? null);
   const [from, setFrom] = useState<Date | null>(offer ? fromIsoDate(offer.availableFrom) : new Date());
   const [until, setUntil] = useState<Date | null>(offer?.availableUntil ? fromIsoDate(offer.availableUntil) : null);
@@ -40,8 +43,8 @@ export function OfferDialog({
   const [busy, setBusy] = useState(false);
   const formId = "offer-form";
   const taken = offer?.taken ?? 0;
-  /** The unit is fixed once anyone has requested the offer, so requests keep matching it. */
-  const unitLocked = !!offer?.requests.length;
+  /** The unit is fixed once anyone has requested the offer, so requests keep matching it (and stock keeps its bought unit). */
+  const unitLocked = !!offer?.requests.length || !!fromRequest;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,6 +52,7 @@ export function OfferDialog({
     if (!product.trim()) problems.push("Enter the product.");
     if (!quantity || quantity <= 0) problems.push("Enter how much you have.");
     else if (quantity < taken) problems.push(`${formatQty(taken)} ${unit} is already taken; the quantity can't go below that.`);
+    else if (fromRequest && quantity > fromRequest.quantity) problems.push(`You bought ${formatQty(fromRequest.quantity)} ${unit}; list that much or less.`);
     if (unitPrice === null) problems.push("Enter your unit price.");
     if (!from) problems.push("Choose the first day it's available.");
     if (from && until && toIsoDate(until) < toIsoDate(from)) problems.push("Available until can't be before available from.");
@@ -59,7 +63,8 @@ export function OfferDialog({
     const body = {
       product: product.trim(),
       category: category.trim(),
-      ...(unitLocked ? {} : { unit }),
+      ...(unitLocked && offer ? {} : { unit }),
+      ...(fromRequest ? { fromRequestId: fromRequest.id } : {}),
       quantity,
       unitPrice,
       availableFrom: toIsoDate(from!),
@@ -84,7 +89,7 @@ export function OfferDialog({
       draggable={false}
       style={{ width: "38rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header={offer ? `Edit offer · ${offer.product}` : "Publish produce"}
+      header={offer ? `Edit offer · ${offer.product}` : fromRequest ? `List as my stock · ${fromRequest.product}` : "Publish produce"}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -101,7 +106,13 @@ export function OfferDialog({
     >
       <form id={formId} className="flex flex-column gap-3" onSubmit={onSubmit} noValidate>
         <FormErrors errors={errors} />
-        {!offer && (
+        {fromRequest && (
+          <p className="m-0 text-color-secondary line-height-3">
+            You bought {formatQty(fromRequest.quantity)} {fromRequest.unit} from {fromRequest.poster.firstName} {fromRequest.poster.lastName} at{" "}
+            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price and publish it as your stock.
+          </p>
+        )}
+        {!offer && !fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
             Buyers (and, for suppliers, sellers) see it in the produce market and request part of it. You accept or reject each
             request; accepting one becomes an order for you.

@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Button } from "primereact/button";
+import { SelectButton } from "primereact/selectbutton";
+import { TabPanel, TabView } from "primereact/tabview";
+import { Tag } from "primereact/tag";
+import { Toast } from "primereact/toast";
+import { useRef, useState } from "react";
+import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import { OfferRequestsTable } from "../offers/market-view";
+import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
+import { SellerRequestsView } from "./seller-requests-view";
+
+type PurposeFilter = "ALL" | "ORDER" | "STOCK";
+const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
+  { label: "All", value: "ALL" },
+  { label: "For orders", value: "ORDER" },
+  { label: "For my stock", value: "STOCK" },
+];
+
+/**
+ * The seller's requests in two tabs: Selling (requests to supply buyers, sent from the feed) and Buying (requests to
+ * gain stock from other sellers' and suppliers' offers, for an order or for their own stock).
+ */
+export function SellerMyRequestsTabs({
+  initialTab,
+  supplyRequests,
+  offerRequests,
+}: {
+  initialTab: MyRequestTab;
+  supplyRequests: SupplyRequest[];
+  offerRequests: OfferRequest[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const toast = useRef<Toast>(null);
+  const [tab, setTab] = useState<MyRequestTab>(initialTab);
+  const [purpose, setPurpose] = useState<PurposeFilter>("ALL");
+  const pendingSelling = supplyRequests.filter((r) => r.status === "PENDING").length;
+  const pendingBuying = offerRequests.filter((r) => r.status === "PENDING").length;
+  const buying = purpose === "ALL" ? offerRequests : offerRequests.filter((r) => r.purpose === purpose);
+
+  function choose(next: MyRequestTab) {
+    setTab(next);
+    router.replace(next === "selling" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
+  }
+
+  return (
+    <>
+      <Toast ref={toast} />
+      <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={pendingSelling} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={pendingBuying} />} />
+      </TabView>
+
+      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath="/seller" title="Requests to sell" />}
+      {tab === "buying" && (
+        <>
+          <p className="text-color-secondary mt-0 mb-3 line-height-3">
+            Stock you&apos;ve asked other sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for
+            your stock is accepted, list it under My produce to sell it on.
+          </p>
+          <OfferRequestsTable
+            requests={buying}
+            viewer="SELLER"
+            className=""
+            title={
+              <span>
+                Requests to gain stock {pendingBuying > 0 && <Tag value={`${pendingBuying} awaiting review`} severity="warning" rounded className="ml-2" />}
+              </span>
+            }
+            actions={
+              <>
+                <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />
+                <Link href="/seller/feed?tab=sellers">
+                  <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
+                </Link>
+              </>
+            }
+            emptyMessage={
+              offerRequests.length ? "No requests match this filter." : "No requests yet. Find stock or produce in the Market and choose “Request”."
+            }
+            onChanged={(detail) => {
+              toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
+              router.refresh();
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+function TabHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
+  return (
+    <span className="flex align-items-center gap-2">
+      <i className={icon} />
+      {label}
+      <Tag value={String(count)} severity={count > 0 ? "warning" : "secondary"} rounded />
+    </span>
+  );
+}

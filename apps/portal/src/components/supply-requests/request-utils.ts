@@ -28,3 +28,11 @@ export const REQUEST_STATUS_ICONS: Record<SupplyRequestStatus, string> = {
 
 /** Request total in LKR, to 2 decimals. */
 export const requestTotal = (r: { quantity: number; unitPrice: number }) => Math.round(r.quantity * r.unitPrice * 100) / 100;
+
+/** Tabs on the seller's My requests page, kept in `?tab=`. Lives here (not in the client component) so the server page can read it. */
+export const MY_REQUEST_TABS = ["selling", "buying"] as const;
+export type MyRequestTab = (typeof MY_REQUEST_TABS)[number];
+
+/** The `?tab=` value as a tab, or the first tab. */
+export const myRequestTabOf = (raw: string | string[] | undefined): MyRequestTab =>
+  (MY_REQUEST_TABS as readonly string[]).includes(raw as string) ? (raw as MyRequestTab) : "selling";

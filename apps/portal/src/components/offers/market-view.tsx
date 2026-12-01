@@ -18,6 +18,7 @@ import { type Demand, formatLkr, type OfferRequest, type ProduceOffer, type Sell
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
+import { OfferDialog } from "./offer-dialog";
 import { OfferRequestDialog } from "./offer-request-dialog";
 import {
   availabilityText,
@@ -128,7 +129,7 @@ export function MarketView({
       </SectionCard>
 
       {!readOnly && (
-        <SentRequests requests={myRequests} viewer={viewer} onChanged={(detail) => {
+        <OfferRequestsTable requests={myRequests} viewer={viewer} onChanged={(detail) => {
           toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
           router.refresh();
         }} />
@@ -213,17 +214,37 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
   );
 }
 
-function SentRequests({
+/** What an accepted request became, in a line. */
+const ACCEPTED_NOTE: Record<OfferRequest["purpose"], string> = {
+  DEMAND: "Added to your supplies",
+  ORDER: "Added to your order",
+  STOCK: "Bought for your stock",
+};
+
+/**
+ * Offer requests you've sent, with Withdraw for pending ones and, for stock you bought, List as my stock (which
+ * publishes it as your own offer). Used under the Market tabs and on the seller's My requests › Buying tab.
+ */
+export function OfferRequestsTable({
   requests,
   viewer,
   onChanged,
+  title = "My requests on offers",
+  actions,
+  emptyMessage = "You haven't requested any produce yet.",
+  className = "mt-3",
 }: {
   requests: OfferRequest[];
   viewer: "BUYER" | "SELLER";
   onChanged: (message: string) => void;
+  title?: ReactNode;
+  actions?: ReactNode;
+  emptyMessage?: string;
+  className?: string;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [listing, setListing] = useState<OfferRequest | null>(null);
 
   async function withdraw(r: OfferRequest) {
     setBusy(r.id);
@@ -235,13 +256,13 @@ function SentRequests({
   }
 
   return (
-    <SectionCard title="My requests on offers" className="mt-3" flush>
+    <SectionCard title={title} actions={actions} className={className} flush>
       {errors.length > 0 && (
         <div className="px-4 pt-3">
           <FormErrors errors={errors} />
         </div>
       )}
-      <DataTable value={requests} dataKey="id" size="small" className="app-table" emptyMessage="You haven't requested any produce yet." paginator={requests.length > PAGE_SIZE} rows={PAGE_SIZE}>
+      <DataTable value={requests} dataKey="id" size="small" className="app-table" emptyMessage={emptyMessage} paginator={requests.length > PAGE_SIZE} rows={PAGE_SIZE}>
         <Column
           header="Product"
           body={(r: OfferRequest) => (
@@ -251,6 +272,12 @@ function SentRequests({
                 from {r.poster.firstName} {r.poster.lastName} ({POSTER_LABEL[r.posterRole].toLowerCase()})
                 {r.portionDueDate && <> · portion due {formatDue(r.portionDueDate)}</>}
               </small>
+              {viewer === "SELLER" && (
+                <small className="text-color-secondary flex align-items-center gap-1">
+                  <i className={`${r.purpose === "STOCK" ? "pi pi-warehouse" : "pi pi-box"} text-xs`} />
+                  {r.purpose === "STOCK" ? "For my stock" : "For an order"}
+                </small>
+              )}
             </span>
           )}
         />
@@ -273,7 +300,7 @@ function SentRequests({
               <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
               {r.status === "ACCEPTED" && (
                 <small className="text-color-secondary line-height-3">
-                  {viewer === "BUYER" ? "Added to your supplies" : "Added to your order"}
+                  {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My produce" : ACCEPTED_NOTE[r.purpose]}
                 </small>
               )}
               {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
@@ -286,10 +313,22 @@ function SentRequests({
           body={(r: OfferRequest) =>
             r.status === "PENDING" ? (
               <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
+            ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
+              <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />
             ) : null
           }
         />
       </DataTable>
+      {listing && (
+        <OfferDialog
+          fromRequest={listing}
+          onClose={() => setListing(null)}
+          onSaved={(o) => {
+            setListing(null);
+            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce.`);
+          }}
+        />
+      )}
     </SectionCard>
   );
 }

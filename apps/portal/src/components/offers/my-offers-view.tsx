@@ -164,9 +164,11 @@ function OfferCard({
     run(
       r.id,
       () => apiRequest("POST", `/api/offer-requests/${r.id}/accept`),
-      r.requesterRole === "BUYER"
+      r.purpose === "DEMAND"
         ? `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. It's now in your orders.`
-        : `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. You're now a supplier on their order.`,
+        : r.purpose === "STOCK"
+          ? `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)} for their stock.`
+          : `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. You're now a supplier on their order.`,
     );
 
   async function reject() {
@@ -241,7 +243,11 @@ function OfferCard({
               <span className="flex flex-column gap-1">
                 <span className="flex align-items-center gap-2">
                   <span className="font-medium">{fullName(r.requester)}</span>
-                  <Tag value={r.requesterRole === "BUYER" ? "Buyer" : "Seller"} severity={r.requesterRole === "BUYER" ? "warning" : "info"} rounded />
+                  <Tag
+                    value={r.requesterRole === "BUYER" ? "Buyer" : r.purpose === "STOCK" ? "Seller · for stock" : "Seller · for an order"}
+                    severity={r.requesterRole === "BUYER" ? "warning" : "info"}
+                    rounded
+                  />
                 </span>
                 {r.notes && <small className="text-color-secondary line-height-3">{r.notes}</small>}
               </span>

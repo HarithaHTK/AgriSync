@@ -51,10 +51,12 @@ function statusNote(r: SupplyRequest): string | null {
 export function SellerRequestsView({
   requests,
   basePath,
+  title = "My requests",
 }: {
   requests: SupplyRequest[];
   /** "/seller" or "/supplier": where the feed and orders live. */
   basePath: string;
+  title?: string;
 }) {
   const isSupplier = basePath === "/supplier";
   const router = useRouter();
@@ -96,7 +98,7 @@ export function SellerRequestsView({
       <SectionCard
         title={
           <span>
-            My requests {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
+            {title} {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
         actions={<Link href={`${basePath}/feed`}><Button type="button" label="Browse feed" icon="pi pi-megaphone" outlined size="small" /></Link>}
