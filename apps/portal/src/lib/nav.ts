@@ -36,7 +36,7 @@ export const SELLER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/seller", icon: "pi pi-home" }] },
   {
     label: "Marketplace",
-    items: [{ label: "Market", href: "/seller/feed", icon: "pi pi-megaphone" }],
+    items: [{ label: "Market", href: "/seller/feed", icon: "pi pi-shop" }],
   },
   {
     label: "Records",
@@ -54,7 +54,7 @@ export const SUPPLIER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/supplier", icon: "pi pi-home" }] },
   {
     label: "Marketplace",
-    items: [{ label: "Market", href: "/supplier/feed", icon: "pi pi-megaphone" }],
+    items: [{ label: "Market", href: "/supplier/feed", icon: "pi pi-shop" }],
   },
   {
     label: "Records",
