@@ -6,6 +6,16 @@ import { DEMAND_FULFILLMENTS, type DemandFulfillmentName } from "../../supply-de
 export const FEED_POST_STATUSES = ["OPEN", "CLOSED"] as const;
 export type FeedPostStatusName = (typeof FEED_POST_STATUSES)[number];
 
+/** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
+export const FEED_AUDIENCES = ["SELLERS", "SUPPLIERS", "ALL"] as const;
+export type FeedAudienceName = (typeof FEED_AUDIENCES)[number];
+/** What a buyer can choose when publishing a demand. */
+export const BUYER_AUDIENCES = ["SELLERS", "ALL"] as const satisfies readonly FeedAudienceName[];
+export type BuyerAudienceName = (typeof BUYER_AUDIENCES)[number];
+
+export const FEED_POST_SOURCES = ["BUYER", "SELLER"] as const;
+export type FeedPostSourceName = (typeof FEED_POST_SOURCES)[number];
+
 export const FEED_POST_EVENT_TYPES = ["PUBLISHED", "INCREASED", "REDUCED", "ARRANGED", "CLOSED", "REOPENED", "WITHDRAWN"] as const;
 export type FeedPostEventTypeName = (typeof FEED_POST_EVENT_TYPES)[number];
 
@@ -14,6 +24,30 @@ export class PublishFeedPostDto {
   @ApiProperty({ format: "uuid", description: "One of your demands that isn't fulfilled yet." })
   @IsUUID("all", { message: "Choose one of your demands." })
   demandId: string;
+
+  @ApiPropertyOptional({
+    enum: BUYER_AUDIENCES,
+    enumName: "BuyerFeedAudience",
+    default: "SELLERS",
+    description: "SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see it too and can offer directly.",
+  })
+  @IsOptional()
+  @IsIn(BUYER_AUDIENCES, { message: "Choose who can see the post: sellers only, or sellers and suppliers." })
+  audience?: BuyerAudienceName;
+}
+
+@ApiSchema({ name: "PublishOrderPostRequest" })
+export class PublishOrderPostDto {
+  @ApiProperty({ format: "uuid", description: "One of your open orders with quantity not yet assigned to a supplier." })
+  @IsUUID("all", { message: "Choose one of your orders." })
+  orderId: string;
+}
+
+@ApiSchema({ name: "UpdateFeedPostRequest" })
+export class UpdateFeedPostDto {
+  @ApiProperty({ enum: BUYER_AUDIENCES, enumName: "BuyerFeedAudience" })
+  @IsIn(BUYER_AUDIENCES, { message: "Choose who can see the post: sellers only, or sellers and suppliers." })
+  audience: BuyerAudienceName;
 }
 
 @ApiSchema({ name: "ListFeedQuery" })
@@ -63,8 +97,8 @@ export class FeedPostEventDto {
   createdAt: string;
 }
 
-@ApiSchema({ name: "FeedPostBuyer" })
-export class FeedPostBuyerDto {
+@ApiSchema({ name: "FeedPostAuthor" })
+export class FeedPostAuthorDto {
   @ApiProperty({ example: "Nimal" })
   firstName: string;
 
@@ -75,18 +109,31 @@ export class FeedPostBuyerDto {
 @ApiSchema({
   name: "FeedPost",
   description:
-    "A buyer's demand published to the AgriSync feed. It follows the demand: quantity and still-needed update as the " +
-    "buyer edits it, and it closes (but stays listed) once suppliers have agreed to the whole quantity, or the demand is withdrawn.",
+    "A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a seller's order that has no " +
+    "supplier yet (source SELLER). It follows its source: quantity and still-needed update as it changes, and it closes " +
+    "(but stays listed) once suppliers have agreed to the whole quantity, or it is withdrawn.",
 })
 export class FeedPostDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Null once the buyer deleted the demand." })
+  @ApiProperty({ enum: FEED_POST_SOURCES, enumName: "FeedPostSource", description: "BUYER: a buyer's demand. SELLER: a seller's order." })
+  source: FeedPostSourceName;
+
+  @ApiProperty({ enum: FEED_AUDIENCES, enumName: "FeedAudience" })
+  audience: FeedAudienceName;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Buyer posts; null once the buyer deleted the demand." })
   demandId: string | null;
 
-  @ApiProperty({ type: FeedPostBuyerDto })
-  buyer: FeedPostBuyerDto;
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Seller posts: the seller's order." })
+  orderId: string | null;
+
+  @ApiProperty({ type: FeedPostAuthorDto, description: "The buyer or seller who published it (name only)." })
+  postedBy: FeedPostAuthorDto;
+
+  @ApiProperty({ format: "date", nullable: true, type: String, description: "Seller posts: the day the seller needs it by." })
+  dueDate: string | null;
 
   @ApiProperty({ example: "Urea fertilizer" })
   product: string;

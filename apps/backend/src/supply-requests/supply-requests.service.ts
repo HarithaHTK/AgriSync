@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
-import { FeedService } from "../feed/feed.service.js";
+import { canSeeAudience, FeedService } from "../feed/feed.service.js";
 import type { FeedPostPortionDto } from "../feed/dto/feed.dto.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
@@ -9,8 +9,9 @@ import type { DemandDto } from "../supply-demand/dto/demand.dto.js";
 import type { SendSupplyRequestDto, SupplyRequestDto } from "./dto/supply-request.dto.js";
 
 const REQUEST_INCLUDE = {
-  seller: { select: { firstName: true, lastName: true } },
-  buyer: { select: { firstName: true, lastName: true } },
+  seller: { select: { firstName: true, lastName: true, role: true } },
+  buyer: { select: { firstName: true, lastName: true, role: true } },
+  piece: { select: { status: true } },
   post: { select: { status: true } },
   order: { select: { id: true } },
 } as const satisfies Prisma.SupplyRequestInclude;
@@ -33,7 +34,12 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
     status: r.status,
     sellerId: r.sellerId,
     seller: { firstName: r.seller.firstName, lastName: r.seller.lastName },
+    requesterRole: r.seller.role === "SUPPLIER" ? "SUPPLIER" : "SELLER",
     buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
+    recipientRole: r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
+    targetOrderId: r.targetOrderId,
+    pieceId: r.pieceId,
+    pieceStatus: r.piece?.status ?? null,
     postId: r.postId,
     postStatus: r.post?.status ?? null,
     demandId: r.demandId,
@@ -57,9 +63,21 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
   };
 }
 
+/** What an order still has no piece for (pieces that aren't cancelled count). */
+function unassignedOf(order: { request: { quantity: Prisma.Decimal }; pieces: { quantity: Prisma.Decimal; status: string }[] }): number {
+  const assigned = order.pieces.filter((p) => p.status !== "CANCELLED").reduce((n, p) => n + milli(p.quantity.toNumber()), 0);
+  return fromMilli(Math.max(0, milli(order.request.quantity.toNumber()) - assigned));
+}
+
+const TARGET_ORDER_INCLUDE = {
+  request: { select: { quantity: true, unit: true, supply: { select: { status: true } } } },
+  pieces: { select: { quantity: true, status: true } },
+} as const satisfies Prisma.SellerOrderInclude;
+
 /**
- * Sellers request to supply part of a buyer's published demand. Requests stay apart from the buyer's supplies
- * until the buyer accepts one, which adds it as a PENDING supply.
+ * Sellers and suppliers request to supply part of a feed post. On a buyer's demand the request stays apart from the
+ * buyer's supplies until the buyer accepts it, which adds a PENDING supply and an order for the requester. On a
+ * seller's order post, the seller accepting it adds a confirmed piece from that supplier to the order.
  */
 @Injectable()
 export class SupplyRequestsService {
@@ -68,14 +86,18 @@ export class SupplyRequestsService {
     private readonly feed: FeedService,
   ) {}
 
-  // ---- Seller ----
+  // ---- Requester (seller or supplier) ----
 
   async send(seller: User, dto: SendSupplyRequestDto): Promise<SupplyRequestDto> {
     const post = await this.prisma.feedPost.findUnique({
       where: { id: dto.postId },
       include: { demand: { select: { id: true, fulfillment: true } } },
     });
-    if (!post || !post.demand) throw new BadRequestException("This post is no longer on the feed.");
+    if (!post || !canSeeAudience(seller.role, post.audience) || post.userId === seller.id) {
+      throw new BadRequestException("This post is no longer on the feed.");
+    }
+    if (post.orderId) return this.sendForOrder(seller, post, dto);
+    if (!post.demand) throw new BadRequestException("This post is no longer on the feed.");
     if (post.status !== "OPEN") throw new BadRequestException("This post is closed; the buyer doesn't need more supply.");
     const demand = post.demand;
 
@@ -130,6 +152,46 @@ export class SupplyRequestsService {
     return toDto(created);
   }
 
+  /** A supplier's request on a seller's order post: no portions, capped at what no piece covers yet. */
+  private async sendForOrder(
+    supplier: User,
+    post: Prisma.FeedPostGetPayload<object>,
+    dto: SendSupplyRequestDto,
+  ): Promise<SupplyRequestDto> {
+    if (post.status !== "OPEN") throw new BadRequestException("This post is closed; the seller doesn't need more supply.");
+    if (dto.portionId) throw new BadRequestException("This order isn't split into portions.");
+    if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid delivery date.");
+    const remaining = post.remaining.toNumber();
+    if (milli(dto.quantity) > milli(remaining)) {
+      throw new BadRequestException(`The seller still needs ${remaining} ${post.unit}; request that much or less.`);
+    }
+    const duplicate = await this.prisma.supplyRequest.findFirst({
+      where: { sellerId: supplier.id, postId: post.id, status: "PENDING" },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw new ConflictException("You already have a pending request for this. Withdraw it first to send a new one.");
+    }
+    const created = await this.prisma.supplyRequest.create({
+      data: {
+        sellerId: supplier.id,
+        buyerId: post.userId,
+        postId: post.id,
+        targetOrderId: post.orderId,
+        productName: post.productName,
+        unit: post.unit,
+        period: post.period,
+        periodStart: post.periodStart,
+        quantity: dto.quantity,
+        unitPrice: dto.unitPrice,
+        date: toDate(dto.date),
+        notes: dto.notes || null,
+      },
+      include: REQUEST_INCLUDE,
+    });
+    return toDto(created);
+  }
+
   async listMine(seller: User): Promise<SupplyRequestDto[]> {
     const rows = await this.prisma.supplyRequest.findMany({
       where: { sellerId: seller.id },
@@ -143,9 +205,9 @@ export class SupplyRequestsService {
     return this.decide({ id, sellerId: seller.id }, { status: "WITHDRAWN" });
   }
 
-  // ---- Buyer ----
+  // ---- Recipient (buyer, or seller for their orders) ----
 
-  /** Requests on the buyer's demands, newest first, flagged when accepting would over-commit the demand. */
+  /** Requests on the user's demands or orders, newest first, flagged when accepting would over-commit. */
   async listForBuyer(buyer: User): Promise<SupplyRequestDto[]> {
     const rows = await this.prisma.supplyRequest.findMany({
       where: { buyerId: buyer.id },
@@ -159,8 +221,20 @@ export class SupplyRequestsService {
         toDemandDto(d),
       ]),
     );
+    const orderIds = [...new Set(rows.filter((r) => r.status === "PENDING" && r.targetOrderId).map((r) => r.targetOrderId!))];
+    const orders = new Map(
+      (await this.prisma.sellerOrder.findMany({ where: { id: { in: orderIds } }, include: TARGET_ORDER_INCLUDE })).map((o) => [
+        o.id,
+        unassignedOf(o),
+      ]),
+    );
     return rows.map((r) => {
-      const d = r.status === "PENDING" && r.demandId ? demands.get(r.demandId) : undefined;
+      if (r.status !== "PENDING") return toDto(r);
+      if (r.targetOrderId) {
+        const open = orders.get(r.targetOrderId);
+        return toDto(r, open !== undefined && milli(r.quantity.toNumber()) > milli(open));
+      }
+      const d = r.demandId ? demands.get(r.demandId) : undefined;
       return toDto(r, d ? milli(r.quantity.toNumber()) > milli(notArrangedOf(d, r.portionId)) : false);
     });
   }
@@ -174,6 +248,7 @@ export class SupplyRequestsService {
       const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id }, include: REQUEST_INCLUDE });
       if (!req) throw new NotFoundException("Supply request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
+      if (req.targetOrderId) return this.acceptForOrder(tx, req);
       if (!req.demandId) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
 
       const row = await tx.demand.findUnique({ where: { id: req.demandId }, include: DEMAND_INCLUDE });
@@ -224,6 +299,50 @@ export class SupplyRequestsService {
       await this.feed.syncDemand(tx, demand.id);
       return toDto(updated);
     });
+  }
+
+  /**
+   * The seller takes a supplier on for their order: a CONFIRMED piece from that supplier, at their price and day.
+   * Pieces can never add up to more than the order, so there is no "accept anyway".
+   */
+  private async acceptForOrder(tx: Prisma.TransactionClient, req: RequestRow): Promise<SupplyRequestDto> {
+    const order = await tx.sellerOrder.findFirst({
+      where: { id: req.targetOrderId!, sellerId: req.buyerId },
+      include: TARGET_ORDER_INCLUDE,
+    });
+    if (!order) throw new BadRequestException("That order no longer exists. Reject this request instead.");
+    if (order.status === "DELIVERED" || order.status === "CANCELLED") {
+      throw new BadRequestException(`This order is ${order.status.toLowerCase()}; it can't take suppliers.`);
+    }
+    const supply = order.request.supply;
+    if (!supply || supply.status === "CANCELLED") {
+      throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
+    }
+    const open = unassignedOf(order);
+    if (milli(req.quantity.toNumber()) > milli(open)) {
+      throw new BadRequestException(
+        `Only ${open} ${order.request.unit} of this order is left to assign. Reject this request, or free up quantity first.`,
+      );
+    }
+    const piece = await tx.orderPiece.create({
+      data: {
+        orderId: order.id,
+        supplierName: fullName(req.seller),
+        supplierUserId: req.sellerId,
+        quantity: req.quantity,
+        unitPrice: req.unitPrice,
+        date: req.date,
+        notes: req.notes,
+        status: "CONFIRMED",
+      },
+    });
+    const updated = await tx.supplyRequest.update({
+      where: { id: req.id },
+      data: { status: "ACCEPTED", pieceId: piece.id, decidedAt: new Date() },
+      include: REQUEST_INCLUDE,
+    });
+    await this.feed.syncOrder(tx, order.id);
+    return toDto(updated);
   }
 
   async reject(buyer: User, id: string, reason?: string): Promise<SupplyRequestDto> {

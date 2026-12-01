@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestj
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
+import { FEED_POST_STATUSES, type FeedPostStatusName } from "../../feed/dto/feed.dto.js";
 import { SUPPLY_STATUSES, type SupplyStatusName } from "../../supply-demand/dto/supply.dto.js";
 import { SupplyRequestPartyDto } from "../../supply-requests/dto/supply-request.dto.js";
 
@@ -114,13 +115,32 @@ export class OrderPieceDto {
   @ApiProperty({ enum: ORDER_PIECE_STATUSES, enumName: "OrderPieceStatus" })
   status: OrderPieceStatusName;
 
+  @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "The AgriSync supplier, when the piece came from their request on the suppliers' feed.",
+  })
+  supplierUserId: string | null;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
 }
 
+@ApiSchema({ name: "SellerOrderPost" })
+export class OrderPostDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ enum: FEED_POST_STATUSES, enumName: "FeedPostStatus" })
+  status: FeedPostStatusName;
+}
+
 @ApiSchema({
   name: "SellerOrder",
-  description: "An accepted supply request the seller fills, optionally split into pieces from smaller suppliers.",
+  description:
+    "An accepted supply request the seller (or a supplier dealing directly with the buyer) fills. Sellers can split it " +
+    "into pieces from smaller suppliers and publish the unassigned part to the suppliers' feed.",
 })
 export class OrderDto {
   @ApiProperty({ format: "uuid" })
@@ -196,6 +216,12 @@ export class OrderDto {
 
   @ApiProperty({ description: "Some pieces that aren't cancelled have no unit price, so cost is incomplete." })
   costIncomplete: boolean;
+
+  @ApiProperty({ type: OrderPostDto, nullable: true, description: "The order's post on the suppliers' feed, if published." })
+  post: OrderPostDto | null;
+
+  @ApiProperty({ description: "Suppliers' requests on this order still waiting for your decision." })
+  pendingRequests: number;
 
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   deliveredAt: string | null;

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -15,7 +15,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { FeedPostDto, ListFeedQueryDto, PublishFeedPostDto } from "./dto/feed.dto.js";
+import { FeedPostDto, ListFeedQueryDto, PublishFeedPostDto, PublishOrderPostDto, UpdateFeedPostDto } from "./dto/feed.dto.js";
 import { FeedService } from "./feed.service.js";
 
 @ApiTags("feed")
@@ -27,25 +27,26 @@ export class FeedController {
   constructor(private readonly service: FeedService) {}
 
   @Get()
-  @Roles("SELLER")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
-    summary: "The AgriSync feed of buyers' demands",
+    summary: "The AgriSync feed",
     description:
-      "Every published demand, open ones first, then most recently changed. Closed posts (fulfilled or withdrawn) " +
-      "stay listed with their full change history. Buyers are shown by name only.",
+      "Sellers see buyers' demands. Suppliers see sellers' orders that still need suppliers, plus buyers' demands the " +
+      "buyer shared with suppliers. Open posts first, then most recently changed; closed posts (fulfilled or withdrawn) " +
+      "stay listed with their full change history. Publishers are shown by name only.",
   })
   @ApiOkResponse({ type: [FeedPostDto] })
   @ApiBadRequestResponse({ description: "Invalid filter." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller." })
-  list(@Query() query: ListFeedQueryDto): Promise<FeedPostDto[]> {
-    return this.service.listFeed(query);
+  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  list(@CurrentUser() user: User, @Query() query: ListFeedQueryDto): Promise<FeedPostDto[]> {
+    return this.service.listFeed(user, query);
   }
 
   @Get("mine")
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER")
   @ApiOperation({ summary: "Your published posts", description: "Newest first; use demandId to match them to your demands." })
   @ApiOkResponse({ type: [FeedPostDto] })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
   mine(@CurrentUser() user: User): Promise<FeedPostDto[]> {
     return this.service.listMine(user);
   }
@@ -55,7 +56,7 @@ export class FeedController {
   @ApiOperation({
     summary: "Publish one of your demands to the feed",
     description:
-      "Sellers see what's still needed (quantity minus everything arranged). The post updates as you edit the demand " +
+      "Sellers (and suppliers, with audience ALL) see what's still needed (quantity minus everything arranged). The post updates as you edit the demand " +
       "and its supplies (pending supplies still count as needed), and closes once suppliers have agreed to or " +
       "delivered the whole quantity.",
   })
@@ -64,19 +65,56 @@ export class FeedController {
   @ApiConflictResponse({ description: "The demand is already published." })
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
   publish(@CurrentUser() user: User, @Body() dto: PublishFeedPostDto): Promise<FeedPostDto> {
-    return this.service.publish(user, dto.demandId);
+    return this.service.publish(user, dto.demandId, dto.audience);
+  }
+
+  @Post("orders")
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Publish one of your orders to the suppliers' feed",
+    description:
+      "Suppliers see the quantity no supplier covers yet and can request to supply part of it; accepting a request adds " +
+      "it to the order as a piece. The post follows the order's pieces and closes when they cover the whole quantity or " +
+      "the order is delivered or cancelled.",
+  })
+  @ApiCreatedResponse({ type: FeedPostDto })
+  @ApiBadRequestResponse({ description: "Not one of your open orders, or nothing is left to assign." })
+  @ApiConflictResponse({ description: "The order is already published." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a seller." })
+  publishOrder(@CurrentUser() user: User, @Body() dto: PublishOrderPostDto): Promise<FeedPostDto> {
+    return this.service.publishOrder(user, dto.orderId);
+  }
+
+  @Patch(":id")
+  @Roles("BUYER")
+  @ApiOperation({
+    summary: "Change who sees one of your posts",
+    description: "Sellers only, or sellers and suppliers. Narrowing it to sellers cancels suppliers' pending requests on it.",
+  })
+  @ApiOkResponse({ type: FeedPostDto })
+  @ApiBadRequestResponse({ description: "Invalid audience." })
+  @ApiNotFoundResponse({ description: "No such post of yours." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+  update(
+    @CurrentUser() user: User,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateFeedPostDto,
+  ): Promise<FeedPostDto> {
+    return this.service.setAudience(user, id, dto.audience);
   }
 
   @Delete(":id")
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: "Remove one of your posts from the feed",
-    description: "Sellers no longer see it, history included. The demand stays and can be published again.",
+    description:
+      "Nobody sees it any more, history included, and pending requests on it are cancelled. The demand or order stays " +
+      "and can be published again.",
   })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: "No such post of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
   remove(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.service.remove(user, id);
   }
