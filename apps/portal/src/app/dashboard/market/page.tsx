@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
 import type { Demand, OfferRequest, ProduceOffer } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Produce market · AgriSync" };
+export const metadata: Metadata = { title: "Market · AgriSync" };
 
 async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: number | null }> {
   const res = await backendFetch(path).catch(() => null);
@@ -24,9 +24,9 @@ export default async function BuyerMarketPage() {
   return (
     <>
       <PageHeader
-        title="Produce market"
+        title="Market"
         subtitle="Produce sellers and suppliers have ready to sell"
-        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Produce market" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Market" }]}
       />
       {!offers.ok && (
         <Message

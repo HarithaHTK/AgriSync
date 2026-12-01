@@ -96,7 +96,7 @@ export function MarketView({
   return (
     <>
       <Toast ref={toast} />
-      <SectionCard title={<span>Produce market <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
+      <SectionCard title={<span>{viewer === "BUYER" ? "Market" : "Supplier produce"} <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {viewer === "BUYER"
             ? "Produce sellers and suppliers have ready to sell. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price."

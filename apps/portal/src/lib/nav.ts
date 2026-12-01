@@ -18,7 +18,7 @@ export const ADMIN_NAV: NavSection[] = [
 /** Buyer dashboard (/dashboard). */
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
-  { label: "Marketplace", items: [{ label: "Produce market", href: "/dashboard/market", icon: "pi pi-shop" }] },
+  { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
     label: "Records",
     items: [
