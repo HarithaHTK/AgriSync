@@ -39,7 +39,7 @@ export class OffersController {
   @ApiOperation({
     summary: "The produce market",
     description:
-      "Buyers see sellers' and suppliers' produce offers; sellers see suppliers' offers. Never your own. Open offers " +
+      "Buyers and sellers see sellers' and suppliers' produce offers (sellers can only request suppliers'). Never your own. Open offers " +
       "first, then most recently changed. Posters are shown by name only.",
   })
   @ApiOkResponse({ type: [ProduceOfferDto] })
@@ -123,7 +123,7 @@ export class OfferRequestsController {
     summary: "Request part of a produce offer",
     description:
       "Buyers: against one of your demands (and portion), in the offer's unit, up to what the demand still needs. " +
-      "Sellers: against one of your open orders, up to what no piece covers yet. The poster accepts or rejects it.",
+      "Sellers: suppliers' offers only, against one of your open orders, up to what no piece covers yet. The poster accepts or rejects it.",
   })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "Validation failed, the offer is closed, the units differ, or the quantity is too much." })

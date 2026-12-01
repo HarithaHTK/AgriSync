@@ -41,8 +41,14 @@ const MINE_INCLUDE = {
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
 
-/** Whose offers each role sees in the market. */
-const POSTERS_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
+/** Whose offers each role sees in the market. Sellers see other sellers' stock to compare prices. */
+const VISIBLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
+  BUYER: ["SELLER", "SUPPLIER"],
+  SELLER: ["SELLER", "SUPPLIER"],
+};
+
+/** Whose offers each role can request: sellers only buy from suppliers. */
+const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["SELLER", "SUPPLIER"],
   SELLER: ["SUPPLIER"],
 };
@@ -133,12 +139,12 @@ export class OffersService {
 
   // ---- Offers ----
 
-  /** The market: buyers see sellers' and suppliers' offers, sellers see suppliers', never their own. */
+  /** The market: buyers and sellers see sellers' and suppliers' offers, never their own. */
   async listMarket(user: User, query: ListProduceOffersQueryDto): Promise<ProduceOfferDto[]> {
     const rows = await this.prisma.produceOffer.findMany({
       where: {
         userId: { not: user.id },
-        user: { role: { in: POSTERS_FOR[user.role] ?? [] } },
+        user: { role: { in: VISIBLE_FOR[user.role] ?? [] } },
         ...(query.status ? { status: query.status } : {}),
       },
       // OPEN sorts before CLOSED (enum order), then most recently changed first.
@@ -246,8 +252,11 @@ export class OffersService {
 
   async send(user: User, dto: SendOfferRequestDto): Promise<OfferRequestDto> {
     const offer = await this.prisma.produceOffer.findUnique({ where: { id: dto.offerId }, include: OFFER_INCLUDE });
-    if (!offer || offer.userId === user.id || !(POSTERS_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
+    if (!offer || offer.userId === user.id || !(VISIBLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
       throw new BadRequestException("This offer is no longer on the market.");
+    }
+    if (!(REQUESTABLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
+      throw new BadRequestException("You can only request suppliers' produce.");
     }
     if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed.");
     if (isExpired(offer)) throw new BadRequestException("This offer's available-until day has passed.");

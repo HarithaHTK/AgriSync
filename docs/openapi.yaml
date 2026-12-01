@@ -1949,8 +1949,9 @@ paths:
   /api/offers:
     get:
       description: >-
-        Buyers see sellers' and suppliers' produce offers; sellers see suppliers' offers. Never your
-        own. Open offers first, then most recently changed. Posters are shown by name only.
+        Buyers and sellers see sellers' and suppliers' produce offers (sellers can only request
+        suppliers'). Never your own. Open offers first, then most recently changed. Posters are
+        shown by name only.
       operationId: list
       parameters:
         - name: status
@@ -2098,8 +2099,8 @@ paths:
     post:
       description: >-
         Buyers: against one of your demands (and portion), in the offer's unit, up to what the
-        demand still needs. Sellers: against one of your open orders, up to what no piece covers
-        yet. The poster accepts or rejects it.
+        demand still needs. Sellers: suppliers' offers only, against one of your open orders, up to
+        what no piece covers yet. The poster accepts or rejects it.
       operationId: send
       parameters: []
       requestBody:
