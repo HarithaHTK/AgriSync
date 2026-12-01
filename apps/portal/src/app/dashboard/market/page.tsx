@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
-import { MarketView } from "@/components/offers/market-view";
+import { MarketTabs } from "@/components/offers/market-tabs";
+import { marketTabOf } from "@/components/offers/offer-utils";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { Demand, OfferRequest, ProduceOffer } from "@/lib/types";
+import type { Demand, FeedPost, OfferRequest, ProduceOffer } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync" };
 
@@ -12,36 +13,41 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
   return res?.ok ? { data: (await res.json()) as T[], ok: true, status: null } : { data: [], ok: false, status: res?.status ?? null };
 }
 
-/** Produce sellers and suppliers have published; buyers request part of an offer for one of their demands. */
-export default async function BuyerMarketPage() {
+/**
+ * The buyer's Market: other buyers' demands (view only), sellers' stock and suppliers' produce, as tabs. Buyers
+ * request part of an offer for one of their demands.
+ */
+export default async function BuyerMarketPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireBuyer();
-  const [offers, mine, demands] = await Promise.all([
+  const { tab: raw } = await searchParams;
+  const [posts, offers, mine, demands] = await Promise.all([
+    load<FeedPost>("/api/feed"),
     load<ProduceOffer>("/api/offers"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<Demand>("/api/demands"),
   ]);
+  const failed = [
+    !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
+    !offers.ok && `produce offers${offers.status ? ` (HTTP ${offers.status})` : ""}`,
+  ].filter(Boolean);
 
   return (
     <>
       <PageHeader
         title="Market"
-        subtitle="Produce sellers and suppliers have ready to sell"
+        subtitle="What other buyers need, what sellers have in stock and what suppliers have grown"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Market" }]}
       />
-      {!offers.ok && (
-        <Message
-          severity="error"
-          text={`Could not load the market${offers.status ? ` (HTTP ${offers.status})` : ""}.`}
-          className="w-full justify-content-start mb-3"
-        />
+      {failed.length > 0 && (
+        <Message severity="error" text={`Could not load ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <MarketView
-        offers={offers.data}
-        myRequests={mine.data}
+      <MarketTabs
         viewer="BUYER"
+        initialTab={marketTabOf(raw)}
+        posts={posts.data}
+        offers={offers.data}
+        offerRequests={mine.data}
         demands={demands.data}
-        title="Market"
-        intro="Produce sellers and suppliers have ready to sell. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price."
       />
     </>
   );

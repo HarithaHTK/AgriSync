@@ -94,19 +94,21 @@ const dateTime = (iso: string) =>
 /**
  * The AgriSync feed, with search, filters and each post's change history. Sellers see buyers' demands; suppliers see
  * sellers' orders that still need suppliers and buyers' demands shared with suppliers. Both can request to supply.
+ * Buyers see other buyers' demands, view only.
  */
 export function FeedView({
   posts,
-  myRequests,
+  myRequests = [],
   viewer,
-  requestsHref,
+  requestsHref = "",
 }: {
   posts: FeedPost[];
   /** The signed-in user's own requests. */
-  myRequests: SupplyRequest[];
-  viewer: "SELLER" | "SUPPLIER";
+  myRequests?: SupplyRequest[];
+  /** Buyers only view the feed: no requests. */
+  viewer: "BUYER" | "SELLER" | "SUPPLIER";
   /** Their My requests page. */
-  requestsHref: string;
+  requestsHref?: string;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -149,7 +151,12 @@ export function FeedView({
     <Toast ref={toast} />
     <SectionCard title={<span>Market <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        {viewer === "SUPPLIER" ? (
+        {viewer === "BUYER" ? (
+          <>
+            Demands other buyers have published, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
+            them. Fulfilled or withdrawn demands stay here marked closed.
+          </>
+        ) : viewer === "SUPPLIER" ? (
           <>
             Sellers post the part of their orders they still need suppliers for, and buyers can share their demands with suppliers too.
             Offer to supply part of a seller&apos;s order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
@@ -169,7 +176,7 @@ export function FeedView({
           <InputText
             value={search}
             onChange={(e) => setFilter(() => setSearch(e.target.value))}
-            placeholder={viewer === "SUPPLIER" ? "Search products, categories or names" : "Search products, categories or buyers"}
+            placeholder={viewer === "SELLER" || viewer === "BUYER" ? "Search products, categories or buyers" : "Search products, categories or names"}
             aria-label="Search"
             className="w-full"
           />
@@ -207,7 +214,7 @@ export function FeedView({
               pending={pendingByPost.get(p.id) ?? []}
               showSource={viewer === "SUPPLIER"}
               requestsHref={requestsHref}
-              onRequest={() => setRequesting(p)}
+              onRequest={viewer === "BUYER" ? undefined : () => setRequesting(p)}
             />
           ))
         ) : (
@@ -216,7 +223,9 @@ export function FeedView({
               ? "No posts match your filters."
               : viewer === "SUPPLIER"
                 ? "Nothing has been posted for suppliers yet."
-                : "No buyer has published a demand yet."}
+                : viewer === "BUYER"
+                  ? "No other buyer has published a demand yet."
+                  : "No buyer has published a demand yet."}
           </p>
         )}
       </div>
@@ -257,7 +266,8 @@ function PostCard({
   /** Tag the post as a buyer's or a seller's (suppliers see both). */
   showSource: boolean;
   requestsHref: string;
-  onRequest: () => void;
+  /** Without it the post is view only (buyers): no request footer. */
+  onRequest?: () => void;
 }) {
   const [showHistory, setShowHistory] = useState(false);
   const qty = (n: number) => `${formatQty(n)} ${p.unit}`;
@@ -330,7 +340,7 @@ function PostCard({
 
       {p.notes && <p className="m-0 line-height-3">{p.notes}</p>}
 
-      {!closed && (p.demandId || p.orderId) && (
+      {onRequest && !closed && (p.demandId || p.orderId) && (
         <footer className="flex flex-wrap align-items-center justify-content-between gap-2 border-top-1 surface-border pt-3">
           {pending.length ? (
             <Link href={requestsHref} className="no-underline">

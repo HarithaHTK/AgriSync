@@ -37,11 +37,6 @@ const STATUS_FILTER = [
   { label: "Open and closed", value: ALL },
   { label: "Closed", value: "CLOSED" },
 ];
-const POSTER_FILTER = [
-  { label: "Sellers and suppliers", value: ALL },
-  { label: "Sellers", value: "SELLER" },
-  { label: "Suppliers", value: "SUPPLIER" },
-];
 
 /**
  * A list of produce offers. Request part of one for a demand (buyers) or an order (sellers); the poster accepts or
@@ -72,7 +67,6 @@ export function MarketView({
   const [requesting, setRequesting] = useState<ProduceOffer | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("OPEN");
-  const [posterFilter, setPosterFilter] = useState(ALL);
   const [first, setFirst] = useState(0);
   const pendingByOffer = useMemo(() => {
     const map = new Map<string, number>();
@@ -85,14 +79,13 @@ export function MarketView({
     return offers.filter(
       (o) =>
         (statusFilter === ALL || o.status === statusFilter) &&
-        (posterFilter === ALL || o.posterRole === posterFilter) &&
         (!q ||
           o.product.toLowerCase().includes(q) ||
           (o.category ?? "").toLowerCase().includes(q) ||
           (o.location ?? "").toLowerCase().includes(q) ||
           `${o.postedBy.firstName} ${o.postedBy.lastName}`.toLowerCase().includes(q)),
     );
-  }, [offers, search, statusFilter, posterFilter]);
+  }, [offers, search, statusFilter]);
   const page = visible.slice(first, first + PAGE_SIZE);
   const openCount = offers.filter((o) => o.status === "OPEN" && !o.expired).length;
   const setFilter = (fn: () => void) => {
@@ -117,9 +110,6 @@ export function MarketView({
             />
           </IconField>
           <Dropdown value={statusFilter} options={STATUS_FILTER} onChange={(e) => setFilter(() => setStatusFilter(e.value as string))} aria-label="Filter by status" style={{ minWidth: "11rem" }} />
-          {viewer === "BUYER" && (
-            <Dropdown value={posterFilter} options={POSTER_FILTER} onChange={(e) => setFilter(() => setPosterFilter(e.value as string))} aria-label="Filter by who posted" style={{ minWidth: "12rem" }} />
-          )}
         </div>
         <div className="grid px-4 pb-4 m-0">
           {page.length ? (
