@@ -18,6 +18,7 @@ export const ADMIN_NAV: NavSection[] = [
 /** Buyer dashboard (/dashboard). */
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
+  { label: "Marketplace", items: [{ label: "Produce market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
     label: "Records",
     items: [
@@ -39,6 +40,8 @@ export const SELLER_NAV: NavSection[] = [
       { label: "Buyer feed", href: "/seller/feed", icon: "pi pi-megaphone" },
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
       { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
+      { label: "My produce", href: "/seller/produce", icon: "pi pi-tags" },
+      { label: "Supplier produce", href: "/seller/market", icon: "pi pi-shop" },
     ],
   },
 ];
@@ -52,6 +55,7 @@ export const SUPPLIER_NAV: NavSection[] = [
       { label: "Feed", href: "/supplier/feed", icon: "pi pi-megaphone" },
       { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
       { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
+      { label: "My produce", href: "/supplier/produce", icon: "pi pi-tags" },
     ],
   },
 ];

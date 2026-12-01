@@ -110,14 +110,25 @@ supplier can usually fill:
 Feed posts follow their source (the buyer's demand, or the seller's order and its pieces), keep a change history, and
 close once suppliers cover the whole quantity or the source is withdrawn.
 
+It also works the other way round, with **produce offers**: sellers and suppliers publish what they already have
+(product, quantity, price, when it's available) to the **produce market**.
+
+- **Buyers** see sellers' and suppliers' offers and request part of one for one of their demands (same unit). When the
+  poster accepts, it's added to the buyer's supplies and becomes the poster's order.
+- **Sellers** see suppliers' offers and request part of one for one of their orders. When the supplier accepts, they
+  become a confirmed piece of that order.
+
+An offer's available quantity drops as requests are accepted (and comes back if the resulting order or piece is
+cancelled). It closes by itself when nothing is left, or the poster can close it.
+
 ## Authentication
 
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER` | Buyer portal: supply & demand, consumption, suppliers, prices, products |
-| `/seller` | `SELLER` | Seller portal: buyer feed, supply requests, orders (split across suppliers, publish to the suppliers' feed) |
-| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: feed, supply requests, direct orders |
+| `/dashboard` | `BUYER` | Buyer portal: produce market, supply & demand, consumption, suppliers, prices, products |
+| `/seller` | `SELLER` | Seller portal: buyer feed, supply requests, orders (split across suppliers, publish to the suppliers' feed), my produce, supplier produce |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: feed, supply requests, direct orders, my produce |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 

@@ -233,6 +233,7 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
           body={(r: SupplyRequest) => (
             <span className="flex flex-column gap-1 align-items-start">
               <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+              {r.offerId && <Tag value="From produce offer" icon="pi pi-shop" severity="secondary" className="white-space-nowrap" />}
               {r.status === "PENDING" && r.overCommits && (
                 <small className="flex align-items-center gap-1 white-space-nowrap" style={{ color: "var(--orange-600)" }} title="Accepting it would go over what isn't arranged with a supplier yet">
                   <i className="pi pi-exclamation-triangle text-xs" /> Over what&apos;s left
