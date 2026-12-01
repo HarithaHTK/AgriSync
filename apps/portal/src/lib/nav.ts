@@ -43,6 +43,11 @@ export const SELLER_NAV: NavSection[] = [
   },
 ];
 
+/** Supplier portal (/supplier): producers and growers. */
+export const SUPPLIER_NAV: NavSection[] = [
+  { label: "Main", items: [{ label: "Dashboard", href: "/supplier", icon: "pi pi-home" }] },
+];
+
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */
 export const LOGO_FULL = "/brand/logo-full.png";
 export const LOGO_MARK = "/brand/logo-mark.png";

@@ -39,6 +39,7 @@ const COPY = {
 const ACCOUNT_TYPES = [
   { value: "BUYER", label: "Buyer", hint: "I want to buy produce", enabled: true },
   { value: "SELLER", label: "Seller", hint: "I want to sell produce", enabled: true },
+  { value: "SUPPLIER", label: "Supplier", hint: "I grow or produce goods", enabled: true },
 ] as const;
 
 type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
@@ -147,10 +148,10 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: strin
             {mode === "register" && (
               <>
                 <fieldset className="border-none p-0 m-0 flex flex-column gap-2">
-                  <legend className="mb-2 font-medium">Are you a buyer or a seller?</legend>
+                  <legend className="mb-2 font-medium">What best describes you?</legend>
                   <div className="grid">
                     {ACCOUNT_TYPES.map((t) => (
-                      <div key={t.value} className="col-6">
+                      <div key={t.value} className="col-12 py-1">
                         <label
                           htmlFor={`accountType-${t.value}`}
                           className={`flex align-items-center gap-2 p-3 border-1 border-round surface-border ${

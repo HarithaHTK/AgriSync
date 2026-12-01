@@ -38,6 +38,9 @@ export const requireBuyer = () => requireRole("BUYER");
 /** Seller portal pages (/seller). */
 export const requireSeller = () => requireRole("SELLER");
 
+/** Supplier portal pages (/supplier): producers and growers. */
+export const requireSupplier = () => requireRole("SUPPLIER");
+
 /** Admin portal pages (/admin). The backend enforces this again on every admin API call. */
 export const requireAdmin = () => requireRole("ADMIN");
 

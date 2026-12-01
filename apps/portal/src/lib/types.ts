@@ -22,7 +22,7 @@ export interface HealthReport {
   services: ServiceHealth[];
 }
 
-export type Role = "ADMIN" | "BUYER" | "SELLER";
+export type Role = "ADMIN" | "BUYER" | "SELLER" | "SUPPLIER";
 
 export interface User {
   id: string;
@@ -35,13 +35,13 @@ export interface User {
 
 export interface AuthResponse {
   user: User;
-  /** "/admin" for admins, "/dashboard" otherwise; decided by the backend. */
+  /** "/admin", "/seller", "/supplier" or "/dashboard" depending on the role; decided by the backend. */
   redirectTo: string;
 }
 
 export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstName} ${u.lastName}`.trim();
 
-export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller" };
+export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
 
 export type ConsumptionPeriod = "DAILY" | "WEEKLY" | "MONTHLY";
 

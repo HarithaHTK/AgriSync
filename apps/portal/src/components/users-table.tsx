@@ -16,7 +16,7 @@ import { fullName, ROLE_LABELS, type Role, type User } from "@/lib/types";
 import { FormErrors } from "./form-errors";
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({ label: ROLE_LABELS[r], value: r }));
-const ROLE_SEVERITY: Record<Role, TagProps["severity"]> = { ADMIN: "danger", BUYER: "success", SELLER: "info" };
+const ROLE_SEVERITY: Record<Role, TagProps["severity"]> = { ADMIN: "danger", BUYER: "success", SELLER: "info", SUPPLIER: "warning" };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 

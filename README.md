@@ -98,19 +98,23 @@ to refresh the committed `docs/openapi.yaml`.
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER`, `SELLER` | Portal dashboard (admins are redirected to `/admin`) |
-| `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health (buyers/sellers are redirected to `/dashboard`) |
+| `/dashboard` | `BUYER` | Buyer portal: supply & demand, consumption, suppliers, prices, products |
+| `/seller` | `SELLER` | Seller portal: feed, supply requests, orders |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers (dashboard for now) |
+| `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 
-**Roles**: `ADMIN`, `BUYER`, `SELLER`. Registration asks for first name, last name, email, password + confirmation,
-and whether the user is a buyer or a seller. **Seller sign-up is disabled for now**: the option is shown but greyed
-out, and the backend rejects it. To open it, add `"SELLER"` to `OPEN_ACCOUNT_TYPES` in
-`apps/backend/src/auth/dto/auth.dto.ts` and set `enabled: true` for it in `apps/portal/src/components/auth-form.tsx`.
-`ADMIN` can never be chosen at registration.
+Signed-in users who open another role's portal are redirected to their own.
+
+**Roles**: `ADMIN`, `BUYER`, `SELLER`, `SUPPLIER`. A supplier is someone who grows vegetables or produces goods.
+Registration asks for first name, last name, email, password + confirmation, and whether the user is a buyer, a seller
+or a supplier. The open types are `OPEN_ACCOUNT_TYPES` in `apps/backend/src/auth/dto/auth.dto.ts` (keep the `enabled`
+flags in `apps/portal/src/components/auth-form.tsx` in sync). A buyer's supplier invite link (`/register?invite=…`)
+always registers a `SELLER`. `ADMIN` can never be chosen at registration.
 
 **User management safety rules** (enforced by the backend): an admin can't delete their own account or remove their
 own admin role, the last remaining admin can't be demoted or deleted, and a password reset signs that user out everywhere.
-Admins can assign any role, including `SELLER`, even while seller self-registration is closed.
+Admins can assign any role.
 
 **Default admin**: on startup the backend creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME`
 (defaults `admin@agrisync.com` / `Password@123`) if no `ADMIN` user exists. It never modifies an existing admin,
