@@ -8,5 +8,6 @@ import { SupplyRequestsService } from "./supply-requests.service.js";
   imports: [AuthModule, FeedModule],
   controllers: [SupplyRequestsController],
   providers: [SupplyRequestsService],
+  exports: [SupplyRequestsService],
 })
 export class SupplyRequestsModule {}

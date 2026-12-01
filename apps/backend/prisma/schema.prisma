@@ -52,6 +52,9 @@ model User {
   suppliers          Supplier[]          @relation("BuyerSuppliers")
   supplierOf         Supplier[]          @relation("SellerSupplierLinks")
   supplierPieces     OrderPiece[]        @relation("SupplierPieces")
+  produceOffers      ProduceOffer[]
+  sentOfferRequests  OfferRequest[]      @relation("OfferRequester")
+  offerRequests      OfferRequest[]      @relation("OfferPoster")
 
   @@map("users")
 }
@@ -170,25 +173,26 @@ enum DemandFulfillment {
 /// How much of a product a user needs over a day, week or month.
 /// periodStart is normalized like consumption: the day, the Monday of the week, or the 1st of the month.
 model Demand {
-  id          String            @id @default(uuid()) @db.Uuid
-  userId      String            @map("user_id") @db.Uuid
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Snapshot of the product name, so the demand survives renames/deletes of the product.
-  productName String            @map("product")
-  productId   String?           @map("product_id") @db.Uuid
-  product     Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
-  period      ConsumptionPeriod
-  periodStart DateTime          @map("period_start") @db.Date
-  quantity    Decimal           @db.Decimal(12, 3)
-  unit        String
-  fulfillment DemandFulfillment
-  notes       String?
-  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  portions    DemandPortion[]
-  supplies    Supply[]
-  feedPost    FeedPost?
-  requests    SupplyRequest[]
+  productName   String            @map("product")
+  productId     String?           @map("product_id") @db.Uuid
+  product       Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  period        ConsumptionPeriod
+  periodStart   DateTime          @map("period_start") @db.Date
+  quantity      Decimal           @db.Decimal(12, 3)
+  unit          String
+  fulfillment   DemandFulfillment
+  notes         String?
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  portions      DemandPortion[]
+  supplies      Supply[]
+  feedPost      FeedPost?
+  requests      SupplyRequest[]
+  offerRequests OfferRequest[]
 
   @@index([userId, period, periodStart])
   @@index([productId])
@@ -198,13 +202,14 @@ model Demand {
 /// One part of a PORTIONS demand: how much is needed by a day inside the demand's period.
 /// A demand's portions add up to its quantity.
 model DemandPortion {
-  id       String          @id @default(uuid()) @db.Uuid
-  demandId String          @map("demand_id") @db.Uuid
-  demand   Demand          @relation(fields: [demandId], references: [id], onDelete: Cascade)
-  dueDate  DateTime        @map("due_date") @db.Date
-  quantity Decimal         @db.Decimal(12, 3)
-  supplies Supply[]
-  requests SupplyRequest[]
+  id            String          @id @default(uuid()) @db.Uuid
+  demandId      String          @map("demand_id") @db.Uuid
+  demand        Demand          @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  dueDate       DateTime        @map("due_date") @db.Date
+  quantity      Decimal         @db.Decimal(12, 3)
+  supplies      Supply[]
+  requests      SupplyRequest[]
+  offerRequests OfferRequest[]
 
   @@unique([demandId, dueDate])
   @@map("demand_portions")
@@ -390,6 +395,8 @@ model SupplyRequest {
   supply         Supply?             @relation(fields: [supplyId], references: [id], onDelete: SetNull)
   /// The requester's order, created when the buyer accepted it.
   order          SellerOrder?        @relation("OrderFromRequest")
+  /// Set when this deal came from a request on a produce offer (the poster is `seller`, the requester `buyer`).
+  offerRequest   OfferRequest?
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -429,6 +436,8 @@ model SellerOrder {
   feedPost         FeedPost?
   /// Suppliers' requests on this order's feed post.
   supplierRequests SupplyRequest[]   @relation("OrderSupplierRequests")
+  /// The seller's requests on suppliers' produce offers for this order.
+  offerRequests    OfferRequest[]
   status           SellerOrderStatus @default(IN_PROGRESS)
   notes            String?
   deliveredAt      DateTime?         @map("delivered_at") @db.Timestamptz(6)
@@ -492,4 +501,96 @@ model Supplier {
   @@unique([buyerId, sellerId])
   @@index([buyerId])
   @@map("suppliers")
+}
+
+/// OPEN offers can be requested; CLOSED ones were closed by the poster or have nothing left.
+enum ProduceOfferStatus {
+  OPEN
+  CLOSED
+}
+
+/// Produce a seller or supplier has and publishes to the market: what, how much, at what price and from when.
+/// Buyers see sellers' and suppliers' offers; sellers see suppliers' offers.
+model ProduceOffer {
+  id             String             @id @default(uuid()) @db.Uuid
+  /// The poster: a SELLER or a SUPPLIER.
+  userId         String             @map("user_id") @db.Uuid
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productName    String             @map("product")
+  category       String?
+  unit           String
+  quantity       Decimal            @db.Decimal(12, 3)
+  /// LKR per unit.
+  unitPrice      Decimal            @map("unit_price") @db.Decimal(12, 2)
+  availableFrom  DateTime           @map("available_from") @db.Date
+  availableUntil DateTime?          @map("available_until") @db.Date
+  location       String?
+  notes          String?
+  /// Quantity in accepted requests whose order (or piece) isn't cancelled.
+  taken          Decimal            @default(0) @db.Decimal(12, 3)
+  /// What can still be requested: quantity − taken, never below 0.
+  available      Decimal            @db.Decimal(12, 3)
+  status         ProduceOfferStatus @default(OPEN)
+  /// True when it closed because nothing was left (it reopens if quantity frees up); false when the poster closed it.
+  autoClosed     Boolean            @default(false) @map("auto_closed")
+  closedAt       DateTime?          @map("closed_at") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requests       OfferRequest[]
+
+  @@index([status, updatedAt])
+  @@index([userId])
+  @@map("produce_offers")
+}
+
+/// PENDING until the poster accepts or rejects it, or the requester withdraws it.
+/// CANCELLED when the offer closed, ran out or was removed while it was pending.
+enum OfferRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  CANCELLED
+}
+
+/// A buyer's request for part of an offer against one of their demands (demandId), or a seller's against one of
+/// their orders (orderId). Accepting it creates the deal as an accepted SupplyRequest (supplyRequestId): a supply
+/// plus an order for the poster, or a piece on the seller's order. Holds a snapshot so lists still read right later.
+model OfferRequest {
+  id              String             @id @default(uuid()) @db.Uuid
+  offerId         String?            @map("offer_id") @db.Uuid
+  offer           ProduceOffer?      @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  requesterId     String             @map("requester_id") @db.Uuid
+  requester       User               @relation("OfferRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  posterId        String             @map("poster_id") @db.Uuid
+  poster          User               @relation("OfferPoster", fields: [posterId], references: [id], onDelete: Cascade)
+  demandId        String?            @map("demand_id") @db.Uuid
+  demand          Demand?            @relation(fields: [demandId], references: [id], onDelete: SetNull)
+  portionId       String?            @map("portion_id") @db.Uuid
+  portion         DemandPortion?     @relation(fields: [portionId], references: [id], onDelete: SetNull)
+  portionDueDate  DateTime?          @map("portion_due_date") @db.Date
+  orderId         String?            @map("order_id") @db.Uuid
+  order           SellerOrder?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  productName     String             @map("product")
+  unit            String
+  quantity        Decimal            @db.Decimal(12, 3)
+  /// The offer's price when requested, LKR per unit.
+  unitPrice       Decimal            @map("unit_price") @db.Decimal(12, 2)
+  /// Day the requester wants it.
+  date            DateTime           @db.Date
+  notes           String?
+  status          OfferRequestStatus @default(PENDING)
+  rejectReason    String?            @map("reject_reason")
+  decidedAt       DateTime?          @map("decided_at") @db.Timestamptz(6)
+  supplyRequestId String?            @unique @map("supply_request_id") @db.Uuid
+  supplyRequest   SupplyRequest?     @relation(fields: [supplyRequestId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([offerId, status])
+  @@index([requesterId, createdAt])
+  @@index([posterId, status])
+  @@index([demandId])
+  @@index([orderId])
+  @@map("offer_requests")
 }

@@ -8,20 +8,21 @@ import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/
 import type { DemandDto } from "../supply-demand/dto/demand.dto.js";
 import type { SendSupplyRequestDto, SupplyRequestDto } from "./dto/supply-request.dto.js";
 
-const REQUEST_INCLUDE = {
+export const REQUEST_INCLUDE = {
   seller: { select: { firstName: true, lastName: true, role: true } },
   buyer: { select: { firstName: true, lastName: true, role: true } },
   piece: { select: { status: true } },
   post: { select: { status: true } },
   order: { select: { id: true } },
+  offerRequest: { select: { offerId: true } },
 } as const satisfies Prisma.SupplyRequestInclude;
-type RequestRow = Prisma.SupplyRequestGetPayload<{ include: typeof REQUEST_INCLUDE }>;
+export type RequestRow = Prisma.SupplyRequestGetPayload<{ include: typeof REQUEST_INCLUDE }>;
 
-const isRealDate = (iso: string) => !Number.isNaN(toDate(iso).getTime()) && toIso(toDate(iso)) === iso;
-const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
+export const isRealDate = (iso: string) => !Number.isNaN(toDate(iso).getTime()) && toIso(toDate(iso)) === iso;
+export const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
 
 /** What the demand (or one portion) still has no supplier for, counting PENDING supplies: quantity − committed. */
-function notArrangedOf(d: DemandDto, portionId: string | null): number {
+export function notArrangedOf(d: DemandDto, portionId: string | null): number {
   const target = portionId ? d.portions.find((p) => p.id === portionId) : d;
   if (!target) return 0;
   return fromMilli(Math.max(0, milli(target.quantity) - milli(target.committed)));
@@ -57,6 +58,7 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
     rejectReason: r.rejectReason,
     supplyId: r.supplyId,
     orderId: r.order?.id ?? null,
+    offerId: r.offerRequest?.offerId ?? null,
     overCommits,
     decidedAt: r.decidedAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
@@ -64,12 +66,12 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
 }
 
 /** What an order still has no piece for (pieces that aren't cancelled count). */
-function unassignedOf(order: { request: { quantity: Prisma.Decimal }; pieces: { quantity: Prisma.Decimal; status: string }[] }): number {
+export function unassignedOf(order: { request: { quantity: Prisma.Decimal }; pieces: { quantity: Prisma.Decimal; status: string }[] }): number {
   const assigned = order.pieces.filter((p) => p.status !== "CANCELLED").reduce((n, p) => n + milli(p.quantity.toNumber()), 0);
   return fromMilli(Math.max(0, milli(order.request.quantity.toNumber()) - assigned));
 }
 
-const TARGET_ORDER_INCLUDE = {
+export const TARGET_ORDER_INCLUDE = {
   request: { select: { quantity: true, unit: true, supply: { select: { status: true } } } },
   pieces: { select: { quantity: true, status: true } },
 } as const satisfies Prisma.SellerOrderInclude;
@@ -248,57 +250,67 @@ export class SupplyRequestsService {
       const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id }, include: REQUEST_INCLUDE });
       if (!req) throw new NotFoundException("Supply request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
-      if (req.targetOrderId) return this.acceptForOrder(tx, req);
-      if (!req.demandId) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
-
-      const row = await tx.demand.findUnique({ where: { id: req.demandId }, include: DEMAND_INCLUDE });
-      if (!row) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
-      const demand = toDemandDto(row);
-
-      // The portion may have been edited since: match by id, then by day.
-      let portionId: string | null = null;
-      if (demand.fulfillment === "PORTIONS") {
-        const due = req.portionDueDate ? toIso(req.portionDueDate) : null;
-        const portion = demand.portions.find((p) => p.id === req.portionId) ?? demand.portions.find((p) => p.dueDate === due);
-        if (!portion) throw new BadRequestException("That portion no longer exists. Reject this request instead.");
-        portionId = portion.id;
-      }
-
-      const quantity = req.quantity.toNumber();
-      const open = notArrangedOf(demand, portionId);
-      if (!force && milli(quantity) > milli(open)) {
-        throw new ConflictException(
-          `Accepting ${quantity} ${req.unit} would go over what's still not arranged with suppliers (${open} ${req.unit}). ` +
-            "Accept anyway, or reject it.",
-        );
-      }
-
-      // Link it to the buyer's supplier entry for this seller, if they have one.
-      const supplier = await tx.supplier.findFirst({ where: { buyerId: buyer.id, sellerId: req.sellerId }, select: { id: true } });
-      const supply = await tx.supply.create({
-        data: {
-          userId: buyer.id,
-          supplierId: supplier?.id ?? null,
-          demandId: demand.id,
-          portionId,
-          supplierName: fullName(req.seller),
-          date: req.date,
-          quantity: req.quantity,
-          unitPrice: req.unitPrice,
-          notes: req.notes,
-          status: "PENDING",
-        },
-      });
-      await tx.supplyRequest.update({
-        where: { id },
-        data: { status: "ACCEPTED", supplyId: supply.id, portionId, decidedAt: new Date() },
-      });
-      // The seller now fills it from their Orders tab.
-      await tx.sellerOrder.create({ data: { sellerId: req.sellerId, requestId: id } });
-      const updated = await tx.supplyRequest.findUniqueOrThrow({ where: { id }, include: REQUEST_INCLUDE });
-      await this.feed.syncDemand(tx, demand.id);
-      return toDto(updated);
+      return this.acceptLoaded(tx, req, force);
     });
+  }
+
+  /**
+   * Accepts a PENDING request already loaded (with REQUEST_INCLUDE) inside a transaction: on a demand it adds a
+   * PENDING supply and an order for the requester; on an order it adds a confirmed piece. Also used for deals made
+   * from produce offers (OffersService), which pass force because the buyer chose the quantity themselves.
+   */
+  async acceptLoaded(tx: Prisma.TransactionClient, req: RequestRow, force = false): Promise<SupplyRequestDto> {
+    const id = req.id;
+    if (req.targetOrderId) return this.acceptForOrder(tx, req);
+    if (!req.demandId) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
+
+    const row = await tx.demand.findUnique({ where: { id: req.demandId }, include: DEMAND_INCLUDE });
+    if (!row) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
+    const demand = toDemandDto(row);
+
+    // The portion may have been edited since: match by id, then by day.
+    let portionId: string | null = null;
+    if (demand.fulfillment === "PORTIONS") {
+      const due = req.portionDueDate ? toIso(req.portionDueDate) : null;
+      const portion = demand.portions.find((p) => p.id === req.portionId) ?? demand.portions.find((p) => p.dueDate === due);
+      if (!portion) throw new BadRequestException("That portion no longer exists. Reject this request instead.");
+      portionId = portion.id;
+    }
+
+    const quantity = req.quantity.toNumber();
+    const open = notArrangedOf(demand, portionId);
+    if (!force && milli(quantity) > milli(open)) {
+      throw new ConflictException(
+        `Accepting ${quantity} ${req.unit} would go over what's still not arranged with suppliers (${open} ${req.unit}). ` +
+          "Accept anyway, or reject it.",
+      );
+    }
+
+    // Link it to the buyer's supplier entry for this seller, if they have one.
+    const supplier = await tx.supplier.findFirst({ where: { buyerId: req.buyerId, sellerId: req.sellerId }, select: { id: true } });
+    const supply = await tx.supply.create({
+      data: {
+        userId: req.buyerId,
+        supplierId: supplier?.id ?? null,
+        demandId: demand.id,
+        portionId,
+        supplierName: fullName(req.seller),
+        date: req.date,
+        quantity: req.quantity,
+        unitPrice: req.unitPrice,
+        notes: req.notes,
+        status: "PENDING",
+      },
+    });
+    await tx.supplyRequest.update({
+      where: { id },
+      data: { status: "ACCEPTED", supplyId: supply.id, portionId, decidedAt: new Date() },
+    });
+    // The seller now fills it from their Orders tab.
+    await tx.sellerOrder.create({ data: { sellerId: req.sellerId, requestId: id } });
+    const updated = await tx.supplyRequest.findUniqueOrThrow({ where: { id }, include: REQUEST_INCLUDE });
+    await this.feed.syncDemand(tx, demand.id);
+    return toDto(updated);
   }
 
   /**

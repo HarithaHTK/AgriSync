@@ -176,6 +176,14 @@ export class SupplyRequestDto {
   orderId: string | null;
 
   @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "Set when this deal came from a request on a produce offer (see /api/offers); the offer's poster is `seller`.",
+  })
+  offerId: string | null;
+
+  @ApiProperty({
     description:
       "Recipient view, pending requests only: accepting would take the demand (or portion) over what's still not arranged " +
       "with suppliers (counting pending supplies), or the order over what's not assigned. Always false for requesters.",

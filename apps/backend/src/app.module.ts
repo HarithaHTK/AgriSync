@@ -6,6 +6,7 @@ import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { FeedModule } from "./feed/feed.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { OffersModule } from "./offers/offers.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
@@ -35,6 +36,7 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     SupplyRequestsModule,
     OrdersModule,
     SuppliersModule,
+    OffersModule,
   ],
 })
 export class AppModule {}

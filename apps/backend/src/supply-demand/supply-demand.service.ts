@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { normalizeStart, type Period, periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { FeedService } from "../feed/feed.service.js";
+import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { type PriceKey, PricesService } from "../prices/prices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "./demand.mapper.js";
@@ -97,6 +98,7 @@ export class SupplyDemandService {
     private readonly prisma: PrismaService,
     private readonly prices: PricesService,
     private readonly feed: FeedService,
+    private readonly offers: OfferSyncService,
   ) {}
 
   // ---- Demands ----
@@ -182,7 +184,10 @@ export class SupplyDemandService {
     await this.prisma.$transaction(async (tx) => {
       // The feed post (if any) closes as withdrawn and stays; its demand link is cleared by the FK.
       await this.feed.withdrawForDemand(tx, id);
+      // Offers with deals on it get that quantity back once its supplies are gone.
+      const offerIds = await this.offers.offersForDemand(tx, id);
       await tx.demand.delete({ where: { id } });
+      await this.offers.syncOffers(tx, offerIds);
     });
   }
 
@@ -368,6 +373,7 @@ export class SupplyDemandService {
       include: SUPPLY_INCLUDE,
     });
     await this.feed.syncDemand(tx, existing.demandId);
+    await this.offers.syncForDemand(tx, existing.demandId);
     return row;
   }
 
@@ -386,6 +392,7 @@ export class SupplyDemandService {
         if (record) await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [record.periodStart]));
       }
       await this.feed.syncDemand(tx, existing.demandId);
+      await this.offers.syncForDemand(tx, existing.demandId);
     });
   }
 }

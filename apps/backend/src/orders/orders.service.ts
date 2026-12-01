@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { FeedService } from "../feed/feed.service.js";
+import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
@@ -90,6 +91,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly supplyDemand: SupplyDemandService,
     private readonly feed: FeedService,
+    private readonly offers: OfferSyncService,
   ) {}
 
   async list(seller: User): Promise<OrderDto[]> {
@@ -131,6 +133,7 @@ export class OrdersService {
         },
       });
       await this.feed.syncOrder(tx, id);
+      await this.offers.syncForOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -177,6 +180,7 @@ export class OrdersService {
         },
       });
       await this.feed.syncOrder(tx, id);
+      await this.offers.syncForOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -203,6 +207,7 @@ export class OrdersService {
         },
       });
       await this.feed.syncOrder(tx, id);
+      await this.offers.syncForOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -214,6 +219,7 @@ export class OrdersService {
     await this.prisma.$transaction(async (tx) => {
       await tx.orderPiece.delete({ where: { id: pieceId } });
       await this.feed.syncOrder(tx, id);
+      await this.offers.syncForOrder(tx, id);
     });
     return this.get(seller, id);
   }
