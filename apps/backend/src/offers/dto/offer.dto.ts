@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
@@ -13,6 +13,9 @@ const POSTER_ROLES = ["SELLER", "SUPPLIER"] as const;
 export type OfferPosterRole = (typeof POSTER_ROLES)[number];
 const REQUESTER_ROLES = ["BUYER", "SELLER"] as const;
 export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];
+/** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
+const REQUEST_PURPOSES = ["DEMAND", "ORDER", "STOCK"] as const;
+export type OfferRequestPurpose = (typeof REQUEST_PURPOSES)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,6 +82,16 @@ export class CreateProduceOfferDto {
   @IsString({ message: "Notes must be text." })
   @Transform(trim)
   notes?: string;
+
+  @ApiPropertyOptional({
+    format: "uuid",
+    description:
+      "Sellers: one of your accepted stock requests (bought for your own stock) that you haven't listed yet. Links the " +
+      "new offer to it; same unit, and the quantity can't be more than you bought.",
+  })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your stock purchases." })
+  fromRequestId?: string;
 }
 
 @ApiSchema({
@@ -87,7 +100,7 @@ export class CreateProduceOfferDto {
     "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. CLOSED takes it " +
     "off the market and cancels pending requests; OPEN puts it back if something is still available.",
 })
-export class UpdateProduceOfferDto extends PartialType(CreateProduceOfferDto) {
+export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOfferDto, ["fromRequestId"] as const)) {
   @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
   @IsOptional()
   @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
@@ -104,7 +117,9 @@ export class ListProduceOffersQueryDto {
 
 @ApiSchema({
   name: "SendOfferRequestRequest",
-  description: "A buyer's request for part of an offer against one of their demands, or a seller's against one of their orders.",
+  description:
+    "A buyer's request for part of an offer against one of their demands, or a seller's against one of their orders " +
+    "or for their own stock (no orderId).",
 })
 export class SendOfferRequestDto {
   @ApiProperty({ format: "uuid", description: "An open offer from the market (see /api/offers)." })
@@ -121,7 +136,10 @@ export class SendOfferRequestDto {
   @IsUUID("all", { message: "Choose one of the demand's portions." })
   portionId?: string;
 
-  @ApiPropertyOptional({ format: "uuid", description: "Sellers (required): one of your open orders, in the offer's unit." })
+  @ApiPropertyOptional({
+    format: "uuid",
+    description: "Sellers: one of your open orders, in the offer's unit. Leave it out to buy for your own stock.",
+  })
   @IsOptional()
   @IsUUID("all", { message: "Choose one of your orders." })
   orderId?: string;
@@ -167,9 +185,9 @@ export class OfferPartyDto {
 @ApiSchema({
   name: "OfferRequest",
   description:
-    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller (against an order); " +
-    "`poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's demand and an order for " +
-    "the poster, or a confirmed piece on the seller's order.",
+    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller (against an order, " +
+    "or for their own stock); `poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's " +
+    "demand and an order for the poster, a confirmed piece on the seller's order, or stock the seller can list as their own.",
 })
 export class OfferRequestDto {
   @ApiProperty({ format: "uuid" })
@@ -210,6 +228,12 @@ export class OfferRequestDto {
 
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Seller requests: the seller's order." })
   orderId: string | null;
+
+  @ApiProperty({ enum: REQUEST_PURPOSES, enumName: "OfferRequestPurpose", description: "A buyer's demand, a seller's order, or a seller's own stock." })
+  purpose: OfferRequestPurpose;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Stock requests: the offer the seller listed this stock in, once they did." })
+  stockOfferId: string | null;
 
   @ApiProperty({ example: "Tomatoes" })
   product: string;
@@ -254,8 +278,8 @@ export class OfferRequestDto {
 @ApiSchema({
   name: "ProduceOffer",
   description:
-    "Produce a seller or supplier has published to the market. Buyers see sellers' and suppliers' offers; sellers see " +
-    "suppliers' offers. Available drops as the poster accepts requests and the offer closes when nothing is left.",
+    "Produce a seller or supplier has published to the market. Buyers and sellers can request sellers' and suppliers' " +
+    "offers; suppliers only view them. Available drops as the poster accepts requests and the offer closes when nothing is left.",
 })
 export class ProduceOfferDto {
   @ApiProperty({ format: "uuid" })

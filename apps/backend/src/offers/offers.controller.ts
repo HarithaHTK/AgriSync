@@ -39,7 +39,7 @@ export class OffersController {
   @ApiOperation({
     summary: "The produce market",
     description:
-      "Buyers, sellers and suppliers see sellers' and suppliers' produce offers (sellers can only request suppliers'; " +
+      "Buyers, sellers and suppliers see sellers' and suppliers' produce offers (buyers and sellers can request them; " +
       "suppliers only view). Never your own. Open offers " +
       "first, then most recently changed. Posters are shown by name only.",
   })
@@ -64,11 +64,11 @@ export class OffersController {
   @ApiOperation({
     summary: "Publish produce you have",
     description:
-      "Sellers' offers are seen by buyers; suppliers' offers by buyers and sellers. They request part of it and you " +
-      "accept or reject each request.",
+      "Buyers and sellers request part of it and you accept or reject each request. Sellers can pass fromRequestId " +
+      "to list stock they bought for themselves (an accepted stock request).",
   })
   @ApiCreatedResponse({ type: ProduceOfferDto })
-  @ApiBadRequestResponse({ description: "Validation failed." })
+  @ApiBadRequestResponse({ description: "Validation failed, or fromRequestId isn't an accepted, unlisted stock purchase of yours." })
   @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
   create(@CurrentUser() user: User, @Body() dto: CreateProduceOfferDto): Promise<ProduceOfferDto> {
     return this.service.create(user, dto);
@@ -124,11 +124,12 @@ export class OfferRequestsController {
     summary: "Request part of a produce offer",
     description:
       "Buyers: against one of your demands (and portion), in the offer's unit, up to what the demand still needs. " +
-      "Sellers: suppliers' offers only, against one of your open orders, up to what no piece covers yet. The poster accepts or rejects it.",
+      "Sellers: other sellers' and suppliers' offers, against one of your open orders (up to what no piece covers yet), " +
+      "or with no orderId to buy for your own stock (up to what the offer has available). The poster accepts or rejects it.",
   })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "Validation failed, the offer is closed, the units differ, or the quantity is too much." })
-  @ApiConflictResponse({ description: "You already have a pending request on this offer for that demand or order." })
+  @ApiConflictResponse({ description: "You already have a pending request on this offer for that demand, order or your stock." })
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
   send(@CurrentUser() user: User, @Body() dto: SendOfferRequestDto): Promise<OfferRequestDto> {
     return this.service.send(user, dto);
@@ -171,7 +172,8 @@ export class OfferRequestsController {
     summary: "Accept a request on your offer",
     description:
       "Takes the quantity from the offer. A buyer's request adds a PENDING supply to their demand and gives you an " +
-      "order to fill; a seller's request adds a confirmed piece from you to their order. The offer closes when nothing is left.",
+      "order to fill; a seller's request adds a confirmed piece from you to their order, or (stock requests) is simply " +
+      "theirs to list as their own stock. The offer closes when nothing is left.",
   })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "It isn't pending, the offer is closed or doesn't have that much left, or the demand or order is gone." })

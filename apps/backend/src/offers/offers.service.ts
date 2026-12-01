@@ -16,6 +16,7 @@ import type {
   ListProduceOffersQueryDto,
   OfferPosterRole,
   OfferRequestDto,
+  OfferRequestPurpose,
   ProduceOfferDto,
   SendOfferRequestDto,
   UpdateProduceOfferDto,
@@ -48,16 +49,21 @@ const VISIBLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   SUPPLIER: ["SELLER", "SUPPLIER"],
 };
 
-/** Whose offers each role can request: sellers only buy from suppliers; suppliers only sell. */
+/**
+ * Whose offers each role can request. Sellers buy from other sellers and suppliers, either for one of their orders or
+ * for their own stock; suppliers only sell.
+ */
 const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["SELLER", "SUPPLIER"],
-  SELLER: ["SUPPLIER"],
+  SELLER: ["SELLER", "SUPPLIER"],
 };
 
 const today = () => toIso(new Date());
 const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && toIso(o.availableUntil) < today();
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
+const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
+  r.forStock ? "STOCK" : r.requester.role === "SELLER" ? "ORDER" : "DEMAND";
 
 function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
   return {
@@ -74,6 +80,8 @@ function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
     portionId: r.portionId,
     portionDueDate: r.portionDueDate ? toIso(r.portionDueDate) : null,
     orderId: r.orderId,
+    purpose: purposeOf(r),
+    stockOfferId: r.stockOfferId,
     product: r.productName,
     unit: r.unit,
     quantity: r.quantity.toNumber(),
@@ -127,7 +135,7 @@ function checkDates(from: string, until: string | null | undefined) {
 
 /**
  * Produce offers: sellers and suppliers publish produce they have; buyers request part of one for a demand and
- * sellers for an order. The poster accepting a request turns it into the same deal as an accepted feed request
+ * sellers for an order or their own stock. The poster accepting a request turns it into the same deal as an accepted feed request
  * (via SupplyRequestsService), and the offer's available quantity follows its deals (OfferSyncService).
  */
 @Injectable()
@@ -172,7 +180,27 @@ export class OffersService {
 
   async create(user: User, dto: CreateProduceOfferDto): Promise<ProduceOfferDto> {
     checkDates(dto.availableFrom, dto.availableUntil);
-    const created = await this.prisma.produceOffer.create({
+    if (!dto.fromRequestId) return toOfferDto(await this.insert(this.prisma, user, dto));
+    const created = await this.prisma.$transaction(async (tx) => {
+      const req = await tx.offerRequest.findFirst({ where: { id: dto.fromRequestId, requesterId: user.id } });
+      if (!req || !req.forStock) throw new BadRequestException("Choose one of your stock purchases.");
+      if (req.status !== "ACCEPTED") throw new BadRequestException("That stock purchase hasn't been accepted.");
+      if (req.stockOfferId) throw new BadRequestException("You've already listed that stock. Edit that offer instead.");
+      if (dto.unit !== req.unit) throw new BadRequestException(`You bought that stock in ${req.unit}; list it in ${req.unit}.`);
+      if (milli(dto.quantity) > milli(req.quantity.toNumber())) {
+        throw new BadRequestException(`You bought ${req.quantity.toNumber()} ${req.unit}; list that much or less.`);
+      }
+      const offer = await this.insert(tx, user, dto);
+      // Guarded so two submits can't both link the same purchase.
+      const { count } = await tx.offerRequest.updateMany({ where: { id: req.id, stockOfferId: null }, data: { stockOfferId: offer.id } });
+      if (!count) throw new BadRequestException("You've already listed that stock. Edit that offer instead.");
+      return offer;
+    });
+    return toOfferDto(created);
+  }
+
+  private insert(db: Prisma.TransactionClient | PrismaService, user: User, dto: CreateProduceOfferDto): Promise<MineRow> {
+    return db.produceOffer.create({
       data: {
         userId: user.id,
         productName: dto.product,
@@ -188,7 +216,6 @@ export class OffersService {
       },
       include: MINE_INCLUDE,
     });
-    return toOfferDto(created);
   }
 
   async update(user: User, id: string, dto: UpdateProduceOfferDto): Promise<ProduceOfferDto> {
@@ -257,7 +284,7 @@ export class OffersService {
       throw new BadRequestException("This offer is no longer on the market.");
     }
     if (!(REQUESTABLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
-      throw new BadRequestException("You can only request suppliers' produce.");
+      throw new BadRequestException("You can't request this offer.");
     }
     if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed.");
     if (isExpired(offer)) throw new BadRequestException("This offer's available-until day has passed.");
@@ -267,7 +294,12 @@ export class OffersService {
       throw new BadRequestException(`The offer has ${available} ${offer.unit} available; request that much or less.`);
     }
 
-    const target = user.role === "BUYER" ? await this.demandTarget(user, offer, dto) : await this.orderTarget(user, offer, dto);
+    const target =
+      user.role === "BUYER"
+        ? await this.demandTarget(user, offer, dto)
+        : dto.orderId
+          ? await this.orderTarget(user, offer, dto)
+          : this.stockTarget(dto);
 
     const duplicate = await this.prisma.offerRequest.findFirst({
       where: { requesterId: user.id, offerId: offer.id, status: "PENDING", ...target.match },
@@ -325,10 +357,15 @@ export class OffersService {
     };
   }
 
+  /** A seller buying for their own stock: no order or demand, capped only by what the offer has available. */
+  private stockTarget(dto: SendOfferRequestDto) {
+    if (dto.demandId || dto.portionId) throw new BadRequestException("Sellers request for one of their orders or their own stock, not a demand.");
+    return { match: { forStock: true }, data: { forStock: true } };
+  }
+
   /** A seller's request goes against one of their open orders, in the offer's unit, up to what no piece covers yet. */
   private async orderTarget(seller: User, offer: OfferRow, dto: SendOfferRequestDto) {
     if (dto.demandId || dto.portionId) throw new BadRequestException("Sellers request against one of their orders, not a demand.");
-    if (!dto.orderId) throw new BadRequestException("Choose which of your orders this is for.");
     const order = await this.prisma.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: seller.id }, include: TARGET_ORDER_INCLUDE });
     if (!order) throw new BadRequestException("Choose one of your orders.");
     if (order.status !== "IN_PROGRESS" && order.status !== "READY") {
@@ -380,7 +417,8 @@ export class OffersService {
 
   /**
    * Turns the request into a deal: an accepted supply request from the poster to the requester, which adds a
-   * PENDING supply and an order for the poster (buyer requests), or a confirmed piece on the seller's order.
+   * PENDING supply and an order for the poster (buyer requests), or a confirmed piece on the seller's order. A
+   * seller's stock request just takes the quantity; the seller can then list it as their own offer.
    * The offer's available quantity is taken in the same transaction, so two accepts can't oversell it.
    */
   async accept(user: User, id: string): Promise<OfferRequestDto> {
@@ -400,6 +438,13 @@ export class OffersService {
         throw new BadRequestException(
           `Only ${offer.available.toNumber()} ${offer.unit} is left on this offer. Raise its quantity, or reject the request.`,
         );
+      }
+
+      // A seller buying for their own stock: the quantity is theirs now; there's no supply or order to create.
+      if (req.forStock) {
+        await tx.offerRequest.update({ where: { id }, data: { status: "ACCEPTED", decidedAt: new Date() } });
+        await this.sync.syncOffer(tx, offer.id);
+        return;
       }
 
       const deal = await this.dealFor(tx, req);

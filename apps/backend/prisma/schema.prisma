@@ -536,7 +536,9 @@ model ProduceOffer {
   closedAt       DateTime?          @map("closed_at") @db.Timestamptz(6)
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  requests       OfferRequest[]
+  requests       OfferRequest[]     @relation("OfferRequests")
+  /// Set when a seller listed this offer from stock they bought on the market.
+  listedFrom     OfferRequest?      @relation("StockFromRequest")
 
   @@index([status, updatedAt])
   @@index([userId])
@@ -554,12 +556,14 @@ enum OfferRequestStatus {
 }
 
 /// A buyer's request for part of an offer against one of their demands (demandId), or a seller's against one of
-/// their orders (orderId). Accepting it creates the deal as an accepted SupplyRequest (supplyRequestId): a supply
-/// plus an order for the poster, or a piece on the seller's order. Holds a snapshot so lists still read right later.
+/// their orders (orderId) or for their own stock (neither). Accepting a demand or order request creates the deal as
+/// an accepted SupplyRequest (supplyRequestId): a supply plus an order for the poster, or a piece on the seller's
+/// order. A stock request just takes the quantity; the seller can then list it as their own offer (stockOfferId).
+/// Holds a snapshot so lists still read right later.
 model OfferRequest {
   id              String             @id @default(uuid()) @db.Uuid
   offerId         String?            @map("offer_id") @db.Uuid
-  offer           ProduceOffer?      @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  offer           ProduceOffer?      @relation("OfferRequests", fields: [offerId], references: [id], onDelete: SetNull)
   requesterId     String             @map("requester_id") @db.Uuid
   requester       User               @relation("OfferRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   posterId        String             @map("poster_id") @db.Uuid
@@ -584,6 +588,11 @@ model OfferRequest {
   decidedAt       DateTime?          @map("decided_at") @db.Timestamptz(6)
   supplyRequestId String?            @unique @map("supply_request_id") @db.Uuid
   supplyRequest   SupplyRequest?     @relation(fields: [supplyRequestId], references: [id], onDelete: SetNull)
+  /// A seller buying for their own stock (no demand or order).
+  forStock        Boolean            @default(false) @map("for_stock")
+  /// Stock deals (a seller buying with no order): the offer the seller listed this stock in, once they did.
+  stockOfferId    String?            @unique @map("stock_offer_id") @db.Uuid
+  stockOffer      ProduceOffer?      @relation("StockFromRequest", fields: [stockOfferId], references: [id], onDelete: SetNull)
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
