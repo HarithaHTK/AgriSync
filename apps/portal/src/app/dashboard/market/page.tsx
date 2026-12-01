@@ -35,7 +35,14 @@ export default async function BuyerMarketPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <MarketView offers={offers.data} myRequests={mine.data} viewer="BUYER" demands={demands.data} />
+      <MarketView
+        offers={offers.data}
+        myRequests={mine.data}
+        viewer="BUYER"
+        demands={demands.data}
+        title="Market"
+        intro="Produce sellers and suppliers have ready to sell. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price."
+      />
     </>
   );
 }

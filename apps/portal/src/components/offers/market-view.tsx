@@ -11,7 +11,7 @@ import { InputText } from "primereact/inputtext";
 import { Paginator } from "primereact/paginator";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
-import { useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { PAGE_SIZE } from "@/lib/pagination";
 import { type Demand, formatLkr, type OfferRequest, type ProduceOffer, type SellerOrder } from "@/lib/types";
@@ -44,19 +44,26 @@ const POSTER_FILTER = [
 ];
 
 /**
- * The produce market: offers from sellers and suppliers (buyers) or from suppliers (sellers). Request part of one for
- * a demand (buyers) or an order (sellers); the poster accepts or rejects it. Below: the requests you've sent.
+ * A list of produce offers. Request part of one for a demand (buyers) or an order (sellers); the poster accepts or
+ * rejects it. Below: the requests you've sent. `readOnly` lists offers just to compare (sellers looking at other
+ * sellers' stock): no Request button and no sent-requests table.
  */
 export function MarketView({
   offers,
-  myRequests,
+  myRequests = [],
   viewer,
+  title,
+  intro,
+  readOnly = false,
   demands = [],
   orders = [],
 }: {
   offers: ProduceOffer[];
-  myRequests: OfferRequest[];
+  myRequests?: OfferRequest[];
   viewer: "BUYER" | "SELLER";
+  title: ReactNode;
+  intro: ReactNode;
+  readOnly?: boolean;
   demands?: Demand[];
   orders?: SellerOrder[];
 }) {
@@ -96,12 +103,8 @@ export function MarketView({
   return (
     <>
       <Toast ref={toast} />
-      <SectionCard title={<span>{viewer === "BUYER" ? "Market" : "Supplier produce"} <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
-        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-          {viewer === "BUYER"
-            ? "Produce sellers and suppliers have ready to sell. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price."
-            : "Produce suppliers have ready to sell. Request part of an offer for one of your orders; if the supplier accepts, they're added to the order as a confirmed supplier at their price."}
-        </p>
+      <SectionCard title={<span>{title} <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
+        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{intro}</p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
@@ -122,7 +125,7 @@ export function MarketView({
           {page.length ? (
             page.map((o) => (
               <div key={o.id} className="col-12 lg:col-6 p-2">
-                <OfferCard offer={o} pending={pendingByOffer.get(o.id) ?? 0} onRequest={() => setRequesting(o)} />
+                <OfferCard offer={o} pending={pendingByOffer.get(o.id) ?? 0} onRequest={readOnly ? undefined : () => setRequesting(o)} />
               </div>
             ))
           ) : (
@@ -134,10 +137,12 @@ export function MarketView({
         {visible.length > PAGE_SIZE && <Paginator first={first} rows={PAGE_SIZE} totalRecords={visible.length} onPageChange={(e) => setFirst(e.first)} />}
       </SectionCard>
 
-      <SentRequests requests={myRequests} viewer={viewer} onChanged={(detail) => {
-        toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
-        router.refresh();
-      }} />
+      {!readOnly && (
+        <SentRequests requests={myRequests} viewer={viewer} onChanged={(detail) => {
+          toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
+          router.refresh();
+        }} />
+      )}
 
       {requesting && (
         <OfferRequestDialog
@@ -162,7 +167,8 @@ export function MarketView({
   );
 }
 
-function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pending: number; onRequest: () => void }) {
+/** One offer. Without `onRequest` it's view-only: no Request button. */
+function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pending: number; onRequest?: () => void }) {
   const qty = qtyOf(o.unit);
   const state = offerState(o);
   const requestable = o.status === "OPEN" && !o.expired && o.available > 0;
@@ -207,10 +213,12 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
         {availabilityText(o)}
       </small>
       {o.notes && <small className="text-color-secondary line-height-3">{o.notes}</small>}
-      <div className="flex align-items-center justify-content-between gap-2 mt-auto pt-2">
-        <small className="text-color-secondary">{pending > 0 ? `You have ${pending} pending request${pending === 1 ? "" : "s"}` : " "}</small>
-        <Button label="Request" icon="pi pi-send" size="small" onClick={onRequest} disabled={!requestable} />
-      </div>
+      {onRequest && (
+        <div className="flex align-items-center justify-content-between gap-2 mt-auto pt-2">
+          <small className="text-color-secondary">{pending > 0 ? `You have ${pending} pending request${pending === 1 ? "" : "s"}` : " "}</small>
+          <Button label="Request" icon="pi pi-send" size="small" onClick={onRequest} disabled={!requestable} />
+        </div>
+      )}
     </article>
   );
 }

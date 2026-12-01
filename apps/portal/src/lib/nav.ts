@@ -44,7 +44,6 @@ export const SELLER_NAV: NavSection[] = [
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
       { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
       { label: "My produce", href: "/seller/produce", icon: "pi pi-tags" },
-      { label: "Supplier produce", href: "/seller/market", icon: "pi pi-shop" },
     ],
   },
 ];

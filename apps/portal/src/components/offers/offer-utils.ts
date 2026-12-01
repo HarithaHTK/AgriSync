@@ -19,3 +19,7 @@ export function offerState(o: ProduceOffer): { label: string; icon: string; seve
 }
 
 export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;
+
+/** Tabs on the seller Market page, kept in `?tab=`. Lives here (not in the client component) so the server page can read it. */
+export const SELLER_MARKET_TABS = ["demands", "sellers", "suppliers"] as const;
+export type SellerMarketTab = (typeof SELLER_MARKET_TABS)[number];
