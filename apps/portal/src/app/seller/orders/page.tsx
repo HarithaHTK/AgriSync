@@ -1,33 +1,42 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
-import { OrdersView } from "@/components/orders/orders-view";
+import { orderTabOf } from "@/components/orders/order-utils";
+import { SellerOrdersTabs } from "@/components/orders/seller-orders-tabs";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { SellerOrder } from "@/lib/types";
+import type { OfferRequest, SellerOrder } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Orders · AgriSync Seller" };
 
-/** Requests buyers accepted, which the seller now fills, from their own stock or smaller suppliers. */
-export default async function SellerOrdersPage() {
+async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: number | null }> {
+  const res = await backendFetch(path).catch(() => null);
+  return res?.ok ? { data: (await res.json()) as T[], ok: true, status: null } : { data: [], ok: false, status: res?.status ?? null };
+}
+
+/**
+ * The seller's orders, in two tabs: orders to fill (requests buyers accepted, filled from their own stock or smaller
+ * suppliers) and orders they placed (stock bought from other sellers and suppliers, for an order or their own stock).
+ */
+export default async function SellerOrdersPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
-  const res = await backendFetch("/api/orders").catch(() => null);
-  const orders = res?.ok ? ((await res.json()) as SellerOrder[]) : [];
+  const { tab: raw } = await searchParams;
+  const [orders, requests] = await Promise.all([load<SellerOrder>("/api/orders"), load<OfferRequest>("/api/offer-requests/mine")]);
+  const failed = [
+    !orders.ok && `orders to fill${orders.status ? ` (HTTP ${orders.status})` : ""}`,
+    !requests.ok && `orders you placed${requests.status ? ` (HTTP ${requests.status})` : ""}`,
+  ].filter(Boolean);
 
   return (
     <>
       <PageHeader
         title="Orders"
-        subtitle="Requests buyers accepted, and how you're filling them"
+        subtitle="Orders you're filling for buyers, and orders you've placed with other sellers and suppliers"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Orders" }]}
       />
-      {!res?.ok && (
-        <Message
-          severity="error"
-          text={`Could not load your orders${res?.status ? ` (HTTP ${res.status})` : ""}.`}
-          className="w-full justify-content-start mb-3"
-        />
+      {failed.length > 0 && (
+        <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <OrdersView orders={orders} basePath="/seller" canSplit />
+      <SellerOrdersTabs initialTab={orderTabOf(raw)} orders={orders.data} placed={requests.data.filter((r) => r.status === "ACCEPTED")} />
     </>
   );
 }

@@ -31,8 +31,10 @@ export function OrdersView({
   orders,
   basePath,
   canSplit,
+  title = "Orders",
 }: {
   orders: SellerOrder[];
+  title?: string;
   /** "/seller" or "/supplier". */
   basePath: string;
   /** Sellers split orders across suppliers; suppliers fill them themselves. */
@@ -56,7 +58,7 @@ export function OrdersView({
 
   return (
     <SectionCard
-      title={<span>Orders {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
+      title={<span>{title} {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
       actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
       flush
     >

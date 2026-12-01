@@ -1,0 +1,48 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { TabPanel, TabView } from "primereact/tabview";
+import { Tag } from "primereact/tag";
+import { useState } from "react";
+import type { OfferRequest, SellerOrder } from "@/lib/types";
+import { ORDER_TABS, type OrderTab } from "./order-utils";
+import { OrdersView } from "./orders-view";
+import { isPlacedOpen, PlacedOrdersView } from "./placed-orders-view";
+
+/**
+ * The seller's orders in two tabs: To fill (buyers' demands they're supplying) and Placed by me (stock they bought
+ * from other sellers and suppliers, for an order or their own stock). The tab is kept in `?tab=`.
+ */
+export function SellerOrdersTabs({ initialTab, orders, placed }: { initialTab: OrderTab; orders: SellerOrder[]; placed: OfferRequest[] }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [tab, setTab] = useState<OrderTab>(initialTab);
+  const openToFill = orders.filter((o) => o.status === "IN_PROGRESS" || o.status === "READY").length;
+
+  function choose(next: OrderTab) {
+    setTab(next);
+    router.replace(next === "to-fill" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
+  }
+
+  return (
+    <>
+      <TabView activeIndex={ORDER_TABS.indexOf(tab)} onTabChange={(e) => choose(ORDER_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="To fill" count={openToFill} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Placed by me" count={placed.filter(isPlacedOpen).length} />} />
+      </TabView>
+
+      {tab === "to-fill" && <OrdersView orders={orders} basePath="/seller" canSplit title="Orders to fill" />}
+      {tab === "placed" && <PlacedOrdersView placed={placed} orders={orders} />}
+    </>
+  );
+}
+
+function TabHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
+  return (
+    <span className="flex align-items-center gap-2">
+      <i className={icon} />
+      {label}
+      <Tag value={String(count)} severity={count > 0 ? "info" : "secondary"} rounded />
+    </span>
+  );
+}

@@ -458,6 +458,8 @@ export interface OfferRequest {
   supplyRequestId: string | null;
   /** Buyer deals: the poster's order, once accepted. */
   dealOrderId: string | null;
+  /** Seller order requests: the supplier piece's status on the seller's order, once accepted. */
+  pieceStatus: OrderPieceStatus | null;
   /** Poster view: the offer no longer has this much available. */
   exceedsAvailable: boolean;
   decidedAt: string | null;
