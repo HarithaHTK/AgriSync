@@ -13,7 +13,7 @@ export default async function SupplierDashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Your AgriSync supplier account at a glance" />
+      <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Your AgriSync supplier account at a glance. Find work on the Feed: sellers' orders that need suppliers, and buyers' demands shared with suppliers." />
       <SectionCard title="Your account" className="max-w-30rem">
         <DetailList
           items={[

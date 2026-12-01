@@ -19,20 +19,27 @@ import { formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { PIECE_STATUS_LABELS } from "../orders/order-utils";
 import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, REQUEST_STATUSES, requestTotal } from "./request-utils";
 
 const ALL = "__all";
 const STATUS_FILTER = [{ label: "Any status", value: ALL }, ...REQUEST_STATUSES.map((s) => ({ label: REQUEST_STATUS_LABELS[s], value: s }))];
 
+const party = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : "buyer");
+
 /** Explains a request's status in a line, e.g. why it was cancelled. */
 function statusNote(r: SupplyRequest): string | null {
   switch (r.status) {
     case "ACCEPTED":
+      if (r.targetOrderId || r.pieceId) {
+        return `You're a supplier on the seller's order${r.pieceStatus ? ` · ${PIECE_STATUS_LABELS[r.pieceStatus].toLowerCase()}` : ""}`;
+      }
       return "Added to the buyer's supplies · now in Orders";
     case "REJECTED":
       return r.rejectReason ? `“${r.rejectReason}”` : null;
     case "CANCELLED":
-      return r.demandId ? "The buyer removed the post" : "The buyer withdrew the demand";
+      if (r.recipientRole === "SELLER") return "The seller removed the post, or the order closed";
+      return r.demandId ? "The buyer removed the post or stopped sharing it" : "The buyer withdrew the demand";
     case "PENDING":
       return r.postStatus === "CLOSED" ? "The post has since closed" : null;
     default:
@@ -40,8 +47,16 @@ function statusNote(r: SupplyRequest): string | null {
   }
 }
 
-/** The seller's requests with a status filter, search, and Withdraw for pending ones. */
-export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) {
+/** The seller's or supplier's requests with a status filter, search, and Withdraw for pending ones. */
+export function SellerRequestsView({
+  requests,
+  basePath,
+}: {
+  requests: SupplyRequest[];
+  /** "/seller" or "/supplier": where the feed and orders live. */
+  basePath: string;
+}) {
+  const isSupplier = basePath === "/supplier";
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [search, setSearch] = useState("");
@@ -84,17 +99,19 @@ export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) 
             My requests {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Link href="/seller/feed"><Button type="button" label="Browse feed" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        actions={<Link href={`${basePath}/feed`}><Button type="button" label="Browse feed" icon="pi pi-megaphone" outlined size="small" /></Link>}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-          Buyers review each request. Once accepted it&apos;s added to their supplies and they&apos;ll arrange the delivery with you.
+          {isSupplier
+            ? "Sellers and buyers review each request. A seller who accepts adds you to their order as a supplier; a buyer who accepts adds it to their supplies and it becomes one of your orders. "
+            : "Buyers review each request. Once accepted it's added to their supplies and becomes one of your orders. "}
           You can withdraw a request while it&apos;s awaiting review.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
-            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products or buyers" aria-label="Search" className="w-full" />
+            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder={isSupplier ? "Search products or names" : "Search products or buyers"} aria-label="Search" className="w-full" />
           </IconField>
           <Dropdown
             value={statusFilter}
@@ -124,7 +141,21 @@ export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) 
               </span>
             )}
           />
-          <Column header="Buyer" body={(r: SupplyRequest) => `${r.buyer.firstName} ${r.buyer.lastName}`} />
+          <Column
+            header={isSupplier ? "To" : "Buyer"}
+            body={(r: SupplyRequest) =>
+              isSupplier ? (
+                <span className="flex flex-column gap-1 align-items-start">
+                  <span>
+                    {r.buyer.firstName} {r.buyer.lastName}
+                  </span>
+                  <small className="text-color-secondary">{r.recipientRole === "SELLER" ? "Seller" : "Buyer · direct"}</small>
+                </span>
+              ) : (
+                `${r.buyer.firstName} ${r.buyer.lastName}`
+              )
+            }
+          />
           <Column
             header="Offer"
             body={(r: SupplyRequest) => (
@@ -159,7 +190,7 @@ export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) 
               r.status === "PENDING" ? (
                 <Button type="button" label="Withdraw" icon="pi pi-undo" size="small" text severity="danger" onClick={() => setWithdrawing(r)} />
               ) : r.orderId ? (
-                <Link href={`/seller/orders/${r.orderId}`}>
+                <Link href={`${basePath}/orders/${r.orderId}`}>
                   <Button type="button" label="View order" icon="pi pi-box" size="small" text />
                 </Link>
               ) : null
@@ -185,8 +216,8 @@ export function SellerRequestsView({ requests }: { requests: SupplyRequest[] }) 
           }
         >
           <p className="m-0 line-height-3">
-            Your offer of {formatQty(withdrawing.quantity)} {withdrawing.unit} of {withdrawing.product} to {withdrawing.buyer.firstName}{" "}
-            {withdrawing.buyer.lastName} will be withdrawn. You can send a new request from the feed while the post is open.
+            Your offer of {formatQty(withdrawing.quantity)} {withdrawing.unit} of {withdrawing.product} to the {party(withdrawing)}{" "}
+            {withdrawing.buyer.firstName} {withdrawing.buyer.lastName} will be withdrawn. You can send a new request from the feed while the post is open.
           </p>
         </Dialog>
       )}

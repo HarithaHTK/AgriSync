@@ -93,14 +93,31 @@ to refresh the committed `docs/openapi.yaml`.
 - The connection URL is built from the `POSTGRES_*` vars in `.env`; set `DATABASE_URL` to override it.
 - Never edit an applied migration; create a new one with `pnpm db:migrate`.
 
+## Marketplace flow
+
+The main flow is **buyer → seller → supplier**. Buyers are large entities that need big quantities, more than one
+supplier can usually fill:
+
+1. A **buyer** publishes a demand to the feed. By default only **sellers** see it; the buyer can also share it with
+   **suppliers** (audience "sellers and suppliers"), when publishing or later.
+2. A **seller** requests to supply part of it. When the buyer accepts, it becomes the seller's **order**.
+3. The seller splits the order into pieces from smaller suppliers: contacts they add themselves, or AgriSync
+   suppliers found by publishing the unassigned part to the **suppliers' feed**. A supplier's request there, once the
+   seller accepts it, becomes a confirmed piece of the order.
+4. A **large supplier** who can cover a buyer's demand can request it **directly** from a demand the buyer shared with
+   suppliers. When the buyer accepts, it becomes the supplier's order, just like a seller's.
+
+Feed posts follow their source (the buyer's demand, or the seller's order and its pieces), keep a change history, and
+close once suppliers cover the whole quantity or the source is withdrawn.
+
 ## Authentication
 
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
 | `/dashboard` | `BUYER` | Buyer portal: supply & demand, consumption, suppliers, prices, products |
-| `/seller` | `SELLER` | Seller portal: feed, supply requests, orders |
-| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers (dashboard for now) |
+| `/seller` | `SELLER` | Seller portal: buyer feed, supply requests, orders (split across suppliers, publish to the suppliers' feed) |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: feed, supply requests, direct orders |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 

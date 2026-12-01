@@ -4,7 +4,7 @@ import { Message } from "primereact/message";
 import { OrderDetailView } from "@/components/orders/order-detail-view";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { SellerOrder } from "@/lib/types";
+import type { SellerOrder, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Order · AgriSync Seller" };
 
@@ -13,9 +13,14 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
   await requireSeller();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const res = await backendFetch(`/api/orders/${id}`).catch(() => null);
+  const [res, reqs] = await Promise.all([
+    backendFetch(`/api/orders/${id}`).catch(() => null),
+    backendFetch("/api/supply-requests").catch(() => null),
+  ]);
   if (res?.status === 404) notFound();
   const order = res?.ok ? ((await res.json()) as SellerOrder) : null;
+  // Suppliers' requests on this order, from everything waiting on the seller's decision.
+  const supplierRequests = reqs?.ok ? ((await reqs.json()) as SupplyRequest[]).filter((r) => r.targetOrderId === id) : [];
 
   return (
     <>
@@ -25,7 +30,7 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Orders", href: "/seller/orders" }, { label: order?.product ?? "Order" }]}
       />
       {order ? (
-        <OrderDetailView order={order} />
+        <OrderDetailView order={order} canSplit supplierRequests={supplierRequests} />
       ) : (
         <Message
           severity="error"
