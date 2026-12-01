@@ -10,10 +10,21 @@ import { OrdersView } from "./orders-view";
 import { isPlacedOpen, PlacedOrdersView } from "./placed-orders-view";
 
 /**
- * The seller's orders in two tabs: To fill (buyers' demands they're supplying) and Placed by me (stock they bought
- * from other sellers and suppliers, for an order or their own stock). The tab is kept in `?tab=`.
+ * A seller's or supplier's orders in two tabs: To fill (demands they're supplying) and Placed by me (stock they bought
+ * from sellers and suppliers, for an order or their own stock). The tab is kept in `?tab=`.
  */
-export function SellerOrdersTabs({ initialTab, orders, placed }: { initialTab: OrderTab; orders: SellerOrder[]; placed: OfferRequest[] }) {
+export function OrdersTabs({
+  basePath,
+  initialTab,
+  orders,
+  placed,
+}: {
+  /** "/seller" or "/supplier". */
+  basePath: "/seller" | "/supplier";
+  initialTab: OrderTab;
+  orders: SellerOrder[];
+  placed: OfferRequest[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [tab, setTab] = useState<OrderTab>(initialTab);
@@ -31,8 +42,8 @@ export function SellerOrdersTabs({ initialTab, orders, placed }: { initialTab: O
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Placed by me" count={placed.filter(isPlacedOpen).length} />} />
       </TabView>
 
-      {tab === "to-fill" && <OrdersView orders={orders} basePath="/seller" canSplit title="Orders to fill" />}
-      {tab === "placed" && <PlacedOrdersView placed={placed} orders={orders} />}
+      {tab === "to-fill" && <OrdersView orders={orders} basePath={basePath} canSplit title="Orders to fill" />}
+      {tab === "placed" && <PlacedOrdersView placed={placed} orders={orders} basePath={basePath} />}
     </>
   );
 }

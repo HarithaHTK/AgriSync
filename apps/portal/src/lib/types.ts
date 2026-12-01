@@ -180,7 +180,7 @@ export type FeedPostStatus = "OPEN" | "CLOSED";
 /** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
 export type FeedAudience = "SELLERS" | "SUPPLIERS" | "ALL";
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
-export type FeedPostSource = "BUYER" | "SELLER";
+export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
 
 /** One change to a feed post; `previous*` are set when that value changed. */
@@ -245,7 +245,7 @@ export interface SupplyRequest {
   seller: { firstName: string; lastName: string };
   requesterRole: "SELLER" | "SUPPLIER";
   buyer: { firstName: string; lastName: string };
-  recipientRole: "BUYER" | "SELLER";
+  recipientRole: "BUYER" | "SELLER" | "SUPPLIER";
   /** Set when the request is on a seller's order post. */
   targetOrderId: string | null;
   /** The order piece created when the seller accepted it. */
@@ -420,7 +420,7 @@ export interface ApiError {
 export type ProduceOfferStatus = "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
 export type OfferPosterRole = "SELLER" | "SUPPLIER";
-export type OfferRequesterRole = "BUYER" | "SELLER";
+export type OfferRequesterRole = "BUYER" | "SELLER" | "SUPPLIER";
 /** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
 export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";
 

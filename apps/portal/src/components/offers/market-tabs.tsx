@@ -14,7 +14,7 @@ const isOpen = (o: ProduceOffer) => o.status === "OPEN" && !o.expired && o.avail
 type Viewer = "BUYER" | "SELLER" | "SUPPLIER";
 
 /** Who can request offers on which tab (matches the backend's REQUESTABLE_FOR). Feed posts are requested elsewhere. */
-const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = { BUYER: ["SELLER", "SUPPLIER"], SELLER: ["SELLER", "SUPPLIER"], SUPPLIER: [] };
+const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = { BUYER: ["SELLER", "SUPPLIER"], SELLER: ["SELLER", "SUPPLIER"], SUPPLIER: ["SELLER", "SUPPLIER"] };
 
 /** Tab labels and intros per viewer. */
 const COPY = {
@@ -45,11 +45,13 @@ const COPY = {
   SUPPLIER: {
     sellers: {
       title: "Sellers' stock",
-      intro: "Stock sellers have ready that no buyer has taken yet, with their prices. Use it to see what's on offer and price your own produce.",
+      intro:
+        "Stock sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My produce.",
     },
     suppliers: {
       title: "Supplier produce",
-      intro: "Produce other suppliers have grown that no seller or buyer has taken yet, with their prices. Compare it with your own under My produce.",
+      intro:
+        "Produce other suppliers have grown that no seller or buyer has taken yet. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My produce.",
     },
   },
 } as const;
@@ -57,8 +59,7 @@ const COPY = {
 /**
  * The Market for every role, in one place: what buyers need (for suppliers, also sellers' orders passed on from
  * buyers; for buyers, other buyers' demands, view only), what sellers have in stock and what suppliers have grown.
- * Buyers request sellers' and suppliers' offers for a demand, sellers for an order or their own stock; suppliers only
- * view, to compare prices. The tab is kept in `?tab=`.
+ * Buyers request sellers' and suppliers' offers for a demand; sellers and suppliers for an order or their own stock. The tab is kept in `?tab=`.
  */
 export function MarketTabs({
   viewer,
@@ -94,7 +95,7 @@ export function MarketTabs({
         offers={list}
         myRequests={offerRequests.filter((r) => r.posterRole === role)}
         viewer={requester}
-        requestsHref={viewer === "SELLER" ? "/seller/requests?tab=buying" : undefined}
+        requestsHref={viewer === "BUYER" ? undefined : `/${viewer.toLowerCase()}/requests?tab=buying`}
         demands={demands}
         orders={orders}
         title={c.title}

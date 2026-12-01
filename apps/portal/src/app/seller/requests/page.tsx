@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { myRequestTabOf } from "@/components/supply-requests/request-utils";
-import { SellerMyRequestsTabs } from "@/components/supply-requests/seller-my-requests-tabs";
+import { MyRequestsTabs } from "@/components/supply-requests/my-requests-tabs";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { OfferRequest, SupplyRequest } from "@/lib/types";
 
@@ -39,7 +39,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <SellerMyRequestsTabs initialTab={myRequestTabOf(raw)} supplyRequests={supplyRequests.data} offerRequests={offerRequests.data} />
+      <MyRequestsTabs basePath="/seller" initialTab={myRequestTabOf(raw)} supplyRequests={supplyRequests.data} offerRequests={offerRequests.data} />
     </>
   );
 }

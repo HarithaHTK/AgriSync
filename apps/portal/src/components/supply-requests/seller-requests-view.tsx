@@ -25,20 +25,20 @@ import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, R
 const ALL = "__all";
 const STATUS_FILTER = [{ label: "Any status", value: ALL }, ...REQUEST_STATUSES.map((s) => ({ label: REQUEST_STATUS_LABELS[s], value: s }))];
 
-const party = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : "buyer");
+const party = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : r.recipientRole === "SUPPLIER" ? "supplier" : "buyer");
 
 /** Explains a request's status in a line, e.g. why it was cancelled. */
 function statusNote(r: SupplyRequest): string | null {
   switch (r.status) {
     case "ACCEPTED":
       if (r.targetOrderId || r.pieceId) {
-        return `You're a supplier on the seller's order${r.pieceStatus ? ` · ${PIECE_STATUS_LABELS[r.pieceStatus].toLowerCase()}` : ""}`;
+        return `You're a supplier on the ${party(r)}'s order${r.pieceStatus ? ` · ${PIECE_STATUS_LABELS[r.pieceStatus].toLowerCase()}` : ""}`;
       }
       return "Added to the buyer's supplies · now in Orders";
     case "REJECTED":
       return r.rejectReason ? `“${r.rejectReason}”` : null;
     case "CANCELLED":
-      if (r.recipientRole === "SELLER") return "The seller removed the post, or the order closed";
+      if (r.recipientRole !== "BUYER") return `The ${party(r)} removed the post, or the order closed`;
       return r.demandId ? "The buyer removed the post or stopped sharing it" : "The buyer withdrew the demand";
     case "PENDING":
       return r.postStatus === "CLOSED" ? "The post has since closed" : null;
@@ -106,14 +106,14 @@ export function SellerRequestsView({
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {isSupplier
-            ? "Sellers and buyers review each request. A seller who accepts adds you to their order as a supplier; a buyer who accepts adds it to their supplies and it becomes one of your orders. "
+            ? "Buyers, sellers and other suppliers review each request. A seller or supplier who accepts adds you to their order as a supplier; a buyer who accepts adds it to their supplies and it becomes one of your orders. "
             : "Buyers review each request. Once accepted it's added to their supplies and becomes one of your orders. "}
           You can withdraw a request while it&apos;s awaiting review.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
-            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder={isSupplier ? "Search products or names" : "Search products or buyers"} aria-label="Search" className="w-full" />
+            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products or names" aria-label="Search" className="w-full" />
           </IconField>
           <Dropdown
             value={statusFilter}
@@ -144,19 +144,17 @@ export function SellerRequestsView({
             )}
           />
           <Column
-            header={isSupplier ? "To" : "Buyer"}
-            body={(r: SupplyRequest) =>
-              isSupplier ? (
-                <span className="flex flex-column gap-1 align-items-start">
-                  <span>
-                    {r.buyer.firstName} {r.buyer.lastName}
-                  </span>
-                  <small className="text-color-secondary">{r.recipientRole === "SELLER" ? "Seller" : "Buyer · direct"}</small>
+            header="To"
+            body={(r: SupplyRequest) => (
+              <span className="flex flex-column gap-1 align-items-start">
+                <span>
+                  {r.buyer.firstName} {r.buyer.lastName}
                 </span>
-              ) : (
-                `${r.buyer.firstName} ${r.buyer.lastName}`
-              )
-            }
+                <small className="text-color-secondary">
+                  {r.recipientRole === "SELLER" ? "Seller" : r.recipientRole === "SUPPLIER" ? "Supplier" : isSupplier ? "Buyer · direct" : "Buyer"}
+                </small>
+              </span>
+            )}
           />
           <Column
             header="Offer"

@@ -21,14 +21,17 @@ const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
 ];
 
 /**
- * The seller's requests in two tabs: Selling (requests to supply buyers, sent from the feed) and Buying (requests to
- * gain stock from other sellers' and suppliers' offers, for an order or for their own stock).
+ * A seller's or supplier's requests in two tabs: Selling (requests to supply buyers' demands and others' orders, sent
+ * from the feed) and Buying (requests to gain stock from sellers' and suppliers' offers, for an order or their own stock).
  */
-export function SellerMyRequestsTabs({
+export function MyRequestsTabs({
+  basePath,
   initialTab,
   supplyRequests,
   offerRequests,
 }: {
+  /** "/seller" or "/supplier". */
+  basePath: "/seller" | "/supplier";
   initialTab: MyRequestTab;
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
@@ -55,7 +58,7 @@ export function SellerMyRequestsTabs({
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={pendingBuying} />} />
       </TabView>
 
-      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath="/seller" title="Requests to sell" />}
+      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
       {tab === "buying" && (
         <>
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
@@ -74,7 +77,7 @@ export function SellerMyRequestsTabs({
             actions={
               <>
                 <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />
-                <Link href="/seller/feed?tab=sellers">
+                <Link href={`${basePath}/feed?tab=sellers`}>
                   <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
                 </Link>
               </>

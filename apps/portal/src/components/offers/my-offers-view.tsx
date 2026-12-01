@@ -244,7 +244,11 @@ function OfferCard({
                 <span className="flex align-items-center gap-2">
                   <span className="font-medium">{fullName(r.requester)}</span>
                   <Tag
-                    value={r.requesterRole === "BUYER" ? "Buyer" : r.purpose === "STOCK" ? "Seller · for stock" : "Seller · for an order"}
+                    value={
+                      r.requesterRole === "BUYER"
+                        ? "Buyer"
+                        : `${r.requesterRole === "SUPPLIER" ? "Supplier" : "Seller"} · ${r.purpose === "STOCK" ? "for stock" : "for an order"}`
+                    }
                     severity={r.requesterRole === "BUYER" ? "warning" : "info"}
                     rounded
                   />

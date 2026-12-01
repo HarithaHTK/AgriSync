@@ -28,18 +28,21 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { SupplyRequestDialog } from "./supply-request-dialog";
 
 const ALL = "__all";
+const ORDERS = "__orders";
 const STATUS_FILTER = [
   { label: "Open and closed", value: ALL },
   { label: "Open", value: "OPEN" },
   { label: "Closed", value: "CLOSED" },
 ];
 const SOURCE_FILTER = [
-  { label: "Sellers and buyers", value: ALL },
-  { label: "Sellers' orders", value: "SELLER" },
+  { label: "Orders and demands", value: ALL },
+  { label: "Sellers' and suppliers' orders", value: ORDERS },
   { label: "Buyers' demands", value: "BUYER" },
 ];
 /** Who published a post, as a word. */
-const SOURCE_LABEL = { BUYER: "Buyer", SELLER: "Seller" } as const;
+const SOURCE_LABEL = { BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" } as const;
+/** Tag for an order post, by who published it. */
+const ORDER_TAG = { SELLER: "Seller's order", SUPPLIER: "Supplier's order" } as const;
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
 
 /** Title, icon and accent colour for each kind of history entry. */
@@ -131,7 +134,7 @@ export function FeedView({
       (p) =>
         (statusFilter === ALL || p.status === statusFilter) &&
         (periodFilter === ALL || p.period === periodFilter) &&
-        (sourceFilter === ALL || p.source === sourceFilter) &&
+        (sourceFilter === ALL || (sourceFilter === ORDERS ? p.source !== "BUYER" : p.source === sourceFilter)) &&
         (!q ||
           p.product.toLowerCase().includes(q) ||
           (p.category ?? "").toLowerCase().includes(q) ||
@@ -158,8 +161,8 @@ export function FeedView({
           </>
         ) : viewer === "SUPPLIER" ? (
           <>
-            Sellers post the part of their orders they still need suppliers for, and buyers can share their demands with suppliers too.
-            Offer to supply part of a seller&apos;s order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
+            Sellers and other suppliers post the part of their orders they still need suppliers for, and buyers can share their demands
+            with suppliers too. Offer to supply part of an order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
             no supplier covers yet. Changes are listed in each post&apos;s history, and fulfilled or withdrawn posts stay here marked closed.
           </>
         ) : (
@@ -285,12 +288,12 @@ function PostCard({
             <small className="text-color-secondary">{p.category ?? "Uncategorized"}</small>
           </span>
           <small className="text-color-secondary flex align-items-center gap-1 flex-wrap">
-            <i className={`${p.source === "SELLER" ? "pi pi-box" : "pi pi-building"} text-xs`} />
+            <i className={`${p.source !== "BUYER" ? "pi pi-box" : "pi pi-building"} text-xs`} />
             {p.postedBy.firstName} {p.postedBy.lastName} · {SOURCE_LABEL[p.source]}
             {showSource && (
               <Tag
-                value={p.source === "SELLER" ? "Seller's order" : "Buyer's demand · direct"}
-                severity={p.source === "SELLER" ? "info" : "warning"}
+                value={p.source !== "BUYER" ? ORDER_TAG[p.source] : "Buyer's demand · direct"}
+                severity={p.source !== "BUYER" ? "info" : "warning"}
                 rounded
                 className="ml-1 text-xs"
               />
@@ -556,6 +559,6 @@ function describe(e: FeedPostEvent, qty: (n: number) => string, source: FeedPost
         </>
       );
     case "WITHDRAWN":
-      return source === "SELLER" ? <>The seller cancelled this order.</> : <>The buyer withdrew this demand.</>;
+      return source !== "BUYER" ? <>The {SOURCE_LABEL[source].toLowerCase()} cancelled this order.</> : <>The buyer withdrew this demand.</>;
   }
 }

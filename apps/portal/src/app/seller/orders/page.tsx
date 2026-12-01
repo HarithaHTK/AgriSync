@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { orderTabOf } from "@/components/orders/order-utils";
-import { SellerOrdersTabs } from "@/components/orders/seller-orders-tabs";
+import { OrdersTabs } from "@/components/orders/orders-tabs";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { OfferRequest, SellerOrder } from "@/lib/types";
@@ -36,7 +36,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <SellerOrdersTabs initialTab={orderTabOf(raw)} orders={orders.data} placed={requests.data.filter((r) => r.status === "ACCEPTED")} />
+      <OrdersTabs basePath="/seller" initialTab={orderTabOf(raw)} orders={orders.data} placed={requests.data.filter((r) => r.status === "ACCEPTED")} />
     </>
   );
 }

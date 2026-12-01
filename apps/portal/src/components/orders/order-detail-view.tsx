@@ -79,7 +79,7 @@ export function OrderDetailView({
 }: {
   order: SellerOrder;
   canSplit: boolean;
-  /** Suppliers' requests on this order (sellers only). */
+  /** Suppliers' requests on this order. */
   supplierRequests?: SupplyRequest[];
 }) {
   const router = useRouter();

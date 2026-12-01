@@ -4,7 +4,7 @@ import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSupplier } from "@/lib/session";
-import type { FeedPost, ProduceOffer, SupplyRequest } from "@/lib/types";
+import type { FeedPost, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync Supplier" };
 
@@ -14,16 +14,19 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The supplier's Market: buyers' demands shared with suppliers and sellers' orders that need suppliers (the feed),
- * sellers' stock and other suppliers' produce (view only), as tabs.
+ * The supplier's Market: buyers' demands shared with suppliers and sellers' and other suppliers' orders that need
+ * suppliers (the feed), sellers' stock and other suppliers' produce, as tabs. Offers can be requested for one of the
+ * supplier's orders or their own stock.
  */
 export default async function SupplierFeedPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSupplier();
   const { tab: raw } = await searchParams;
-  const [posts, supplyRequests, offers] = await Promise.all([
+  const [posts, supplyRequests, offers, offerRequests, orders] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<ProduceOffer>("/api/offers"),
+    load<OfferRequest>("/api/offer-requests/mine"),
+    load<SellerOrder>("/api/orders"),
   ]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
@@ -40,7 +43,15 @@ export default async function SupplierFeedPage({ searchParams }: { searchParams:
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <MarketTabs viewer="SUPPLIER" initialTab={marketTabOf(raw)} posts={posts.data} supplyRequests={supplyRequests.data} offers={offers.data} />
+      <MarketTabs
+        viewer="SUPPLIER"
+        initialTab={marketTabOf(raw)}
+        posts={posts.data}
+        supplyRequests={supplyRequests.data}
+        offers={offers.data}
+        offerRequests={offerRequests.data}
+        orders={orders.data}
+      />
     </>
   );
 }

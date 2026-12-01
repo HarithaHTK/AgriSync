@@ -32,10 +32,19 @@ export const isPlacedOpen = (r: OfferRequest) =>
   r.purpose === "STOCK" ? !r.stockOfferId : r.pieceStatus === "PENDING" || r.pieceStatus === "CONFIRMED";
 
 /**
- * Orders the seller placed: their accepted requests on other sellers' stock and suppliers' produce. For an order,
+ * Orders a seller or supplier placed: their accepted requests on sellers' stock and suppliers' produce. For an order,
  * the purchase is a supplier piece on that order (tracked there); for their stock, it's theirs to list under My produce.
  */
-export function PlacedOrdersView({ placed, orders }: { placed: OfferRequest[]; orders: SellerOrder[] }) {
+export function PlacedOrdersView({
+  placed,
+  orders,
+  basePath,
+}: {
+  placed: OfferRequest[];
+  orders: SellerOrder[];
+  /** "/seller" or "/supplier". */
+  basePath: string;
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [search, setSearch] = useState("");
@@ -60,14 +69,14 @@ export function PlacedOrdersView({ placed, orders }: { placed: OfferRequest[]; o
       <SectionCard
         title={<span>Orders placed by me {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
         actions={
-          <Link href="/seller/feed?tab=sellers">
+          <Link href={`${basePath}/feed?tab=sellers`}>
             <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
           </Link>
         }
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-          Stock you bought from other sellers and suppliers in the Market. Bought for an order, it&apos;s a supplier on that order: track it
+          Stock you bought from sellers and suppliers in the Market. Bought for an order, it&apos;s a supplier on that order: track it
           there. Bought for your own stock, list it under My produce to sell it on.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
@@ -111,7 +120,7 @@ export function PlacedOrdersView({ placed, orders }: { placed: OfferRequest[]; o
               const o = r.orderId ? orderById.get(r.orderId) : undefined;
               return o ? (
                 <span className="flex flex-column gap-1">
-                  <Link href={`/seller/orders/${o.id}`} className="text-primary no-underline">
+                  <Link href={`${basePath}/orders/${o.id}`} className="text-primary no-underline">
                     <i className="pi pi-box text-xs mr-1" />
                     {o.product}
                   </Link>
@@ -158,14 +167,14 @@ export function PlacedOrdersView({ placed, orders }: { placed: OfferRequest[]; o
             body={(r: OfferRequest) =>
               r.purpose === "STOCK" ? (
                 r.stockOfferId ? (
-                  <Link href="/seller/produce">
+                  <Link href={`${basePath}/produce`}>
                     <Button type="button" label="My produce" icon="pi pi-angle-right" iconPos="right" size="small" text />
                   </Link>
                 ) : (
                   <Button type="button" label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} />
                 )
               ) : r.orderId && orderById.has(r.orderId) ? (
-                <Link href={`/seller/orders/${r.orderId}`}>
+                <Link href={`${basePath}/orders/${r.orderId}`}>
                   <Button type="button" label="View order" icon="pi pi-angle-right" iconPos="right" size="small" text />
                 </Link>
               ) : null
