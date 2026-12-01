@@ -94,6 +94,7 @@ export function MarketTabs({
         offers={list}
         myRequests={offerRequests.filter((r) => r.posterRole === role)}
         viewer={requester}
+        requestsHref={viewer === "SELLER" ? "/seller/requests?tab=buying" : undefined}
         demands={demands}
         orders={orders}
         title={c.title}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -41,8 +42,9 @@ const STATUS_FILTER = [
 
 /**
  * A list of produce offers. Request part of one for a demand (buyers) or an order (sellers); the poster accepts or
- * rejects it. Below: the requests you've sent. `readOnly` lists offers just to compare (sellers looking at other
- * sellers' stock): no Request button and no sent-requests table.
+ * rejects it. Below: the requests you've sent, or (with `requestsHref`) a link to where they're listed instead.
+ * `readOnly` lists offers just to compare (suppliers looking at sellers' stock and other suppliers' produce): no
+ * Request button and no sent requests.
  */
 export function MarketView({
   offers,
@@ -51,6 +53,7 @@ export function MarketView({
   title,
   intro,
   readOnly = false,
+  requestsHref,
   demands = [],
   orders = [],
 }: {
@@ -60,6 +63,8 @@ export function MarketView({
   title: ReactNode;
   intro: ReactNode;
   readOnly?: boolean;
+  /** Sellers: their sent requests live on My requests › Buying, so link there instead of repeating the table. */
+  requestsHref?: string;
   demands?: Demand[];
   orders?: SellerOrder[];
 }) {
@@ -128,7 +133,9 @@ export function MarketView({
         {visible.length > PAGE_SIZE && <Paginator first={first} rows={PAGE_SIZE} totalRecords={visible.length} onPageChange={(e) => setFirst(e.first)} />}
       </SectionCard>
 
-      {!readOnly && (
+      {!readOnly && requestsHref && <RequestsLink requests={myRequests} href={requestsHref} />}
+
+      {!readOnly && !requestsHref && (
         <OfferRequestsTable requests={myRequests} viewer={viewer} onChanged={(detail) => {
           toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
           router.refresh();
@@ -211,6 +218,26 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
         </div>
       )}
     </article>
+  );
+}
+
+/** A one-line pointer to the full list of sent requests, with how many are still awaiting review. */
+function RequestsLink({ requests, href }: { requests: OfferRequest[]; href: string }) {
+  const pending = requests.filter((r) => r.status === "PENDING").length;
+  return (
+    <div className="flex flex-wrap align-items-center justify-content-between gap-2 mt-3 px-3 py-2 border-1 surface-border border-round">
+      <small className="text-color-secondary flex align-items-center gap-2">
+        <i className="pi pi-send" />
+        {pending > 0
+          ? `You have ${pending} request${pending === 1 ? "" : "s"} awaiting review here.`
+          : requests.length
+            ? "None of your requests here are awaiting review."
+            : "You haven't requested anything here yet."}
+      </small>
+      <Link href={href}>
+        <Button type="button" label="View in My requests" icon="pi pi-arrow-right" iconPos="right" size="small" text />
+      </Link>
+    </div>
   );
 }
 
