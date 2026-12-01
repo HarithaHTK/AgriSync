@@ -20,9 +20,9 @@ export default async function SellerFeedPage() {
   return (
     <>
       <PageHeader
-        title="Feed"
+        title="Buyer feed"
         subtitle="What buyers on AgriSync still need"
-        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Feed" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Buyer feed" }]}
       />
       {!res?.ok && (
         <Message
@@ -31,7 +31,7 @@ export default async function SellerFeedPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <FeedView posts={posts} myRequests={myRequests} />
+      <FeedView posts={posts} myRequests={myRequests} viewer="SELLER" requestsHref="/seller/requests" />
     </>
   );
 }

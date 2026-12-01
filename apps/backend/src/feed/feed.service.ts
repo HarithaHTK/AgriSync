@@ -3,7 +3,15 @@ import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, type DemandRow, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
-import type { FeedPostDto, FeedPostEventTypeName, FeedPostPortionDto, FeedPostStatusName, ListFeedQueryDto } from "./dto/feed.dto.js";
+import type {
+  BuyerAudienceName,
+  FeedAudienceName,
+  FeedPostDto,
+  FeedPostEventTypeName,
+  FeedPostPortionDto,
+  FeedPostStatusName,
+  ListFeedQueryDto,
+} from "./dto/feed.dto.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -12,6 +20,23 @@ const POST_INCLUDE = {
   events: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
 } as const satisfies Prisma.FeedPostInclude;
 type PostRow = Prisma.FeedPostGetPayload<{ include: typeof POST_INCLUDE }>;
+
+/** What an order post mirrors: the order, its request (product, period, quantity) and its pieces. */
+const ORDER_INCLUDE = {
+  request: { include: { demand: { select: { product: { select: { category: { select: { name: true } } } } } } } },
+  pieces: { select: { quantity: true, status: true } },
+} as const satisfies Prisma.SellerOrderInclude;
+type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
+
+/** Which audiences each role reads on the feed. */
+const AUDIENCES_FOR: Partial<Record<User["role"], FeedAudienceName[]>> = {
+  SELLER: ["SELLERS", "ALL"],
+  SUPPLIER: ["SUPPLIERS", "ALL"],
+};
+/** Whether a user of this role can see (and request on) a post with this audience. */
+export const canSeeAudience = (role: User["role"], audience: FeedAudienceName) => (AUDIENCES_FOR[role] ?? []).includes(audience);
+
+type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
 
 /** Still needed: quantity − arranged, never below 0. */
 const remainingOf = (quantity: number, arranged: number) => fromMilli(Math.max(0, milli(quantity) - milli(arranged)));
@@ -59,6 +84,42 @@ function snapshotOf(row: DemandRow) {
       arranged: arranged.total,
       remaining,
       portions: portions as unknown as Prisma.InputJsonValue,
+      dueDate: null as Date | null,
+    },
+  };
+}
+
+/** True while the seller can still take suppliers on for the order (same rule as editing its pieces). */
+const orderTakesSuppliers = (o: Pick<OrderRow, "status">) => o.status === "IN_PROGRESS" || o.status === "READY";
+
+/**
+ * An order post mirrors the order: still needed is what no piece covers yet (pieces that aren't cancelled count,
+ * the same rule that caps them at the order quantity). It closes when that reaches 0 or the order is delivered or cancelled.
+ */
+function orderSnapshotOf(o: OrderRow) {
+  const r = o.request;
+  const active = o.pieces.filter((p) => p.status !== "CANCELLED");
+  const sum = (ps: typeof active) => fromMilli(ps.reduce((n, p) => n + milli(p.quantity.toNumber()), 0));
+  const quantity = r.quantity.toNumber();
+  const arranged = sum(active);
+  const remaining = remainingOf(quantity, arranged);
+  const status: FeedPostStatusName = milli(remaining) > 0 && orderTakesSuppliers(o) ? "OPEN" : "CLOSED";
+  return {
+    status,
+    data: {
+      productName: r.productName,
+      category: r.demand?.product?.category?.name ?? null,
+      period: r.period,
+      periodStart: r.periodStart,
+      unit: r.unit,
+      fulfillment: "AT_ONCE" as const,
+      notes: o.notes,
+      quantity,
+      supplied: sum(active.filter((p) => p.status === "RECEIVED")),
+      arranged,
+      remaining,
+      portions: [] as unknown as Prisma.InputJsonValue,
+      dueDate: r.date as Date | null,
     },
   };
 }
@@ -75,8 +136,12 @@ function toPostDto(p: PostRow): FeedPostDto {
   const start = toIso(p.periodStart);
   return {
     id: p.id,
+    source: p.audience === "SUPPLIERS" ? "SELLER" : "BUYER",
+    audience: p.audience,
     demandId: p.demandId,
-    buyer: { firstName: p.user.firstName, lastName: p.user.lastName },
+    orderId: p.orderId,
+    postedBy: { firstName: p.user.firstName, lastName: p.user.lastName },
+    dueDate: p.dueDate ? toIso(p.dueDate) : null,
     product: p.productName,
     category: p.category,
     period: p.period,
@@ -107,16 +172,22 @@ function toPostDto(p: PostRow): FeedPostDto {
 }
 
 /**
- * Buyers publish unfulfilled demands to a public feed that every seller can read. A post mirrors its demand
- * (kept in sync by SupplyDemandService) and is never deleted: it closes instead, keeping its change history.
+ * The AgriSync feed. Buyers publish unfulfilled demands, to sellers or to sellers and suppliers; sellers publish the
+ * part of an order still without a supplier, to suppliers. A post mirrors its source (kept in sync by
+ * SupplyDemandService and OrdersService) and is never deleted by changes: it closes instead, keeping its history.
  */
 @Injectable()
 export class FeedService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listFeed(query: ListFeedQueryDto): Promise<FeedPostDto[]> {
+  /** Posts for the viewer's role (sellers: buyers' posts for sellers; suppliers: posts for suppliers), never their own. */
+  async listFeed(user: User, query: ListFeedQueryDto): Promise<FeedPostDto[]> {
     const rows = await this.prisma.feedPost.findMany({
-      where: query.status ? { status: query.status } : {},
+      where: {
+        audience: { in: AUDIENCES_FOR[user.role] ?? [] },
+        userId: { not: user.id },
+        ...(query.status ? { status: query.status } : {}),
+      },
       // OPEN sorts before CLOSED (enum order), then most recently changed first.
       orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
       include: POST_INCLUDE,
@@ -133,7 +204,7 @@ export class FeedService {
     return rows.map(toPostDto);
   }
 
-  async publish(user: User, demandId: string): Promise<FeedPostDto> {
+  async publish(user: User, demandId: string, audience: BuyerAudienceName = "SELLERS"): Promise<FeedPostDto> {
     const row = await this.prisma.demand.findFirst({
       where: { id: demandId, userId: user.id },
       include: { ...DEMAND_INCLUDE, feedPost: { select: { id: true } } },
@@ -150,11 +221,59 @@ export class FeedService {
         ...snapshot,
         userId: user.id,
         demandId,
+        audience,
         events: { create: { type: "PUBLISHED", quantity: snapshot.quantity, remaining: snapshot.remaining } },
       },
       include: POST_INCLUDE,
     });
     return toPostDto(created);
+  }
+
+  /** A seller publishes the part of an order no supplier covers yet, for suppliers to offer on. */
+  async publishOrder(seller: User, orderId: string): Promise<FeedPostDto> {
+    const order = await this.prisma.sellerOrder.findFirst({
+      where: { id: orderId, sellerId: seller.id },
+      include: { ...ORDER_INCLUDE, feedPost: { select: { id: true } } },
+    });
+    if (!order) throw new BadRequestException("Choose one of your orders.");
+    if (order.feedPost) throw new ConflictException("This order is already on the suppliers' feed.");
+    if (!orderTakesSuppliers(order)) throw new BadRequestException(`This order is ${order.status.toLowerCase().replace("_", " ")}; it can't take suppliers.`);
+    const supplyId = order.request.supplyId;
+    const supply = supplyId ? await this.prisma.supply.findUnique({ where: { id: supplyId }, select: { status: true } }) : null;
+    if (!supply || supply.status === "CANCELLED") {
+      throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
+    }
+    const { status, data: snapshot } = orderSnapshotOf(order);
+    if (status === "CLOSED") throw new BadRequestException("Suppliers already cover the whole order, so there's nothing to publish.");
+
+    const created = await this.prisma.feedPost.create({
+      data: {
+        ...snapshot,
+        userId: seller.id,
+        orderId,
+        audience: "SUPPLIERS",
+        events: { create: { type: "PUBLISHED", quantity: snapshot.quantity, remaining: snapshot.remaining } },
+      },
+      include: POST_INCLUDE,
+    });
+    return toPostDto(created);
+  }
+
+  /** The buyer changes who sees their post. Narrowing it to sellers cancels suppliers' pending requests on it. */
+  async setAudience(buyer: User, id: string, audience: BuyerAudienceName): Promise<FeedPostDto> {
+    const post = await this.prisma.feedPost.findFirst({ where: { id, userId: buyer.id, demandId: { not: null } } });
+    if (!post) throw new NotFoundException("Feed post not found.");
+    if (post.audience === "SUPPLIERS") throw new BadRequestException("This post's audience can't change.");
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (audience === "SELLERS") {
+        await tx.supplyRequest.updateMany({
+          where: { postId: id, status: "PENDING", seller: { role: "SUPPLIER" } },
+          data: { status: "CANCELLED", decidedAt: new Date() },
+        });
+      }
+      return tx.feedPost.update({ where: { id }, data: { audience }, include: POST_INCLUDE });
+    });
+    return toPostDto(updated);
   }
 
   /**
@@ -166,8 +285,34 @@ export class FeedService {
     if (!post) return;
     const row = await db.demand.findUnique({ where: { id: demandId }, include: DEMAND_INCLUDE });
     if (!row) return;
+    await this.applySnapshot(db, post, snapshotOf(row));
+  }
 
-    const { status, data: next } = snapshotOf(row);
+  /**
+   * Same for an order's post, after its pieces or status change. A cancelled order's post closes as withdrawn,
+   * and suppliers' pending requests on a delivered or cancelled order are cancelled.
+   */
+  async syncOrder(db: Db, orderId: string): Promise<void> {
+    const order = await db.sellerOrder.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE });
+    if (!order) return;
+    if (!orderTakesSuppliers(order)) {
+      await db.supplyRequest.updateMany({
+        where: { targetOrderId: orderId, status: "PENDING" },
+        data: { status: "CANCELLED", decidedAt: new Date() },
+      });
+    }
+    const post = await db.feedPost.findUnique({ where: { orderId } });
+    if (!post) return;
+    await this.applySnapshot(db, post, orderSnapshotOf(order), order.status === "CANCELLED" ? "WITHDRAWN" : "CLOSED");
+  }
+
+  /** Writes a new snapshot to a post with the events describing the change; does nothing when nothing changed. */
+  private async applySnapshot(
+    db: Db,
+    post: Prisma.FeedPostGetPayload<object>,
+    { status, data: next }: Snapshot,
+    closeEvent: "CLOSED" | "WITHDRAWN" = "CLOSED",
+  ): Promise<void> {
     const before = { quantity: num(post.quantity), remaining: num(post.remaining) };
 
     const events: { type: FeedPostEventTypeName; previousQuantity: number | null; previousRemaining: number | null }[] = [];
@@ -180,9 +325,10 @@ export class FeedService {
     if (quantityChanged) events.push({ type: next.quantity > before.quantity ? "INCREASED" : "REDUCED", ...prev });
     else if (remainingChanged) events.push({ type: "ARRANGED", ...prev });
     if (status !== post.status) {
-      events.push({ type: status === "CLOSED" ? "CLOSED" : "REOPENED", previousQuantity: null, previousRemaining: null });
+      events.push({ type: status === "CLOSED" ? closeEvent : "REOPENED", previousQuantity: null, previousRemaining: null });
     }
 
+    const sameDay = (a: Date | null, b: Date | null) => (a ? toIso(a) : null) === (b ? toIso(b) : null);
     const unchanged =
       !events.length &&
       milli(next.supplied) === milli(num(post.supplied)) &&
@@ -194,7 +340,8 @@ export class FeedService {
       next.unit === post.unit &&
       next.period === post.period &&
       next.fulfillment === post.fulfillment &&
-      toIso(next.periodStart) === toIso(post.periodStart);
+      toIso(next.periodStart) === toIso(post.periodStart) &&
+      sameDay(next.dueDate, post.dueDate);
     if (unchanged) return;
 
     await db.feedPost.update({
@@ -208,7 +355,7 @@ export class FeedService {
     });
   }
 
-  /** The buyer takes their post off the feed. The demand stays; it can be published again later. */
+  /** The publisher takes their post off the feed. The demand or order stays; it can be published again later. */
   async remove(user: User, id: string): Promise<void> {
     const post = await this.prisma.feedPost.findFirst({ where: { id, userId: user.id }, select: { id: true } });
     if (!post) throw new NotFoundException("Feed post not found.");
@@ -218,7 +365,7 @@ export class FeedService {
     });
   }
 
-  /** Sellers' requests still waiting on a post that is going away are cancelled (the rows stay for the seller). */
+  /** Requests still waiting on a post that is going away are cancelled (the rows stay for the requester). */
   private async cancelPendingRequests(db: Db, postId: string): Promise<void> {
     await db.supplyRequest.updateMany({
       where: { postId, status: "PENDING" },

@@ -93,24 +93,45 @@ to refresh the committed `docs/openapi.yaml`.
 - The connection URL is built from the `POSTGRES_*` vars in `.env`; set `DATABASE_URL` to override it.
 - Never edit an applied migration; create a new one with `pnpm db:migrate`.
 
+## Marketplace flow
+
+The main flow is **buyer → seller → supplier**. Buyers are large entities that need big quantities, more than one
+supplier can usually fill:
+
+1. A **buyer** publishes a demand to the feed. By default only **sellers** see it; the buyer can also share it with
+   **suppliers** (audience "sellers and suppliers"), when publishing or later.
+2. A **seller** requests to supply part of it. When the buyer accepts, it becomes the seller's **order**.
+3. The seller splits the order into pieces from smaller suppliers: contacts they add themselves, or AgriSync
+   suppliers found by publishing the unassigned part to the **suppliers' feed**. A supplier's request there, once the
+   seller accepts it, becomes a confirmed piece of the order.
+4. A **large supplier** who can cover a buyer's demand can request it **directly** from a demand the buyer shared with
+   suppliers. When the buyer accepts, it becomes the supplier's order, just like a seller's.
+
+Feed posts follow their source (the buyer's demand, or the seller's order and its pieces), keep a change history, and
+close once suppliers cover the whole quantity or the source is withdrawn.
+
 ## Authentication
 
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER`, `SELLER` | Portal dashboard (admins are redirected to `/admin`) |
-| `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health (buyers/sellers are redirected to `/dashboard`) |
+| `/dashboard` | `BUYER` | Buyer portal: supply & demand, consumption, suppliers, prices, products |
+| `/seller` | `SELLER` | Seller portal: buyer feed, supply requests, orders (split across suppliers, publish to the suppliers' feed) |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: feed, supply requests, direct orders |
+| `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 
-**Roles**: `ADMIN`, `BUYER`, `SELLER`. Registration asks for first name, last name, email, password + confirmation,
-and whether the user is a buyer or a seller. **Seller sign-up is disabled for now**: the option is shown but greyed
-out, and the backend rejects it. To open it, add `"SELLER"` to `OPEN_ACCOUNT_TYPES` in
-`apps/backend/src/auth/dto/auth.dto.ts` and set `enabled: true` for it in `apps/portal/src/components/auth-form.tsx`.
-`ADMIN` can never be chosen at registration.
+Signed-in users who open another role's portal are redirected to their own.
+
+**Roles**: `ADMIN`, `BUYER`, `SELLER`, `SUPPLIER`. A supplier is someone who grows vegetables or produces goods.
+Registration asks for first name, last name, email, password + confirmation, and whether the user is a buyer, a seller
+or a supplier. The open types are `OPEN_ACCOUNT_TYPES` in `apps/backend/src/auth/dto/auth.dto.ts` (keep the `enabled`
+flags in `apps/portal/src/components/auth-form.tsx` in sync). A buyer's supplier invite link (`/register?invite=…`)
+always registers a `SELLER`. `ADMIN` can never be chosen at registration.
 
 **User management safety rules** (enforced by the backend): an admin can't delete their own account or remove their
 own admin role, the last remaining admin can't be demoted or deleted, and a password reset signs that user out everywhere.
-Admins can assign any role, including `SELLER`, even while seller self-registration is closed.
+Admins can assign any role.
 
 **Default admin**: on startup the backend creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME`
 (defaults `admin@agrisync.com` / `Password@123`) if no `ADMIN` user exists. It never modifies an existing admin,

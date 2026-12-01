@@ -175,7 +175,7 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
     <>
       <DataTable value={requests} dataKey="id" size="small" className="app-table" rowClassName={(r: SupplyRequest) => (r.status === "PENDING" ? "" : "opacity-70")}>
         <Column
-          header="Seller"
+          header="From"
           body={(r: SupplyRequest) => (
             <span className="flex flex-column gap-1">
               <span className="flex align-items-center gap-1">
@@ -190,7 +190,7 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
                   rounded
                   className="p-0 w-2rem h-2rem"
                   aria-label={`View ${r.seller.firstName} ${r.seller.lastName}'s details`}
-                  tooltip="Seller details"
+                  tooltip={r.requesterRole === "SUPPLIER" ? "Supplier details" : "Seller details"}
                   tooltipOptions={{ position: "top" }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -198,7 +198,15 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
                   }}
                 />
               </span>
-              <small className="text-color-secondary white-space-nowrap">Sent {formatDue(r.createdAt.slice(0, 10))}</small>
+              <span className="flex align-items-center gap-2 flex-wrap">
+                <Tag
+                  value={r.requesterRole === "SUPPLIER" ? "Supplier · direct" : "Seller"}
+                  severity={r.requesterRole === "SUPPLIER" ? "warning" : "info"}
+                  rounded
+                  className="text-xs"
+                />
+                <small className="text-color-secondary white-space-nowrap">Sent {formatDue(r.createdAt.slice(0, 10))}</small>
+              </span>
             </span>
           )}
         />

@@ -22,7 +22,7 @@ export interface HealthReport {
   services: ServiceHealth[];
 }
 
-export type Role = "ADMIN" | "BUYER" | "SELLER";
+export type Role = "ADMIN" | "BUYER" | "SELLER" | "SUPPLIER";
 
 export interface User {
   id: string;
@@ -35,13 +35,13 @@ export interface User {
 
 export interface AuthResponse {
   user: User;
-  /** "/admin" for admins, "/dashboard" otherwise; decided by the backend. */
+  /** "/admin", "/seller", "/supplier" or "/dashboard" depending on the role; decided by the backend. */
   redirectTo: string;
 }
 
 export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstName} ${u.lastName}`.trim();
 
-export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller" };
+export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
 
 export type ConsumptionPeriod = "DAILY" | "WEEKLY" | "MONTHLY";
 
@@ -177,6 +177,10 @@ export interface Supply {
 }
 
 export type FeedPostStatus = "OPEN" | "CLOSED";
+/** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
+export type FeedAudience = "SELLERS" | "SUPPLIERS" | "ALL";
+/** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
+export type FeedPostSource = "BUYER" | "SELLER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
 
 /** One change to a feed post; `previous*` are set when that value changed. */
@@ -190,12 +194,19 @@ export interface FeedPostEvent {
   createdAt: string;
 }
 
-/** A buyer's demand published to the AgriSync feed. Kept in step with the demand; closed posts stay listed. */
+/** A buyer's demand or a seller's order published to the AgriSync feed. Kept in step with its source; closed posts stay listed. */
 export interface FeedPost {
   id: string;
-  /** Null once the buyer deleted the demand. */
+  source: FeedPostSource;
+  audience: FeedAudience;
+  /** Buyer posts; null once the buyer deleted the demand. */
   demandId: string | null;
-  buyer: { firstName: string; lastName: string };
+  /** Seller posts: the seller's order. */
+  orderId: string | null;
+  /** The buyer or seller who published it. */
+  postedBy: { firstName: string; lastName: string };
+  /** Seller posts: the day the seller needs it by. */
+  dueDate: string | null;
   product: string;
   category: string | null;
   period: ConsumptionPeriod;
@@ -222,14 +233,24 @@ export interface FeedPost {
 
 export type SupplyRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
 
-/** A seller's request, made from a feed post, to supply part of a buyer's demand. */
+/**
+ * A request, made from a feed post, to supply part of what it needs. `seller` is the requester (a seller or supplier);
+ * `buyer` is who decides: the buyer of a demand, or the seller of an order (targetOrderId).
+ */
 export interface SupplyRequest {
   id: string;
   status: SupplyRequestStatus;
-  /** The seller's user id; buyers can look them up (seller details). */
+  /** The requester's user id; buyers can look them up (seller details). */
   sellerId: string;
   seller: { firstName: string; lastName: string };
+  requesterRole: "SELLER" | "SUPPLIER";
   buyer: { firstName: string; lastName: string };
+  recipientRole: "BUYER" | "SELLER";
+  /** Set when the request is on a seller's order post. */
+  targetOrderId: string | null;
+  /** The order piece created when the seller accepted it. */
+  pieceId: string | null;
+  pieceStatus: OrderPieceStatus | null;
   /** Null once the post was removed. */
   postId: string | null;
   postStatus: FeedPostStatus | null;
@@ -251,7 +272,7 @@ export interface SupplyRequest {
   rejectReason: string | null;
   /** The supply created when the buyer accepted it. */
   supplyId: string | null;
-  /** The seller's order, created when the buyer accepted it. */
+  /** The requester's order, created when a buyer accepted it. */
   orderId: string | null;
   /** Buyer view: accepting would go over what's still not arranged (pending supplies included). */
   overCommits: boolean;
@@ -274,6 +295,8 @@ export interface OrderPiece {
   date: string;
   notes: string | null;
   status: OrderPieceStatus;
+  /** The AgriSync supplier, when the piece came from their request on the suppliers' feed. */
+  supplierUserId: string | null;
   createdAt: string;
 }
 
@@ -306,6 +329,10 @@ export interface SellerOrder {
   margin: number;
   /** Some active pieces have no unit price, so cost is incomplete. */
   costIncomplete: boolean;
+  /** The order's post on the suppliers' feed, if published. */
+  post: { id: string; status: FeedPostStatus } | null;
+  /** Suppliers' requests on this order waiting for a decision. */
+  pendingRequests: number;
   deliveredAt: string | null;
   createdAt: string;
 }

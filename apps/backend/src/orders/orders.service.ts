@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
+import { FeedService } from "../feed/feed.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
@@ -14,6 +15,8 @@ const ORDER_INCLUDE = {
     },
   },
   pieces: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
+  feedPost: { select: { id: true, status: true } },
+  _count: { select: { supplierRequests: { where: { status: "PENDING" } } } },
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 type PieceRow = OrderRow["pieces"][number];
@@ -31,6 +34,7 @@ const toPieceDto = (p: PieceRow): OrderPieceDto => ({
   date: toIso(p.date),
   notes: p.notes,
   status: p.status,
+  supplierUserId: p.supplierUserId,
   createdAt: p.createdAt.toISOString(),
 });
 
@@ -68,20 +72,24 @@ function toOrderDto(o: OrderRow): OrderDto {
     cost,
     margin: money(revenue - cost),
     costIncomplete: active.some((p) => p.unitPrice === null),
+    post: o.feedPost ? { id: o.feedPost.id, status: o.feedPost.status } : null,
+    pendingRequests: o._count.supplierRequests,
     deliveredAt: o.deliveredAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
   };
 }
 
 /**
- * A seller's orders: supply requests a buyer accepted. The seller tracks each one through to delivery and can
- * split it into pieces from smaller suppliers. Every query is scoped to the seller.
+ * Orders: supply requests a buyer accepted, for the seller (or supplier) who sent them. They track each one through
+ * to delivery; sellers can split it into pieces from smaller suppliers, and every piece change keeps the order's
+ * suppliers' feed post in step. Every query is scoped to the order's owner.
  */
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supplyDemand: SupplyDemandService,
+    private readonly feed: FeedService,
   ) {}
 
   async list(seller: User): Promise<OrderDto[]> {
@@ -122,6 +130,7 @@ export class OrdersService {
           ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
         },
       });
+      await this.feed.syncOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -155,16 +164,19 @@ export class OrdersService {
     this.checkEditable(order);
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid date.");
     this.checkCapacity(order, null, dto.quantity);
-    await this.prisma.orderPiece.create({
-      data: {
-        orderId: id,
-        supplierName: dto.supplierName,
-        supplierPhone: dto.supplierPhone || null,
-        quantity: dto.quantity,
-        unitPrice: dto.unitPrice ?? null,
-        date: toDate(dto.date),
-        notes: dto.notes || null,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.orderPiece.create({
+        data: {
+          orderId: id,
+          supplierName: dto.supplierName,
+          supplierPhone: dto.supplierPhone || null,
+          quantity: dto.quantity,
+          unitPrice: dto.unitPrice ?? null,
+          date: toDate(dto.date),
+          notes: dto.notes || null,
+        },
+      });
+      await this.feed.syncOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -180,14 +192,17 @@ export class OrdersService {
     if (status !== "CANCELLED") this.checkCapacity(order, pieceId, dto.quantity ?? piece.quantity.toNumber());
 
     const { date, supplierPhone, notes, ...fields } = dto;
-    await this.prisma.orderPiece.update({
-      where: { id: pieceId },
-      data: {
-        ...fields,
-        ...(date !== undefined ? { date: toDate(date) } : {}),
-        ...(supplierPhone !== undefined ? { supplierPhone: supplierPhone || null } : {}),
-        ...(notes !== undefined ? { notes: notes || null } : {}),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.orderPiece.update({
+        where: { id: pieceId },
+        data: {
+          ...fields,
+          ...(date !== undefined ? { date: toDate(date) } : {}),
+          ...(supplierPhone !== undefined ? { supplierPhone: supplierPhone || null } : {}),
+          ...(notes !== undefined ? { notes: notes || null } : {}),
+        },
+      });
+      await this.feed.syncOrder(tx, id);
     });
     return this.get(seller, id);
   }
@@ -196,7 +211,10 @@ export class OrdersService {
     const order = await this.find(seller, id);
     if (!order.pieces.some((p) => p.id === pieceId)) throw new NotFoundException("Piece not found.");
     this.checkEditable(order);
-    await this.prisma.orderPiece.delete({ where: { id: pieceId } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.orderPiece.delete({ where: { id: pieceId } });
+      await this.feed.syncOrder(tx, id);
+    });
     return this.get(seller, id);
   }
 

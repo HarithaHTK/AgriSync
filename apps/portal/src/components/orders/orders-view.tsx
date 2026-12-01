@@ -26,8 +26,18 @@ const STATUS_FILTER = [
   ...ORDER_STATUSES.map((s) => ({ label: ORDER_STATUS_LABELS[s], value: s })),
 ];
 
-/** The seller's orders with a status filter and search; each links to its page to manage suppliers. */
-export function OrdersView({ orders }: { orders: SellerOrder[] }) {
+/** Orders with a status filter and search; each links to its page (sellers manage suppliers there). */
+export function OrdersView({
+  orders,
+  basePath,
+  canSplit,
+}: {
+  orders: SellerOrder[];
+  /** "/seller" or "/supplier". */
+  basePath: string;
+  /** Sellers split orders across suppliers; suppliers fill them themselves. */
+  canSplit: boolean;
+}) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(OPEN);
 
@@ -47,12 +57,22 @@ export function OrdersView({ orders }: { orders: SellerOrder[] }) {
   return (
     <SectionCard
       title={<span>Orders {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
-      actions={<Link href="/seller/requests"><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
+      actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers, track what
-        you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the buyer&apos;s records.
+        {canSplit ? (
+          <>
+            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or publish the rest to
+            the suppliers&apos; feed), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
+            buyer&apos;s records.
+          </>
+        ) : (
+          <>
+            When a buyer accepts your direct request it becomes an order here. Mark it ready and then delivered; delivering also marks it
+            delivered in the buyer&apos;s records. Parts of sellers&apos; orders you supply are listed in My requests.
+          </>
+        )}
       </p>
       <div className="flex flex-wrap gap-2 px-4 py-3">
         <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
@@ -73,7 +93,7 @@ export function OrdersView({ orders }: { orders: SellerOrder[] }) {
           header="Product"
           body={(o: SellerOrder) => (
             <span className="flex flex-column gap-1">
-              <Link href={`/seller/orders/${o.id}`} className="font-medium text-primary no-underline">
+              <Link href={`${basePath}/orders/${o.id}`} className="font-medium text-primary no-underline">
                 {o.product}
               </Link>
               <small className="text-color-secondary">
@@ -95,7 +115,19 @@ export function OrdersView({ orders }: { orders: SellerOrder[] }) {
             </span>
           )}
         />
-        <Column header="Suppliers" body={(o: SellerOrder) => <AssignProgress o={o} />} />
+        {canSplit && (
+          <Column
+            header="Suppliers"
+            body={(o: SellerOrder) => (
+              <span className="flex flex-column gap-1 align-items-start">
+                <AssignProgress o={o} />
+                {o.pendingRequests > 0 && (
+                  <Tag value={`${o.pendingRequests} supplier request${o.pendingRequests === 1 ? "" : "s"}`} icon="pi pi-inbox" severity="warning" rounded />
+                )}
+              </span>
+            )}
+          />
+        )}
         <Column header="Delivery" body={(o: SellerOrder) => <span className="white-space-nowrap">{formatDue(o.date, true)}</span>} />
         <Column
           header="Status"
@@ -110,7 +142,7 @@ export function OrdersView({ orders }: { orders: SellerOrder[] }) {
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(o: SellerOrder) => (
-            <Link href={`/seller/orders/${o.id}`}>
+            <Link href={`${basePath}/orders/${o.id}`}>
               <Button type="button" label="Manage" icon="pi pi-angle-right" iconPos="right" size="small" text />
             </Link>
           )}

@@ -98,7 +98,7 @@ export function SupplyDemandView({
   products: Product[];
   /** The buyer's feed posts, to show which demands are published. */
   posts: FeedPost[];
-  /** Sellers' requests on the buyer's demands. */
+  /** Sellers' and suppliers' requests on the buyer's demands. */
   requests: SupplyRequest[];
   /** The buyer's Suppliers list, offered when adding a supply. */
   suppliers: Supplier[];
@@ -129,6 +129,20 @@ export function SupplyDemandView({
       return;
     }
     done(`${supply.supplierName}'s supply is now ${SUPPLY_STATUS_LABELS[status].toLowerCase()}.`);
+  }
+
+  /** Share a post with suppliers too, or narrow it back to sellers. */
+  async function setAudience(post: FeedPost, audience: "SELLERS" | "ALL") {
+    const result = await apiRequest<FeedPost>("PATCH", `/api/feed/${post.id}`, { audience });
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't change who sees it", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    done(
+      audience === "ALL"
+        ? `Suppliers can now see your demand for ${post.product} and offer to supply it directly.`
+        : `Only sellers see your demand for ${post.product} now. Suppliers' pending requests on it were cancelled.`,
+    );
   }
 
   const suppliesByDemand = useMemo(() => {
@@ -227,7 +241,7 @@ export function SupplyDemandView({
                 ? "No requests match your filters."
                 : posts.length
                   ? "No requests yet. Sellers can send one from your feed posts."
-                  : "No requests yet. Publish a demand to the feed from the Supply tab so sellers can offer to supply it."
+                  : "No requests yet. Publish a demand to the feed from the Supply tab so sellers (and, if you share it, suppliers) can offer to supply it."
             }
             onReview={(request, demand, mode) => setModal({ kind: "reviewRequest", request, demand, mode })}
           />
@@ -244,6 +258,7 @@ export function SupplyDemandView({
             onStatus={changeStatus}
             onPublish={(d) => setModal({ kind: "publish", demand: d })}
             onRemovePost={(post) => setModal({ kind: "removePost", post })}
+            onAudience={setAudience}
           />
         )}
       </SectionCard>
@@ -323,7 +338,11 @@ export function SupplyDemandView({
           supplies={suppliesByDemand.get(modal.demand.id) ?? []}
           buyerName={buyerName}
           onClose={() => setModal(null)}
-          onPublished={() => done(`Published the demand for ${modal.demand.product} to the AgriSync feed. Sellers can see it now.`)}
+          onPublished={(post) =>
+            done(
+              `Published the demand for ${modal.demand.product} to the AgriSync feed. ${post.audience === "ALL" ? "Sellers and suppliers" : "Sellers"} can see it now.`,
+            )
+          }
         />
       )}
       {modal?.kind === "reviewRequest" && (
@@ -351,7 +370,7 @@ export function SupplyDemandView({
             { label: "Still needed", value: qtyWithUnit(modal.post.remaining, modal.post.unit) },
             { label: "Feed status", value: modal.post.status === "OPEN" ? "Open" : "Closed" },
           ]}
-          note="Sellers will no longer see this post or its history. Your demand and its supplies stay, and you can publish it again later."
+          note="Nobody will see this post or its history any more, and pending requests on it are cancelled. Your demand and its supplies stay, and you can publish it again later."
           endpoint={`/api/feed/${modal.post.id}`}
           onClose={() => setModal(null)}
           onDeleted={() => done(`Removed the feed post for ${modal.post.product}.`)}
@@ -569,6 +588,7 @@ function SupplyTable({
   onStatus,
   onPublish,
   onRemovePost,
+  onAudience,
 }: {
   demands: Demand[];
   suppliesByDemand: Map<string, Supply[]>;
@@ -581,6 +601,7 @@ function SupplyTable({
   onStatus: (s: Supply, status: SupplyStatus) => void;
   onPublish: (d: Demand) => void;
   onRemovePost: (post: FeedPost) => void;
+  onAudience: (post: FeedPost, audience: "SELLERS" | "ALL") => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -639,7 +660,7 @@ function SupplyTable({
           align="right"
           body={(d: Demand) => (
             <div className="flex justify-content-end align-items-center gap-2 flex-wrap">
-              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} onRemove={onRemovePost} />
+              <FeedAction demand={d} post={postsByDemand.get(d.id)} onPublish={() => onPublish(d)} onRemove={onRemovePost} onAudience={onAudience} />
               <Button
                 type="button"
                 label="Add supply"
@@ -661,26 +682,50 @@ function SupplyTable({
 
 /**
  * "Publish to feed" while suppliers haven't agreed to the whole quantity (pending supplies don't count);
- * once published, whether the post is open or closed, and a button to remove it from the feed.
+ * once published, whether the post is open or closed and who sees it, a button to share it with suppliers (or
+ * narrow it back to sellers), and one to remove it from the feed.
  */
 function FeedAction({
   demand,
   post,
   onPublish,
   onRemove,
+  onAudience,
 }: {
   demand: Demand;
   post: FeedPost | undefined;
   onPublish: () => void;
   onRemove: (post: FeedPost) => void;
+  onAudience: (post: FeedPost, audience: "SELLERS" | "ALL") => void;
 }) {
   if (post) {
+    const shared = post.audience === "ALL";
     return (
       <span className="flex align-items-center gap-1">
         {post.status === "OPEN" ? (
-          <Tag value="On feed" icon="pi pi-megaphone" severity="info" title="Published to the AgriSync feed; it updates as this demand changes." />
+          <Tag
+            value={shared ? "On feed · sellers + suppliers" : "On feed · sellers"}
+            icon="pi pi-megaphone"
+            severity="info"
+            title="Published to the AgriSync feed; it updates as this demand changes."
+          />
         ) : (
-          <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="Sellers still see this post, marked fulfilled." />
+          <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="It stays on the feed, marked fulfilled." />
+        )}
+        {post.status === "OPEN" && (
+          <Button
+            type="button"
+            icon={shared ? "pi pi-users" : "pi pi-share-alt"}
+            rounded
+            text
+            aria-label={shared ? `Show ${demand.product} to sellers only` : `Share ${demand.product} with suppliers too`}
+            tooltip={shared ? "Sellers only" : "Share with suppliers too"}
+            tooltipOptions={{ position: "top" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAudience(post, shared ? "SELLERS" : "ALL");
+            }}
+          />
         )}
         <Button
           type="button"

@@ -26,7 +26,7 @@ paths:
         - health
   /api/auth/register:
     post:
-      description: Creates a BUYER or SELLER account.
+      description: Creates a BUYER, SELLER or SUPPLIER account.
       operationId: register
       parameters: []
       requestBody:
@@ -1147,8 +1147,10 @@ paths:
   /api/feed:
     get:
       description: >-
-        Every published demand, open ones first, then most recently changed. Closed posts (fulfilled
-        or withdrawn) stay listed with their full change history. Buyers are shown by name only.
+        Sellers see buyers' demands. Suppliers see sellers' orders that still need suppliers, plus
+        buyers' demands the buyer shared with suppliers. Open posts first, then most recently
+        changed; closed posts (fulfilled or withdrawn) stay listed with their full change history.
+        Publishers are shown by name only.
       operationId: list
       parameters:
         - name: status
@@ -1170,17 +1172,18 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
-      summary: The AgriSync feed of buyers' demands
+      summary: The AgriSync feed
       tags:
         - feed
     post:
       description: >-
-        Sellers see what's still needed (quantity minus everything arranged). The post updates as
-        you edit the demand and its supplies (pending supplies still count as needed), and closes
-        once suppliers have agreed to or delivered the whole quantity.
+        Sellers (and suppliers, with audience ALL) see what's still needed (quantity minus
+        everything arranged). The post updates as you edit the demand and its supplies (pending
+        supplies still count as needed), and closes once suppliers have agreed to or delivered the
+        whole quantity.
       operationId: publish
       parameters: []
       requestBody:
@@ -1226,15 +1229,88 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Your published posts
       tags:
         - feed
+  /api/feed/orders:
+    post:
+      description: >-
+        Suppliers see the quantity no supplier covers yet and can request to supply part of it;
+        accepting a request adds it to the order as a piece. The post follows the order's pieces and
+        closes when they cover the whole quantity or the order is delivered or cancelled.
+      operationId: publishOrder
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishOrderPostRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPost'
+        '400':
+          description: Not one of your open orders, or nothing is left to assign.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '409':
+          description: The order is already published.
+      security:
+        - agrisync_session: []
+      summary: Publish one of your orders to the suppliers' feed
+      tags:
+        - feed
   /api/feed/{id}:
+    patch:
+      description: >-
+        Sellers only, or sellers and suppliers. Narrowing it to sellers cancels suppliers' pending
+        requests on it.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFeedPostRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPost'
+        '400':
+          description: Invalid audience.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: No such post of yours.
+      security:
+        - agrisync_session: []
+      summary: Change who sees one of your posts
+      tags:
+        - feed
     delete:
-      description: Sellers no longer see it, history included. The demand stays and can be published again.
+      description: >-
+        Nobody sees it any more, history included, and pending requests on it are cancelled. The
+        demand or order stays and can be published again.
       operationId: remove
       parameters:
         - name: id
@@ -1248,7 +1324,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such post of yours.
       security:
@@ -1259,8 +1335,9 @@ paths:
   /api/supply-requests:
     post:
       description: >-
-        The buyer reviews it in their Requests tab; nothing is added to their supplies until they
-        accept. Quantity is capped at what the post (or portion) still needs.
+        On a buyer's demand, the buyer reviews it in their Requests tab; nothing is added to their
+        supplies until they accept. On a seller's order post (suppliers), the seller reviews it on
+        the order. Quantity is capped at what the post (or portion) still needs.
       operationId: send
       parameters: []
       requestBody:
@@ -1281,7 +1358,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '409':
           description: You already have a pending request for this post (and portion).
       security:
@@ -1290,7 +1367,9 @@ paths:
       tags:
         - supply requests
     get:
-      description: Newest first; decided ones stay listed.
+      description: >-
+        Buyers: sellers' and suppliers' requests on your demands. Sellers: suppliers' requests on
+        your orders. Newest first; decided ones stay listed.
       operationId: list
       parameters: []
       responses:
@@ -1305,10 +1384,10 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
-      summary: Sellers' requests on your demands
+      summary: Requests for you to decide on
       tags:
         - supply requests
   /api/supply-requests/mine:
@@ -1328,7 +1407,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Your supply requests
@@ -1355,7 +1434,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: No such request of yours.
       security:
@@ -1366,8 +1445,9 @@ paths:
   /api/supply-requests/{id}/accept:
     post:
       description: >-
-        Adds it to your supplies as a PENDING supply from that seller, against the demand (and
-        portion).
+        Buyers: adds it to your supplies as a PENDING supply from the requester, against the demand
+        (and portion), and gives them an order to fill. Sellers: adds it to your order as a
+        confirmed piece from that supplier.
       operationId: accept
       parameters:
         - name: id
@@ -1393,11 +1473,11 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
-          description: No such request on your demands.
+          description: No such request for you to decide on.
         '409':
-          description: 'It would go over what''s still not arranged; send force: true to accept anyway.'
+          description: 'Buyers: it would go over what''s still not arranged; send force: true to accept anyway.'
       security:
         - agrisync_session: []
       summary: Accept a request
@@ -1405,7 +1485,7 @@ paths:
         - supply requests
   /api/supply-requests/{id}/reject:
     post:
-      description: The seller sees it as rejected, with your reason if you give one.
+      description: The requester sees it as rejected, with your reason if you give one.
       operationId: reject
       parameters:
         - name: id
@@ -1431,9 +1511,9 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
-          description: No such request on your demands.
+          description: No such request for you to decide on.
       security:
         - agrisync_session: []
       summary: Reject a request
@@ -1441,7 +1521,9 @@ paths:
         - supply requests
   /api/orders:
     get:
-      description: Supply requests buyers accepted, newest first.
+      description: >-
+        Supply requests buyers accepted, newest first. Sellers and suppliers dealing directly with
+        buyers both have orders.
       operationId: list
       parameters: []
       responses:
@@ -1456,7 +1538,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
       security:
         - agrisync_session: []
       summary: Your orders
@@ -1481,7 +1563,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
         '404':
           description: No such order of yours.
       security:
@@ -1518,7 +1600,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
         '404':
           description: No such order of yours.
       security:
@@ -1554,7 +1636,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
         '404':
           description: No such order of yours.
       security:
@@ -1595,7 +1677,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
         '404':
           description: No such order or piece.
       security:
@@ -1629,7 +1711,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
         '404':
           description: No such order or piece.
       security:
@@ -1982,7 +2064,8 @@ components:
       enum:
         - BUYER
         - SELLER
-      description: Buyer or seller.
+        - SUPPLIER
+      description: Buyer, seller or supplier (someone who grows or produces goods).
     RegisterRequest:
       type: object
       properties:
@@ -2005,7 +2088,7 @@ components:
           description: Must equal `password`.
         accountType:
           example: BUYER
-          description: Buyer or seller.
+          description: Buyer, seller or supplier (someone who grows or produces goods).
           allOf:
             - $ref: '#/components/schemas/AccountType'
         inviteToken:
@@ -2026,6 +2109,7 @@ components:
         - ADMIN
         - BUYER
         - SELLER
+        - SUPPLIER
     User:
       type: object
       properties:
@@ -2065,7 +2149,7 @@ components:
           type: string
           description: >-
             Where the portal should send this user: /admin for admins, /seller for sellers,
-            /dashboard for buyers.
+            /supplier for suppliers, /dashboard for buyers.
           example: /dashboard
       required:
         - user
@@ -3093,7 +3177,19 @@ components:
       enum:
         - OPEN
         - CLOSED
-    FeedPostBuyer:
+    FeedPostSource:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+      description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
+    FeedAudience:
+      type: string
+      enum:
+        - SELLERS
+        - SUPPLIERS
+        - ALL
+    FeedPostAuthor:
       type: object
       properties:
         firstName:
@@ -3179,13 +3275,32 @@ components:
         id:
           type: string
           format: uuid
+        source:
+          description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
+          allOf:
+            - $ref: '#/components/schemas/FeedPostSource'
+        audience:
+          allOf:
+            - $ref: '#/components/schemas/FeedAudience'
         demandId:
           type: string
           format: uuid
           nullable: true
-          description: Null once the buyer deleted the demand.
-        buyer:
-          $ref: '#/components/schemas/FeedPostBuyer'
+          description: Buyer posts; null once the buyer deleted the demand.
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Seller posts: the seller''s order.'
+        postedBy:
+          description: The buyer or seller who published it (name only).
+          allOf:
+            - $ref: '#/components/schemas/FeedPostAuthor'
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: 'Seller posts: the day the seller needs it by.'
         product:
           type: string
           example: Urea fertilizer
@@ -3254,13 +3369,18 @@ components:
           items:
             $ref: '#/components/schemas/FeedPostEvent'
       description: >-
-        A buyer's demand published to the AgriSync feed. It follows the demand: quantity and
-        still-needed update as the buyer edits it, and it closes (but stays listed) once suppliers
-        have agreed to the whole quantity, or the demand is withdrawn.
+        A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a
+        seller's order that has no supplier yet (source SELLER). It follows its source: quantity and
+        still-needed update as it changes, and it closes (but stays listed) once suppliers have
+        agreed to the whole quantity, or it is withdrawn.
       required:
         - id
+        - source
+        - audience
         - demandId
-        - buyer
+        - orderId
+        - postedBy
+        - dueDate
         - product
         - category
         - period
@@ -3279,6 +3399,14 @@ components:
         - publishedAt
         - updatedAt
         - events
+    BuyerFeedAudience:
+      type: string
+      enum:
+        - SELLERS
+        - ALL
+      description: >-
+        SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see it
+        too and can offer directly.
     PublishFeedPostRequest:
       type: object
       properties:
@@ -3286,8 +3414,32 @@ components:
           type: string
           format: uuid
           description: One of your demands that isn't fulfilled yet.
+        audience:
+          default: SELLERS
+          description: >-
+            SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see
+            it too and can offer directly.
+          allOf:
+            - $ref: '#/components/schemas/BuyerFeedAudience'
       required:
         - demandId
+    PublishOrderPostRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+          description: One of your open orders with quantity not yet assigned to a supplier.
+      required:
+        - orderId
+    UpdateFeedPostRequest:
+      type: object
+      properties:
+        audience:
+          allOf:
+            - $ref: '#/components/schemas/BuyerFeedAudience'
+      required:
+        - audience
     SendSupplyRequestRequest:
       type: object
       properties:
@@ -3319,7 +3471,7 @@ components:
           type: string
           example: Grade A, delivered to your store
           maxLength: 500
-      description: A seller's offer to supply part of a feed post's demand.
+      description: A seller's or supplier's offer to supply part of what a feed post needs.
       required:
         - postId
         - quantity
@@ -3345,6 +3497,24 @@ components:
       required:
         - firstName
         - lastName
+    SupplyRequesterRole:
+      type: string
+      enum:
+        - SELLER
+        - SUPPLIER
+    SupplyRecipientRole:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+    OrderPieceStatus:
+      type: string
+      enum:
+        - PENDING
+        - CONFIRMED
+        - RECEIVED
+        - CANCELLED
+      description: Where that piece stands.
     SupplyRequest:
       type: object
       properties:
@@ -3357,11 +3527,36 @@ components:
         sellerId:
           type: string
           format: uuid
-          description: The seller's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+          description: The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
         seller:
-          $ref: '#/components/schemas/SupplyRequestParty'
+          description: The requester.
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestParty'
+        requesterRole:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequesterRole'
         buyer:
-          $ref: '#/components/schemas/SupplyRequestParty'
+          description: 'Who decides: the buyer, or the seller of the order.'
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestParty'
+        recipientRole:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRecipientRole'
+        targetOrderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the request is on a seller's order post.
+        pieceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The order piece created when the seller accepted it.
+        pieceStatus:
+          nullable: true
+          description: Where that piece stands.
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
         postId:
           type: string
           format: uuid
@@ -3426,13 +3621,13 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: The seller's order, created on accept.
+          description: The requester's order, created when a buyer accepts.
         overCommits:
           type: boolean
           description: >-
-            Buyer view, pending requests only: accepting would take the demand (or portion) over
-            what's still not arranged with suppliers (counting pending supplies). Always false for
-            sellers.
+            Recipient view, pending requests only: accepting would take the demand (or portion) over
+            what's still not arranged with suppliers (counting pending supplies), or the order over
+            what's not assigned. Always false for requesters.
         decidedAt:
           type: string
           format: date-time
@@ -3441,14 +3636,21 @@ components:
           type: string
           format: date-time
       description: >-
-        A seller's request, made from a feed post, to supply part of a buyer's demand. Accepting it
-        adds a PENDING supply to the buyer's records.
+        A request, made from a feed post, to supply part of what it needs. `seller` is the requester
+        (a seller or a supplier) and `buyer` is who decides: the buyer of a demand, or the seller of
+        an order (targetOrderId). A buyer accepting adds a PENDING supply to their records and an
+        order for the requester; a seller accepting adds a piece to their order.
       required:
         - id
         - status
         - sellerId
         - seller
+        - requesterRole
         - buyer
+        - recipientRole
+        - targetOrderId
+        - pieceId
+        - pieceStatus
         - postId
         - postStatus
         - demandId
@@ -3493,13 +3695,6 @@ components:
         - READY
         - DELIVERED
         - CANCELLED
-    OrderPieceStatus:
-      type: string
-      enum:
-        - PENDING
-        - CONFIRMED
-        - RECEIVED
-        - CANCELLED
     OrderPiece:
       type: object
       properties:
@@ -3528,6 +3723,11 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/OrderPieceStatus'
+        supplierUserId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The AgriSync supplier, when the piece came from their request on the suppliers' feed.
         createdAt:
           type: string
           format: date-time
@@ -3540,7 +3740,20 @@ components:
         - date
         - notes
         - status
+        - supplierUserId
         - createdAt
+    SellerOrderPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          allOf:
+            - $ref: '#/components/schemas/FeedPostStatus'
+      required:
+        - id
+        - status
     SellerOrder:
       type: object
       properties:
@@ -3619,6 +3832,15 @@ components:
         costIncomplete:
           type: boolean
           description: Some pieces that aren't cancelled have no unit price, so cost is incomplete.
+        post:
+          nullable: true
+          description: The order's post on the suppliers' feed, if published.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/SellerOrderPost'
+        pendingRequests:
+          type: number
+          description: Suppliers' requests on this order still waiting for your decision.
         deliveredAt:
           type: string
           format: date-time
@@ -3627,8 +3849,9 @@ components:
           type: string
           format: date-time
       description: >-
-        An accepted supply request the seller fills, optionally split into pieces from smaller
-        suppliers.
+        An accepted supply request the seller (or a supplier dealing directly with the buyer) fills.
+        Sellers can split it into pieces from smaller suppliers and publish the unassigned part to
+        the suppliers' feed.
       required:
         - id
         - requestId
@@ -3653,6 +3876,8 @@ components:
         - cost
         - margin
         - costIncomplete
+        - post
+        - pendingRequests
         - deliveredAt
         - createdAt
     UpdateOrderRequest:

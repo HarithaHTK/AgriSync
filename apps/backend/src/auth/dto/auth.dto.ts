@@ -12,14 +12,14 @@ import {
   type ValidationOptions,
 } from "class-validator";
 
-export const ROLES = ["ADMIN", "BUYER", "SELLER"] as const;
+export const ROLES = ["ADMIN", "BUYER", "SELLER", "SUPPLIER"] as const;
 export type RoleName = (typeof ROLES)[number];
 
 /** Account types offered on the registration form. */
-export const ACCOUNT_TYPES = ["BUYER", "SELLER"] as const;
+export const ACCOUNT_TYPES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 /** Account types that can currently register. */
-export const OPEN_ACCOUNT_TYPES: readonly AccountType[] = ["BUYER", "SELLER"];
+export const OPEN_ACCOUNT_TYPES: readonly AccountType[] = ["BUYER", "SELLER", "SUPPLIER"];
 
 /** The decorated field must equal another field of the same object (e.g. confirmPassword === password). */
 function Matches(property: string, options?: ValidationOptions) {
@@ -94,13 +94,13 @@ export class RegisterDto {
     enum: ACCOUNT_TYPES,
     enumName: "AccountType",
     example: "BUYER",
-    description: "Buyer or seller.",
+    description: "Buyer, seller or supplier (someone who grows or produces goods).",
   })
   @IsIn(OPEN_ACCOUNT_TYPES, {
     message: ({ value }) =>
       (ACCOUNT_TYPES as readonly unknown[]).includes(value)
-        ? `${value === "SELLER" ? "Seller" : value} registration is not available yet. Please register as a buyer.`
-        : "Choose whether you are a buyer or a seller.",
+        ? `${String(value).charAt(0)}${String(value).slice(1).toLowerCase()} registration is not available yet. Please register as a buyer.`
+        : "Choose whether you are a buyer, seller or supplier.",
   })
   accountType: AccountType;
 
@@ -142,7 +142,7 @@ export class AuthResponseDto {
   user: UserDto;
 
   @ApiProperty({
-    description: "Where the portal should send this user: /admin for admins, /seller for sellers, /dashboard for buyers.",
+    description: "Where the portal should send this user: /admin for admins, /seller for sellers, /supplier for suppliers, /dashboard for buyers.",
     example: "/dashboard",
   })
   redirectTo: string;

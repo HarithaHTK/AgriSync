@@ -10,7 +10,16 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { formatLkr, type OrderPiece, type OrderPieceStatus, PERIOD_LABELS, type SellerOrder, type SellerOrderStatus } from "@/lib/types";
+import {
+  type FeedPost,
+  formatLkr,
+  type OrderPiece,
+  type OrderPieceStatus,
+  PERIOD_LABELS,
+  type SellerOrder,
+  type SellerOrderStatus,
+  type SupplyRequest,
+} from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { formatPeriod } from "../consumption/period-dates";
 import { DetailList } from "../detail-list";
@@ -27,6 +36,7 @@ import {
   PIECE_STATUS_SEVERITY,
 } from "./order-utils";
 import { PieceDialog } from "./piece-dialog";
+import { SupplierRequestsCard } from "./supplier-requests-card";
 
 /** Next steps offered for a piece in each status. */
 const PIECE_ACTIONS: Record<OrderPieceStatus, { to: OrderPieceStatus; label: string; icon: string; severity?: "danger" }[]> = {
@@ -58,8 +68,20 @@ const STATUS_CONFIRM: Partial<Record<SellerOrderStatus, { header: string; body: 
   },
 };
 
-/** One order: summary, status actions, cost and margin, and the supplier pieces it's split into. */
-export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
+/**
+ * One order: summary and status actions. Sellers (canSplit) also get cost and margin, the supplier pieces it's split
+ * into, publishing the unassigned part to the suppliers' feed, and suppliers' requests from there.
+ */
+export function OrderDetailView({
+  order: initial,
+  canSplit,
+  supplierRequests = [],
+}: {
+  order: SellerOrder;
+  canSplit: boolean;
+  /** Suppliers' requests on this order (sellers only). */
+  supplierRequests?: SupplyRequest[];
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [order, setOrder] = useState(initial);
@@ -67,6 +89,7 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
   const [deleting, setDeleting] = useState<OrderPiece | null>(null);
   const [confirming, setConfirming] = useState<SellerOrderStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   // router.refresh() brings a fresh order from the server; take it over the local copy.
   useEffect(() => setOrder(initial), [initial]);
 
@@ -100,13 +123,42 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
 
   const confirm = confirming ? STATUS_CONFIRM[confirming] : undefined;
 
+  function notify(message: string) {
+    toast.current?.show({ severity: "success", summary: "Saved", detail: message, life: 4000 });
+    router.refresh();
+  }
+
+  async function publish() {
+    setBusy(true);
+    const result = await apiRequest<FeedPost>("POST", "/api/feed/orders", { orderId: order.id });
+    setBusy(false);
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't publish", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    notify(`Suppliers can now see the ${formatQty(result.data.remaining)} ${order.unit} you still need and offer to supply it.`);
+  }
+
+  async function unpublish() {
+    if (!order.post) return;
+    setBusy(true);
+    const result = await apiRequest<null>("DELETE", `/api/feed/${order.post.id}`);
+    setBusy(false);
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't remove", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    setConfirmUnpublish(false);
+    notify("Removed the order from the suppliers' feed. Pending supplier requests were cancelled.");
+  }
+
   return (
     <>
       <Toast ref={toast} />
       {problem && <Message severity="warn" text={problem} className="w-full justify-content-start mb-3" />}
 
       <div className="grid">
-        <div className="col-12 lg:col-7">
+        <div className={canSplit ? "col-12 lg:col-7" : "col-12"}>
           <SectionCard
             title={
               <span className="flex align-items-center gap-2">
@@ -152,6 +204,7 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
             />
           </SectionCard>
         </div>
+        {canSplit && (
         <div className="col-12 lg:col-5">
           <SectionCard title="Cost & margin" className="h-full">
             <DetailList
@@ -176,14 +229,44 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
             )}
           </SectionCard>
         </div>
+        )}
       </div>
 
+      {canSplit && (
+      <>
       <SectionCard
         title="Suppliers"
         actions={
-          editable && (
-            <Button type="button" label="Add supplier" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} disabled={order.unassigned <= 0} />
-          )
+          <>
+            {order.post ? (
+              <>
+                <Tag
+                  value={`On suppliers' feed · ${order.post.status === "OPEN" ? "open" : "closed"}`}
+                  icon="pi pi-megaphone"
+                  severity={order.post.status === "OPEN" ? "info" : "secondary"}
+                />
+                <Button type="button" label="Remove from feed" icon="pi pi-eye-slash" size="small" text severity="secondary" onClick={() => setConfirmUnpublish(true)} disabled={busy} />
+              </>
+            ) : (
+              editable &&
+              order.unassigned > 0 && (
+                <Button
+                  type="button"
+                  label="Publish to suppliers' feed"
+                  icon="pi pi-megaphone"
+                  size="small"
+                  outlined
+                  onClick={publish}
+                  loading={busy}
+                  tooltip="AgriSync suppliers see what's not assigned yet and can offer to supply it"
+                  tooltipOptions={{ position: "top" }}
+                />
+              )
+            )}
+            {editable && (
+              <Button type="button" label="Add supplier" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} disabled={order.unassigned <= 0} />
+            )}
+          </>
         }
         className="mt-3"
         flush
@@ -191,7 +274,8 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
         <div className="px-4 py-3 flex flex-column gap-2">
           <AssignProgress o={order} />
           <small className="text-color-secondary line-height-3">
-            Split the order across smaller suppliers. Pieces that aren&apos;t cancelled can add up to the order quantity.
+            Split the order across smaller suppliers: add ones you know, or publish what&apos;s not assigned to the suppliers&apos; feed and accept
+            their offers below. Pieces that aren&apos;t cancelled can add up to the order quantity.
           </small>
         </div>
         <DataTable value={order.pieces} dataKey="id" size="small" className="app-table" emptyMessage="No suppliers yet. Add one to start sourcing this order.">
@@ -199,7 +283,10 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
             header="Supplier"
             body={(p: OrderPiece) => (
               <span className="flex flex-column gap-1">
-                <span className="font-medium">{p.supplierName}</span>
+                <span className="flex align-items-center gap-2 flex-wrap">
+                  <span className="font-medium">{p.supplierName}</span>
+                  {p.supplierUserId && <Tag value="AgriSync supplier" icon="pi pi-verified" severity="success" rounded className="text-xs" />}
+                </span>
                 {p.supplierPhone && (
                   <a href={`tel:${p.supplierPhone}`} className="text-color-secondary text-sm no-underline">
                     <i className="pi pi-phone text-xs mr-1" />
@@ -245,6 +332,35 @@ export function OrderDetailView({ order: initial }: { order: SellerOrder }) {
           />
         </DataTable>
       </SectionCard>
+
+      {(order.post || supplierRequests.length > 0) && (
+        <SupplierRequestsCard order={order} requests={supplierRequests} editable={editable} onChanged={notify} />
+      )}
+      </>
+      )}
+
+      {confirmUnpublish && (
+        <Dialog
+          visible
+          modal
+          draggable={false}
+          style={{ width: "28rem" }}
+          breakpoints={{ "640px": "95vw" }}
+          header="Remove from the suppliers' feed?"
+          onHide={() => !busy && setConfirmUnpublish(false)}
+          footer={
+            <div className="flex justify-content-end gap-2">
+              <Button type="button" label="Keep it" severity="secondary" outlined onClick={() => setConfirmUnpublish(false)} disabled={busy} autoFocus />
+              <Button type="button" label="Yes, remove" severity="danger" onClick={unpublish} loading={busy} />
+            </div>
+          }
+        >
+          <p className="m-0 line-height-3">
+            Suppliers will no longer see this order, and their pending requests on it are cancelled. Suppliers you&apos;ve already accepted stay
+            on the order. You can publish it again later.
+          </p>
+        </Dialog>
+      )}
 
       {editing && (
         <PieceDialog

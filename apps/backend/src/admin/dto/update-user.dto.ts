@@ -40,7 +40,7 @@ export class UpdateUserDto {
     description: "Admins can assign any role.",
   })
   @IsOptional()
-  @IsIn(ROLES, { message: "Role must be Admin, Buyer or Seller." })
+  @IsIn(ROLES, { message: "Role must be Admin, Buyer, Seller or Supplier." })
   role?: RoleName;
 
   @ApiPropertyOptional({

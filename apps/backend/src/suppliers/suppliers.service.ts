@@ -117,10 +117,10 @@ export class SuppliersService {
 
   // ---- AgriSync sellers ----
 
-  /** Sellers a buyer may look up and add: those who've sent them at least one supply request. */
+  /** Sellers and suppliers a buyer may look up and add: those who've sent them at least one supply request. */
   private async knownSeller(buyer: User, sellerId: string) {
     const seller = await this.prisma.user.findFirst({
-      where: { id: sellerId, role: "SELLER", sentRequests: { some: { buyerId: buyer.id } } },
+      where: { id: sellerId, role: { in: ["SELLER", "SUPPLIER"] }, sentRequests: { some: { buyerId: buyer.id } } },
       select: { id: true, firstName: true, lastName: true, email: true, createdAt: true },
     });
     if (!seller) throw new NotFoundException("Seller not found.");

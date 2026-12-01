@@ -27,7 +27,7 @@ export default async function SellerRequestsPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <SellerRequestsView requests={requests} />
+      <SellerRequestsView requests={requests} basePath="/seller" />
     </>
   );
 }

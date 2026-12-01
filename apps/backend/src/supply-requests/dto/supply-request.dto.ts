@@ -7,10 +7,14 @@ import { FEED_POST_STATUSES, type FeedPostStatusName } from "../../feed/dto/feed
 export const SUPPLY_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type SupplyRequestStatusName = (typeof SUPPLY_REQUEST_STATUSES)[number];
 
+const REQUESTER_ROLES = ["SELLER", "SUPPLIER"] as const;
+const RECIPIENT_ROLES = ["BUYER", "SELLER"] as const;
+const PIECE_STATUSES = ["PENDING", "CONFIRMED", "RECEIVED", "CANCELLED"] as const;
+
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 
 // Validators run bottom-up and stop at the first failure (see app.setup.ts).
-@ApiSchema({ name: "SendSupplyRequestRequest", description: "A seller's offer to supply part of a feed post's demand." })
+@ApiSchema({ name: "SendSupplyRequestRequest", description: "A seller's or supplier's offer to supply part of what a feed post needs." })
 export class SendSupplyRequestDto {
   @ApiProperty({ format: "uuid", description: "An open post from the feed (see /api/feed)." })
   @IsUUID("all", { message: "Choose a post from the feed." })
@@ -85,8 +89,9 @@ export class SupplyRequestPartyDto {
 @ApiSchema({
   name: "SupplyRequest",
   description:
-    "A seller's request, made from a feed post, to supply part of a buyer's demand. Accepting it adds a PENDING supply " +
-    "to the buyer's records.",
+    "A request, made from a feed post, to supply part of what it needs. `seller` is the requester (a seller or a " +
+    "supplier) and `buyer` is who decides: the buyer of a demand, or the seller of an order (targetOrderId). A buyer " +
+    "accepting adds a PENDING supply to their records and an order for the requester; a seller accepting adds a piece to their order.",
 })
 export class SupplyRequestDto {
   @ApiProperty({ format: "uuid" })
@@ -95,14 +100,29 @@ export class SupplyRequestDto {
   @ApiProperty({ enum: SUPPLY_REQUEST_STATUSES, enumName: "SupplyRequestStatus" })
   status: SupplyRequestStatusName;
 
-  @ApiProperty({ format: "uuid", description: "The seller's user id (buyers can look them up at /api/suppliers/sellers/{id})." })
+  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look them up at /api/suppliers/sellers/{id})." })
   sellerId: string;
 
-  @ApiProperty({ type: SupplyRequestPartyDto })
+  @ApiProperty({ type: SupplyRequestPartyDto, description: "The requester." })
   seller: SupplyRequestPartyDto;
 
-  @ApiProperty({ type: SupplyRequestPartyDto })
+  @ApiProperty({ enum: REQUESTER_ROLES, enumName: "SupplyRequesterRole" })
+  requesterRole: (typeof REQUESTER_ROLES)[number];
+
+  @ApiProperty({ type: SupplyRequestPartyDto, description: "Who decides: the buyer, or the seller of the order." })
   buyer: SupplyRequestPartyDto;
+
+  @ApiProperty({ enum: RECIPIENT_ROLES, enumName: "SupplyRecipientRole" })
+  recipientRole: (typeof RECIPIENT_ROLES)[number];
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Set when the request is on a seller's order post." })
+  targetOrderId: string | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The order piece created when the seller accepted it." })
+  pieceId: string | null;
+
+  @ApiProperty({ enum: PIECE_STATUSES, enumName: "OrderPieceStatus", nullable: true, description: "Where that piece stands." })
+  pieceStatus: (typeof PIECE_STATUSES)[number] | null;
 
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Null once the post was removed." })
   postId: string | null;
@@ -152,13 +172,13 @@ export class SupplyRequestDto {
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The supply created on accept." })
   supplyId: string | null;
 
-  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The seller's order, created on accept." })
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "The requester's order, created when a buyer accepts." })
   orderId: string | null;
 
   @ApiProperty({
     description:
-      "Buyer view, pending requests only: accepting would take the demand (or portion) over what's still not arranged " +
-      "with suppliers (counting pending supplies). Always false for sellers.",
+      "Recipient view, pending requests only: accepting would take the demand (or portion) over what's still not arranged " +
+      "with suppliers (counting pending supplies), or the order over what's not assigned. Always false for requesters.",
   })
   overCommits: boolean;
 

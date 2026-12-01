@@ -26,8 +26,14 @@ export function toUserDto(u: Pick<User, keyof typeof USER_DTO_SELECT>): UserDto 
   return { id, email, firstName, lastName, role, createdAt: createdAt.toISOString() };
 }
 
-/** Admins land in the admin portal, sellers in the seller portal, buyers in the dashboard. */
-export const homeFor = (role: User["role"]) => (role === "ADMIN" ? "/admin" : role === "SELLER" ? "/seller" : "/dashboard");
+/** Admins land in the admin portal, sellers in the seller portal, suppliers in the supplier portal, buyers in the dashboard. */
+const HOMES: Record<User["role"], string> = {
+  ADMIN: "/admin",
+  SELLER: "/seller",
+  SUPPLIER: "/supplier",
+  BUYER: "/dashboard",
+};
+export const homeFor = (role: User["role"]) => HOMES[role];
 
 export interface IssuedSession {
   token: string;
@@ -42,7 +48,7 @@ export class AuthService {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  /** Self-registration creates a BUYER or SELLER (per OPEN_ACCOUNT_TYPES); admins are only created by the startup seed. */
+  /** Self-registration creates a BUYER, SELLER or SUPPLIER (per OPEN_ACCOUNT_TYPES); admins are only created by the startup seed. */
   async register(dto: RegisterDto): Promise<IssuedSession> {
     try {
       const passwordHash = await hashPassword(dto.password);

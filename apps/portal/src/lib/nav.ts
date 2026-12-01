@@ -36,9 +36,22 @@ export const SELLER_NAV: NavSection[] = [
   {
     label: "Marketplace",
     items: [
-      { label: "Feed", href: "/seller/feed", icon: "pi pi-megaphone" },
+      { label: "Buyer feed", href: "/seller/feed", icon: "pi pi-megaphone" },
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
       { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
+    ],
+  },
+];
+
+/** Supplier portal (/supplier): producers and growers. */
+export const SUPPLIER_NAV: NavSection[] = [
+  { label: "Main", items: [{ label: "Dashboard", href: "/supplier", icon: "pi pi-home" }] },
+  {
+    label: "Marketplace",
+    items: [
+      { label: "Feed", href: "/supplier/feed", icon: "pi pi-megaphone" },
+      { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
+      { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
     ],
   },
 ];

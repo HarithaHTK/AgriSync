@@ -27,7 +27,7 @@ export default async function SellerOrdersPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <OrdersView orders={orders} />
+      <OrdersView orders={orders} basePath="/seller" canSplit />
     </>
   );
 }
