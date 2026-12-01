@@ -13,7 +13,7 @@ export type FeedAudienceName = (typeof FEED_AUDIENCES)[number];
 export const BUYER_AUDIENCES = ["SELLERS", "ALL"] as const satisfies readonly FeedAudienceName[];
 export type BuyerAudienceName = (typeof BUYER_AUDIENCES)[number];
 
-export const FEED_POST_SOURCES = ["BUYER", "SELLER"] as const;
+export const FEED_POST_SOURCES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type FeedPostSourceName = (typeof FEED_POST_SOURCES)[number];
 
 export const FEED_POST_EVENT_TYPES = ["PUBLISHED", "INCREASED", "REDUCED", "ARRANGED", "CLOSED", "REOPENED", "WITHDRAWN"] as const;
@@ -109,15 +109,15 @@ export class FeedPostAuthorDto {
 @ApiSchema({
   name: "FeedPost",
   description:
-    "A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a seller's order that has no " +
-    "supplier yet (source SELLER). It follows its source: quantity and still-needed update as it changes, and it closes " +
+    "A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or " +
+    "supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and still-needed update as it changes, and it closes " +
     "(but stays listed) once suppliers have agreed to the whole quantity, or it is withdrawn.",
 })
 export class FeedPostDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ enum: FEED_POST_SOURCES, enumName: "FeedPostSource", description: "BUYER: a buyer's demand. SELLER: a seller's order." })
+  @ApiProperty({ enum: FEED_POST_SOURCES, enumName: "FeedPostSource", description: "BUYER: a buyer's demand. SELLER / SUPPLIER: a seller's or supplier's order." })
   source: FeedPostSourceName;
 
   @ApiProperty({ enum: FEED_AUDIENCES, enumName: "FeedAudience" })

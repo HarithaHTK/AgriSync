@@ -16,7 +16,7 @@ import type {
 type Db = Prisma.TransactionClient | PrismaService;
 
 const POST_INCLUDE = {
-  user: { select: { firstName: true, lastName: true } },
+  user: { select: { firstName: true, lastName: true, role: true } },
   events: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
 } as const satisfies Prisma.FeedPostInclude;
 type PostRow = Prisma.FeedPostGetPayload<{ include: typeof POST_INCLUDE }>;
@@ -141,7 +141,7 @@ function toPostDto(p: PostRow): FeedPostDto {
   const start = toIso(p.periodStart);
   return {
     id: p.id,
-    source: p.audience === "SUPPLIERS" ? "SELLER" : "BUYER",
+    source: p.audience !== "SUPPLIERS" ? "BUYER" : p.user.role === "SUPPLIER" ? "SUPPLIER" : "SELLER",
     audience: p.audience,
     demandId: p.demandId,
     orderId: p.orderId,
@@ -237,7 +237,7 @@ export class FeedService {
     return toPostDto(created);
   }
 
-  /** A seller publishes the part of an order no supplier covers yet, for suppliers to offer on. */
+  /** A seller (or supplier) publishes the part of an order no supplier covers yet, for suppliers to offer on. */
   async publishOrder(seller: User, orderId: string): Promise<FeedPostDto> {
     const order = await this.prisma.sellerOrder.findFirst({
       where: { id: orderId, sellerId: seller.id },

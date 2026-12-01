@@ -39,8 +39,7 @@ export class OffersController {
   @ApiOperation({
     summary: "The produce market",
     description:
-      "Buyers, sellers and suppliers see sellers' and suppliers' produce offers (buyers and sellers can request them; " +
-      "suppliers only view). Never your own. Open offers " +
+      "Buyers, sellers and suppliers see and can request sellers' and suppliers' produce offers. Never your own. Open offers " +
       "first, then most recently changed. Posters are shown by name only.",
   })
   @ApiOkResponse({ type: [ProduceOfferDto] })
@@ -64,8 +63,8 @@ export class OffersController {
   @ApiOperation({
     summary: "Publish produce you have",
     description:
-      "Buyers and sellers request part of it and you accept or reject each request. Sellers can pass fromRequestId " +
-      "to list stock they bought for themselves (an accepted stock request).",
+      "Buyers, sellers and suppliers request part of it and you accept or reject each request. Pass fromRequestId " +
+      "to list stock you bought for yourself (an accepted stock request).",
   })
   @ApiCreatedResponse({ type: ProduceOfferDto })
   @ApiBadRequestResponse({ description: "Validation failed, or fromRequestId isn't an accepted, unlisted stock purchase of yours." })
@@ -116,41 +115,41 @@ export class OffersController {
 export class OfferRequestsController {
   constructor(private readonly service: OffersService) {}
 
-  // ---- Requester (buyer or seller) ----
+  // ---- Requester (buyer, seller or supplier) ----
 
   @Post()
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Request part of a produce offer",
     description:
       "Buyers: against one of your demands (and portion), in the offer's unit, up to what the demand still needs. " +
-      "Sellers: other sellers' and suppliers' offers, against one of your open orders (up to what no piece covers yet), " +
+      "Sellers and suppliers: other sellers' and suppliers' offers, against one of your open orders (up to what no piece covers yet), " +
       "or with no orderId to buy for your own stock (up to what the offer has available). The poster accepts or rejects it.",
   })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "Validation failed, the offer is closed, the units differ, or the quantity is too much." })
   @ApiConflictResponse({ description: "You already have a pending request on this offer for that demand, order or your stock." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   send(@CurrentUser() user: User, @Body() dto: SendOfferRequestDto): Promise<OfferRequestDto> {
     return this.service.send(user, dto);
   }
 
   @Get("mine")
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Requests you sent on offers", description: "Newest first, with where each one stands." })
   @ApiOkResponse({ type: [OfferRequestDto] })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   mine(@CurrentUser() user: User): Promise<OfferRequestDto[]> {
     return this.service.listSent(user);
   }
 
   @Post(":id/withdraw")
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Withdraw one of your pending requests" })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "It isn't pending any more." })
   @ApiNotFoundResponse({ description: "No such request of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   withdraw(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<OfferRequestDto> {
     return this.service.withdraw(user, id);
   }

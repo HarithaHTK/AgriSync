@@ -12,7 +12,7 @@ export type OfferRequestStatusName = (typeof OFFER_REQUEST_STATUSES)[number];
 
 const POSTER_ROLES = ["SELLER", "SUPPLIER"] as const;
 export type OfferPosterRole = (typeof POSTER_ROLES)[number];
-const REQUESTER_ROLES = ["BUYER", "SELLER"] as const;
+const REQUESTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];
 /** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
 const REQUEST_PURPOSES = ["DEMAND", "ORDER", "STOCK"] as const;
@@ -87,7 +87,7 @@ export class CreateProduceOfferDto {
   @ApiPropertyOptional({
     format: "uuid",
     description:
-      "Sellers: one of your accepted stock requests (bought for your own stock) that you haven't listed yet. Links the " +
+      "Sellers and suppliers: one of your accepted stock requests (bought for your own stock) that you haven't listed yet. Links the " +
       "new offer to it; same unit, and the quantity can't be more than you bought.",
   })
   @IsOptional()
@@ -139,7 +139,7 @@ export class SendOfferRequestDto {
 
   @ApiPropertyOptional({
     format: "uuid",
-    description: "Sellers: one of your open orders, in the offer's unit. Leave it out to buy for your own stock.",
+    description: "Sellers and suppliers: one of your open orders, in the offer's unit. Leave it out to buy for your own stock.",
   })
   @IsOptional()
   @IsUUID("all", { message: "Choose one of your orders." })
@@ -186,8 +186,8 @@ export class OfferPartyDto {
 @ApiSchema({
   name: "OfferRequest",
   description:
-    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller (against an order, " +
-    "or for their own stock); `poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's " +
+    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller or supplier (against " +
+    "an order, or for their own stock); `poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's " +
     "demand and an order for the poster, a confirmed piece on the seller's order, or stock the seller can list as their own.",
 })
 export class OfferRequestDto {
@@ -287,8 +287,7 @@ export class OfferRequestDto {
 @ApiSchema({
   name: "ProduceOffer",
   description:
-    "Produce a seller or supplier has published to the market. Buyers and sellers can request sellers' and suppliers' " +
-    "offers; suppliers only view them. Available drops as the poster accepts requests and the offer closes when nothing is left.",
+    "Produce a seller or supplier has published to the market. Buyers, sellers and suppliers can request others' offers. Available drops as the poster accepts requests and the offer closes when nothing is left.",
 })
 export class ProduceOfferDto {
   @ApiProperty({ format: "uuid" })

@@ -37,7 +37,7 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
     seller: { firstName: r.seller.firstName, lastName: r.seller.lastName },
     requesterRole: r.seller.role === "SUPPLIER" ? "SUPPLIER" : "SELLER",
     buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
-    recipientRole: r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
+    recipientRole: r.buyer.role === "SUPPLIER" ? "SUPPLIER" : r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
     targetOrderId: r.targetOrderId,
     pieceId: r.pieceId,
     pieceStatus: r.piece?.status ?? null,

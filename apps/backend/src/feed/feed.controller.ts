@@ -69,7 +69,7 @@ export class FeedController {
   }
 
   @Post("orders")
-  @Roles("SELLER")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Publish one of your orders to the suppliers' feed",
     description:
@@ -80,7 +80,7 @@ export class FeedController {
   @ApiCreatedResponse({ type: FeedPostDto })
   @ApiBadRequestResponse({ description: "Not one of your open orders, or nothing is left to assign." })
   @ApiConflictResponse({ description: "The order is already published." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
   publishOrder(@CurrentUser() user: User, @Body() dto: PublishOrderPostDto): Promise<FeedPostDto> {
     return this.service.publishOrder(user, dto.orderId);
   }
@@ -104,7 +104,7 @@ export class FeedController {
   }
 
   @Delete(":id")
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: "Remove one of your posts from the feed",
@@ -114,7 +114,7 @@ export class FeedController {
   })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: "No such post of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   remove(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.service.remove(user, id);
   }

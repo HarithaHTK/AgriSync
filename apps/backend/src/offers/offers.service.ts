@@ -50,12 +50,13 @@ const VISIBLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
 };
 
 /**
- * Whose offers each role can request. Sellers buy from other sellers and suppliers, either for one of their orders or
- * for their own stock; suppliers only sell.
+ * Whose offers each role can request. Sellers and suppliers buy from sellers and suppliers, either for one of their
+ * orders or for their own stock.
  */
 const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["SELLER", "SUPPLIER"],
   SELLER: ["SELLER", "SUPPLIER"],
+  SUPPLIER: ["SELLER", "SUPPLIER"],
 };
 
 const today = () => toIso(new Date());
@@ -63,7 +64,7 @@ const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && 
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
 const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
-  r.forStock ? "STOCK" : r.requester.role === "SELLER" ? "ORDER" : "DEMAND";
+  r.forStock ? "STOCK" : r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
 
 function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
   return {
@@ -73,7 +74,7 @@ function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
     offerStatus: r.offer?.status ?? null,
     requesterId: r.requesterId,
     requester: party(r.requester),
-    requesterRole: r.requester.role === "SELLER" ? "SELLER" : "BUYER",
+    requesterRole: r.requester.role === "SUPPLIER" ? "SUPPLIER" : r.requester.role === "SELLER" ? "SELLER" : "BUYER",
     poster: party(r.poster),
     posterRole: posterRole(r.poster.role),
     demandId: r.demandId,
@@ -360,13 +361,13 @@ export class OffersService {
 
   /** A seller buying for their own stock: no order or demand, capped only by what the offer has available. */
   private stockTarget(dto: SendOfferRequestDto) {
-    if (dto.demandId || dto.portionId) throw new BadRequestException("Sellers request for one of their orders or their own stock, not a demand.");
+    if (dto.demandId || dto.portionId) throw new BadRequestException("Request for one of your orders or your own stock, not a demand.");
     return { match: { forStock: true }, data: { forStock: true } };
   }
 
   /** A seller's request goes against one of their open orders, in the offer's unit, up to what no piece covers yet. */
   private async orderTarget(seller: User, offer: OfferRow, dto: SendOfferRequestDto) {
-    if (dto.demandId || dto.portionId) throw new BadRequestException("Sellers request against one of their orders, not a demand.");
+    if (dto.demandId || dto.portionId) throw new BadRequestException("Request for one of your orders or your own stock, not a demand.");
     const order = await this.prisma.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: seller.id }, include: TARGET_ORDER_INCLUDE });
     if (!order) throw new BadRequestException("Choose one of your orders.");
     if (order.status !== "IN_PROGRESS" && order.status !== "READY") {
