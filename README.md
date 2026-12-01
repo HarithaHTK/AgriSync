@@ -21,7 +21,7 @@ pnpm-workspaces monorepo:
 ```bash
 cp .env.example .env     # first time only
 pnpm install             # also generates the Prisma client
-pnpm start               # = db:up → db:deploy (apply migrations) → dev
+pnpm dev                 # = db:up → db:deploy (apply migrations) → backend + portal
 ```
 
 Open http://localhost:3000 (or whatever `PORTAL_PORT` is set to) and sign in.
@@ -32,7 +32,8 @@ Ports and credentials live in the root `.env`; see `.env.example`. `BACKEND_URL`
 
 | Script | Does |
 |---|---|
-| `pnpm dev` | Backend + portal in watch mode |
+| `pnpm dev` | Start Postgres, apply pending migrations, then run backend + portal in watch mode (`pnpm start` is an alias) |
+| `pnpm dev:apps` | Backend + portal only (skips the database steps) |
 | `pnpm build` | Build every app |
 | `pnpm db:up` / `db:down` / `db:logs` | Manage the Postgres container |
 | `pnpm db:migrate` | Change the schema: edit `schema.prisma`, then run this to create + apply a migration |

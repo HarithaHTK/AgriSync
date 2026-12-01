@@ -12,9 +12,10 @@
     "db:migrate": "pnpm --filter @agrisync/backend db:migrate",
     "db:deploy": "pnpm --filter @agrisync/backend db:deploy",
     "db:studio": "pnpm --filter @agrisync/backend db:studio",
-    "dev": "pnpm --recursive --parallel --stream dev",
+    "dev": "pnpm db:up && pnpm db:deploy && pnpm dev:apps",
+    "dev:apps": "pnpm --recursive --parallel --stream dev",
     "build": "pnpm --recursive build",
-    "start": "pnpm db:up && pnpm db:deploy && pnpm dev",
+    "start": "pnpm dev",
     "openapi": "pnpm --filter @agrisync/backend openapi"
   }
 }
