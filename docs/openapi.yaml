@@ -26,7 +26,7 @@ paths:
         - health
   /api/auth/register:
     post:
-      description: Creates a BUYER or SELLER account.
+      description: Creates a BUYER, SELLER or SUPPLIER account.
       operationId: register
       parameters: []
       requestBody:
@@ -1982,7 +1982,8 @@ components:
       enum:
         - BUYER
         - SELLER
-      description: Buyer or seller.
+        - SUPPLIER
+      description: Buyer, seller or supplier (someone who grows or produces goods).
     RegisterRequest:
       type: object
       properties:
@@ -2005,7 +2006,7 @@ components:
           description: Must equal `password`.
         accountType:
           example: BUYER
-          description: Buyer or seller.
+          description: Buyer, seller or supplier (someone who grows or produces goods).
           allOf:
             - $ref: '#/components/schemas/AccountType'
         inviteToken:
@@ -2026,6 +2027,7 @@ components:
         - ADMIN
         - BUYER
         - SELLER
+        - SUPPLIER
     User:
       type: object
       properties:
@@ -2065,7 +2067,7 @@ components:
           type: string
           description: >-
             Where the portal should send this user: /admin for admins, /seller for sellers,
-            /dashboard for buyers.
+            /supplier for suppliers, /dashboard for buyers.
           example: /dashboard
       required:
         - user
