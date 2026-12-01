@@ -29,7 +29,7 @@ const OFFER_REQUEST_INCLUDE = {
   offer: { select: { status: true, available: true } },
   requester: PARTY,
   poster: PARTY,
-  supplyRequest: { select: { order: { select: { id: true } } } },
+  supplyRequest: { select: { order: { select: { id: true } }, piece: { select: { status: true } } } },
 } as const satisfies Prisma.OfferRequestInclude;
 type OfferRequestRow = Prisma.OfferRequestGetPayload<{ include: typeof OFFER_REQUEST_INCLUDE }>;
 
@@ -91,6 +91,7 @@ function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
     rejectReason: r.rejectReason,
     supplyRequestId: r.supplyRequestId,
     dealOrderId: r.supplyRequest?.order?.id ?? null,
+    pieceStatus: r.supplyRequest?.piece?.status ?? null,
     exceedsAvailable:
       posterView && r.status === "PENDING" && !!r.offer && milli(r.quantity.toNumber()) > milli(r.offer.available.toNumber()),
     decidedAt: r.decidedAt?.toISOString() ?? null,

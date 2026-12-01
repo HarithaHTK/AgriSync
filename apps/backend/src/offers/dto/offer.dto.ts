@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } fr
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
+import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
 export const PRODUCE_OFFER_STATUSES = ["OPEN", "CLOSED"] as const;
 export type ProduceOfferStatusName = (typeof PRODUCE_OFFER_STATUSES)[number];
@@ -261,6 +262,14 @@ export class OfferRequestDto {
 
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Buyer deals: the poster's order, once accepted." })
   dealOrderId: string | null;
+
+  @ApiProperty({
+    enum: ORDER_PIECE_STATUSES,
+    enumName: "OrderPieceStatus",
+    nullable: true,
+    description: "Seller order requests: the supplier piece's status on the seller's order, once accepted.",
+  })
+  pieceStatus: OrderPieceStatusName | null;
 
   @ApiProperty({
     description:
