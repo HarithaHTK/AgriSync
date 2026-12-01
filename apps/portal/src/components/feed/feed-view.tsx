@@ -147,7 +147,7 @@ export function FeedView({
   return (
     <>
     <Toast ref={toast} />
-    <SectionCard title={<span>AgriSync feed <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
+    <SectionCard title={<span>Market <Tag value={`${openCount} open`} severity="success" rounded className="ml-2" /></span>} flush>
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
         {viewer === "SUPPLIER" ? (
           <>

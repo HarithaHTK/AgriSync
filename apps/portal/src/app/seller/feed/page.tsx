@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { FeedPost, SupplyRequest } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Feed · AgriSync Seller" };
+export const metadata: Metadata = { title: "Market · AgriSync Seller" };
 
 /** The AgriSync feed: demands buyers have published, open ones first. Closed posts stay for transparency. */
 export default async function SellerFeedPage() {
@@ -20,9 +20,9 @@ export default async function SellerFeedPage() {
   return (
     <>
       <PageHeader
-        title="Buyer feed"
+        title="Market"
         subtitle="What buyers on AgriSync still need"
-        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Buyer feed" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Market" }]}
       />
       {!res?.ok && (
         <Message

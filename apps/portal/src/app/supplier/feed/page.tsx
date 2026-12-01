@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSupplier } from "@/lib/session";
 import type { FeedPost, SupplyRequest } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Feed · AgriSync Supplier" };
+export const metadata: Metadata = { title: "Market · AgriSync Supplier" };
 
 /** The suppliers' feed: sellers' orders that need suppliers and buyers' demands shared with suppliers. */
 export default async function SupplierFeedPage() {
@@ -20,9 +20,9 @@ export default async function SupplierFeedPage() {
   return (
     <>
       <PageHeader
-        title="Feed"
+        title="Market"
         subtitle="Sellers' orders that need suppliers, and buyers' demands shared with you"
-        breadcrumbs={[{ label: "Dashboard", href: "/supplier" }, { label: "Feed" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/supplier" }, { label: "Market" }]}
       />
       {!res?.ok && (
         <Message
