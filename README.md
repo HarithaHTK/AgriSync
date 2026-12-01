@@ -118,6 +118,8 @@ It also works the other way round, with **produce offers**: sellers and supplier
 - **Sellers** get a tabbed Market: buyers' demands, other sellers' stock (view only, to compare prices) and
   suppliers' produce. They request part of a supplier's offer for one of their orders; when the supplier accepts, they
   become a confirmed piece of that order.
+- **Suppliers** get the same tabbed Market: buyers' demands (with sellers' orders that need suppliers), sellers' stock
+  and other suppliers' produce. Offers are view only for them, to compare prices.
 
 An offer's available quantity drops as requests are accepted (and comes back if the resulting order or piece is
 cancelled). It closes by itself when nothing is left, or the poster can close it.
@@ -129,7 +131,7 @@ cancelled). It closes by itself when nothing is left, or the poster can close it
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
 | `/dashboard` | `BUYER` | Buyer portal: market, supply & demand, consumption, suppliers, prices, products |
 | `/seller` | `SELLER` | Seller portal: market (buyer demands, other sellers' stock, supplier produce), supply requests, orders (split across suppliers, publish to the suppliers' feed), my produce |
-| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market, supply requests, direct orders, my produce |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market (buyer demands, sellers' stock, supplier produce), supply requests, direct orders, my produce |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
-import { SELLER_MARKET_TABS, type SellerMarketTab } from "@/components/offers/offer-utils";
-import { SellerMarketTabs } from "@/components/offers/seller-market-tabs";
+import { MarketTabs } from "@/components/offers/market-tabs";
+import { marketTabOf } from "@/components/offers/offer-utils";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { FeedPost, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 
@@ -20,7 +20,7 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SellerFeedPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
   const { tab: raw } = await searchParams;
-  const initialTab = (SELLER_MARKET_TABS as readonly string[]).includes(raw as string) ? (raw as SellerMarketTab) : "demands";
+  const initialTab = marketTabOf(raw);
   const [posts, supplyRequests, offers, offerRequests, orders] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<SupplyRequest>("/api/supply-requests/mine"),
@@ -43,7 +43,8 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <SellerMarketTabs
+      <MarketTabs
+        viewer="SELLER"
         initialTab={initialTab}
         posts={posts.data}
         supplyRequests={supplyRequests.data}
