@@ -706,7 +706,7 @@ function FeedAction({
       <span className="flex align-items-center gap-1">
         {post.status === "OPEN" ? (
           <Tag
-            value={`On market · ${audienceLabel(post.visibleTo)}`}
+            value="On market"
             icon="pi pi-megaphone"
             severity="info"
             title="On the market; it updates as this demand changes."
