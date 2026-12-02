@@ -275,14 +275,6 @@ enum FeedPostEventType {
   WITHDRAWN
 }
 
-/// Who sees a feed post. Buyers publish to SELLERS (the usual buyer -> seller -> supplier flow) or ALL (large
-/// suppliers can offer directly too); sellers publish the unassigned part of an order to SUPPLIERS.
-enum FeedAudience {
-  SELLERS
-  SUPPLIERS
-  ALL
-}
-
 /// A demand published to the AgriSync feed: a buyer's demand (demandId) or the part of a seller's order still
 /// without a supplier (orderId). It holds a snapshot of its source that is kept in sync whenever the source changes,
 /// so it survives the source being deleted.
@@ -295,7 +287,9 @@ model FeedPost {
   demand      Demand?           @relation(fields: [demandId], references: [id], onDelete: SetNull)
   orderId     String?           @unique @map("order_id") @db.Uuid
   order       SellerOrder?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  audience    FeedAudience      @default(SELLERS)
+  /// Who sees it: any mix of BUYER (view only), SELLER and SUPPLIER, as the buyer ticks them. Order posts are
+  /// always SUPPLIER only.
+  visibleTo   Role[]            @default([]) @map("visible_to")
   /// Order posts: the day the seller needs it by (the order's delivery day).
   dueDate     DateTime?         @map("due_date") @db.Date
   productName String            @map("product")

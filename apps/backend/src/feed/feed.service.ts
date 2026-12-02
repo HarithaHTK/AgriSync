@@ -3,14 +3,15 @@ import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, type DemandRow, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
-import type {
-  BuyerAudienceName,
-  FeedAudienceName,
-  FeedPostDto,
-  FeedPostEventTypeName,
-  FeedPostPortionDto,
-  FeedPostStatusName,
-  ListFeedQueryDto,
+import {
+  DEFAULT_VISIBLE_TO,
+  MARKET_ROLES,
+  type MarketRoleName,
+  type FeedPostDto,
+  type FeedPostEventTypeName,
+  type FeedPostPortionDto,
+  type FeedPostStatusName,
+  type ListFeedQueryDto,
 } from "./dto/feed.dto.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
@@ -28,18 +29,12 @@ const ORDER_INCLUDE = {
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
-/** Which audiences each role reads on the feed. */
-const AUDIENCES_FOR: Partial<Record<User["role"], FeedAudienceName[]>> = {
-  SELLER: ["SELLERS", "ALL"],
-  SUPPLIER: ["SUPPLIERS", "ALL"],
-};
-/** Whether a user of this role can see (and request on) a post with this audience. */
-export const canSeeAudience = (role: User["role"], audience: FeedAudienceName) => (AUDIENCES_FOR[role] ?? []).includes(audience);
-/** Which audiences each role can list. Buyers also see other buyers' demands (view only: they can't request on them). */
-const VISIBLE_AUDIENCES_FOR: Partial<Record<User["role"], FeedAudienceName[]>> = {
-  ...AUDIENCES_FOR,
-  BUYER: ["SELLERS", "ALL"],
-};
+/** Whether a user of this role can request to supply a post shown to these roles. Buyers only ever view. */
+export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][]) =>
+  (role === "SELLER" || role === "SUPPLIER") && visibleTo.includes(role);
+
+/** The ticked roles, de-duplicated and in a stable order. */
+const normalizeVisibleTo = (list: readonly MarketRoleName[]): MarketRoleName[] => MARKET_ROLES.filter((r) => list.includes(r));
 
 type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
 
@@ -141,8 +136,8 @@ function toPostDto(p: PostRow): FeedPostDto {
   const start = toIso(p.periodStart);
   return {
     id: p.id,
-    source: p.audience !== "SUPPLIERS" ? "BUYER" : p.user.role === "SUPPLIER" ? "SUPPLIER" : "SELLER",
-    audience: p.audience,
+    source: p.user.role === "SUPPLIER" ? "SUPPLIER" : p.user.role === "SELLER" ? "SELLER" : "BUYER",
+    visibleTo: normalizeVisibleTo(p.visibleTo as MarketRoleName[]),
     demandId: p.demandId,
     orderId: p.orderId,
     postedBy: { firstName: p.user.firstName, lastName: p.user.lastName },
@@ -192,7 +187,7 @@ export class FeedService {
   async listFeed(user: User, query: ListFeedQueryDto): Promise<FeedPostDto[]> {
     const rows = await this.prisma.feedPost.findMany({
       where: {
-        audience: { in: VISIBLE_AUDIENCES_FOR[user.role] ?? [] },
+        visibleTo: { has: user.role },
         userId: { not: user.id },
         ...(query.status ? { status: query.status } : {}),
       },
@@ -212,7 +207,7 @@ export class FeedService {
     return rows.map(toPostDto);
   }
 
-  async publish(user: User, demandId: string, audience: BuyerAudienceName = "SELLERS"): Promise<FeedPostDto> {
+  async publish(user: User, demandId: string, visibleTo: MarketRoleName[] = DEFAULT_VISIBLE_TO): Promise<FeedPostDto> {
     const row = await this.prisma.demand.findFirst({
       where: { id: demandId, userId: user.id },
       include: { ...DEMAND_INCLUDE, feedPost: { select: { id: true } } },
@@ -229,7 +224,7 @@ export class FeedService {
         ...snapshot,
         userId: user.id,
         demandId,
-        audience,
+        visibleTo: normalizeVisibleTo(visibleTo),
         events: { create: { type: "PUBLISHED", quantity: snapshot.quantity, remaining: snapshot.remaining } },
       },
       include: POST_INCLUDE,
@@ -259,7 +254,7 @@ export class FeedService {
         ...snapshot,
         userId: seller.id,
         orderId,
-        audience: "SUPPLIERS",
+        visibleTo: ["SUPPLIER"],
         events: { create: { type: "PUBLISHED", quantity: snapshot.quantity, remaining: snapshot.remaining } },
       },
       include: POST_INCLUDE,
@@ -267,19 +262,23 @@ export class FeedService {
     return toPostDto(created);
   }
 
-  /** The buyer changes who sees their post. Narrowing it to sellers cancels suppliers' pending requests on it. */
-  async setAudience(buyer: User, id: string, audience: BuyerAudienceName): Promise<FeedPostDto> {
+  /**
+   * The buyer changes who sees their post. Unticking sellers or suppliers cancels that role's pending requests on
+   * it (they can no longer see the post to follow them up).
+   */
+  async setAudience(buyer: User, id: string, visibleTo: MarketRoleName[]): Promise<FeedPostDto> {
     const post = await this.prisma.feedPost.findFirst({ where: { id, userId: buyer.id, demandId: { not: null } } });
     if (!post) throw new NotFoundException("Market post not found.");
-    if (post.audience === "SUPPLIERS") throw new BadRequestException("This post's audience can't change.");
+    const next = normalizeVisibleTo(visibleTo);
+    const dropped = (["SELLER", "SUPPLIER"] as const).filter((r) => post.visibleTo.includes(r) && !next.includes(r));
     const updated = await this.prisma.$transaction(async (tx) => {
-      if (audience === "SELLERS") {
+      if (dropped.length) {
         await tx.supplyRequest.updateMany({
-          where: { postId: id, status: "PENDING", seller: { role: "SUPPLIER" } },
+          where: { postId: id, status: "PENDING", seller: { role: { in: dropped } } },
           data: { status: "CANCELLED", decidedAt: new Date() },
         });
       }
-      return tx.feedPost.update({ where: { id }, data: { audience }, include: POST_INCLUDE });
+      return tx.feedPost.update({ where: { id }, data: { visibleTo: next }, include: POST_INCLUDE });
     });
     return toPostDto(updated);
   }

@@ -177,8 +177,9 @@ export interface Supply {
 }
 
 export type FeedPostStatus = "OPEN" | "CLOSED";
-/** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
-export type FeedAudience = "SELLERS" | "SUPPLIERS" | "ALL";
+/** Who can see a market post: buyers tick any mix for their demands; order posts are for suppliers only. */
+export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
+export type MarketRole = (typeof MARKET_ROLES)[number];
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
 export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
@@ -198,7 +199,8 @@ export interface FeedPostEvent {
 export interface FeedPost {
   id: string;
   source: FeedPostSource;
-  audience: FeedAudience;
+  /** Who sees it. Buyers only view; sellers and suppliers can offer to supply. */
+  visibleTo: MarketRole[];
   /** Buyer posts; null once the buyer deleted the demand. */
   demandId: string | null;
   /** Seller posts: the seller's order. */

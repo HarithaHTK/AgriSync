@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
-import { canSeeAudience, FeedService } from "../feed/feed.service.js";
+import { canRequestOn, FeedService } from "../feed/feed.service.js";
 import type { FeedPostPortionDto } from "../feed/dto/feed.dto.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
@@ -95,7 +95,7 @@ export class SupplyRequestsService {
       where: { id: dto.postId },
       include: { demand: { select: { id: true, fulfillment: true } } },
     });
-    if (!post || !canSeeAudience(seller.role, post.audience) || post.userId === seller.id) {
+    if (!post || !canRequestOn(seller.role, post.visibleTo) || post.userId === seller.id) {
       throw new BadRequestException("This post is no longer on the market.");
     }
     if (post.orderId) return this.sendForOrder(seller, post, dto);

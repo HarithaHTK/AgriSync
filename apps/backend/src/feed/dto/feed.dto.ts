@@ -1,17 +1,20 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsUUID } from "class-validator";
+import { ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsOptional, IsUUID } from "class-validator";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import { DEMAND_FULFILLMENTS, type DemandFulfillmentName } from "../../supply-demand/dto/demand.dto.js";
 
 export const FEED_POST_STATUSES = ["OPEN", "CLOSED"] as const;
 export type FeedPostStatusName = (typeof FEED_POST_STATUSES)[number];
 
-/** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
-export const FEED_AUDIENCES = ["SELLERS", "SUPPLIERS", "ALL"] as const;
-export type FeedAudienceName = (typeof FEED_AUDIENCES)[number];
-/** What a buyer can choose when publishing a demand. */
-export const BUYER_AUDIENCES = ["SELLERS", "ALL"] as const satisfies readonly FeedAudienceName[];
-export type BuyerAudienceName = (typeof BUYER_AUDIENCES)[number];
+/**
+ * Who can see a market post. Buyers tick any mix for their demands (buyers only view; sellers and suppliers can
+ * offer to supply). Sellers' and suppliers' order posts are always for suppliers.
+ */
+export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
+export type MarketRoleName = (typeof MARKET_ROLES)[number];
+/** What a buyer's post shows to when they don't choose: other buyers and sellers. */
+export const DEFAULT_VISIBLE_TO: MarketRoleName[] = ["BUYER", "SELLER"];
+const VISIBLE_TO_MESSAGE = "Tick at least one: buyers, sellers or suppliers.";
 
 export const FEED_POST_SOURCES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type FeedPostSourceName = (typeof FEED_POST_SOURCES)[number];
@@ -26,14 +29,20 @@ export class PublishFeedPostDto {
   demandId: string;
 
   @ApiPropertyOptional({
-    enum: BUYER_AUDIENCES,
-    enumName: "BuyerFeedAudience",
-    default: "SELLERS",
-    description: "SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see it too and can offer directly.",
+    enum: MARKET_ROLES,
+    enumName: "MarketRole",
+    isArray: true,
+    default: DEFAULT_VISIBLE_TO,
+    description:
+      "Who sees it, any mix. BUYER: other buyers, view only. SELLER: sellers take it and source from smaller suppliers. " +
+      "SUPPLIER: suppliers can offer to supply you directly.",
   })
   @IsOptional()
-  @IsIn(BUYER_AUDIENCES, { message: "Choose who can see the post: sellers only, or sellers and suppliers." })
-  audience?: BuyerAudienceName;
+  @IsArray({ message: VISIBLE_TO_MESSAGE })
+  @ArrayNotEmpty({ message: VISIBLE_TO_MESSAGE })
+  @ArrayUnique({ message: "Tick each audience once." })
+  @IsIn(MARKET_ROLES, { each: true, message: VISIBLE_TO_MESSAGE })
+  visibleTo?: MarketRoleName[];
 }
 
 @ApiSchema({ name: "PublishOrderPostRequest" })
@@ -45,9 +54,12 @@ export class PublishOrderPostDto {
 
 @ApiSchema({ name: "UpdateFeedPostRequest" })
 export class UpdateFeedPostDto {
-  @ApiProperty({ enum: BUYER_AUDIENCES, enumName: "BuyerFeedAudience" })
-  @IsIn(BUYER_AUDIENCES, { message: "Choose who can see the post: sellers only, or sellers and suppliers." })
-  audience: BuyerAudienceName;
+  @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it, any mix." })
+  @IsArray({ message: VISIBLE_TO_MESSAGE })
+  @ArrayNotEmpty({ message: VISIBLE_TO_MESSAGE })
+  @ArrayUnique({ message: "Tick each audience once." })
+  @IsIn(MARKET_ROLES, { each: true, message: VISIBLE_TO_MESSAGE })
+  visibleTo: MarketRoleName[];
 }
 
 @ApiSchema({ name: "ListFeedQuery" })
@@ -120,8 +132,8 @@ export class FeedPostDto {
   @ApiProperty({ enum: FEED_POST_SOURCES, enumName: "FeedPostSource", description: "BUYER: a buyer's demand. SELLER / SUPPLIER: a seller's or supplier's order." })
   source: FeedPostSourceName;
 
-  @ApiProperty({ enum: FEED_AUDIENCES, enumName: "FeedAudience" })
-  audience: FeedAudienceName;
+  @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it. Order posts: SUPPLIER only." })
+  visibleTo: MarketRoleName[];
 
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Buyer posts; null once the buyer deleted the demand." })
   demandId: string | null;

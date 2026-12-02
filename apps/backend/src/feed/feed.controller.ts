@@ -56,7 +56,7 @@ export class FeedController {
   @ApiOperation({
     summary: "Add one of your demands to the market",
     description:
-      "Sellers (and suppliers, with audience ALL) see what's still needed (quantity minus everything arranged). The post updates as you edit the demand " +
+      "The roles you tick in visibleTo (default buyers and sellers; buyers only view) see what's still needed (quantity minus everything arranged). The post updates as you edit the demand " +
       "and its supplies (pending supplies still count as needed), and closes once suppliers have agreed to or " +
       "delivered the whole quantity.",
   })
@@ -65,7 +65,7 @@ export class FeedController {
   @ApiConflictResponse({ description: "The demand is already on the market." })
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
   publish(@CurrentUser() user: User, @Body() dto: PublishFeedPostDto): Promise<FeedPostDto> {
-    return this.service.publish(user, dto.demandId, dto.audience);
+    return this.service.publish(user, dto.demandId, dto.visibleTo);
   }
 
   @Post("orders")
@@ -89,10 +89,10 @@ export class FeedController {
   @Roles("BUYER")
   @ApiOperation({
     summary: "Change who sees one of your posts",
-    description: "Sellers only, or sellers and suppliers. Narrowing it to sellers cancels suppliers' pending requests on it.",
+    description: "Any mix of buyers (view only), sellers and suppliers. Unticking sellers or suppliers cancels their pending requests on it.",
   })
   @ApiOkResponse({ type: FeedPostDto })
-  @ApiBadRequestResponse({ description: "Invalid audience." })
+  @ApiBadRequestResponse({ description: "Nothing ticked, or an unknown audience." })
   @ApiNotFoundResponse({ description: "No such post of yours." })
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
   update(
@@ -100,7 +100,7 @@ export class FeedController {
     @Param("id", new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateFeedPostDto,
   ): Promise<FeedPostDto> {
-    return this.service.setAudience(user, id, dto.audience);
+    return this.service.setAudience(user, id, dto.visibleTo);
   }
 
   @Delete(":id")

@@ -46,12 +46,15 @@ import {
 } from "./demand-utils";
 import { MarkSuppliedDialog } from "./mark-supplied-dialog";
 import { Progress } from "./progress";
+import { AudienceDialog, audienceLabel } from "./audience-picker";
 import { PublishPostDialog } from "./publish-post-dialog";
 import { RequestTable } from "./request-table";
 import { ReviewRequestDialog } from "./review-request-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const TABS = ["DEMAND", "SUPPLY", "REQUESTS"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_HINTS: Record<Tab, string> = {
@@ -78,6 +81,7 @@ type Modal =
   | { kind: "unsupply"; supply: Supply; status: SupplyStatus }
   | { kind: "publish"; demand: Demand }
   | { kind: "removePost"; post: FeedPost }
+  | { kind: "audience"; post: FeedPost }
   | { kind: "reviewRequest"; request: SupplyRequest; demand: Demand; mode: "accept" | "reject" }
   | null;
 
@@ -131,19 +135,6 @@ export function SupplyDemandView({
     done(`${supply.supplierName}'s supply is now ${SUPPLY_STATUS_LABELS[status].toLowerCase()}.`);
   }
 
-  /** Share a post with suppliers too, or narrow it back to sellers. */
-  async function setAudience(post: FeedPost, audience: "SELLERS" | "ALL") {
-    const result = await apiRequest<FeedPost>("PATCH", `/api/feed/${post.id}`, { audience });
-    if (!result.ok) {
-      toast.current?.show({ severity: "error", summary: "Couldn't change who sees it", detail: result.errors.join(" "), life: 6000 });
-      return;
-    }
-    done(
-      audience === "ALL"
-        ? `Suppliers can now see your demand for ${post.product} and offer to supply it directly.`
-        : `Only sellers see your demand for ${post.product} now. Suppliers' pending requests on it were cancelled.`,
-    );
-  }
 
   const suppliesByDemand = useMemo(() => {
     const map = new Map<string, Supply[]>();
@@ -258,7 +249,7 @@ export function SupplyDemandView({
             onStatus={changeStatus}
             onPublish={(d) => setModal({ kind: "publish", demand: d })}
             onRemovePost={(post) => setModal({ kind: "removePost", post })}
-            onAudience={setAudience}
+            onAudience={(post) => setModal({ kind: "audience", post })}
           />
         )}
       </SectionCard>
@@ -340,7 +331,19 @@ export function SupplyDemandView({
           onClose={() => setModal(null)}
           onPublished={(post) =>
             done(
-              `Added the demand for ${modal.demand.product} to the market. ${post.audience === "ALL" ? "Sellers and suppliers" : "Sellers"} can see it now.`,
+              `Added the demand for ${modal.demand.product} to the market. ${capitalize(audienceLabel(post.visibleTo))} can see it now.`,
+            )
+          }
+        />
+      )}
+      {modal?.kind === "audience" && (
+        <AudienceDialog
+          post={modal.post}
+          onClose={() => setModal(null)}
+          onSaved={(post, dropped) =>
+            done(
+              `${capitalize(audienceLabel(post.visibleTo))} can now see your demand for ${post.product}.` +
+                (dropped.length ? ` Pending requests from ${audienceLabel(dropped)} on it were cancelled.` : ""),
             )
           }
         />
@@ -601,7 +604,7 @@ function SupplyTable({
   onStatus: (s: Supply, status: SupplyStatus) => void;
   onPublish: (d: Demand) => void;
   onRemovePost: (post: FeedPost) => void;
-  onAudience: (post: FeedPost, audience: "SELLERS" | "ALL") => void;
+  onAudience: (post: FeedPost) => void;
 }) {
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const paging = usePagination(demands.length, filterKey);
@@ -696,15 +699,14 @@ function FeedAction({
   post: FeedPost | undefined;
   onPublish: () => void;
   onRemove: (post: FeedPost) => void;
-  onAudience: (post: FeedPost, audience: "SELLERS" | "ALL") => void;
+  onAudience: (post: FeedPost) => void;
 }) {
   if (post) {
-    const shared = post.audience === "ALL";
     return (
       <span className="flex align-items-center gap-1">
         {post.status === "OPEN" ? (
           <Tag
-            value={shared ? "On market · sellers + suppliers" : "On market · sellers"}
+            value={`On market · ${audienceLabel(post.visibleTo)}`}
             icon="pi pi-megaphone"
             severity="info"
             title="On the market; it updates as this demand changes."
@@ -715,15 +717,15 @@ function FeedAction({
         {post.status === "OPEN" && (
           <Button
             type="button"
-            icon={shared ? "pi pi-users" : "pi pi-share-alt"}
+            icon="pi pi-users"
             rounded
             text
-            aria-label={shared ? `Show ${demand.product} to sellers only` : `Share ${demand.product} with suppliers too`}
-            tooltip={shared ? "Sellers only" : "Share with suppliers too"}
+            aria-label={`Change who sees ${demand.product}`}
+            tooltip="Change who sees it"
             tooltipOptions={{ position: "top" }}
             onClick={(e) => {
               e.stopPropagation();
-              onAudience(post, shared ? "SELLERS" : "ALL");
+              onAudience(post);
             }}
           />
         )}
