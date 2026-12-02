@@ -189,7 +189,7 @@ export function PlacedOrdersView({
           onClose={() => setListing(null)}
           onSaved={(o) => {
             setListing(null);
-            toast.current?.show({ severity: "success", summary: "Listed", detail: `Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce.`, life: 5000 });
+            toast.current?.show({ severity: "success", summary: "Listed", detail: `Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce. Add it to the market from there when you're ready.`, life: 5000 });
             router.refresh();
           }}
         />

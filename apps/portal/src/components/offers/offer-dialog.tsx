@@ -89,7 +89,7 @@ export function OfferDialog({
       draggable={false}
       style={{ width: "38rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header={offer ? `Edit offer · ${offer.product}` : fromRequest ? `List as my stock · ${fromRequest.product}` : "Add produce to market"}
+      header={offer ? `Edit offer · ${offer.product}` : fromRequest ? `List as my stock · ${fromRequest.product}` : "Add produce"}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -97,7 +97,7 @@ export function OfferDialog({
           <Button
             type="submit"
             form={formId}
-            label={busy ? "Saving…" : offer ? "Save changes" : "Add to market"}
+            label={busy ? "Saving…" : offer ? "Save changes" : "Save"}
             icon={offer ? "pi pi-check" : "pi pi-megaphone"}
             loading={busy}
           />
@@ -109,13 +109,14 @@ export function OfferDialog({
         {fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
             You bought {formatQty(fromRequest.quantity)} {fromRequest.unit} from {fromRequest.poster.firstName} {fromRequest.poster.lastName} at{" "}
-            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price and add it to the market as your stock.
+            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price; it's saved to My produce, and you add it to the market when you're ready.
           </p>
         )}
         {!offer && !fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
-            Buyers (and, for suppliers, sellers) see it in the produce market and request part of it. You accept or reject each
-            request; accepting one becomes an order for you.
+            It&apos;s saved to My produce first; add it to the market from there when you&apos;re ready. Then buyers (and, for
+            suppliers, sellers) see it and request part of it. You accept or reject each request; accepting one becomes an order
+            for you.
           </p>
         )}
         <div className="grid">

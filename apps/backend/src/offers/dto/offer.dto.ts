@@ -4,8 +4,12 @@ import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Ma
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
-export const PRODUCE_OFFER_STATUSES = ["OPEN", "CLOSED"] as const;
+/** DRAFT: saved in My produce, not on the market yet. OPEN: on the market. CLOSED: closed or nothing left. */
+export const PRODUCE_OFFER_STATUSES = ["DRAFT", "OPEN", "CLOSED"] as const;
 export type ProduceOfferStatusName = (typeof PRODUCE_OFFER_STATUSES)[number];
+/** What a poster sets (OPEN adds a draft to the market or reopens it) and what the market can be filtered by. */
+export const MARKET_OFFER_STATUSES = ["OPEN", "CLOSED"] as const satisfies readonly ProduceOfferStatusName[];
+export type MarketOfferStatusName = (typeof MARKET_OFFER_STATUSES)[number];
 
 export const OFFER_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type OfferRequestStatusName = (typeof OFFER_REQUEST_STATUSES)[number];
@@ -98,22 +102,23 @@ export class CreateProduceOfferDto {
 @ApiSchema({
   name: "UpdateProduceOfferRequest",
   description:
-    "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. CLOSED takes it " +
-    "off the market and cancels pending requests; OPEN puts it back if something is still available.",
+    "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. OPEN adds a draft " +
+    "to the market, or puts a closed offer back if something is still available; CLOSED takes it off the market and " +
+    "cancels pending requests.",
 })
 export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOfferDto, ["fromRequestId"] as const)) {
-  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  @ApiPropertyOptional({ enum: MARKET_OFFER_STATUSES, enumName: "MarketOfferStatus" })
   @IsOptional()
-  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
-  status?: ProduceOfferStatusName;
+  @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: MarketOfferStatusName;
 }
 
 @ApiSchema({ name: "ListProduceOffersQuery" })
 export class ListProduceOffersQueryDto {
-  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  @ApiPropertyOptional({ enum: MARKET_OFFER_STATUSES, enumName: "MarketOfferStatus" })
   @IsOptional()
-  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
-  status?: ProduceOfferStatusName;
+  @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: MarketOfferStatusName;
 }
 
 @ApiSchema({
@@ -200,7 +205,7 @@ export class OfferRequestDto {
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Null once the offer was deleted." })
   offerId: string | null;
 
-  @ApiProperty({ enum: ["OPEN", "CLOSED"], enumName: "ProduceOfferStatus", nullable: true })
+  @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus", nullable: true })
   offerStatus: ProduceOfferStatusName | null;
 
   @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })

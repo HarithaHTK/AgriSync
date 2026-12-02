@@ -64,13 +64,13 @@ export function MyOffersView({
             My produce {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Button label="Add produce to market" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
+        actions={<Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {viewer === "SUPPLIER"
-            ? "Produce you've grown or made and want to sell. Buyers and sellers see it in the market and request part of it; "
-            : "Stock you have but no buyer for yet. Buyers see it in the produce market and request part of it; "}
+            ? "Produce you've grown or made and want to sell. New produce is saved here first; once you add it to the market, buyers and sellers see it and request part of it; "
+            : "Stock you have but no buyer for yet. New stock is saved here first; once you add it to the market, buyers see it and request part of it; "}
           you accept or reject each request. Accepting a buyer&apos;s request adds it to their supplies and gives you an order to fill
           {viewer === "SUPPLIER" && "; accepting a seller's adds you to their order as a supplier"}. An offer closes when nothing is left.
         </p>
@@ -87,7 +87,7 @@ export function MyOffersView({
               />
             ))
           ) : (
-            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t added any produce to the market yet.</p>
+            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t added any produce yet.</p>
           )}
         </div>
       </SectionCard>
@@ -99,7 +99,7 @@ export function MyOffersView({
           onSaved={(o) => {
             const isNew = editing === "new";
             setEditing(null);
-            done(isNew ? `${o.product} is now in the produce market.` : `Saved ${o.product}.`);
+            done(isNew ? `Saved ${o.product} to My produce. Add it to the market when you're ready.` : `Saved ${o.product}.`);
           }}
         />
       )}
@@ -158,7 +158,7 @@ function OfferCard({
   }
 
   const setStatus = (status: "OPEN" | "CLOSED") =>
-    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "OPEN" ? `${o.product} is open again.` : `Closed ${o.product}.`);
+    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "CLOSED" ? `Closed ${o.product}.` : o.status === "DRAFT" ? `${o.product} is now on the market.` : `${o.product} is open again.`);
 
   const accept = (r: OfferRequest) =>
     run(
@@ -197,7 +197,18 @@ function OfferCard({
         </div>
         <div className="flex flex-wrap gap-1">
           <Button label="Edit" icon="pi pi-pencil" size="small" text onClick={onEdit} disabled={!!busy} />
-          {o.status === "OPEN" ? (
+          {o.status === "DRAFT" ? (
+            <Button
+              label="Add to market"
+              icon="pi pi-megaphone"
+              size="small"
+              onClick={() => setStatus("OPEN")}
+              loading={busy === "OPEN"}
+              disabled={!!busy || o.expired}
+              tooltip={o.expired ? "The available-until day has passed. Edit it first." : undefined}
+              tooltipOptions={{ showOnDisabled: true, position: "top" }}
+            />
+          ) : o.status === "OPEN" ? (
             <Button label="Close" icon="pi pi-lock" size="small" text severity="secondary" onClick={() => setStatus("CLOSED")} loading={busy === "CLOSED"} disabled={!!busy} />
           ) : (
             <Button

@@ -497,8 +497,10 @@ model Supplier {
   @@map("suppliers")
 }
 
-/// OPEN offers can be requested; CLOSED ones were closed by the poster or have nothing left.
+/// DRAFT offers are saved in the poster's My produce but not on the market yet; OPEN offers are on the market and
+/// can be requested; CLOSED ones were closed by the poster or have nothing left.
 enum ProduceOfferStatus {
+  DRAFT
   OPEN
   CLOSED
 }

@@ -61,9 +61,10 @@ export class OffersController {
   @Post()
   @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
-    summary: "Add produce you have to the market",
+    summary: "Save produce you have to My produce",
     description:
-      "Buyers, sellers and suppliers request part of it and you accept or reject each request. Pass fromRequestId " +
+      "It's saved as a DRAFT, off the market; PATCH it with status OPEN to add it to the market. Once on the market, " +
+      "buyers, sellers and suppliers request part of it and you accept or reject each request. Pass fromRequestId " +
       "to list stock you bought for yourself (an accepted stock request).",
   })
   @ApiCreatedResponse({ type: ProduceOfferDto })

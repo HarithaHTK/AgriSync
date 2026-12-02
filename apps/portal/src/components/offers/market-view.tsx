@@ -352,7 +352,7 @@ export function OfferRequestsTable({
           onClose={() => setListing(null)}
           onSaved={(o) => {
             setListing(null);
-            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce.`);
+            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce. Add it to the market from there when you're ready.`);
           }}
         />
       )}

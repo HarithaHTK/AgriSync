@@ -419,7 +419,8 @@ export interface ApiError {
   statusCode: number;
 }
 
-export type ProduceOfferStatus = "OPEN" | "CLOSED";
+/** DRAFT: saved in My produce, not on the market yet. */
+export type ProduceOfferStatus = "DRAFT" | "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
 export type OfferPosterRole = "SELLER" | "SUPPLIER";
 export type OfferRequesterRole = "BUYER" | "SELLER" | "SUPPLIER";

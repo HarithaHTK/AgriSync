@@ -156,7 +156,8 @@ export class OffersService {
       where: {
         userId: { not: user.id },
         user: { role: { in: VISIBLE_FOR[user.role] ?? [] } },
-        ...(query.status ? { status: query.status } : {}),
+        // Drafts are only in their poster's My produce.
+        status: query.status ?? { not: "DRAFT" },
       },
       // OPEN sorts before CLOSED (enum order), then most recently changed first.
       orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
@@ -215,6 +216,8 @@ export class OffersService {
         location: dto.location || null,
         notes: dto.notes || null,
         available: dto.quantity,
+        // Saved to My produce first; the poster adds it to the market (PATCH status OPEN) when ready.
+        status: "DRAFT",
       },
       include: MINE_INCLUDE,
     });
@@ -236,7 +239,9 @@ export class OffersService {
     }
 
     const closing = dto.status === "CLOSED" && offer.status === "OPEN";
-    const reopening = dto.status === "OPEN" && offer.status === "CLOSED";
+    if (dto.status === "CLOSED" && offer.status === "DRAFT") throw new BadRequestException("This produce isn't on the market yet.");
+    // Adding a draft to the market, or reopening a closed offer.
+    const reopening = dto.status === "OPEN" && offer.status !== "OPEN";
     if (reopening) {
       if (milli(quantity) <= milli(taken)) throw new BadRequestException("Nothing is left to offer. Raise the quantity to reopen it.");
       if (until && until < today()) throw new BadRequestException("The available-until day has passed. Change it to reopen the offer.");
@@ -288,7 +293,7 @@ export class OffersService {
     if (!(REQUESTABLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
       throw new BadRequestException("You can't request this offer.");
     }
-    if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed.");
+    if (offer.status !== "OPEN") throw new BadRequestException(offer.status === "DRAFT" ? "This offer isn't on the market." : "This offer is closed.");
     if (isExpired(offer)) throw new BadRequestException("This offer's available-until day has passed.");
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid delivery date.");
     const available = offer.available.toNumber();
