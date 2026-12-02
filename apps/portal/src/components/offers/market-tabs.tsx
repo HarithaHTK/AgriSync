@@ -111,7 +111,6 @@ export function MarketTabs({
   useEffect(() => setShowMine(readShowMine()), []);
   // Drafts aren't on the market, so they never show here.
   const ownOffers = useMemo(() => myOffers.filter((o) => o.status !== "DRAFT"), [myOffers]);
-  const ownCount = myPosts.length + ownOffers.length;
   const mineIds = useMemo(() => new Set([...myPosts.map((p) => p.id), ...ownOffers.map((o) => o.id)]), [myPosts, ownOffers]);
   const shownPosts = showMine ? [...myPosts, ...posts] : posts;
   const shownOffers = showMine ? [...ownOffers, ...offers] : offers;
@@ -152,9 +151,8 @@ export function MarketTabs({
   return (
     <>
       <div className="flex align-items-center justify-content-end gap-2 mb-2">
-        <label htmlFor="market-show-mine" className="flex align-items-center gap-2 cursor-pointer">
-          <span>Show my posts</span>
-          <Tag value={String(ownCount)} severity={ownCount > 0 ? "info" : "secondary"} rounded />
+        <label htmlFor="market-show-mine" className="cursor-pointer">
+          Show my posts
         </label>
         <InputSwitch inputId="market-show-mine" checked={showMine} onChange={(e) => toggleMine(!!e.value)} />
       </div>
