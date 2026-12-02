@@ -7,7 +7,7 @@ import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
 import { SelectButton } from "primereact/selectbutton";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import {
   CONSUMPTION_PERIODS,
@@ -18,10 +18,10 @@ import {
   PERIOD_LABELS,
   type Product,
 } from "@/lib/types";
-import { fromIsoDate, periodHint, toIsoDate } from "../consumption/period-dates";
+import { fromIsoDate, mondayOf, periodHint, toIsoDate } from "../consumption/period-dates";
 import { productGroups } from "../consumption/product-options";
 import { FormErrors } from "../form-errors";
-import { formatQty, milli, periodRange } from "./demand-utils";
+import { formatQty, milli, periodRange, weekRangeHint } from "./demand-utils";
 
 const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 const PERIOD_OPTIONS = CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }));
@@ -52,7 +52,9 @@ export function DemandDialog({
 }) {
   const [productId, setProductId] = useState<string | null>(demand?.productId ?? null);
   const [period, setPeriod] = useState<ConsumptionPeriod>(demand?.period ?? "WEEKLY");
-  const [date, setDate] = useState<Date | null>(() => (demand ? fromIsoDate(demand.periodStart) : new Date()));
+  // A new demand is weekly by default, so it starts on the current calendar week (Monday to Sunday).
+  const [date, setDate] = useState<Date | null>(() => (demand ? fromIsoDate(demand.periodStart) : mondayOf(new Date())));
+  const weekPicker = useRef<Calendar>(null);
   const [quantity, setQuantity] = useState<number | null>(demand?.quantity ?? null);
   const [unit, setUnit] = useState(demand?.unit ?? "kg");
   const [fulfillment, setFulfillment] = useState<DemandFulfillment>(demand?.fulfillment ?? "AT_ONCE");
@@ -190,21 +192,44 @@ export function DemandDialog({
           </div>
           <div className="col-12 md:col-6 flex flex-column gap-2">
             <label htmlFor="demand-date">
-              {period === "DAILY" ? "Day" : period === "WEEKLY" ? "Any day in the week" : "Month"}
+              {period === "DAILY" ? "Day" : period === "WEEKLY" ? "Week (7 days)" : "Month"}
             </label>
-            <Calendar
-              key={period /* remount so the month view resets cleanly */}
-              inputId="demand-date"
-              value={date}
-              onChange={(e) => setDate((e.value as Date | null) ?? null)}
-              view={period === "MONTHLY" ? "month" : "date"}
-              dateFormat={period === "MONTHLY" ? "MM yy" : "dd M yy"}
-              showIcon
-              readOnlyInput
-            />
+            {period === "WEEKLY" ? (
+              <Calendar
+                key="week"
+                ref={weekPicker}
+                inputId="demand-date"
+                selectionMode="range"
+                value={range ? [fromIsoDate(range.start), fromIsoDate(range.end)] : null}
+                onChange={(e) => {
+                  // Whatever day is clicked starts the 7 days, so the range is always exactly a week long.
+                  const picked = (e.value as (Date | null)[] | null)?.[0] ?? null;
+                  setDate(picked);
+                  if (picked) weekPicker.current?.hide();
+                }}
+                dateFormat="dd M yy"
+                showIcon
+                readOnlyInput
+              />
+            ) : (
+              <Calendar
+                key={period /* remount so the month view resets cleanly */}
+                inputId="demand-date"
+                value={date}
+                onChange={(e) => setDate((e.value as Date | null) ?? null)}
+                view={period === "MONTHLY" ? "month" : "date"}
+                dateFormat={period === "MONTHLY" ? "MM yy" : "dd M yy"}
+                showIcon
+                readOnlyInput
+              />
+            )}
           </div>
         </div>
-        {date && <small className="text-color-secondary -mt-2">{periodHint(period, date)}</small>}
+        {date && (
+          <small className="text-color-secondary -mt-2">
+            {period === "WEEKLY" ? `${weekRangeHint(toIsoDate(date))} · pick any day to start the 7 days there` : periodHint(period, date)}
+          </small>
+        )}
         <div className="grid">
           <div className="col-12 sm:col-8 flex flex-column gap-2">
             <label htmlFor="demand-quantity">Total quantity needed</label>

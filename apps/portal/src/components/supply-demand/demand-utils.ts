@@ -45,9 +45,12 @@ export const remainingOf = (quantity: number, supplied: number) => Math.max(0, m
 /** "1,250.5" */
 export const formatQty = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 3 });
 
-/** First and last day (YYYY-MM-DD) of the period containing `iso`. */
+/**
+ * First and last day (YYYY-MM-DD) of a demand's period. Weekly demands are any 7 days starting on `iso`;
+ * daily and monthly ones are the day and the month containing `iso`.
+ */
 export function periodRange(period: ConsumptionPeriod, iso: string): { start: string; end: string } {
-  const start = normalizedStart(period, iso);
+  const start = period === "WEEKLY" ? iso : normalizedStart(period, iso);
   if (period === "DAILY") return { start, end: start };
   const d = fromIsoDate(start);
   const end = period === "WEEKLY" ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6) : new Date(d.getFullYear(), d.getMonth() + 1, 0);
@@ -65,4 +68,10 @@ export function formatDue(iso: string, withYear = false): string {
   const d = new Date(`${iso}T00:00:00Z`);
   const base = `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
   return withYear ? `${base} ${d.getUTCFullYear()}` : base;
+}
+
+/** "7 days: Wed, 2 Dec – Tue, 8 Dec 2026" for a weekly demand starting on `iso`. */
+export function weekRangeHint(iso: string): string {
+  const { end } = periodRange("WEEKLY", iso);
+  return `7 days: ${formatDue(iso)} – ${formatDue(end, true)}`;
 }
