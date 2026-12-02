@@ -12,11 +12,11 @@ export const availabilityText = (o: Pick<ProduceOffer, "availableFrom" | "availa
   o.availableUntil ? `${formatDue(o.availableFrom)} – ${formatDue(o.availableUntil)}` : `From ${formatDue(o.availableFrom)}`;
 
 /** Where an offer stands, as a tag. */
-export function offerState(o: ProduceOffer): { label: string; icon: string; severity: "success" | "secondary" | "warning" } {
+export function offerState(o: ProduceOffer, mine = false): { label: string; icon: string; severity: "success" | "secondary" | "warning" | "info" } {
   if (o.status === "DRAFT") return { label: "Not on market", icon: "pi pi-eye-slash", severity: "secondary" };
   if (o.status === "CLOSED") return { label: o.available > 0 ? "Closed" : "Sold out", icon: "pi pi-lock", severity: "secondary" };
   if (o.expired) return { label: "Expired", icon: "pi pi-calendar-times", severity: "warning" };
-  return { label: "Open", icon: "pi pi-shop", severity: "success" };
+  return mine ? { label: "On market", icon: "pi pi-megaphone", severity: "info" } : { label: "Open", icon: "pi pi-shop", severity: "success" };
 }
 
 export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;

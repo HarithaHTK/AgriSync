@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
-import { ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsOptional, IsUUID } from "class-validator";
+import { IsIn, IsOptional, IsUUID } from "class-validator";
+import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import { DEMAND_FULFILLMENTS, type DemandFulfillmentName } from "../../supply-demand/dto/demand.dto.js";
 
@@ -10,11 +11,9 @@ export type FeedPostStatusName = (typeof FEED_POST_STATUSES)[number];
  * Who can see a market post. Buyers tick any mix for their demands (buyers only view; sellers and suppliers can
  * offer to supply). Sellers' and suppliers' order posts are always for suppliers.
  */
-export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
-export type MarketRoleName = (typeof MARKET_ROLES)[number];
+export { MARKET_ROLES, type MarketRoleName };
 /** What a buyer's post shows to when they don't choose: other buyers and sellers. */
 export const DEFAULT_VISIBLE_TO: MarketRoleName[] = ["BUYER", "SELLER"];
-const VISIBLE_TO_MESSAGE = "Tick at least one: buyers, sellers or suppliers.";
 
 export const FEED_POST_SOURCES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type FeedPostSourceName = (typeof FEED_POST_SOURCES)[number];
@@ -38,10 +37,7 @@ export class PublishFeedPostDto {
       "SUPPLIER: suppliers can offer to supply you directly.",
   })
   @IsOptional()
-  @IsArray({ message: VISIBLE_TO_MESSAGE })
-  @ArrayNotEmpty({ message: VISIBLE_TO_MESSAGE })
-  @ArrayUnique({ message: "Tick each audience once." })
-  @IsIn(MARKET_ROLES, { each: true, message: VISIBLE_TO_MESSAGE })
+  @IsVisibleTo()
   visibleTo?: MarketRoleName[];
 }
 
@@ -55,10 +51,7 @@ export class PublishOrderPostDto {
 @ApiSchema({ name: "UpdateFeedPostRequest" })
 export class UpdateFeedPostDto {
   @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it, any mix." })
-  @IsArray({ message: VISIBLE_TO_MESSAGE })
-  @ArrayNotEmpty({ message: VISIBLE_TO_MESSAGE })
-  @ArrayUnique({ message: "Tick each audience once." })
-  @IsIn(MARKET_ROLES, { each: true, message: VISIBLE_TO_MESSAGE })
+  @IsVisibleTo()
   visibleTo: MarketRoleName[];
 }
 

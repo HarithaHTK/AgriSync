@@ -106,6 +106,23 @@ export class OffersController {
   remove(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.service.remove(user, id);
   }
+
+  @Delete(":id/market")
+  @Roles("SELLER", "SUPPLIER")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Remove one of your offers from the market",
+    description:
+      "It goes back to a draft in My produce. Pending requests are cancelled; accepted deals stay. Add it to the market " +
+      "again with PATCH status OPEN.",
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: "It isn't on the market." })
+  @ApiNotFoundResponse({ description: "No such offer of yours." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  removeFromMarket(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.service.removeFromMarket(user, id);
+  }
 }
 
 @ApiTags("produce offers")

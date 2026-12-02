@@ -3,9 +3,9 @@ import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, type DemandRow, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
+import { normalizeVisibleTo } from "../common/visible-to.js";
 import {
   DEFAULT_VISIBLE_TO,
-  MARKET_ROLES,
   type MarketRoleName,
   type FeedPostDto,
   type FeedPostEventTypeName,
@@ -33,8 +33,6 @@ type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][]) =>
   (role === "SELLER" || role === "SUPPLIER") && visibleTo.includes(role);
 
-/** The ticked roles, de-duplicated and in a stable order. */
-const normalizeVisibleTo = (list: readonly MarketRoleName[]): MarketRoleName[] => MARKET_ROLES.filter((r) => list.includes(r));
 
 type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
 
@@ -137,7 +135,7 @@ function toPostDto(p: PostRow): FeedPostDto {
   return {
     id: p.id,
     source: p.user.role === "SUPPLIER" ? "SUPPLIER" : p.user.role === "SELLER" ? "SELLER" : "BUYER",
-    visibleTo: normalizeVisibleTo(p.visibleTo as MarketRoleName[]),
+    visibleTo: normalizeVisibleTo(p.visibleTo),
     demandId: p.demandId,
     orderId: p.orderId,
     postedBy: { firstName: p.user.firstName, lastName: p.user.lastName },

@@ -490,6 +490,8 @@ export interface ProduceOffer {
   /** What can still be requested. */
   available: number;
   status: ProduceOfferStatus;
+  /** Who sees it on the market. Empty for drafts. */
+  visibleTo: MarketRole[];
   /** The available-until day has passed. */
   expired: boolean;
   /** Poster view only. */

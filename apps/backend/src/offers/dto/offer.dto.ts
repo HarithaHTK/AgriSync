@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } fr
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
+import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
 /** DRAFT: saved in My produce, not on the market yet. OPEN: on the market. CLOSED: closed or nothing left. */
@@ -111,6 +112,18 @@ export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOff
   @IsOptional()
   @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
   status?: MarketOfferStatusName;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ROLES,
+    enumName: "MarketRole",
+    isArray: true,
+    description:
+      "Who sees it on the market, any mix. Sent with status OPEN to add a draft (default: everyone), or alone to change " +
+      "who sees it; unticking a role cancels its pending requests.",
+  })
+  @IsOptional()
+  @IsVisibleTo()
+  visibleTo?: MarketRoleName[];
 }
 
 @ApiSchema({ name: "ListProduceOffersQuery" })
@@ -342,6 +355,9 @@ export class ProduceOfferDto {
 
   @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
   status: ProduceOfferStatusName;
+
+  @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it on the market. Empty for drafts." })
+  visibleTo: MarketRoleName[];
 
   @ApiProperty({ description: "True when the available-until day has passed; it can't be requested any more." })
   expired: boolean;

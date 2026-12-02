@@ -4,15 +4,25 @@ import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
 import { Dialog } from "primereact/dialog";
 import { useState } from "react";
-import { apiRequest } from "@/lib/api";
-import { type FeedPost, MARKET_ROLES, type MarketRole } from "@/lib/types";
+import { MARKET_ROLES, type MarketRole } from "@/lib/types";
 
-const OPTIONS: Record<MarketRole, { label: string; hint: string }> = {
-  BUYER: { label: "Buyers", hint: "Other buyers can see what's in demand. They can't offer to supply it." },
-  SELLER: { label: "Sellers", hint: "Sellers take on your demand and source it from smaller suppliers." },
-  SUPPLIER: { label: "Suppliers", hint: "Large suppliers who can cover it can offer to supply you directly." },
+export type AudienceHints = Record<MarketRole, string>;
+
+/** What each audience does with a buyer's demand post. */
+export const DEMAND_HINTS: AudienceHints = {
+  BUYER: "Other buyers can see what's in demand. They can't offer to supply it.",
+  SELLER: "Sellers take on your demand and source it from smaller suppliers.",
+  SUPPLIER: "Large suppliers who can cover it can offer to supply you directly.",
 };
 
+/** What each audience does with a seller's or supplier's produce. */
+export const PRODUCE_HINTS: AudienceHints = {
+  BUYER: "Buyers can request it for their demands.",
+  SELLER: "Sellers can buy it for their orders or their own stock.",
+  SUPPLIER: "Other suppliers can buy it to cover their orders or for stock.",
+};
+
+const LABEL: Record<MarketRole, string> = { BUYER: "Buyers", SELLER: "Sellers", SUPPLIER: "Suppliers" };
 const PLURAL: Record<MarketRole, string> = { BUYER: "buyers", SELLER: "sellers", SUPPLIER: "suppliers" };
 
 /** "buyers, sellers + suppliers" (in a stable order). */
@@ -21,10 +31,19 @@ export function audienceLabel(list: readonly MarketRole[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} + ${names[names.length - 1]}` : (names[0] ?? "nobody");
 }
 
-/** Tick any mix of buyers, sellers and suppliers to see a market post. */
-export function AudiencePicker({ value, onChange }: { value: MarketRole[]; onChange: (next: MarketRole[]) => void }) {
-  const toggle = (role: MarketRole, on: boolean) =>
-    onChange(MARKET_ROLES.filter((r) => (r === role ? on : value.includes(r))));
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tick any mix of buyers, sellers and suppliers to see something on the market. */
+export function AudiencePicker({
+  value,
+  onChange,
+  hints = DEMAND_HINTS,
+}: {
+  value: MarketRole[];
+  onChange: (next: MarketRole[]) => void;
+  hints?: AudienceHints;
+}) {
+  const toggle = (role: MarketRole, on: boolean) => onChange(MARKET_ROLES.filter((r) => (r === role ? on : value.includes(r))));
   return (
     <fieldset className="border-none p-0 m-0 flex flex-column gap-2">
       <legend className="mb-2 font-medium">Who can see it</legend>
@@ -36,8 +55,8 @@ export function AudiencePicker({ value, onChange }: { value: MarketRole[]; onCha
         >
           <Checkbox inputId={`audience-${role}`} checked={value.includes(role)} onChange={(e) => toggle(role, !!e.checked)} />
           <span className="flex flex-column gap-1">
-            <strong>{OPTIONS[role].label}</strong>
-            <small className="text-color-secondary line-height-3">{OPTIONS[role].hint}</small>
+            <strong>{LABEL[role]}</strong>
+            <small className="text-color-secondary line-height-3">{hints[role]}</small>
           </span>
         </label>
       ))}
@@ -46,27 +65,39 @@ export function AudiencePicker({ value, onChange }: { value: MarketRole[]; onCha
   );
 }
 
-/** Change who sees one of the buyer's open posts. */
+/**
+ * Change who sees something already on the market. `onSave` sends the new list; unticking sellers or suppliers
+ * (whose pending requests the backend then cancels) is called out before saving.
+ */
 export function AudienceDialog({
-  post,
+  title,
+  initial,
+  hints,
+  droppable = ["SELLER", "SUPPLIER"],
+  onSave,
   onClose,
   onSaved,
 }: {
-  post: FeedPost;
+  title: string;
+  initial: MarketRole[];
+  hints?: AudienceHints;
+  /** Roles whose pending requests are cancelled when unticked. */
+  droppable?: MarketRole[];
+  onSave: (visibleTo: MarketRole[]) => Promise<{ ok: true } | { ok: false; errors: string[] }>;
   onClose: () => void;
-  onSaved: (updated: FeedPost, dropped: MarketRole[]) => void;
+  onSaved: (visibleTo: MarketRole[], dropped: MarketRole[]) => void;
 }) {
-  const [value, setValue] = useState<MarketRole[]>(post.visibleTo);
+  const [value, setValue] = useState<MarketRole[]>(initial);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const dropped = (["SELLER", "SUPPLIER"] as const).filter((r) => post.visibleTo.includes(r) && !value.includes(r));
+  const dropped = droppable.filter((r) => initial.includes(r) && !value.includes(r));
 
   async function save() {
     setBusy(true);
     setErrors([]);
-    const result = await apiRequest<FeedPost>("PATCH", `/api/feed/${post.id}`, { visibleTo: value });
+    const result = await onSave(value);
     setBusy(false);
-    if (result.ok) onSaved(result.data, dropped);
+    if (result.ok) onSaved(value, dropped);
     else setErrors(result.errors);
   }
 
@@ -77,7 +108,7 @@ export function AudienceDialog({
       draggable={false}
       style={{ width: "32rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header={`Who sees ${post.product}?`}
+      header={title}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -92,10 +123,10 @@ export function AudienceDialog({
             {m}
           </small>
         ))}
-        <AudiencePicker value={value} onChange={setValue} />
+        <AudiencePicker value={value} onChange={setValue} hints={hints} />
         {dropped.length > 0 && (
           <small className="text-color-secondary line-height-3">
-            Pending requests from {audienceLabel(dropped)} on this post will be cancelled.
+            Pending requests from {audienceLabel(dropped)} will be cancelled.
           </small>
         )}
       </div>

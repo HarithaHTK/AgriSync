@@ -11,10 +11,12 @@ import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { formatLkr, type OfferRequest, type ProduceOffer } from "@/lib/types";
+import { AudienceDialog, audienceLabel, capitalize, PRODUCE_HINTS } from "../market/audience-picker";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
+import { AddOfferToMarketDialog } from "./add-offer-to-market-dialog";
 import { OfferDialog } from "./offer-dialog";
 import {
   availabilityText,
@@ -39,15 +41,19 @@ export function MyOffersView({
   offers,
   viewer,
   ordersHref,
+  posterName,
 }: {
   offers: ProduceOffer[];
   viewer: "SELLER" | "SUPPLIER";
   ordersHref: string;
+  /** The viewer's name, shown as "Posted by" in the add-to-market preview. */
+  posterName: string;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [editing, setEditing] = useState<ProduceOffer | "new" | null>(null);
   const [deleting, setDeleting] = useState<ProduceOffer | null>(null);
+  const [market, setMarket] = useState<{ kind: "add" | "audience" | "remove"; offer: ProduceOffer } | null>(null);
   const pending = offers.reduce((n, o) => n + o.pendingRequests, 0);
 
   const done = (detail: string) => {
@@ -83,6 +89,7 @@ export function MyOffersView({
                 ordersHref={ordersHref}
                 onEdit={() => setEditing(o)}
                 onDelete={() => setDeleting(o)}
+                onMarket={(kind) => setMarket({ kind, offer: o })}
                 onChanged={done}
               />
             ))
@@ -102,6 +109,56 @@ export function MyOffersView({
             done(isNew ? `Saved ${o.product} to My produce. Add it to the market when you're ready.` : `Saved ${o.product}.`);
           }}
         />
+      )}
+      {market?.kind === "add" && (
+        <AddOfferToMarketDialog
+          offer={market.offer}
+          posterName={posterName}
+          onClose={() => setMarket(null)}
+          onAdded={(o) => {
+            setMarket(null);
+            done(`${o.product} is now on the market. ${capitalize(audienceLabel(o.visibleTo))} can see it.`);
+          }}
+        />
+      )}
+      {market?.kind === "audience" && (
+        <AudienceDialog
+          title={`Who sees ${market.offer.product}?`}
+          initial={market.offer.visibleTo}
+          hints={PRODUCE_HINTS}
+          droppable={["BUYER", "SELLER", "SUPPLIER"]}
+          onSave={(visibleTo) => apiRequest<ProduceOffer>("PATCH", `/api/offers/${market.offer.id}`, { visibleTo })}
+          onClose={() => setMarket(null)}
+          onSaved={(visibleTo, dropped) => {
+            const name = market.offer.product;
+            setMarket(null);
+            done(
+              `${capitalize(audienceLabel(visibleTo))} can now see ${name}.` +
+                (dropped.length ? ` Pending requests from ${audienceLabel(dropped)} on it were cancelled.` : ""),
+            );
+          }}
+        />
+      )}
+      {market?.kind === "remove" && (
+        <ConfirmDeleteDialog
+          header="Remove this produce from the market?"
+          confirmLabel="Yes, remove"
+          endpoint={`/api/offers/${market.offer.id}/market`}
+          summary={[
+            { label: "Product", value: market.offer.product },
+            { label: "Available", value: qtyOf(market.offer.unit)(market.offer.available) },
+            { label: "Market status", value: offerState(market.offer, true).label },
+          ]}
+          note="Nobody will see it on the market any more, and pending requests on it are cancelled. It stays in My produce with its accepted deals, and you can add it to the market again later."
+          onClose={() => setMarket(null)}
+          onDeleted={() => {
+            const name = market.offer.product;
+            setMarket(null);
+            done(`Removed ${name} from the market. It's still in My produce.`);
+          }}
+        >
+          You&apos;re about to take this produce off the market:
+        </ConfirmDeleteDialog>
       )}
       {deleting && (
         <ConfirmDeleteDialog
@@ -130,12 +187,14 @@ function OfferCard({
   ordersHref,
   onEdit,
   onDelete,
+  onMarket,
   onChanged,
 }: {
   offer: ProduceOffer;
   ordersHref: string;
   onEdit: () => void;
   onDelete: () => void;
+  onMarket: (kind: "add" | "audience" | "remove") => void;
   onChanged: (message: string) => void;
 }) {
   const [rejecting, setRejecting] = useState<OfferRequest | null>(null);
@@ -143,7 +202,7 @@ function OfferCard({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const qty = qtyOf(o.unit);
-  const state = offerState(o);
+  const state = offerState(o, true);
   const takenPct = o.quantity ? Math.min(100, (o.taken / o.quantity) * 100) : 0;
   const rows = [...o.requests].sort(byPriority);
   const hasAccepted = o.requests.some((r) => r.status === "ACCEPTED");
@@ -158,7 +217,7 @@ function OfferCard({
   }
 
   const setStatus = (status: "OPEN" | "CLOSED") =>
-    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "CLOSED" ? `Closed ${o.product}.` : o.status === "DRAFT" ? `${o.product} is now on the market.` : `${o.product} is open again.`);
+    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "CLOSED" ? `Closed ${o.product}.` : `${o.product} is open again.`);
 
   const accept = (r: OfferRequest) =>
     run(
@@ -202,8 +261,7 @@ function OfferCard({
               label="Add to market"
               icon="pi pi-megaphone"
               size="small"
-              onClick={() => setStatus("OPEN")}
-              loading={busy === "OPEN"}
+              onClick={() => onMarket("add")}
               disabled={!!busy || o.expired}
               tooltip={o.expired ? "The available-until day has passed. Edit it first." : undefined}
               tooltipOptions={{ showOnDisabled: true, position: "top" }}
@@ -222,6 +280,33 @@ function OfferCard({
               tooltip={o.available <= 0 ? "Nothing is left. Raise the quantity to reopen it." : undefined}
               tooltipOptions={{ showOnDisabled: true, position: "top" }}
             />
+          )}
+          {o.status !== "DRAFT" && (
+            <>
+              <Button
+                icon="pi pi-users"
+                size="small"
+                rounded
+                text
+                aria-label={`Change who sees ${o.product}`}
+                tooltip="Change who sees it"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onMarket("audience")}
+                disabled={!!busy}
+              />
+              <Button
+                icon="pi pi-eye-slash"
+                size="small"
+                rounded
+                text
+                severity="danger"
+                aria-label={`Remove ${o.product} from the market`}
+                tooltip="Remove from market"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onMarket("remove")}
+                disabled={!!busy}
+              />
+            </>
           )}
           {!hasAccepted && <Button label="Delete" icon="pi pi-trash" size="small" text severity="danger" onClick={onDelete} disabled={!!busy} />}
         </div>

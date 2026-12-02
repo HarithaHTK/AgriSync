@@ -46,15 +46,13 @@ import {
 } from "./demand-utils";
 import { MarkSuppliedDialog } from "./mark-supplied-dialog";
 import { Progress } from "./progress";
-import { AudienceDialog, audienceLabel } from "./audience-picker";
+import { AudienceDialog, audienceLabel, capitalize } from "../market/audience-picker";
 import { PublishPostDialog } from "./publish-post-dialog";
 import { RequestTable } from "./request-table";
 import { ReviewRequestDialog } from "./review-request-dialog";
 import { SupplyDialog } from "./supply-dialog";
 
 const ALL = "__all";
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 const TABS = ["DEMAND", "SUPPLY", "REQUESTS"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_HINTS: Record<Tab, string> = {
@@ -338,11 +336,13 @@ export function SupplyDemandView({
       )}
       {modal?.kind === "audience" && (
         <AudienceDialog
-          post={modal.post}
+          title={`Who sees ${modal.post.product}?`}
+          initial={modal.post.visibleTo}
+          onSave={(visibleTo) => apiRequest<FeedPost>("PATCH", `/api/feed/${modal.post.id}`, { visibleTo })}
           onClose={() => setModal(null)}
-          onSaved={(post, dropped) =>
+          onSaved={(visibleTo, dropped) =>
             done(
-              `${capitalize(audienceLabel(post.visibleTo))} can now see your demand for ${post.product}.` +
+              `${capitalize(audienceLabel(visibleTo))} can now see your demand for ${modal.post.product}.` +
                 (dropped.length ? ` Pending requests from ${audienceLabel(dropped)} on it were cancelled.` : ""),
             )
           }

@@ -7,7 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { type Demand, type FeedPost, type MarketRole, PERIOD_LABELS, type Supply } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { DetailList } from "../detail-list";
-import { AudiencePicker, audienceLabel } from "./audience-picker";
+import { AudiencePicker, audienceLabel } from "../market/audience-picker";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
 /** Confirms publishing a demand to the AgriSync feed, choosing who sees it and showing what they'll see. */

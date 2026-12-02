@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, User } from "../generated/prisma/client.js";
+import { MARKET_ROLES, normalizeVisibleTo } from "../common/visible-to.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
@@ -41,13 +42,6 @@ const MINE_INCLUDE = {
   requests: { orderBy: { createdAt: "desc" }, include: OFFER_REQUEST_INCLUDE },
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
-
-/** Whose offers each role sees in the market. Sellers and suppliers see each other's stock to compare prices. */
-const VISIBLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
-  BUYER: ["SELLER", "SUPPLIER"],
-  SELLER: ["SELLER", "SUPPLIER"],
-  SUPPLIER: ["SELLER", "SUPPLIER"],
-};
 
 /**
  * Whose offers each role can request. Sellers and suppliers buy from sellers and suppliers, either for one of their
@@ -119,6 +113,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     taken: o.taken.toNumber(),
     available: o.available.toNumber(),
     status: o.status,
+    visibleTo: normalizeVisibleTo(o.visibleTo),
     expired: isExpired(o),
     pendingRequests: requests.filter((r) => r.status === "PENDING").length,
     requests,
@@ -155,7 +150,8 @@ export class OffersService {
     const rows = await this.prisma.produceOffer.findMany({
       where: {
         userId: { not: user.id },
-        user: { role: { in: VISIBLE_FOR[user.role] ?? [] } },
+        // The poster chooses who sees each offer.
+        visibleTo: { has: user.role },
         // Drafts are only in their poster's My produce.
         status: query.status ?? { not: "DRAFT" },
       },
@@ -247,8 +243,27 @@ export class OffersService {
       if (until && until < today()) throw new BadRequestException("The available-until day has passed. Change it to reopen the offer.");
     }
 
+    // Who sees it: chosen when a draft goes on the market (everyone if not given), or changed later. Unticking a role
+    // cancels that role's pending requests, since they can no longer see the offer.
+    const visibleTo =
+      reopening && offer.status === "DRAFT"
+        ? normalizeVisibleTo(dto.visibleTo ?? MARKET_ROLES)
+        : dto.visibleTo && offer.status !== "DRAFT"
+          ? normalizeVisibleTo(dto.visibleTo)
+          : undefined;
+    if (dto.visibleTo && offer.status === "DRAFT" && !reopening) {
+      throw new BadRequestException("Add it to the market first; then you can change who sees it.");
+    }
+    const dropped = visibleTo ? offer.visibleTo.filter((r) => !visibleTo.includes(r as (typeof visibleTo)[number])) : [];
+
     await this.prisma.$transaction(async (tx) => {
       if (closing) await this.sync.cancelPending(tx, id);
+      if (dropped.length && !closing) {
+        await tx.offerRequest.updateMany({
+          where: { offerId: id, status: "PENDING", requester: { role: { in: dropped } } },
+          data: { status: "CANCELLED", decidedAt: new Date() },
+        });
+      }
       await tx.produceOffer.update({
         where: { id },
         data: {
@@ -263,12 +278,29 @@ export class OffersService {
           availableUntil: until ? toDate(until) : null,
           ...(closing ? { status: "CLOSED", autoClosed: false, closedAt: new Date() } : {}),
           ...(reopening ? { status: "OPEN", autoClosed: false, closedAt: null } : {}),
+          ...(visibleTo ? { visibleTo } : {}),
         },
       });
       // Brings available in line with the new quantity (and closes it if nothing is left).
       await this.sync.syncOffer(tx, id);
     });
     return toOfferDto(await this.mine(user, id));
+  }
+
+  /**
+   * Takes an offer off the market, back to a draft in My produce. Pending requests are cancelled; accepted deals and
+   * what they took stay. It can be added to the market again later.
+   */
+  async removeFromMarket(user: User, id: string): Promise<void> {
+    const offer = await this.mine(user, id);
+    if (offer.status === "DRAFT") throw new BadRequestException("This produce isn't on the market.");
+    await this.prisma.$transaction(async (tx) => {
+      await this.sync.cancelPending(tx, id);
+      await tx.produceOffer.update({
+        where: { id },
+        data: { status: "DRAFT", visibleTo: [], autoClosed: false, closedAt: null },
+      });
+    });
   }
 
   /** Only offers nothing was accepted from can be deleted; others are closed instead, keeping their deals' history. */
@@ -287,7 +319,7 @@ export class OffersService {
 
   async send(user: User, dto: SendOfferRequestDto): Promise<OfferRequestDto> {
     const offer = await this.prisma.produceOffer.findUnique({ where: { id: dto.offerId }, include: OFFER_INCLUDE });
-    if (!offer || offer.userId === user.id || !(VISIBLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
+    if (!offer || offer.userId === user.id || !offer.visibleTo.includes(user.role)) {
       throw new BadRequestException("This offer is no longer on the market.");
     }
     if (!(REQUESTABLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
