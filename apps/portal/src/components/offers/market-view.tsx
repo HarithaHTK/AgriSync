@@ -56,8 +56,11 @@ export function MarketView({
   requestsHref,
   demands = [],
   orders = [],
+  mineIds,
 }: {
   offers: ProduceOffer[];
+  /** The viewer's own offers (shown when they choose to): tagged, and never requestable. */
+  mineIds?: Set<string>;
   myRequests?: OfferRequest[];
   viewer: "BUYER" | "SELLER";
   title: ReactNode;
@@ -121,7 +124,12 @@ export function MarketView({
           {page.length ? (
             page.map((o) => (
               <div key={o.id} className="col-12 lg:col-6 p-2">
-                <OfferCard offer={o} pending={pendingByOffer.get(o.id) ?? 0} onRequest={readOnly ? undefined : () => setRequesting(o)} />
+                <OfferCard
+                  offer={o}
+                  pending={pendingByOffer.get(o.id) ?? 0}
+                  mine={!!mineIds?.has(o.id)}
+                  onRequest={readOnly || mineIds?.has(o.id) ? undefined : () => setRequesting(o)}
+                />
               </div>
             ))
           ) : (
@@ -166,7 +174,7 @@ export function MarketView({
 }
 
 /** One offer. Without `onRequest` it's view-only: no Request button. */
-function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pending: number; onRequest?: () => void }) {
+function OfferCard({ offer: o, pending, mine = false, onRequest }: { offer: ProduceOffer; pending: number; mine?: boolean; onRequest?: () => void }) {
   const qty = qtyOf(o.unit);
   const state = offerState(o);
   const requestable = o.status === "OPEN" && !o.expired && o.available > 0;
@@ -190,7 +198,10 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
             )}
           </small>
         </span>
-        <Tag value={state.label} icon={state.icon} severity={state.severity} />
+        <span className="flex align-items-center gap-1 flex-shrink-0">
+          {mine && <Tag value="Yours" icon="pi pi-user" severity="info" />}
+          <Tag value={state.label} icon={state.icon} severity={state.severity} />
+        </span>
       </header>
       <div className="flex flex-wrap gap-4 align-items-end">
         <span className="flex flex-column">

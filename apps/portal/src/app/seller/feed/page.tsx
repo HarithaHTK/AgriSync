@@ -21,12 +21,14 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
   await requireSeller();
   const { tab: raw } = await searchParams;
   const initialTab = marketTabOf(raw);
-  const [posts, supplyRequests, offers, offerRequests, orders] = await Promise.all([
+  const [posts, supplyRequests, offers, offerRequests, orders, myPosts, myOffers] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<ProduceOffer>("/api/offers"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<SellerOrder>("/api/orders"),
+    load<FeedPost>("/api/feed/mine"),
+    load<ProduceOffer>("/api/offers/mine"),
   ]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
@@ -51,6 +53,8 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
         offers={offers.data}
         offerRequests={offerRequests.data}
         orders={orders.data}
+        myPosts={myPosts.data}
+        myOffers={myOffers.data}
       />
     </>
   );

@@ -20,11 +20,12 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function BuyerMarketPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [posts, offers, mine, demands] = await Promise.all([
+  const [posts, offers, mine, demands, myPosts] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<ProduceOffer>("/api/offers"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<Demand>("/api/demands"),
+    load<FeedPost>("/api/feed/mine"),
   ]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
@@ -48,6 +49,7 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
         offers={offers.data}
         offerRequests={mine.data}
         demands={demands.data}
+        myPosts={myPosts.data}
       />
     </>
   );

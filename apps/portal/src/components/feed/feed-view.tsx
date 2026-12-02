@@ -104,8 +104,11 @@ export function FeedView({
   myRequests = [],
   viewer,
   requestsHref = "",
+  mineIds,
 }: {
   posts: FeedPost[];
+  /** The viewer's own posts (shown when they choose to): tagged, and never requestable. */
+  mineIds?: Set<string>;
   /** The signed-in user's own requests. */
   myRequests?: SupplyRequest[];
   /** Buyers only view the feed: no requests. */
@@ -217,7 +220,8 @@ export function FeedView({
                 pending={pendingByPost.get(p.id) ?? []}
                 showSource={viewer === "SUPPLIER"}
                 requestsHref={requestsHref}
-                onRequest={viewer === "BUYER" ? undefined : () => setRequesting(p)}
+                mine={!!mineIds?.has(p.id)}
+                onRequest={viewer === "BUYER" || mineIds?.has(p.id) ? undefined : () => setRequesting(p)}
               />
             </div>
           ))
@@ -263,10 +267,13 @@ function PostCard({
   pending,
   showSource,
   requestsHref,
+  mine,
   onRequest,
 }: {
   post: FeedPost;
   pending: SupplyRequest[];
+  /** The viewer's own post. */
+  mine: boolean;
   /** Tag the post as a buyer's or a seller's (suppliers see both). */
   showSource: boolean;
   requestsHref: string;
@@ -301,6 +308,7 @@ function PostCard({
           </small>
         </span>
         <span className="flex align-items-center gap-1 flex-shrink-0">
+          {mine && <Tag value="Your post" icon="pi pi-user" severity="info" />}
           {closed ? (
             <Tag value={withdrawn ? "Closed · withdrawn" : "Closed · fulfilled"} icon="pi pi-lock" severity="secondary" />
           ) : (

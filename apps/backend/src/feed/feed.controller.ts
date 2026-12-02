@@ -43,10 +43,10 @@ export class FeedController {
   }
 
   @Get("mine")
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Your posts on the market", description: "Newest first; use demandId to match them to your demands." })
   @ApiOkResponse({ type: [FeedPostDto] })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   mine(@CurrentUser() user: User): Promise<FeedPostDto[]> {
     return this.service.listMine(user);
   }

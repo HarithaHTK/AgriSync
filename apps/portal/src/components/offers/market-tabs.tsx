@@ -1,15 +1,33 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { InputSwitch } from "primereact/inputswitch";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Demand, FeedPost, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 import { FeedView } from "../feed/feed-view";
 import { MarketView } from "./market-view";
 import { MARKET_TABS, type MarketTab } from "./offer-utils";
 
 const isOpen = (o: ProduceOffer) => o.status === "OPEN" && !o.expired && o.available > 0;
+
+/** Remembers the "Show my posts" choice in this browser only. */
+const SHOW_MINE_KEY = "agrisync.market.showMine";
+function readShowMine(): boolean {
+  try {
+    return window.localStorage.getItem(SHOW_MINE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeShowMine(on: boolean) {
+  try {
+    window.localStorage.setItem(SHOW_MINE_KEY, on ? "1" : "0");
+  } catch {
+    // Storage blocked (private window, etc.): the toggle still works for this visit.
+  }
+}
 
 type Viewer = "BUYER" | "SELLER" | "SUPPLIER";
 
@@ -70,8 +88,13 @@ export function MarketTabs({
   offerRequests = [],
   orders = [],
   demands = [],
+  myPosts = [],
+  myOffers = [],
 }: {
   viewer: Viewer;
+  /** The viewer's own market posts and produce, shown when they turn on "Show my posts". */
+  myPosts?: FeedPost[];
+  myOffers?: ProduceOffer[];
   initialTab: MarketTab;
   posts: FeedPost[];
   supplyRequests?: SupplyRequest[];
@@ -83,8 +106,17 @@ export function MarketTabs({
   const router = useRouter();
   const pathname = usePathname();
   const [tab, setTab] = useState<MarketTab>(initialTab);
-  const sellerOffers = offers.filter((o) => o.posterRole === "SELLER");
-  const supplierOffers = offers.filter((o) => o.posterRole === "SUPPLIER");
+  // Off on the server render; the remembered choice is applied after mount to avoid a hydration mismatch.
+  const [showMine, setShowMine] = useState(false);
+  useEffect(() => setShowMine(readShowMine()), []);
+  // Drafts aren't on the market, so they never show here.
+  const ownOffers = useMemo(() => myOffers.filter((o) => o.status !== "DRAFT"), [myOffers]);
+  const ownCount = myPosts.length + ownOffers.length;
+  const mineIds = useMemo(() => new Set([...myPosts.map((p) => p.id), ...ownOffers.map((o) => o.id)]), [myPosts, ownOffers]);
+  const shownPosts = showMine ? [...myPosts, ...posts] : posts;
+  const shownOffers = showMine ? [...ownOffers, ...offers] : offers;
+  const sellerOffers = shownOffers.filter((o) => o.posterRole === "SELLER");
+  const supplierOffers = shownOffers.filter((o) => o.posterRole === "SUPPLIER");
   const copy = COPY[viewer];
 
   /** One poster role's offers: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
@@ -100,9 +132,10 @@ export function MarketTabs({
         orders={orders}
         title={c.title}
         intro={c.intro}
+        mineIds={mineIds}
       />
     ) : (
-      <MarketView offers={list} viewer={requester} readOnly title={c.title} intro={c.intro} />
+      <MarketView offers={list} viewer={requester} readOnly title={c.title} intro={c.intro} mineIds={mineIds} />
     );
   }
 
@@ -111,19 +144,37 @@ export function MarketTabs({
     router.replace(next === "demands" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
   }
 
+  function toggleMine(on: boolean) {
+    setShowMine(on);
+    writeShowMine(on);
+  }
+
   return (
     <>
+      <div className="flex align-items-center justify-content-end gap-2 mb-2">
+        <label htmlFor="market-show-mine" className="flex align-items-center gap-2 cursor-pointer">
+          <span>Show my posts</span>
+          <Tag value={String(ownCount)} severity={ownCount > 0 ? "info" : "secondary"} rounded />
+        </label>
+        <InputSwitch inputId="market-show-mine" checked={showMine} onChange={(e) => toggleMine(!!e.value)} />
+      </div>
       <TabView activeIndex={MARKET_TABS.indexOf(tab)} onTabChange={(e) => choose(MARKET_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Buyer demands" count={posts.filter((p) => p.status === "OPEN").length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Buyer demands" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
         <TabPanel header={<TabHeader icon="pi pi-briefcase" label={copy.sellers.title} count={sellerOffers.filter(isOpen).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.suppliers.title} count={supplierOffers.filter(isOpen).length} />} />
       </TabView>
 
       {tab === "demands" &&
         (viewer === "BUYER" ? (
-          <FeedView posts={posts} viewer="BUYER" />
+          <FeedView posts={shownPosts} viewer="BUYER" mineIds={mineIds} />
         ) : (
-          <FeedView posts={posts} myRequests={supplyRequests} viewer={viewer} requestsHref={viewer === "SELLER" ? "/seller/requests" : "/supplier/requests"} />
+          <FeedView
+            posts={shownPosts}
+            myRequests={supplyRequests}
+            viewer={viewer}
+            requestsHref={viewer === "SELLER" ? "/seller/requests" : "/supplier/requests"}
+            mineIds={mineIds}
+          />
         ))}
       {tab === "sellers" && offerTab("SELLER", sellerOffers, copy.sellers)}
       {tab === "suppliers" && offerTab("SUPPLIER", supplierOffers, copy.suppliers)}
