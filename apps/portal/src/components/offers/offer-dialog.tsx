@@ -16,7 +16,7 @@ import { formatQty } from "../supply-demand/demand-utils";
 
 const UNIT_OPTIONS = CONSUMPTION_UNITS.map((u) => ({ label: u, value: u }));
 
-/** Publish produce you have, or change one of your offers. */
+/** Add produce you have to the market, or change one of your offers. */
 export function OfferDialog({
   offer,
   fromRequest,
@@ -89,7 +89,7 @@ export function OfferDialog({
       draggable={false}
       style={{ width: "38rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header={offer ? `Edit offer · ${offer.product}` : fromRequest ? `List as my stock · ${fromRequest.product}` : "Publish produce"}
+      header={offer ? `Edit offer · ${offer.product}` : fromRequest ? `List as my stock · ${fromRequest.product}` : "Add produce to market"}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -97,7 +97,7 @@ export function OfferDialog({
           <Button
             type="submit"
             form={formId}
-            label={busy ? "Saving…" : offer ? "Save changes" : "Publish"}
+            label={busy ? "Saving…" : offer ? "Save changes" : "Add to market"}
             icon={offer ? "pi pi-check" : "pi pi-megaphone"}
             loading={busy}
           />
@@ -109,7 +109,7 @@ export function OfferDialog({
         {fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
             You bought {formatQty(fromRequest.quantity)} {fromRequest.unit} from {fromRequest.poster.firstName} {fromRequest.poster.lastName} at{" "}
-            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price and publish it as your stock.
+            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price and add it to the market as your stock.
           </p>
         )}
         {!offer && !fromRequest && (

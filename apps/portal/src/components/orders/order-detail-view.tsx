@@ -133,7 +133,7 @@ export function OrderDetailView({
     const result = await apiRequest<FeedPost>("POST", "/api/feed/orders", { orderId: order.id });
     setBusy(false);
     if (!result.ok) {
-      toast.current?.show({ severity: "error", summary: "Couldn't publish", detail: result.errors.join(" "), life: 6000 });
+      toast.current?.show({ severity: "error", summary: "Couldn't add to market", detail: result.errors.join(" "), life: 6000 });
       return;
     }
     notify(`Suppliers can now see the ${formatQty(result.data.remaining)} ${order.unit} you still need and offer to supply it.`);
@@ -149,7 +149,7 @@ export function OrderDetailView({
       return;
     }
     setConfirmUnpublish(false);
-    notify("Removed the order from the suppliers' feed. Pending supplier requests were cancelled.");
+    notify("Removed the order from the market. Pending supplier requests were cancelled.");
   }
 
   return (
@@ -241,18 +241,18 @@ export function OrderDetailView({
             {order.post ? (
               <>
                 <Tag
-                  value={`On suppliers' feed · ${order.post.status === "OPEN" ? "open" : "closed"}`}
+                  value={`On market · suppliers · ${order.post.status === "OPEN" ? "open" : "closed"}`}
                   icon="pi pi-megaphone"
                   severity={order.post.status === "OPEN" ? "info" : "secondary"}
                 />
-                <Button type="button" label="Remove from feed" icon="pi pi-eye-slash" size="small" text severity="secondary" onClick={() => setConfirmUnpublish(true)} disabled={busy} />
+                <Button type="button" label="Remove from market" icon="pi pi-eye-slash" size="small" text severity="secondary" onClick={() => setConfirmUnpublish(true)} disabled={busy} />
               </>
             ) : (
               editable &&
               order.unassigned > 0 && (
                 <Button
                   type="button"
-                  label="Publish to suppliers' feed"
+                  label="Add to market"
                   icon="pi pi-megaphone"
                   size="small"
                   outlined
@@ -274,7 +274,7 @@ export function OrderDetailView({
         <div className="px-4 py-3 flex flex-column gap-2">
           <AssignProgress o={order} />
           <small className="text-color-secondary line-height-3">
-            Split the order across smaller suppliers: add ones you know, or publish what&apos;s not assigned to the suppliers&apos; feed and accept
+            Split the order across smaller suppliers: add ones you know, or add what&apos;s not assigned to the market for suppliers and accept
             their offers below. Pieces that aren&apos;t cancelled can add up to the order quantity.
           </small>
         </div>
@@ -346,7 +346,7 @@ export function OrderDetailView({
           draggable={false}
           style={{ width: "28rem" }}
           breakpoints={{ "640px": "95vw" }}
-          header="Remove from the suppliers' feed?"
+          header="Remove from the market?"
           onHide={() => !busy && setConfirmUnpublish(false)}
           footer={
             <div className="flex justify-content-end gap-2">
@@ -357,7 +357,7 @@ export function OrderDetailView({
         >
           <p className="m-0 line-height-3">
             Suppliers will no longer see this order, and their pending requests on it are cancelled. Suppliers you&apos;ve already accepted stay
-            on the order. You can publish it again later.
+            on the order. You can add it to the market again later.
           </p>
         </Dialog>
       )}

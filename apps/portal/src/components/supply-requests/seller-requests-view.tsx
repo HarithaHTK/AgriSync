@@ -101,7 +101,7 @@ export function SellerRequestsView({
             {title} {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Link href={`${basePath}/feed`}><Button type="button" label="Browse feed" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        actions={<Link href={`${basePath}/feed`}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -128,7 +128,7 @@ export function SellerRequestsView({
           dataKey="id"
           size="small"
           className="app-table"
-          emptyMessage={requests.length ? "No requests match your filters." : "No requests yet. Find a post on the feed and choose “Request to supply”."}
+          emptyMessage={requests.length ? "No requests match your filters." : "No requests yet. Find a post in the market and choose “Request to supply”."}
           {...paging}
         >
           <Column
@@ -218,7 +218,7 @@ export function SellerRequestsView({
         >
           <p className="m-0 line-height-3">
             Your offer of {formatQty(withdrawing.quantity)} {withdrawing.unit} of {withdrawing.product} to the {party(withdrawing)}{" "}
-            {withdrawing.buyer.firstName} {withdrawing.buyer.lastName} will be withdrawn. You can send a new request from the feed while the post is open.
+            {withdrawing.buyer.firstName} {withdrawing.buyer.lastName} will be withdrawn. You can send a new request from the market while the post is open.
           </p>
         </Dialog>
       )}

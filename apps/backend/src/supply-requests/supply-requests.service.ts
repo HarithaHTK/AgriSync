@@ -96,10 +96,10 @@ export class SupplyRequestsService {
       include: { demand: { select: { id: true, fulfillment: true } } },
     });
     if (!post || !canSeeAudience(seller.role, post.audience) || post.userId === seller.id) {
-      throw new BadRequestException("This post is no longer on the feed.");
+      throw new BadRequestException("This post is no longer on the market.");
     }
     if (post.orderId) return this.sendForOrder(seller, post, dto);
-    if (!post.demand) throw new BadRequestException("This post is no longer on the feed.");
+    if (!post.demand) throw new BadRequestException("This post is no longer on the market.");
     if (post.status !== "OPEN") throw new BadRequestException("This post is closed; the buyer doesn't need more supply.");
     const demand = post.demand;
 

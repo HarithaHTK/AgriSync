@@ -109,7 +109,7 @@ export class FeedPostAuthorDto {
 @ApiSchema({
   name: "FeedPost",
   description:
-    "A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or " +
+    "A post on the market: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or " +
     "supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and still-needed update as it changes, and it closes " +
     "(but stays listed) once suppliers have agreed to the whole quantity, or it is withdrawn.",
 })

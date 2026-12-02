@@ -47,7 +47,7 @@ const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERI
 
 /** Title, icon and accent colour for each kind of history entry. */
 const EVENT_META: Record<FeedPostEventType, { label: string; icon: string; color: string }> = {
-  PUBLISHED: { label: "Published to the feed", icon: "pi pi-megaphone", color: "var(--primary-color)" },
+  PUBLISHED: { label: "Added to the market", icon: "pi pi-megaphone", color: "var(--primary-color)" },
   INCREASED: { label: "Demand increased", icon: "pi pi-arrow-up", color: "var(--orange-500)" },
   REDUCED: { label: "Demand reduced", icon: "pi pi-arrow-down", color: "var(--blue-500)" },
   ARRANGED: { label: "Still needed updated", icon: "pi pi-sync", color: "var(--cyan-600)" },
@@ -156,7 +156,7 @@ export function FeedView({
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
         {viewer === "BUYER" ? (
           <>
-            Demands other buyers have published, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
+            Demands other buyers have added to the market, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
             them. Fulfilled or withdrawn demands stay here marked closed.
           </>
         ) : viewer === "SUPPLIER" ? (
@@ -167,7 +167,7 @@ export function FeedView({
           </>
         ) : (
           <>
-            Demands published by buyers. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
+            Demands buyers have added to the market. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
             it. Posts follow the buyer&apos;s records: changes are listed in each post&apos;s history, and fulfilled or withdrawn demands stay
             here marked closed.
           </>
@@ -228,8 +228,8 @@ export function FeedView({
               : viewer === "SUPPLIER"
                 ? "Nothing has been posted for suppliers yet."
                 : viewer === "BUYER"
-                  ? "No other buyer has published a demand yet."
-                  : "No buyer has published a demand yet."}
+                  ? "No other buyer has added a demand to the market yet."
+                  : "No buyer has added a demand to the market yet."}
           </p>
         )}
       </div>

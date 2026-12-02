@@ -126,7 +126,7 @@ export function MarketView({
             ))
           ) : (
             <p className="col-12 text-color-secondary m-0 py-4 text-center">
-              {offers.length ? "No offers match your filters." : "No produce has been published yet."}
+              {offers.length ? "No offers match your filters." : "No produce has been added to the market yet."}
             </p>
           )}
         </div>

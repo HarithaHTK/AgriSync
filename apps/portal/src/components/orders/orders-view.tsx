@@ -66,14 +66,14 @@ export function OrdersView({
         {canSplit && basePath === "/supplier" ? (
           <>
             When a buyer accepts your direct request it becomes an order here. Can&apos;t grow it all yourself? Open it to split it across
-            other suppliers (or publish the rest to the suppliers&apos; feed), track what you&apos;ve received, and mark it delivered.
+            other suppliers (or add the rest to the market for suppliers), track what you&apos;ve received, and mark it delivered.
             Delivering also marks it delivered in the buyer&apos;s records. Parts of sellers&apos; and other suppliers&apos; orders you supply
             are listed in My requests.
           </>
         ) : canSplit ? (
           <>
-            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or publish the rest to
-            the suppliers&apos; feed), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
+            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or add the rest to
+            the market for suppliers), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
             buyer&apos;s records.
           </>
         ) : (

@@ -35,7 +35,7 @@ export function InviteLinkDialog({ invite, buyerName, onClose }: { invite: Suppl
       <div className="flex flex-column gap-3">
         <p className="m-0 line-height-3">
           Share this link with {invite.supplier.name}. When they create a seller account with it, they&apos;re linked to your
-          supplier entry, and they can see your demands on the feed and send you supply requests.
+          supplier entry, and they can see your demands in the market and send you supply requests.
         </p>
         <div className="p-inputgroup">
           <InputText value={invite.url} readOnly aria-label="Invite link" onFocus={(e) => e.target.select()} />

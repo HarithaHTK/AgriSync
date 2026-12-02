@@ -218,10 +218,10 @@ export class FeedService {
       include: { ...DEMAND_INCLUDE, feedPost: { select: { id: true } } },
     });
     if (!row) throw new BadRequestException("Choose one of your demands.");
-    if (row.feedPost) throw new ConflictException("This demand is already published to the feed.");
+    if (row.feedPost) throw new ConflictException("This demand is already on the market.");
     const { status, data: snapshot } = snapshotOf(row);
     if (status === "CLOSED") {
-      throw new BadRequestException("Suppliers have already agreed to the whole quantity, so there's nothing to publish.");
+      throw new BadRequestException("Suppliers have already agreed to the whole quantity, so there's nothing to add to the market.");
     }
 
     const created = await this.prisma.feedPost.create({
@@ -244,7 +244,7 @@ export class FeedService {
       include: { ...ORDER_INCLUDE, feedPost: { select: { id: true } } },
     });
     if (!order) throw new BadRequestException("Choose one of your orders.");
-    if (order.feedPost) throw new ConflictException("This order is already on the suppliers' feed.");
+    if (order.feedPost) throw new ConflictException("This order is already on the market.");
     if (!orderTakesSuppliers(order)) throw new BadRequestException(`This order is ${order.status.toLowerCase().replace("_", " ")}; it can't take suppliers.`);
     const supplyId = order.request.supplyId;
     const supply = supplyId ? await this.prisma.supply.findUnique({ where: { id: supplyId }, select: { status: true } }) : null;
@@ -252,7 +252,7 @@ export class FeedService {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
     }
     const { status, data: snapshot } = orderSnapshotOf(order);
-    if (status === "CLOSED") throw new BadRequestException("Suppliers already cover the whole order, so there's nothing to publish.");
+    if (status === "CLOSED") throw new BadRequestException("Suppliers already cover the whole order, so there's nothing to add to the market.");
 
     const created = await this.prisma.feedPost.create({
       data: {
@@ -270,7 +270,7 @@ export class FeedService {
   /** The buyer changes who sees their post. Narrowing it to sellers cancels suppliers' pending requests on it. */
   async setAudience(buyer: User, id: string, audience: BuyerAudienceName): Promise<FeedPostDto> {
     const post = await this.prisma.feedPost.findFirst({ where: { id, userId: buyer.id, demandId: { not: null } } });
-    if (!post) throw new NotFoundException("Feed post not found.");
+    if (!post) throw new NotFoundException("Market post not found.");
     if (post.audience === "SUPPLIERS") throw new BadRequestException("This post's audience can't change.");
     const updated = await this.prisma.$transaction(async (tx) => {
       if (audience === "SELLERS") {
@@ -366,7 +366,7 @@ export class FeedService {
   /** The publisher takes their post off the feed. The demand or order stays; it can be published again later. */
   async remove(user: User, id: string): Promise<void> {
     const post = await this.prisma.feedPost.findFirst({ where: { id, userId: user.id }, select: { id: true } });
-    if (!post) throw new NotFoundException("Feed post not found.");
+    if (!post) throw new NotFoundException("Market post not found.");
     await this.prisma.$transaction(async (tx) => {
       await this.cancelPendingRequests(tx, id);
       await tx.feedPost.delete({ where: { id } });

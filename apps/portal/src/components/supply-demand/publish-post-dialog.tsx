@@ -62,12 +62,12 @@ export function PublishPostDialog({
       draggable={false}
       style={{ width: "34rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header="Publish to the AgriSync feed?"
+      header="Add to the market?"
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
           <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button type="button" icon="pi pi-megaphone" label={busy ? "Publishing…" : "Publish post"} onClick={publish} loading={busy} autoFocus />
+          <Button type="button" icon="pi pi-megaphone" label={busy ? "Adding…" : "Add to market"} onClick={publish} loading={busy} autoFocus />
         </div>
       }
     >
@@ -109,7 +109,7 @@ export function PublishPostDialog({
         <p className="m-0 line-height-3 text-color-secondary">
           Pending supplies still count as needed. The post follows this demand: when you change the quantity or a supply is agreed or
           delivered, they see the new figures and a history of the change. Once suppliers have agreed to the whole quantity the post
-          shows as fulfilled and closed, but stays visible. You can remove it from the feed at any time. Your email isn&apos;t shown.
+          shows as fulfilled and closed, but stays visible. You can remove it from the market at any time. Your email isn&apos;t shown.
         </p>
       </div>
     </Dialog>

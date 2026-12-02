@@ -60,7 +60,7 @@ const TAB_HINTS: Record<Tab, string> = {
   SUPPLY:
     "Every demand with the supplies you expect for it. A new supply is Pending; change its status to Agreed, Supplied or Cancelled from the list. Marking it Supplied adds a consumption record and logs the price. Several suppliers can share a demand or portion.",
   REQUESTS:
-    "Offers sellers sent from your feed posts, by demand and portion. Nothing reaches your supplies until you accept: an accepted request is added to the Supply tab as a Pending supply from that seller.",
+    "Offers sellers sent from your market posts, by demand and portion. Nothing reaches your supplies until you accept: an accepted request is added to the Supply tab as a Pending supply from that seller.",
 };
 
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
@@ -240,8 +240,8 @@ export function SupplyDemandView({
               requests.length
                 ? "No requests match your filters."
                 : posts.length
-                  ? "No requests yet. Sellers can send one from your feed posts."
-                  : "No requests yet. Publish a demand to the feed from the Supply tab so sellers (and, if you share it, suppliers) can offer to supply it."
+                  ? "No requests yet. Sellers can send one from your market posts."
+                  : "No requests yet. Add a demand to the market from the Supply tab so sellers (and, if you share it, suppliers) can offer to supply it."
             }
             onReview={(request, demand, mode) => setModal({ kind: "reviewRequest", request, demand, mode })}
           />
@@ -340,7 +340,7 @@ export function SupplyDemandView({
           onClose={() => setModal(null)}
           onPublished={(post) =>
             done(
-              `Published the demand for ${modal.demand.product} to the AgriSync feed. ${post.audience === "ALL" ? "Sellers and suppliers" : "Sellers"} can see it now.`,
+              `Added the demand for ${modal.demand.product} to the market. ${post.audience === "ALL" ? "Sellers and suppliers" : "Sellers"} can see it now.`,
             )
           }
         />
@@ -362,20 +362,20 @@ export function SupplyDemandView({
       )}
       {modal?.kind === "removePost" && (
         <ConfirmDeleteDialog
-          header="Remove this post from the feed?"
+          header="Remove this post from the market?"
           confirmLabel="Yes, remove post"
           summary={[
             { label: "Product", value: modal.post.product },
             { label: PERIOD_LABELS[modal.post.period], value: formatPeriod(modal.post) },
             { label: "Still needed", value: qtyWithUnit(modal.post.remaining, modal.post.unit) },
-            { label: "Feed status", value: modal.post.status === "OPEN" ? "Open" : "Closed" },
+            { label: "Market status", value: modal.post.status === "OPEN" ? "Open" : "Closed" },
           ]}
-          note="Nobody will see this post or its history any more, and pending requests on it are cancelled. Your demand and its supplies stay, and you can publish it again later."
+          note="Nobody will see this post or its history any more, and pending requests on it are cancelled. Your demand and its supplies stay, and you can add it to the market again later."
           endpoint={`/api/feed/${modal.post.id}`}
           onClose={() => setModal(null)}
-          onDeleted={() => done(`Removed the feed post for ${modal.post.product}.`)}
+          onDeleted={() => done(`Removed ${modal.post.product} from the market.`)}
         >
-          You&apos;re about to take this post off the AgriSync feed:
+          You&apos;re about to take this post off the market:
         </ConfirmDeleteDialog>
       )}
       {modal?.kind === "unsupply" && (
@@ -681,7 +681,7 @@ function SupplyTable({
 }
 
 /**
- * "Publish to feed" while suppliers haven't agreed to the whole quantity (pending supplies don't count);
+ * "Add to market" while suppliers haven't agreed to the whole quantity (pending supplies don't count);
  * once published, whether the post is open or closed and who sees it, a button to share it with suppliers (or
  * narrow it back to sellers), and one to remove it from the feed.
  */
@@ -704,13 +704,13 @@ function FeedAction({
       <span className="flex align-items-center gap-1">
         {post.status === "OPEN" ? (
           <Tag
-            value={shared ? "On feed · sellers + suppliers" : "On feed · sellers"}
+            value={shared ? "On market · sellers + suppliers" : "On market · sellers"}
             icon="pi pi-megaphone"
             severity="info"
-            title="Published to the AgriSync feed; it updates as this demand changes."
+            title="On the market; it updates as this demand changes."
           />
         ) : (
-          <Tag value="Feed post closed" icon="pi pi-lock" severity="secondary" title="It stays on the feed, marked fulfilled." />
+          <Tag value="Market post closed" icon="pi pi-lock" severity="secondary" title="It stays on the market, marked fulfilled." />
         )}
         {post.status === "OPEN" && (
           <Button
@@ -733,8 +733,8 @@ function FeedAction({
           rounded
           text
           severity="danger"
-          aria-label={`Remove the feed post for ${demand.product}`}
-          tooltip="Remove from feed"
+          aria-label={`Remove ${demand.product} from the market`}
+          tooltip="Remove from market"
           tooltipOptions={{ position: "top" }}
           onClick={(e) => {
             e.stopPropagation();
@@ -748,7 +748,7 @@ function FeedAction({
   return (
     <Button
       type="button"
-      label="Publish to feed"
+      label="Add to market"
       icon="pi pi-megaphone"
       size="small"
       text
@@ -843,7 +843,7 @@ function SupplyDetail({
           body={(s: Supply) => (
             <span className="flex flex-column gap-1 align-items-start">
               <span>{s.supplierName}</span>
-              {s.requestId && <Tag value="Via feed" icon="pi pi-megaphone" severity="info" className="text-xs" title="Accepted from the seller's request on your feed post" />}
+              {s.requestId && <Tag value="Via market" icon="pi pi-megaphone" severity="info" className="text-xs" title="Accepted from the seller's request on your market post" />}
             </span>
           )}
         />

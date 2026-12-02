@@ -61,7 +61,7 @@ export class OffersController {
   @Post()
   @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
-    summary: "Publish produce you have",
+    summary: "Add produce you have to the market",
     description:
       "Buyers, sellers and suppliers request part of it and you accept or reject each request. Pass fromRequestId " +
       "to list stock you bought for yourself (an accepted stock request).",

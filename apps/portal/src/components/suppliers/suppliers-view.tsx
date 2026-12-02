@@ -70,7 +70,7 @@ export function SuppliersView({ suppliers, buyerName }: { suppliers: Supplier[];
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           Keep the people you buy from in one place. They&apos;re offered when you add a supply to a demand. Invite them to AgriSync so
-          they can see your demands on the feed and send you supply requests.
+          they can see your demands in the market and send you supply requests.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>

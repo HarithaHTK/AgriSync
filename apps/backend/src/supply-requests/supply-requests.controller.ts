@@ -30,7 +30,7 @@ export class SupplyRequestsController {
   @Post()
   @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
-    summary: "Request to supply part of a feed post",
+    summary: "Request to supply part of a market post",
     description:
       "On a buyer's demand, the buyer reviews it in their Requests tab; nothing is added to their supplies until they " +
       "accept. On a seller's order post (suppliers), the seller reviews it on the order. Quantity is capped at what the " +

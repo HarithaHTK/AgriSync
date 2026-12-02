@@ -64,7 +64,7 @@ export function MyOffersView({
             My produce {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Button label="Publish produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
+        actions={<Button label="Add produce to market" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -87,7 +87,7 @@ export function MyOffersView({
               />
             ))
           ) : (
-            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t published any produce yet.</p>
+            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t added any produce to the market yet.</p>
           )}
         </div>
       </SectionCard>
