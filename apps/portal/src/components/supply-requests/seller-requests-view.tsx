@@ -17,6 +17,7 @@ import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
 import { formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
+import { marketHrefOf } from "../offers/offer-utils";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { PIECE_STATUS_LABELS } from "../orders/order-utils";
@@ -54,7 +55,7 @@ export function SellerRequestsView({
   title = "My requests",
 }: {
   requests: SupplyRequest[];
-  /** "/seller" or "/supplier": where the feed and orders live. */
+  /** "/dashboard" (buyers), "/seller" or "/supplier": where the market and orders live. */
   basePath: string;
   title?: string;
 }) {
@@ -101,13 +102,15 @@ export function SellerRequestsView({
             {title} {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Link href={`${basePath}/feed`}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        actions={<Link href={marketHrefOf(basePath)}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {isSupplier
             ? "Buyers, sellers and other suppliers review each request. A seller or supplier who accepts adds you to their order as a supplier; a buyer who accepts adds it to their supplies and it becomes one of your orders. "
-            : "Buyers review each request. Once accepted it's added to their supplies and becomes one of your orders. "}
+            : basePath === "/dashboard"
+              ? "Offers of your extra stock to other buyers' demands and to sellers' and suppliers' orders. A buyer who accepts adds it to their supplies and it becomes one of your orders; a seller or supplier who accepts adds you to their order as a supplier. "
+              : "Buyers review each request. Once accepted it's added to their supplies and becomes one of your orders. "}
           You can withdraw a request while it&apos;s awaiting review.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">

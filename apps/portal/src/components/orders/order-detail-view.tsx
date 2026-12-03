@@ -23,6 +23,7 @@ import {
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { formatPeriod } from "../consumption/period-dates";
 import { DetailList } from "../detail-list";
+import { AudienceDialog, audienceLabel, capitalize, ORDER_HINTS } from "../market/audience-picker";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty, SUPPLY_STATUS_LABELS, SUPPLY_STATUS_SEVERITY } from "../supply-demand/demand-utils";
 import { AssignProgress } from "./assign-progress";
@@ -90,6 +91,7 @@ export function OrderDetailView({
   const [confirming, setConfirming] = useState<SellerOrderStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
+  const [marketDialog, setMarketDialog] = useState<"add" | "audience" | null>(null);
   // router.refresh() brings a fresh order from the server; take it over the local copy.
   useEffect(() => setOrder(initial), [initial]);
 
@@ -128,16 +130,6 @@ export function OrderDetailView({
     router.refresh();
   }
 
-  async function publish() {
-    setBusy(true);
-    const result = await apiRequest<FeedPost>("POST", "/api/feed/orders", { orderId: order.id });
-    setBusy(false);
-    if (!result.ok) {
-      toast.current?.show({ severity: "error", summary: "Couldn't add to market", detail: result.errors.join(" "), life: 6000 });
-      return;
-    }
-    notify(`Suppliers can now see the ${formatQty(result.data.remaining)} ${order.unit} you still need and offer to supply it.`);
-  }
 
   async function unpublish() {
     if (!order.post) return;
@@ -149,7 +141,7 @@ export function OrderDetailView({
       return;
     }
     setConfirmUnpublish(false);
-    notify("Removed the order from the market. Pending supplier requests were cancelled.");
+    notify("Removed the order from the market. Pending requests on it were cancelled.");
   }
 
   return (
@@ -241,10 +233,24 @@ export function OrderDetailView({
             {order.post ? (
               <>
                 <Tag
-                  value={`On market · suppliers · ${order.post.status === "OPEN" ? "open" : "closed"}`}
+                  value={order.post.status === "OPEN" ? "On market" : "Market post closed"}
                   icon="pi pi-megaphone"
                   severity={order.post.status === "OPEN" ? "info" : "secondary"}
                 />
+                {order.post.status === "OPEN" && (
+                  <Button
+                    type="button"
+                    icon="pi pi-users"
+                    size="small"
+                    rounded
+                    text
+                    aria-label="Change who sees it"
+                    tooltip="Change who sees it"
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => setMarketDialog("audience")}
+                    disabled={busy}
+                  />
+                )}
                 <Button type="button" label="Remove from market" icon="pi pi-eye-slash" size="small" text severity="secondary" onClick={() => setConfirmUnpublish(true)} disabled={busy} />
               </>
             ) : (
@@ -256,9 +262,9 @@ export function OrderDetailView({
                   icon="pi pi-megaphone"
                   size="small"
                   outlined
-                  onClick={publish}
-                  loading={busy}
-                  tooltip="AgriSync suppliers see what's not assigned yet and can offer to supply it"
+                  onClick={() => setMarketDialog("add")}
+                  disabled={busy}
+                  tooltip="Choose who sees what's not assigned yet and can offer to supply it"
                   tooltipOptions={{ position: "top" }}
                 />
               )
@@ -339,6 +345,42 @@ export function OrderDetailView({
       </>
       )}
 
+      {marketDialog === "add" && (
+        <AudienceDialog
+          title="Add to the market?"
+          initial={["SUPPLIER"]}
+          hints={ORDER_HINTS}
+          droppable={[]}
+          saveLabel="Add to market"
+          onSave={(visibleTo) => apiRequest<FeedPost>("POST", "/api/feed/orders", { orderId: order.id, visibleTo })}
+          onClose={() => setMarketDialog(null)}
+          onSaved={(visibleTo) => {
+            setMarketDialog(null);
+            notify(`${capitalize(audienceLabel(visibleTo))} can now see the ${formatQty(order.unassigned)} ${order.unit} you still need and offer to supply it.`);
+          }}
+        >
+          <p className="m-0 line-height-3 text-color-secondary">
+            They see the {formatQty(order.unassigned)} {order.unit} of {order.product} not assigned to a supplier yet, and when you need it. The
+            post follows the order as suppliers are added, and you can change who sees it or remove it at any time.
+          </p>
+        </AudienceDialog>
+      )}
+      {marketDialog === "audience" && order.post && (
+        <AudienceDialog
+          title={`Who sees ${order.product}?`}
+          initial={order.post.visibleTo}
+          hints={ORDER_HINTS}
+          onSave={(visibleTo) => apiRequest<FeedPost>("PATCH", `/api/feed/${order.post!.id}`, { visibleTo })}
+          onClose={() => setMarketDialog(null)}
+          onSaved={(visibleTo, dropped) => {
+            setMarketDialog(null);
+            notify(
+              `${capitalize(audienceLabel(visibleTo))} can now see this order.` +
+                (dropped.length ? ` Pending requests from ${audienceLabel(dropped)} on it were cancelled.` : ""),
+            );
+          }}
+        />
+      )}
       {confirmUnpublish && (
         <Dialog
           visible

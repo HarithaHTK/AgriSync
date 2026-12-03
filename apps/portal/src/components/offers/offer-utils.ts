@@ -4,8 +4,8 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 /** Offer requests use the same statuses (and labels) as feed supply requests. */
 export { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, requestTotal } from "../supply-requests/request-utils";
 
-export const POSTER_LABEL: Record<OfferPosterRole, string> = { SELLER: "Seller", SUPPLIER: "Supplier" };
-export const POSTER_ICON: Record<OfferPosterRole, string> = { SELLER: "pi pi-briefcase", SUPPLIER: "pi pi-sun" };
+export const POSTER_LABEL: Record<OfferPosterRole, string> = { BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
+export const POSTER_ICON: Record<OfferPosterRole, string> = { BUYER: "pi pi-building", SELLER: "pi pi-briefcase", SUPPLIER: "pi pi-sun" };
 
 /** "From Thu, 3 Dec" or "Thu, 3 Dec – Sun, 20 Dec". */
 export const availabilityText = (o: Pick<ProduceOffer, "availableFrom" | "availableUntil">) =>
@@ -21,8 +21,11 @@ export function offerState(o: ProduceOffer, mine = false): { label: string; icon
 
 export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;
 
+/** Where a portal's Market lives: the buyer's is /dashboard/market, sellers' and suppliers' /…/feed. */
+export const marketHrefOf = (basePath: string) => (basePath === "/dashboard" ? "/dashboard/market" : `${basePath}/feed`);
+
 /** Tabs on the seller and supplier Market pages, kept in `?tab=`. Lives here (not in the client component) so the server pages can read it. */
-export const MARKET_TABS = ["demands", "sellers", "suppliers"] as const;
+export const MARKET_TABS = ["demands", "buyers", "sellers", "suppliers"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
 
 /** The `?tab=` value as a market tab, or the first tab. */

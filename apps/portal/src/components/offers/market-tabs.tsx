@@ -32,11 +32,20 @@ function writeShowMine(on: boolean) {
 type Viewer = "BUYER" | "SELLER" | "SUPPLIER";
 
 /** Who can request offers on which tab (matches the backend's REQUESTABLE_FOR). Feed posts are requested elsewhere. */
-const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = { BUYER: ["SELLER", "SUPPLIER"], SELLER: ["SELLER", "SUPPLIER"], SUPPLIER: ["SELLER", "SUPPLIER"] };
+const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = {
+  BUYER: ["BUYER", "SELLER", "SUPPLIER"],
+  SELLER: ["BUYER", "SELLER", "SUPPLIER"],
+  SUPPLIER: ["BUYER", "SELLER", "SUPPLIER"],
+};
 
 /** Tab labels and intros per viewer. */
 const COPY = {
   BUYER: {
+    buyers: {
+      title: "Buyers' stock",
+      intro:
+        "Extra stock other buyers want to sell. Request part of it for one of your demands; if the buyer accepts, it's added to your supplies at their price.",
+    },
     sellers: {
       title: "Sellers' stock",
       intro:
@@ -49,6 +58,11 @@ const COPY = {
     },
   },
   SELLER: {
+    buyers: {
+      title: "Buyers' stock",
+      intro:
+        "Extra stock buyers want to sell. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or for your own stock to list under My produce.",
+    },
     sellers: {
       title: "Other sellers' stock",
       intro:
@@ -61,6 +75,11 @@ const COPY = {
     },
   },
   SUPPLIER: {
+    buyers: {
+      title: "Buyers' stock",
+      intro:
+        "Extra stock buyers want to sell. Request part of it to cover a shortfall on one of your orders, or for your own stock to list under My produce.",
+    },
     sellers: {
       title: "Sellers' stock",
       intro:
@@ -114,6 +133,7 @@ export function MarketTabs({
   const mineIds = useMemo(() => new Set([...myPosts.map((p) => p.id), ...ownOffers.map((o) => o.id)]), [myPosts, ownOffers]);
   const shownPosts = showMine ? [...myPosts, ...posts] : posts;
   const shownOffers = showMine ? [...ownOffers, ...offers] : offers;
+  const buyerOffers = shownOffers.filter((o) => o.posterRole === "BUYER");
   const sellerOffers = shownOffers.filter((o) => o.posterRole === "SELLER");
   const supplierOffers = shownOffers.filter((o) => o.posterRole === "SUPPLIER");
   const copy = COPY[viewer];
@@ -126,7 +146,7 @@ export function MarketTabs({
         offers={list}
         myRequests={offerRequests.filter((r) => r.posterRole === role)}
         viewer={requester}
-        requestsHref={viewer === "BUYER" ? undefined : `/${viewer.toLowerCase()}/requests?tab=buying`}
+        requestsHref={viewer === "BUYER" ? "/dashboard/requests?tab=buying" : `/${viewer.toLowerCase()}/requests?tab=buying`}
         demands={demands}
         orders={orders}
         title={c.title}
@@ -157,23 +177,22 @@ export function MarketTabs({
         <InputSwitch inputId="market-show-mine" checked={showMine} onChange={(e) => toggleMine(!!e.value)} />
       </div>
       <TabView activeIndex={MARKET_TABS.indexOf(tab)} onTabChange={(e) => choose(MARKET_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Buyer demands" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Demands & orders" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-building" label={copy.buyers.title} count={buyerOffers.filter(isOpen).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-briefcase" label={copy.sellers.title} count={sellerOffers.filter(isOpen).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.suppliers.title} count={supplierOffers.filter(isOpen).length} />} />
       </TabView>
 
-      {tab === "demands" &&
-        (viewer === "BUYER" ? (
-          <FeedView posts={shownPosts} viewer="BUYER" mineIds={mineIds} />
-        ) : (
-          <FeedView
-            posts={shownPosts}
-            myRequests={supplyRequests}
-            viewer={viewer}
-            requestsHref={viewer === "SELLER" ? "/seller/requests" : "/supplier/requests"}
-            mineIds={mineIds}
-          />
-        ))}
+      {tab === "demands" && (
+        <FeedView
+          posts={shownPosts}
+          myRequests={supplyRequests}
+          viewer={viewer}
+          requestsHref={viewer === "BUYER" ? "/dashboard/requests" : `/${viewer.toLowerCase()}/requests`}
+          mineIds={mineIds}
+        />
+      )}
+      {tab === "buyers" && offerTab("BUYER", buyerOffers, copy.buyers)}
       {tab === "sellers" && offerTab("SELLER", sellerOffers, copy.sellers)}
       {tab === "suppliers" && offerTab("SUPPLIER", supplierOffers, copy.suppliers)}
     </>

@@ -35,7 +35,7 @@ export function OrdersView({
 }: {
   orders: SellerOrder[];
   title?: string;
-  /** "/seller" or "/supplier". */
+  /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: string;
   /** Sellers split orders across suppliers; suppliers fill them themselves. */
   canSplit: boolean;
@@ -75,6 +75,12 @@ export function OrdersView({
             When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or add the rest to
             the market for suppliers), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
             buyer&apos;s records.
+          </>
+        ) : basePath === "/dashboard" ? (
+          <>
+            Extra stock you&apos;ve sold to other buyers: when a buyer accepts your request, or you accept theirs on your produce, it becomes an
+            order here. Mark it ready and then delivered; delivering also marks it delivered in their records. Parts of sellers&apos; and
+            suppliers&apos; orders you supply are listed in My requests.
           </>
         ) : (
           <>

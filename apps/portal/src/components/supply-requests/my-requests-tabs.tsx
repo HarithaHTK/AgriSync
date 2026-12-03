@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import type { OfferRequest, SupplyRequest } from "@/lib/types";
 import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
+import { marketHrefOf } from "../offers/offer-utils";
 import { SellerRequestsView } from "./seller-requests-view";
 
 type PurposeFilter = "ALL" | "ORDER" | "STOCK";
@@ -30,8 +31,8 @@ export function MyRequestsTabs({
   supplyRequests,
   offerRequests,
 }: {
-  /** "/seller" or "/supplier". */
-  basePath: "/seller" | "/supplier";
+  /** "/dashboard" (buyers), "/seller" or "/supplier". */
+  basePath: "/dashboard" | "/seller" | "/supplier";
   initialTab: MyRequestTab;
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
@@ -44,6 +45,8 @@ export function MyRequestsTabs({
   const pendingSelling = supplyRequests.filter((r) => r.status === "PENDING").length;
   const pendingBuying = offerRequests.filter((r) => r.status === "PENDING").length;
   const buying = purpose === "ALL" ? offerRequests : offerRequests.filter((r) => r.purpose === purpose);
+  // Buyers only ever request stock for their demands, so the order/stock filter means nothing to them.
+  const isBuyer = basePath === "/dashboard";
 
   function choose(next: MyRequestTab) {
     setTab(next);
@@ -62,12 +65,13 @@ export function MyRequestsTabs({
       {tab === "buying" && (
         <>
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
-            Stock you&apos;ve asked other sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for
-            your stock is accepted, list it under My produce to sell it on.
+            {isBuyer
+              ? "Stock you've asked buyers, sellers and suppliers for, for your demands. Once accepted, it's added to your supplies."
+              : "Stock you've asked buyers, sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for your stock is accepted, list it under My produce to sell it on."}
           </p>
           <OfferRequestsTable
             requests={buying}
-            viewer="SELLER"
+            viewer={isBuyer ? "BUYER" : "SELLER"}
             className=""
             title={
               <span>
@@ -76,8 +80,8 @@ export function MyRequestsTabs({
             }
             actions={
               <>
-                <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />
-                <Link href={`${basePath}/feed?tab=sellers`}>
+                {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
+                <Link href={`${marketHrefOf(basePath)}?tab=${isBuyer ? "buyers" : "sellers"}`}>
                   <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
                 </Link>
               </>

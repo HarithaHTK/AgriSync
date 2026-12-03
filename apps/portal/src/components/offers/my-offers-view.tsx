@@ -44,7 +44,7 @@ export function MyOffersView({
   posterName,
 }: {
   offers: ProduceOffer[];
-  viewer: "SELLER" | "SUPPLIER";
+  viewer: "BUYER" | "SELLER" | "SUPPLIER";
   ordersHref: string;
   /** The viewer's name, shown as "Posted by" in the add-to-market preview. */
   posterName: string;
@@ -75,10 +75,13 @@ export function MyOffersView({
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {viewer === "SUPPLIER"
-            ? "Produce you've grown or made and want to sell. New produce is saved here first; once you add it to the market, buyers and sellers see it and request part of it; "
-            : "Stock you have but no buyer for yet. New stock is saved here first; once you add it to the market, buyers see it and request part of it; "}
-          you accept or reject each request. Accepting a buyer&apos;s request adds it to their supplies and gives you an order to fill
-          {viewer === "SUPPLIER" && "; accepting a seller's adds you to their order as a supplier"}. An offer closes when nothing is left.
+            ? "Produce you've grown or made and want to sell. "
+            : viewer === "BUYER"
+              ? "Extra stock you have and want to sell, so it doesn't go to waste. "
+              : "Stock you have but no buyer for yet. "}
+          New items are saved here first; once you add one to the market, the buyers, sellers and suppliers you choose see it
+          and request part of it. You accept or reject each request: accepting a buyer&apos;s adds it to their supplies and gives
+          you an order to fill, and accepting a seller&apos;s or supplier&apos;s adds you to their order. An offer closes when nothing is left.
         </p>
         <div className="flex flex-column gap-3 p-4">
           {offers.length ? (

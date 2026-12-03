@@ -159,8 +159,9 @@ export function FeedView({
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
         {viewer === "BUYER" ? (
           <>
-            Demands other buyers have added to the market, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
-            them. Fulfilled or withdrawn demands stay here marked closed.
+            Demands other buyers, and orders sellers and suppliers, have shared with buyers. Have extra stock? Offer to supply part of a
+            post; if they accept, it becomes an order for you to deliver. &ldquo;Still needed&rdquo; is what nobody covers yet, and fulfilled or
+            withdrawn posts stay here marked closed.
           </>
         ) : viewer === "SUPPLIER" ? (
           <>
@@ -194,15 +195,13 @@ export function FeedView({
           aria-label="Filter by status"
           style={{ minWidth: "11rem" }}
         />
-        {viewer === "SUPPLIER" && (
-          <Dropdown
-            value={sourceFilter}
-            options={SOURCE_FILTER}
-            onChange={(e) => setFilter(() => setSourceFilter(e.value as string))}
-            aria-label="Filter by who posted"
-            style={{ minWidth: "12rem" }}
-          />
-        )}
+        <Dropdown
+          value={sourceFilter}
+          options={SOURCE_FILTER}
+          onChange={(e) => setFilter(() => setSourceFilter(e.value as string))}
+          aria-label="Filter by who posted"
+          style={{ minWidth: "12rem" }}
+        />
         <Dropdown
           value={periodFilter}
           options={PERIOD_FILTER}
@@ -218,10 +217,10 @@ export function FeedView({
               <PostCard
                 post={p}
                 pending={pendingByPost.get(p.id) ?? []}
-                showSource={viewer === "SUPPLIER"}
+                showSource
                 requestsHref={requestsHref}
                 mine={!!mineIds?.has(p.id)}
-                onRequest={viewer === "BUYER" || mineIds?.has(p.id) ? undefined : () => setRequesting(p)}
+                onRequest={mineIds?.has(p.id) ? undefined : () => setRequesting(p)}
               />
             </div>
           ))
@@ -232,8 +231,8 @@ export function FeedView({
               : viewer === "SUPPLIER"
                 ? "Nothing has been posted for suppliers yet."
                 : viewer === "BUYER"
-                  ? "No other buyer has added a demand to the market yet."
-                  : "No buyer has added a demand to the market yet."}
+                  ? "Nothing has been shared with buyers yet."
+                  : "Nothing has been added to the market for sellers yet."}
           </p>
         )}
       </div>

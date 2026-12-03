@@ -177,7 +177,7 @@ export interface Supply {
 }
 
 export type FeedPostStatus = "OPEN" | "CLOSED";
-/** Who can see a market post: buyers tick any mix for their demands; order posts are for suppliers only. */
+/** Who can see something on the market: posters tick any mix of buyers, sellers and suppliers. */
 export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type MarketRole = (typeof MARKET_ROLES)[number];
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
@@ -245,7 +245,7 @@ export interface SupplyRequest {
   /** The requester's user id; buyers can look them up (seller details). */
   sellerId: string;
   seller: { firstName: string; lastName: string };
-  requesterRole: "SELLER" | "SUPPLIER";
+  requesterRole: "BUYER" | "SELLER" | "SUPPLIER";
   buyer: { firstName: string; lastName: string };
   recipientRole: "BUYER" | "SELLER" | "SUPPLIER";
   /** Set when the request is on a seller's order post. */
@@ -334,7 +334,7 @@ export interface SellerOrder {
   /** Some active pieces have no unit price, so cost is incomplete. */
   costIncomplete: boolean;
   /** The order's post on the suppliers' feed, if published. */
-  post: { id: string; status: FeedPostStatus } | null;
+  post: { id: string; status: FeedPostStatus; visibleTo: MarketRole[] } | null;
   /** Suppliers' requests on this order waiting for a decision. */
   pendingRequests: number;
   deliveredAt: string | null;
@@ -422,7 +422,7 @@ export interface ApiError {
 /** DRAFT: saved in My produce, not on the market yet. */
 export type ProduceOfferStatus = "DRAFT" | "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
-export type OfferPosterRole = "SELLER" | "SUPPLIER";
+export type OfferPosterRole = "BUYER" | "SELLER" | "SUPPLIER";
 export type OfferRequesterRole = "BUYER" | "SELLER" | "SUPPLIER";
 /** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
 export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";

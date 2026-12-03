@@ -3,16 +3,23 @@
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
 import { Dialog } from "primereact/dialog";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { MARKET_ROLES, type MarketRole } from "@/lib/types";
 
 export type AudienceHints = Record<MarketRole, string>;
 
 /** What each audience does with a buyer's demand post. */
 export const DEMAND_HINTS: AudienceHints = {
-  BUYER: "Other buyers can see what's in demand. They can't offer to supply it.",
+  BUYER: "Other buyers with extra stock can offer to supply it.",
   SELLER: "Sellers take on your demand and source it from smaller suppliers.",
   SUPPLIER: "Large suppliers who can cover it can offer to supply you directly.",
+};
+
+/** What each audience does with the unassigned part of a seller's or supplier's order. */
+export const ORDER_HINTS: AudienceHints = {
+  BUYER: "Buyers with extra stock can offer part of it.",
+  SELLER: "Sellers can offer stock they have.",
+  SUPPLIER: "Suppliers can offer to supply part of it.",
 };
 
 /** What each audience does with a seller's or supplier's produce. */
@@ -73,7 +80,9 @@ export function AudienceDialog({
   title,
   initial,
   hints,
-  droppable = ["SELLER", "SUPPLIER"],
+  droppable = ["BUYER", "SELLER", "SUPPLIER"],
+  saveLabel = "Save",
+  children,
   onSave,
   onClose,
   onSaved,
@@ -81,6 +90,9 @@ export function AudienceDialog({
   title: string;
   initial: MarketRole[];
   hints?: AudienceHints;
+  saveLabel?: string;
+  /** Extra content under the checkboxes, e.g. what people will see. */
+  children?: ReactNode;
   /** Roles whose pending requests are cancelled when unticked. */
   droppable?: MarketRole[];
   onSave: (visibleTo: MarketRole[]) => Promise<{ ok: true } | { ok: false; errors: string[] }>;
@@ -113,7 +125,7 @@ export function AudienceDialog({
       footer={
         <div className="flex justify-content-end gap-2">
           <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button type="button" label="Save" icon="pi pi-check" onClick={save} loading={busy} disabled={!value.length} />
+          <Button type="button" label={saveLabel} icon="pi pi-check" onClick={save} loading={busy} disabled={!value.length} />
         </div>
       }
     >
@@ -124,6 +136,7 @@ export function AudienceDialog({
           </small>
         ))}
         <AudiencePicker value={value} onChange={setValue} hints={hints} />
+        {children}
         {dropped.length > 0 && (
           <small className="text-color-secondary line-height-3">
             Pending requests from {audienceLabel(dropped)} will be cancelled.
