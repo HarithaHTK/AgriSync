@@ -16,7 +16,8 @@ export const STOCK_COLUMNS = [
 ] as const;
 export const STOCK_REQUIRED = ["product", "quantity", "unit", "unit_price", "available_from"] as const;
 
-const STATUSES = ["draft", "closed"] as const;
+/** "open" (as a download shows stock on the market) is saved as a draft: uploads never put stock on the market. */
+const STATUSES = ["draft", "closed", "open"] as const;
 
 export interface StockImportValue {
   product: string;
@@ -64,7 +65,13 @@ export function checkStockRows(rows: CsvRow[], existing: Set<string>): Checked<S
     }
     if (reasons.length) return { line: row.line, values, ok: false, reasons };
 
-    const notesOut: string[] = [status === "closed" ? "Saved as closed: kept as a record, not on the market." : "Saved as a draft: add it to the market when you're ready."];
+    const notesOut: string[] = [
+      status === "closed"
+        ? "Saved as closed: kept as a record, not on the market."
+        : status === "open"
+          ? "Saved as a draft (uploads never go straight to the market): add it to the market when you're ready."
+          : "Saved as a draft: add it to the market when you're ready.",
+    ];
     if (unit !== values.unit) notesOut.push(`Unit '${values.unit}' read as '${unit}'.`);
     if (!values.status) notesOut.push("Status defaulted to draft.");
     return {

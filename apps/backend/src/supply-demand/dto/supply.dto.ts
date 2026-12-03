@@ -45,7 +45,7 @@ export class CreateSupplyDto {
     format: "uuid",
     nullable: true,
     type: String,
-    description: "One of your suppliers (see /api/suppliers). supplierName is still saved as the name on the supply.",
+    description: "One of your saved traders (a Trader contactId, see /api/traders). supplierName is still saved as the name on the supply.",
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
