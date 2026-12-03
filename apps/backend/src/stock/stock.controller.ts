@@ -16,6 +16,7 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
 import {
   AllocateStockDto,
+  CancelStockAllocationDto,
   AllocationPlanDto,
   DiscardStockDto,
   IncomingSupplyDto,
@@ -126,6 +127,24 @@ export class StockController {
   @ApiOkResponse({ type: [StockAllocationDto] })
   allocations(@CurrentUser() user: User): Promise<StockAllocationDto[]> {
     return this.service.listAllocations(user);
+  }
+
+  @Post("allocations/:id/cancel")
+  @ApiOperation({
+    summary: "Cancel a release",
+    description:
+      "For a release made by mistake: every lot gets its quantity back. The release stays listed, marked cancelled, " +
+      "and no longer counts as used.",
+  })
+  @ApiCreatedResponse({ type: StockAllocationDto })
+  @ApiNotFoundResponse({ description: "Release not found." })
+  @ApiConflictResponse({ description: "Already cancelled." })
+  cancelAllocation(
+    @CurrentUser() user: User,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: CancelStockAllocationDto,
+  ): Promise<StockAllocationDto> {
+    return this.service.cancelAllocation(user, id, dto);
   }
 
   @Get("incoming")

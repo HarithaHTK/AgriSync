@@ -661,8 +661,13 @@ model StockLot {
 /// best-before at that moment and what was left in the lot are kept so the release plan reads as it was.
 model StockRelease {
   id             String           @id @default(uuid()) @db.Uuid
-  lotId          String           @map("lot_id") @db.Uuid
-  lot            StockLot         @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  /// Null once the lot is gone (only possible after this release was cancelled and the delivery undone).
+  lotId          String?          @map("lot_id") @db.Uuid
+  lot            StockLot?        @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  /// The lot as it was, so the release plan still reads right if the lot is later removed.
+  lotCode        String?          @map("lot_code")
+  supplierName   String?          @map("supplier_name")
+  stockedAt      DateTime?        @map("stocked_at") @db.Date
   allocationId   String?          @map("allocation_id") @db.Uuid
   allocation     StockAllocation? @relation(fields: [allocationId], references: [id], onDelete: Cascade)
   /// Order within its release plan (1 = used first).
@@ -674,6 +679,8 @@ model StockRelease {
   bestBefore     DateTime?        @map("best_before") @db.Date
   reason         String?
   releasedAt     DateTime         @default(now()) @map("released_at") @db.Timestamptz(6)
+  /// Set when its release was cancelled: the quantity went back into the lot, and it no longer counts as used.
+  cancelledAt    DateTime?        @map("cancelled_at") @db.Timestamptz(6)
 
   @@index([lotId])
   @@index([allocationId])
@@ -698,6 +705,9 @@ model StockAllocation {
   covered      Decimal        @db.Decimal(12, 3)
   shortfall    Decimal        @db.Decimal(12, 3)
   reason       String?
+  /// Set when the release was cancelled (e.g. released by mistake): every lot got its quantity back.
+  cancelledAt  DateTime?      @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason String?        @map("cancel_reason")
   releases     StockRelease[]
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 

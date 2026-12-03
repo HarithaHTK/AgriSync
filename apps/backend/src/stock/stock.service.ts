@@ -4,6 +4,7 @@ import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type {
   AllocateStockDto,
+  CancelStockAllocationDto,
   AllocationPlanDto,
   DiscardStockDto,
   IncomingSupplyDto,
@@ -17,7 +18,8 @@ import type {
 import { planAllocation } from "./stock-allocation.js";
 import { newCode } from "./stock-lots.service.js";
 
-const LOT_INCLUDE = { releases: { orderBy: { releasedAt: "desc" } } } as const satisfies Prisma.StockLotInclude;
+/** A lot with the releases that still count (cancelled ones gave their quantity back). */
+const LOT_INCLUDE = { releases: { where: { cancelledAt: null }, orderBy: { releasedAt: "desc" } } } as const satisfies Prisma.StockLotInclude;
 type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
 
 const ALLOCATION_INCLUDE = {
@@ -37,19 +39,24 @@ const toAllocationDto = (a: AllocationRow): StockAllocationDto => ({
   shortfall: a.shortfall.toNumber(),
   reason: a.reason,
   neededOn: toIso(a.neededOn),
+  cancelledAt: a.cancelledAt?.toISOString() ?? null,
+  cancelReason: a.cancelReason,
   releasedAt: a.createdAt.toISOString(),
   lines: a.releases.map((r) => ({
     releaseId: r.id,
     lotId: r.lotId,
-    lotCode: r.lot.code,
-    supplierName: r.lot.supplierName,
-    stockedAt: toIso(r.lot.stockedAt),
+    lotCode: r.lotCode ?? r.lot?.code ?? "",
+    supplierName: r.supplierName ?? r.lot?.supplierName ?? "",
+    stockedAt: toIso(r.stockedAt ?? r.lot!.stockedAt),
     quality: r.quality,
     bestBefore: r.bestBefore ? toIso(r.bestBefore) : null,
     take: r.quantity.toNumber(),
     remainingAfter: r.remainingAfter?.toNumber() ?? null,
   })),
 });
+
+/** What a release keeps of its lot, so its plan still reads right if the lot is removed later. */
+const lotCopy = (l: { code: string; supplierName: string; stockedAt: Date }) => ({ lotCode: l.code, supplierName: l.supplierName, stockedAt: l.stockedAt });
 
 const DAY_MS = 86_400_000;
 /** Lots this many days (or fewer) from best-before are flagged EXPIRING. */
@@ -162,7 +169,9 @@ export class StockService {
         data: { remaining: { decrement: quantity } },
       });
       if (count === 0) throw new ConflictException("This lot changed meanwhile. Reload and try again.");
-      await tx.stockRelease.create({ data: { lotId: id, kind: "DISCARDED", quantity, reason: dto.reason } });
+      await tx.stockRelease.create({
+        data: { lotId: id, ...lotCopy(lot), kind: "DISCARDED", quantity, remainingAfter: lot.remaining.sub(quantity), reason: dto.reason },
+      });
       return tx.stockLot.findUniqueOrThrow({ where: { id }, include: LOT_INCLUDE });
     });
     return toLotDto(updated);
@@ -295,6 +304,7 @@ export class StockService {
         await tx.stockRelease.create({
           data: {
             lotId: lot.id,
+            ...lotCopy(lot),
             allocationId: allocation.id,
             position: i + 1,
             kind: "USED",
@@ -318,6 +328,30 @@ export class StockService {
       orderBy: { createdAt: "desc" },
     });
     return rows.map(toAllocationDto);
+  }
+
+  /**
+   * Cancels a release (e.g. one made by mistake): every lot gets its quantity back, and the release and its lot
+   * releases are kept, marked cancelled, so the Released tab still shows what happened.
+   */
+  async cancelAllocation(user: User, id: string, dto: CancelStockAllocationDto): Promise<StockAllocationDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const allocation = await tx.stockAllocation.findFirst({ where: { id, userId: user.id }, include: { releases: true } });
+      if (!allocation) throw new NotFoundException("Release not found.");
+      // Claim it first, so two cancels can't both put the stock back.
+      const now = new Date();
+      const { count } = await tx.stockAllocation.updateMany({
+        where: { id, cancelledAt: null },
+        data: { cancelledAt: now, cancelReason: dto.reason || null },
+      });
+      if (count === 0) throw new ConflictException("This release was already cancelled.");
+      for (const r of allocation.releases) {
+        if (r.cancelledAt || !r.lotId) continue;
+        await tx.stockLot.update({ where: { id: r.lotId }, data: { remaining: { increment: r.quantity } } });
+        await tx.stockRelease.update({ where: { id: r.id }, data: { cancelledAt: now } });
+      }
+      return toAllocationDto(await tx.stockAllocation.findUniqueOrThrow({ where: { id }, include: ALLOCATION_INCLUDE }));
+    });
   }
 
   /** Accepted supplies still on their way: PENDING (may come) and AGREED (confirmed to come soon). */

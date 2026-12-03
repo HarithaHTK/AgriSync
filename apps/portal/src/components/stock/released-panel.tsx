@@ -2,15 +2,19 @@
 
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
+import { Dialog } from "primereact/dialog";
 import { DataTable, type DataTableExpandedRows } from "primereact/datatable";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
+import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
 import { useMemo, useState } from "react";
+import { apiRequest } from "@/lib/api";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
 import type { StockAllocation, StockAllocationLine } from "@/lib/types";
 import { ExportDialog } from "../export-dialog";
+import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { QUALITY_LABELS, QUALITY_SEVERITY } from "./stock-utils";
@@ -40,6 +44,7 @@ function exportPlans(format: ExportFormat, releases: StockAllocation[]) {
         `Needed ${formatQty(one.requested)} ${one.unit} · released ${formatQty(one.covered)} ${one.unit}` +
           (one.shortfall > 0 ? ` · short ${formatQty(one.shortfall)} ${one.unit}` : "") +
           (one.reason ? ` · for: ${one.reason}` : ""),
+        ...(one.cancelledAt ? [`Cancelled ${formatReleasedAt(one.cancelledAt)}${one.cancelReason ? `: ${one.cancelReason}` : ""}. The stock went back into the lots.`] : []),
         generatedAt(),
       ]
     : [`${releases.length} releases`, generatedAt()];
@@ -58,6 +63,9 @@ function exportPlans(format: ExportFormat, releases: StockAllocation[]) {
             { header: "Released at", csvHeader: "released_at", value: (r: ExportRow) => formatReleasedAt(r.release.releasedAt), width: 22 },
             { header: "Product", csvHeader: "product", value: (r: ExportRow) => r.release.product, width: 20 },
           ]),
+      ...(one
+        ? []
+        : [{ header: "Status", csvHeader: "status", value: (r: ExportRow) => (r.release.cancelledAt ? "Cancelled" : "Released"), width: 10 }]),
       { header: "Step", csvHeader: "step", value: (r) => r.step, type: "number", width: 6 },
       { header: "Lot code", csvHeader: "lot_code", value: (r) => r.lotCode, width: 20 },
       { header: "Supplier", csvHeader: "supplier", value: (r) => r.supplierName, width: 20 },
@@ -79,14 +87,19 @@ function exportPlans(format: ExportFormat, releases: StockAllocation[]) {
 export function ReleasedPanel({
   releases,
   openId,
+  onCancelled,
 }: {
   releases: StockAllocation[];
   /** A release to show expanded, e.g. the one just made. */
   openId?: string | null;
+  /** After a release was cancelled (its stock went back into the lots). */
+  onCancelled: (detail: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<DataTableExpandedRows>(openId ? { [openId]: true } : {});
   const [download, setDownload] = useState<StockAllocation[] | null>(null);
+  const [cancelling, setCancelling] = useState<StockAllocation | null>(null);
+  const active = releases.filter((r) => !r.cancelledAt).length;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -111,7 +124,7 @@ export function ReleasedPanel({
         flush
         title={
           <span className="flex align-items-center gap-2">
-            Released stock <Tag value={String(releases.length)} severity={releases.length ? "info" : "secondary"} rounded />
+            Released stock <Tag value={String(active)} severity={active ? "info" : "secondary"} rounded title={`${active} active, ${releases.length - active} cancelled`} />
           </span>
         }
         actions={
@@ -128,15 +141,25 @@ export function ReleasedPanel({
           value={shown}
           dataKey="id"
           className="app-table"
-          rowClassName={() => "cursor-pointer"}
+          rowClassName={(r: StockAllocation) => `cursor-pointer${r.cancelledAt ? " app-cancelled-row" : ""}`}
           expandedRows={expanded}
           onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
           onRowClick={(e) => toggle((e.data as StockAllocation).id)}
-          rowExpansionTemplate={(r: StockAllocation) => <PlanDetail release={r} onDownload={() => setDownload([r])} />}
+          rowExpansionTemplate={(r: StockAllocation) => <PlanDetail release={r} onDownload={() => setDownload([r])} onCancel={() => setCancelling(r)} />}
           emptyMessage={releases.length ? "No releases match your search." : "Nothing released yet. Use Allocate to release stock for what you need."}
         >
           <Column expander style={{ width: "3rem" }} />
-          <Column header="Release" body={(r: StockAllocation) => <span className="font-semibold white-space-nowrap" style={MONO}>{r.code}</span>} />
+          <Column
+            header="Release"
+            body={(r: StockAllocation) => (
+              <div className="flex flex-column align-items-start gap-1">
+                <span className="font-semibold white-space-nowrap" style={MONO}>
+                  {r.code}
+                </span>
+                {r.cancelledAt && <Tag value="Cancelled" severity="secondary" icon="pi pi-undo" />}
+              </div>
+            )}
+          />
           <Column header="Needed on" body={(r: StockAllocation) => <span className="white-space-nowrap font-medium">{formatDue(r.neededOn, true)}</span>} />
           <Column
             header="Released at"
@@ -171,19 +194,37 @@ export function ReleasedPanel({
           <Column
             header=""
             body={(r: StockAllocation) => (
-              <Button
-                type="button"
-                icon="pi pi-download"
-                text
-                rounded
-                size="small"
-                aria-label={`Download release plan ${r.code}`}
-                title="Download release plan"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDownload([r]);
-                }}
-              />
+              <span className="flex justify-content-end white-space-nowrap">
+                <Button
+                  type="button"
+                  icon="pi pi-download"
+                  text
+                  rounded
+                  size="small"
+                  aria-label={`Download release plan ${r.code}`}
+                  title="Download release plan"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDownload([r]);
+                  }}
+                />
+                {!r.cancelledAt && (
+                  <Button
+                    type="button"
+                    icon="pi pi-undo"
+                    text
+                    rounded
+                    size="small"
+                    severity="danger"
+                    aria-label={`Cancel release ${r.code}`}
+                    title="Cancel release (put the stock back)"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCancelling(r);
+                    }}
+                  />
+                )}
+              </span>
             )}
           />
         </DataTable>
@@ -202,14 +243,33 @@ export function ReleasedPanel({
           )}
         </ExportDialog>
       )}
+
+      {cancelling && (
+        <CancelReleaseDialog
+          release={cancelling}
+          onClose={() => setCancelling(null)}
+          onCancelled={(r) => {
+            setCancelling(null);
+            onCancelled(`Cancelled ${r.code}: ${formatQty(r.covered)} ${r.unit} of ${r.product} is back in stock.`);
+          }}
+        />
+      )}
     </>
   );
 }
 
 /** The release plan: lots in the order they were used (smallest batch first), as they were when released. */
-function PlanDetail({ release: r, onDownload }: { release: StockAllocation; onDownload: () => void }) {
+function PlanDetail({ release: r, onDownload, onCancel }: { release: StockAllocation; onDownload: () => void; onCancel: () => void }) {
   return (
     <div className="p-3 flex flex-column gap-3">
+      {r.cancelledAt && (
+        <Message
+          severity="secondary"
+          className="w-full justify-content-start"
+          icon="pi pi-undo"
+          text={`Cancelled ${formatReleasedAt(r.cancelledAt)}${r.cancelReason ? `: ${r.cancelReason}` : ""}. The stock below went back into its lots.`}
+        />
+      )}
       <div className="flex align-items-center justify-content-between gap-3 flex-wrap">
         <div className="flex align-items-center gap-2 flex-wrap">
           <span className="font-semibold">Release plan</span>
@@ -222,7 +282,10 @@ function PlanDetail({ release: r, onDownload }: { release: StockAllocation; onDo
             Needed {formatQty(r.requested)} {r.unit} on {formatDue(r.neededOn, true)} · from {r.lines.length} lot{r.lines.length === 1 ? "" : "s"}, smallest batch first
           </span>
         </div>
-        <Button type="button" label="Download plan" icon="pi pi-download" size="small" outlined onClick={onDownload} />
+        <span className="flex gap-2">
+          {!r.cancelledAt && <Button type="button" label="Cancel release" icon="pi pi-undo" size="small" severity="danger" outlined onClick={onCancel} />}
+          <Button type="button" label="Download plan" icon="pi pi-download" size="small" outlined onClick={onDownload} />
+        </span>
       </div>
       <DataTable value={r.lines} dataKey="releaseId" className="app-table" size="small">
         <Column header="#" body={(_: StockAllocationLine, o) => o.rowIndex + 1} style={{ width: "3rem" }} />
@@ -235,5 +298,70 @@ function PlanDetail({ release: r, onDownload }: { release: StockAllocation; onDo
         <Column header="Left in lot" body={(l: StockAllocationLine) => (l.remainingAfter !== null ? `${formatQty(l.remainingAfter)} ${r.unit}` : "—")} />
       </DataTable>
     </div>
+  );
+}
+
+/** Confirms cancelling a release: lists the lots that get their stock back. */
+function CancelReleaseDialog({
+  release: r,
+  onClose,
+  onCancelled,
+}: {
+  release: StockAllocation;
+  onClose: () => void;
+  onCancelled: (r: StockAllocation) => void;
+}) {
+  const [reason, setReason] = useState("Released by mistake");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  async function cancel() {
+    setBusy(true);
+    const result = await apiRequest<StockAllocation>("POST", `/api/stock/allocations/${r.id}/cancel`, { reason: reason.trim() || undefined });
+    setBusy(false);
+    if (result.ok) onCancelled(result.data);
+    else setErrors(result.errors);
+  }
+
+  return (
+    <Dialog
+      visible
+      modal
+      draggable={false}
+      style={{ width: "32rem" }}
+      breakpoints={{ "640px": "95vw" }}
+      header={`Cancel release ${r.code}?`}
+      onHide={() => !busy && onClose()}
+      footer={
+        <div className="flex justify-content-end gap-2">
+          <Button type="button" label="Keep it" severity="secondary" outlined onClick={onClose} disabled={busy} />
+          <Button type="button" label="Cancel release" icon="pi pi-undo" severity="danger" loading={busy} onClick={cancel} />
+        </div>
+      }
+    >
+      <div className="flex flex-column gap-3">
+        <FormErrors errors={errors} />
+        <p className="m-0 line-height-3">
+          {formatQty(r.covered)} {r.unit} of {r.product} goes back into stock:
+        </p>
+        <ul className="m-0 pl-4 flex flex-column gap-1">
+          {r.lines.map((l) => (
+            <li key={l.releaseId}>
+              <span className="font-semibold" style={MONO}>
+                {l.lotCode}
+              </span>{" "}
+              +{formatQty(l.take)} {r.unit}
+            </li>
+          ))}
+        </ul>
+        <small className="text-color-secondary line-height-3">
+          The release stays listed, marked cancelled. Lots past best-before still go back, so check In stock afterwards.
+        </small>
+        <div className="flex flex-column gap-2">
+          <label htmlFor="cancel-reason">Reason (optional)</label>
+          <InputText id="cancel-reason" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </div>
+    </Dialog>
   );
 }

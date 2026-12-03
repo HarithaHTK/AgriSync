@@ -575,7 +575,7 @@ export interface AllocationPlan {
 /** One line of a release plan, as it was when released. */
 export interface StockAllocationLine {
   releaseId: string;
-  lotId: string;
+  lotId: string | null;
   lotCode: string;
   supplierName: string;
   stockedAt: string;
@@ -599,6 +599,9 @@ export interface StockAllocation {
   reason: string | null;
   /** The day it was needed for. */
   neededOn: string;
+  /** Set once cancelled: its quantities went back into the lots. */
+  cancelledAt: string | null;
+  cancelReason: string | null;
   releasedAt: string;
   lines: StockAllocationLine[];
 }

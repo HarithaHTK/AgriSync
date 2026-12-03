@@ -269,7 +269,8 @@ export class StockInsightDto {
 @ApiSchema({ name: "StockAllocationLine", description: "One line of a release plan, as it was when released." })
 export class StockAllocationLineDto {
   @ApiProperty({ format: "uuid" }) releaseId: string;
-  @ApiProperty({ format: "uuid" }) lotId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Null once the lot was removed (after cancelling)." })
+  lotId: string | null;
   @ApiProperty({ example: "LOT-261203-7KQ4MD" }) lotCode: string;
   @ApiProperty() supplierName: string;
   @ApiProperty({ format: "date" }) stockedAt: string;
@@ -292,7 +293,20 @@ export class StockAllocationDto {
   @ApiProperty() shortfall: number;
   @ApiProperty({ type: String, nullable: true }) reason: string | null;
   @ApiProperty({ format: "date", description: "The day it was needed for." }) neededOn: string;
+  @ApiProperty({ format: "date-time", type: String, nullable: true, description: "When it was cancelled; its quantities went back into the lots." })
+  cancelledAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) cancelReason: string | null;
   @ApiProperty({ format: "date-time" }) releasedAt: string;
   @ApiProperty({ type: [StockAllocationLineDto], description: "In the order the lots were used (smallest batch first)." })
   lines: StockAllocationLineDto[];
+}
+
+@ApiSchema({ name: "CancelStockAllocationRequest", description: "Undo a release, e.g. one made by mistake." })
+export class CancelStockAllocationDto {
+  @ApiPropertyOptional({ maxLength: 200, example: "Released by mistake" })
+  @IsOptional()
+  @MaxLength(200, { message: "Reason can be at most 200 characters." })
+  @IsString({ message: "Reason must be text." })
+  @Transform(trim)
+  reason?: string;
 }

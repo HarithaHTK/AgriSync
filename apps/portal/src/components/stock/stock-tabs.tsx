@@ -81,7 +81,7 @@ export function StockTabs({
       <Toast ref={toast} />
       <TabView activeIndex={STOCK_TABS.indexOf(tab)} onTabChange={(e) => choose(STOCK_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-sign-out" label="Allocate" />} />
-        <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releases.length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releases.filter((r) => !r.cancelledAt).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-box" label="In stock" count={lots.length} attention={needsAttention} attentionHint="awaiting a check or past best-before" />} />
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-history" label="History" count={history.length} />} />
@@ -106,7 +106,7 @@ export function StockTabs({
           }}
         />
       )}
-      {tab === "released" && <ReleasedPanel key={openRelease ?? "none"} releases={releases} openId={openRelease} />}
+      {tab === "released" && <ReleasedPanel key={openRelease ?? "none"} releases={releases} openId={openRelease} onCancelled={done} />}
       {tab === "in-stock" && (
         <LotsTable
           lots={lots}

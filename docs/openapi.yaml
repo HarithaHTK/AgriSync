@@ -2539,6 +2539,44 @@ paths:
       summary: Your releases from stock
       tags:
         - stock
+  /api/stock/allocations/{id}/cancel:
+    post:
+      description: >-
+        For a release made by mistake: every lot gets its quantity back. The release stays listed,
+        marked cancelled, and no longer counts as used.
+      operationId: cancelAllocation
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelStockAllocationRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockAllocation'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Release not found.
+        '409':
+          description: Already cancelled.
+      security:
+        - agrisync_session: []
+      summary: Cancel a release
+      tags:
+        - stock
   /api/stock/incoming:
     get:
       description: >-
@@ -5722,6 +5760,8 @@ components:
         lotId:
           type: string
           format: uuid
+          nullable: true
+          description: Null once the lot was removed (after cancelling).
         lotCode:
           type: string
           example: LOT-261203-7KQ4MD
@@ -5798,6 +5838,14 @@ components:
           type: string
           format: date
           description: The day it was needed for.
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was cancelled; its quantities went back into the lots.
+        cancelReason:
+          type: string
+          nullable: true
         releasedAt:
           type: string
           format: date-time
@@ -5819,8 +5867,18 @@ components:
         - shortfall
         - reason
         - neededOn
+        - cancelledAt
+        - cancelReason
         - releasedAt
         - lines
+    CancelStockAllocationRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          example: Released by mistake
+      description: Undo a release, e.g. one made by mistake.
     IncomingSupply:
       type: object
       properties:

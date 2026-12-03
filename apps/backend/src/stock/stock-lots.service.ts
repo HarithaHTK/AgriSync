@@ -22,6 +22,9 @@ type SupplyForLot = {
   demand: { productId: string | null; productName: string; unit: string };
 };
 
+/** Releases that still count: a cancelled release gave its quantity back, so it doesn't lock the lot. */
+const ACTIVE = { where: { cancelledAt: null } } as const;
+
 const USED_MESSAGE = "Stock from this delivery was already released from My stocks, so it can't be changed or un-delivered.";
 
 /**
@@ -60,13 +63,13 @@ export class StockLotsService {
 
   /** Throws when stock was already released from the supply's lot (so the delivery can't be undone). */
   async assertUntouched(tx: Prisma.TransactionClient, supplyId: string): Promise<void> {
-    const lot = await tx.stockLot.findUnique({ where: { supplyId }, select: { _count: { select: { releases: true } } } });
+    const lot = await tx.stockLot.findUnique({ where: { supplyId }, select: { _count: { select: { releases: ACTIVE } } } });
     if (lot && lot._count.releases > 0) throw new BadRequestException(USED_MESSAGE);
   }
 
   /** Throws when stock was already released from a lot of any of the demand's supplies (so it can't be deleted). */
   async assertDemandUntouched(tx: Prisma.TransactionClient, demandId: string): Promise<void> {
-    const used = await tx.stockLot.count({ where: { supply: { demandId }, releases: { some: {} } } });
+    const used = await tx.stockLot.count({ where: { supply: { demandId }, releases: { some: { cancelledAt: null } } } });
     if (used > 0) {
       throw new BadRequestException("Stock delivered for this demand was already released from My stocks, so it can't be deleted.");
     }
@@ -83,7 +86,7 @@ export class StockLotsService {
     tx: Prisma.TransactionClient,
     supply: { id: string; quantity: Prisma.Decimal; date: Date; supplierName: string },
   ): Promise<void> {
-    const lot = await tx.stockLot.findUnique({ where: { supplyId: supply.id }, include: { _count: { select: { releases: true } } } });
+    const lot = await tx.stockLot.findUnique({ where: { supplyId: supply.id }, include: { _count: { select: { releases: ACTIVE } } } });
     if (!lot) return;
     const changed = !lot.quantity.equals(supply.quantity) || toIso(lot.stockedAt) !== toIso(supply.date);
     if (changed && lot._count.releases > 0) throw new BadRequestException(USED_MESSAGE);
