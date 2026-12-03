@@ -2445,6 +2445,163 @@ paths:
       summary: Discard (part of) a lot
       tags:
         - stock
+  /api/stock/lots/{id}/market:
+    post:
+      description: >-
+        The quantity is set aside from the lot and an open offer goes up (your My stocks → On
+        market), on sale from today until the lot's best-before. Take back what doesn't sell with
+        POST /stock/market/:offerId/take-back.
+      operationId: sell
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '400':
+          description: Not inspected, past best-before, more than is left, or validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Stock lot not found.
+        '409':
+          description: The lot changed meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Post stock from a lot to the market
+      tags:
+        - stock
+  /api/stock/lots/{id}/waste:
+    post:
+      description: E.g. past best-before. Listed under GET /stock/waste.
+      operationId: waste
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WasteStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '400':
+          description: Nothing is left in the lot.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Stock lot not found.
+        '409':
+          description: The lot changed meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Move everything left in a lot to waste
+      tags:
+        - stock
+  /api/stock/waste:
+    get:
+      description: Stock moved to waste or discarded from your lots, newest first.
+      operationId: wasteRecords
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WasteRecord'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Waste records
+      tags:
+        - stock
+  /api/stock/market:
+    get:
+      description: Open ones first, newest first.
+      operationId: market
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockMarketPost'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Market posts made from your stock
+      tags:
+        - stock
+  /api/stock/market/{offerId}/take-back:
+    post:
+      description: >-
+        What hasn't sold goes back into the lot. Nothing sold: the post is removed (returns null).
+        Something sold: the post closes at what sold.
+      operationId: takeBack
+      parameters:
+        - name: offerId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMarketPost'
+        '400':
+          description: It has all sold.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Market post from stock not found.
+      security:
+        - agrisync_session: []
+      summary: Take back unsold stock from a market post
+      tags:
+        - stock
   /api/stock/allocate/preview:
     post:
       description: >-
@@ -5410,6 +5567,7 @@ components:
           enum:
             - USED
             - DISCARDED
+            - MARKET
         quantity:
           type: number
           example: 20
@@ -5483,6 +5641,14 @@ components:
           format: date
           nullable: true
           description: Last day it's expected to stay in good quality.
+        sellFrom:
+          type: string
+          format: date
+          nullable: true
+          description: From this day it counts as extra stock to sell on the market.
+        onMarket:
+          type: number
+          description: Set aside for market posts and not sold yet (not part of remaining).
         daysLeft:
           type: number
           nullable: true
@@ -5493,6 +5659,7 @@ components:
             - AWAITING_INSPECTION
             - FRESH
             - EXPIRING
+            - EXTRA
             - EXPIRED
             - DEPLETED
         inspectedBy:
@@ -5539,6 +5706,8 @@ components:
         - stockedAt
         - quality
         - bestBefore
+        - sellFrom
+        - onMarket
         - daysLeft
         - state
         - inspectedBy
@@ -5564,6 +5733,14 @@ components:
           format: date
           example: '2026-12-10'
           description: Not before the day it was stocked.
+        sellFrom:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-12-07'
+          description: >-
+            Extra from: from this day the lot counts as extra stock you can sell on the market.
+            Between the stocked day and best-before.
         inspectedBy:
           type: string
           nullable: true
@@ -5605,6 +5782,180 @@ components:
       required:
         - quantity
         - reason
+    SellStockRequest:
+      type: object
+      properties:
+        quantity:
+          type: number
+          example: 30
+        unitPrice:
+          type: number
+          example: 150
+          description: Your price in LKR per unit (up to 2 decimals).
+        visibleTo:
+          type: array
+          description: Who sees it on the market, any mix.
+          items:
+            type: string
+            enum:
+              - BUYER
+              - SELLER
+              - SUPPLIER
+        notes:
+          type: string
+          maxLength: 1000
+      description: >-
+        Post stock from a lot to the market. The quantity is set aside from the lot; take back what
+        doesn't sell.
+      required:
+        - quantity
+        - unitPrice
+        - visibleTo
+    WasteStockRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          default: Past best-before
+      description: Move everything left in a lot to waste.
+    WasteRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        wastedAt:
+          type: string
+          format: date-time
+        quantity:
+          type: number
+        reason:
+          type: string
+          nullable: true
+        lotId:
+          type: string
+          format: uuid
+          nullable: true
+        lotCode:
+          type: string
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        supplierName:
+          type: string
+        stockedAt:
+          type: string
+          format: date
+          nullable: true
+        quality:
+          type: string
+          enum:
+            - EXCELLENT
+            - GOOD
+            - FAIR
+            - POOR
+          nullable: true
+        bestBefore:
+          type: string
+          format: date
+          nullable: true
+      description: Stock moved to waste (discarded) from a lot.
+      required:
+        - id
+        - wastedAt
+        - quantity
+        - reason
+        - lotId
+        - lotCode
+        - product
+        - category
+        - unit
+        - supplierName
+        - stockedAt
+        - quality
+        - bestBefore
+    StockMarketPost:
+      type: object
+      properties:
+        offerId:
+          type: string
+          format: uuid
+        lotId:
+          type: string
+          format: uuid
+          nullable: true
+        lotCode:
+          type: string
+          nullable: true
+          example: LOT-261203-7KQ4MD
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        quantity:
+          type: number
+          description: Set aside from the lot.
+        taken:
+          type: number
+          description: Sold (in accepted requests).
+        available:
+          type: number
+          description: Not sold yet; can be taken back.
+        unitPrice:
+          type: number
+        availableFrom:
+          type: string
+          format: date
+        availableUntil:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - OPEN
+            - CLOSED
+        visibleTo:
+          type: array
+          items:
+            type: string
+            enum:
+              - BUYER
+              - SELLER
+              - SUPPLIER
+        pendingRequests:
+          type: number
+          description: Requests awaiting your decision.
+        createdAt:
+          type: string
+          format: date-time
+      description: A market post made from one of your stock lots.
+      required:
+        - offerId
+        - lotId
+        - lotCode
+        - product
+        - category
+        - unit
+        - quantity
+        - taken
+        - available
+        - unitPrice
+        - availableFrom
+        - availableUntil
+        - status
+        - visibleTo
+        - pendingRequests
+        - createdAt
     AllocateStockRequest:
       type: object
       properties:

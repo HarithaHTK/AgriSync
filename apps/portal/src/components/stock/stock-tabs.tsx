@@ -5,39 +5,42 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
-import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockInsight, StockLot } from "@/lib/types";
+import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, StockMarketPost, WasteRecord } from "@/lib/types";
 import { AllocatePanel } from "./allocate-panel";
-import { HistoryPanel } from "./history-panel";
+import { ExtraPanel } from "./extra-panel";
 import { IncomingPanel } from "./incoming-panel";
-import { DiscardDialog, InspectionDialog } from "./lot-dialogs";
+import { DiscardDialog, InspectionDialog, SellLotDialog, WasteDialog } from "./lot-dialogs";
 import { LotsTable } from "./lots-table";
 import { ReleasedPanel } from "./released-panel";
 import { STOCK_TABS, type StockTab } from "./stock-utils";
+import { WastePanel } from "./waste-panel";
 
 const HINTS: Record<StockTab, string> = {
   allocate: "",
   released: "",
   "in-stock":
-    "Each delivered supply is a lot with its own code. Print the label and mark the stock with it. Record the quality check (quality and best-before) so the lot can be allocated.",
+    "Each delivered supply is a lot with its own code. Print the label and mark the stock with it. Record the quality check (quality, best-before and, optionally, the day it becomes extra) so the lot can be allocated. Sell stock on the market from any checked lot.",
+  extra: "",
   incoming: "",
-  history: "",
+  waste: "",
   market: "",
 };
 
-type Modal = { kind: "inspect" | "discard"; lot: StockLot } | null;
+type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | null;
 
 /**
  * The buyer's My stocks: Allocate (cover a need from stock, smallest batch first), Released (every release and its
- * release plan), In stock (lots and their quality
- * records), Incoming (pending and agreed supplies), History (how stock behaved) and On market (produce for sale).
+ * release plan), In stock (lots and their quality records), Extra (sell extra stock, move what's past best-before to
+ * waste, take back unsold market stock), Incoming (pending and agreed supplies), Waste (waste records) and On market
+ * (produce for sale).
  */
 export function StockTabs({
   initialTab,
   lots,
-  history,
   releases,
   incoming,
-  insights,
+  posts,
+  waste,
   products,
   categories,
   market,
@@ -46,10 +49,11 @@ export function StockTabs({
 }: {
   initialTab: StockTab;
   lots: StockLot[];
-  history: StockLot[];
   releases: StockAllocation[];
   incoming: IncomingSupply[];
-  insights: StockInsight[];
+  /** Market posts made from stock lots. */
+  posts: StockMarketPost[];
+  waste: WasteRecord[];
   products: Product[];
   categories: ProductCategory[];
   /** The existing offers view, rendered on the server page. */
@@ -65,6 +69,8 @@ export function StockTabs({
   /** The release just made, shown expanded on the Released tab. */
   const [openRelease, setOpenRelease] = useState<string | null>(null);
   const needsAttention = lots.filter((l) => l.state === "AWAITING_INSPECTION" || l.state === "EXPIRED").length;
+  const expired = lots.filter((l) => l.state === "EXPIRED").length;
+  const extraCount = lots.filter((l) => l.state === "EXTRA").length + expired + posts.filter((p) => p.available > 0).length;
 
   function choose(next: StockTab) {
     setTab(next);
@@ -83,8 +89,9 @@ export function StockTabs({
         <TabPanel header={<TabHeader icon="pi pi-sign-out" label="Allocate" />} />
         <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releases.filter((r) => !r.cancelledAt).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-box" label="In stock" count={lots.length} attention={needsAttention} attentionHint="awaiting a check or past best-before" />} />
+        <TabPanel header={<TabHeader icon="pi pi-star" label="Extra" count={extraCount} attention={expired} attentionHint="past best-before" />} />
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-history" label="History" count={history.length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-trash" label="Waste" count={waste.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-tags" label="On market" count={offerCount} attention={pendingOfferRequests} attentionHint="requests awaiting you" />} />
       </TabView>
 
@@ -114,11 +121,21 @@ export function StockTabs({
           emptyMessage="Nothing in stock. Supplies marked Supplied under Supply & demand show up here."
           onInspect={(lot) => setModal({ kind: "inspect", lot })}
           onDiscard={(lot) => setModal({ kind: "discard", lot })}
+          onSell={(lot) => setModal({ kind: "sell", lot })}
           onCopied={(code) => toast.current?.show({ severity: "info", summary: "Copied", detail: code, life: 2500 })}
         />
       )}
+      {tab === "extra" && (
+        <ExtraPanel
+          lots={lots}
+          posts={posts}
+          onSell={(lot) => setModal({ kind: "sell", lot })}
+          onWaste={(lot) => setModal({ kind: "waste", lot })}
+          onChanged={done}
+        />
+      )}
       {tab === "incoming" && <IncomingPanel incoming={incoming} />}
-      {tab === "history" && <HistoryPanel insights={insights} lots={history} />}
+      {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
 
       {modal?.kind === "inspect" && (
@@ -128,6 +145,26 @@ export function StockTabs({
           onSaved={(lot) => {
             setModal(null);
             done(`Quality check saved for ${lot.code}.`);
+          }}
+        />
+      )}
+      {modal?.kind === "sell" && (
+        <SellLotDialog
+          lot={modal.lot}
+          onClose={() => setModal(null)}
+          onSaved={(lot) => {
+            setModal(null);
+            done(`Posted ${lot.product} from ${lot.code} to the market. Find it under Extra → On market from stock, and On market.`);
+          }}
+        />
+      )}
+      {modal?.kind === "waste" && (
+        <WasteDialog
+          lot={modal.lot}
+          onClose={() => setModal(null)}
+          onSaved={(lot) => {
+            setModal(null);
+            done(`Moved ${lot.code} to waste. It's recorded under the Waste tab.`);
           }}
         />
       )}

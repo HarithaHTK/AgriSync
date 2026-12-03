@@ -20,6 +20,7 @@ export function LotsTable({
   emptyMessage,
   onInspect,
   onDiscard,
+  onSell,
   onCopied,
 }: {
   lots: StockLot[];
@@ -28,6 +29,8 @@ export function LotsTable({
   /** In-stock actions; left out for history. */
   onInspect?: (lot: StockLot) => void;
   onDiscard?: (lot: StockLot) => void;
+  /** Post stock from the lot to the market (inspected lots within best-before). */
+  onSell?: (lot: StockLot) => void;
   onCopied?: (code: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -61,7 +64,7 @@ export function LotsTable({
       <DataTable
         value={shown}
         dataKey="id"
-        className="app-table"
+        className="app-table app-table-compact"
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
         rowExpansionTemplate={(l: StockLot) => <LotDetail lot={l} />}
@@ -71,11 +74,15 @@ export function LotsTable({
         <Column
           header="Code"
           body={(l: StockLot) => (
-            <span className="flex align-items-center gap-1 white-space-nowrap">
-              <span className="font-semibold" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>{l.code}</span>
-              <Button type="button" icon="pi pi-copy" text rounded size="small" aria-label={`Copy ${l.code}`} title="Copy code" onClick={() => copy(l.code)} />
-              <Button type="button" icon="pi pi-print" text rounded size="small" aria-label={`Print label for ${l.code}`} title="Print label" onClick={() => printLotLabel(l)} />
-            </span>
+            <div className="flex flex-column align-items-start">
+              <span className="font-semibold white-space-nowrap" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
+                {l.code}
+              </span>
+              <span className="flex gap-2 mt-1">
+                <Button type="button" icon="pi pi-copy" label="Copy" text size="small" className="p-0 text-sm" aria-label={`Copy ${l.code}`} onClick={() => copy(l.code)} />
+                <Button type="button" icon="pi pi-print" label="Label" text size="small" className="p-0 text-sm" aria-label={`Print label for ${l.code}`} onClick={() => printLotLabel(l)} />
+              </span>
+            </div>
           )}
         />
         <Column
@@ -98,6 +105,7 @@ export function LotsTable({
               <div className="flex flex-column white-space-nowrap">
                 <span>{formatDue(l.bestBefore, true)}</span>
                 {l.state !== "DEPLETED" && <small className="text-color-secondary">{daysLeftLabel(l.daysLeft)}</small>}
+                {l.sellFrom && <small className="text-blue-500">extra from {formatDue(l.sellFrom)}</small>}
               </div>
             ) : (
               <span className="text-color-secondary">—</span>
@@ -107,13 +115,20 @@ export function LotsTable({
         <Column
           header="Left"
           body={(l: StockLot) => (
-            <span className="white-space-nowrap">
-              <span className="font-semibold">{formatQty(l.remaining)}</span> / {formatQty(l.quantity)} {l.unit}
-            </span>
+            <div className="flex flex-column white-space-nowrap">
+              <span>
+                <span className="font-semibold">{formatQty(l.remaining)}</span> / {formatQty(l.quantity)} {l.unit}
+              </span>
+              {l.onMarket > 0 && (
+                <small className="text-blue-500">
+                  + {formatQty(l.onMarket)} on market
+                </small>
+              )}
+            </div>
           )}
         />
         <Column header="State" body={(l: StockLot) => <Tag value={STATE_LABELS[l.state]} severity={STATE_SEVERITY[l.state]} />} />
-        {(onInspect || onDiscard) && (
+        {(onInspect || onDiscard || onSell) && (
           <Column
             header=""
             body={(l: StockLot) => (
@@ -122,10 +137,27 @@ export function LotsTable({
                   <Button
                     type="button"
                     icon="pi pi-verified"
-                    label={l.quality ? "Re-check" : "Check quality"}
+                    // Once checked, an icon is enough; an unchecked lot keeps the full call to action.
+                    label={l.quality ? undefined : "Check quality"}
                     size="small"
-                    outlined={!!l.quality}
+                    text={!!l.quality}
+                    rounded={!!l.quality}
+                    title={l.quality ? "Re-check quality" : undefined}
+                    aria-label={l.quality ? `Re-check quality of ${l.code}` : undefined}
                     onClick={() => onInspect(l)}
+                  />
+                )}
+                {onSell && l.bestBefore && l.state !== "EXPIRED" && l.remaining > 0 && (
+                  <Button
+                    type="button"
+                    icon="pi pi-megaphone"
+                    text
+                    rounded
+                    size="small"
+                    severity={l.state === "EXTRA" ? "info" : "secondary"}
+                    aria-label={`Sell ${l.code} on market`}
+                    title="Sell on market"
+                    onClick={() => onSell(l)}
                   />
                 )}
                 {onDiscard && <Button type="button" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Discard" title="Discard" onClick={() => onDiscard(l)} />}
@@ -171,7 +203,10 @@ function LotDetail({ lot }: { lot: StockLot }) {
           <ul className="list-none m-0 p-0 flex flex-column gap-2">
             {lot.releases.map((r) => (
               <li key={r.id} className="flex align-items-center gap-2">
-                <Tag value={r.kind === "USED" ? "Used" : "Discarded"} severity={r.kind === "USED" ? "info" : "danger"} />
+                <Tag
+                  value={r.kind === "USED" ? "Used" : r.kind === "MARKET" ? "On market" : "Discarded"}
+                  severity={r.kind === "USED" ? "info" : r.kind === "MARKET" ? "success" : "danger"}
+                />
                 <span>
                   {formatQty(r.quantity)} {lot.unit}
                 </span>

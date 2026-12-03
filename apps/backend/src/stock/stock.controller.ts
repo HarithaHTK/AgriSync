@@ -16,6 +16,10 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
 import {
   AllocateStockDto,
+  SellStockDto,
+  StockMarketPostDto,
+  WasteRecordDto,
+  WasteStockDto,
   CancelStockAllocationDto,
   AllocationPlanDto,
   DiscardStockDto,
@@ -87,6 +91,59 @@ export class StockController {
     @Body() dto: DiscardStockDto,
   ): Promise<StockLotDto> {
     return this.service.discard(user, id, dto);
+  }
+
+  @Post("lots/:id/market")
+  @ApiOperation({
+    summary: "Post stock from a lot to the market",
+    description:
+      "The quantity is set aside from the lot and an open offer goes up (your My stocks → On market), on sale from " +
+      "today until the lot's best-before. Take back what doesn't sell with POST /stock/market/:offerId/take-back.",
+  })
+  @ApiCreatedResponse({ type: StockLotDto })
+  @ApiBadRequestResponse({ description: "Not inspected, past best-before, more than is left, or validation failed." })
+  @ApiNotFoundResponse({ description: "Stock lot not found." })
+  @ApiConflictResponse({ description: "The lot changed meanwhile." })
+  sell(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SellStockDto): Promise<StockLotDto> {
+    return this.service.sell(user, id, dto);
+  }
+
+  @Post("lots/:id/waste")
+  @ApiOperation({ summary: "Move everything left in a lot to waste", description: "E.g. past best-before. Listed under GET /stock/waste." })
+  @ApiCreatedResponse({ type: StockLotDto })
+  @ApiBadRequestResponse({ description: "Nothing is left in the lot." })
+  @ApiNotFoundResponse({ description: "Stock lot not found." })
+  @ApiConflictResponse({ description: "The lot changed meanwhile." })
+  waste(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: WasteStockDto): Promise<StockLotDto> {
+    return this.service.waste(user, id, dto);
+  }
+
+  @Get("waste")
+  @ApiOperation({ summary: "Waste records", description: "Stock moved to waste or discarded from your lots, newest first." })
+  @ApiOkResponse({ type: [WasteRecordDto] })
+  wasteRecords(@CurrentUser() user: User): Promise<WasteRecordDto[]> {
+    return this.service.listWaste(user);
+  }
+
+  @Get("market")
+  @ApiOperation({ summary: "Market posts made from your stock", description: "Open ones first, newest first." })
+  @ApiOkResponse({ type: [StockMarketPostDto] })
+  market(@CurrentUser() user: User): Promise<StockMarketPostDto[]> {
+    return this.service.listMarket(user);
+  }
+
+  @Post("market/:offerId/take-back")
+  @ApiOperation({
+    summary: "Take back unsold stock from a market post",
+    description:
+      "What hasn't sold goes back into the lot. Nothing sold: the post is removed (returns null). Something sold: the " +
+      "post closes at what sold.",
+  })
+  @ApiCreatedResponse({ type: StockMarketPostDto })
+  @ApiBadRequestResponse({ description: "It has all sold." })
+  @ApiNotFoundResponse({ description: "Market post from stock not found." })
+  takeBack(@CurrentUser() user: User, @Param("offerId", ParseUUIDPipe) offerId: string): Promise<StockMarketPostDto | null> {
+    return this.service.takeBack(user, offerId);
   }
 
   @Post("allocate/preview")

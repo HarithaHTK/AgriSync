@@ -81,6 +81,33 @@ export class StockLotsService {
     await tx.stockLot.deleteMany({ where: { supplyId } });
   }
 
+  /**
+   * Gives a market post's unsold quantity (offer.available) back to the lot it was posted from. The MARKET release
+   * shrinks to what sold. Nothing sold: the release is cancelled and the offer deleted. Otherwise the offer closes at
+   * what sold. No-op for offers not posted from stock. Used by "take back" and when the poster deletes the offer.
+   */
+  async returnFromOffer(tx: Prisma.TransactionClient, offerId: string, opts: { deleteIfUnsold?: boolean } = { deleteIfUnsold: true }): Promise<void> {
+    const offer = await tx.produceOffer.findUnique({ where: { id: offerId }, include: { stockRelease: true } });
+    if (!offer?.stockLotId) return;
+    const back = offer.available;
+    if (back.gt(0)) await tx.stockLot.update({ where: { id: offer.stockLotId }, data: { remaining: { increment: back } } });
+    const sold = offer.taken;
+    if (offer.stockRelease) {
+      await tx.stockRelease.update({
+        where: { id: offer.stockRelease.id },
+        data: sold.gt(0) ? { quantity: sold } : { cancelledAt: new Date(), offerId: null },
+      });
+    }
+    if (sold.lte(0)) {
+      if (opts.deleteIfUnsold) await tx.produceOffer.delete({ where: { id: offerId } });
+    } else {
+      await tx.produceOffer.update({
+        where: { id: offerId },
+        data: { quantity: sold, available: 0, status: "CLOSED", autoClosed: false, closedAt: new Date() },
+      });
+    }
+  }
+
   /** Copies edits of a delivered supply (quantity, day, supplier) onto its lot. */
   async syncFromSupply(
     tx: Prisma.TransactionClient,

@@ -9,7 +9,8 @@ import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { StockLot, StockQuality } from "@/lib/types";
+import { formatLkr, type MarketRole, type StockLot, type StockQuality } from "@/lib/types";
+import { AudiencePicker, PRODUCE_HINTS, audienceLabel } from "../market/audience-picker";
 import { fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
@@ -61,6 +62,7 @@ function FormDialog({
 export function InspectionDialog({ lot, onClose, onSaved }: { lot: StockLot; onClose: () => void; onSaved: (lot: StockLot) => void }) {
   const [quality, setQuality] = useState<StockQuality | null>(lot.quality);
   const [bestBefore, setBestBefore] = useState<Date | null>(lot.bestBefore ? fromIsoDate(lot.bestBefore) : null);
+  const [sellFrom, setSellFrom] = useState<Date | null>(lot.sellFrom ? fromIsoDate(lot.sellFrom) : null);
   const [inspectedBy, setInspectedBy] = useState(lot.inspectedBy ?? "");
   const [storageLocation, setStorageLocation] = useState(lot.storageLocation ?? "");
   const [temperatureC, setTemperatureC] = useState<number | null>(lot.temperatureC);
@@ -77,11 +79,15 @@ export function InspectionDialog({ lot, onClose, onSaved }: { lot: StockLot; onC
     if (!quality) problems.push("Choose the quality.");
     if (!bestBefore) problems.push("Choose the best-before date.");
     else if (toIsoDate(bestBefore) < lot.stockedAt) problems.push("Best-before can't be before the day it was stocked.");
+    if (sellFrom && bestBefore && (toIsoDate(sellFrom) < lot.stockedAt || toIsoDate(sellFrom) > toIsoDate(bestBefore))) {
+      problems.push("The extra-from day must be between the day it was stocked and best-before.");
+    }
     if (problems.length) return setErrors(problems);
     setBusy(true);
     const result = await apiRequest<StockLot>("PATCH", `/api/stock/lots/${lot.id}/inspection`, {
       quality,
       bestBefore: toIsoDate(bestBefore!),
+      sellFrom: sellFrom ? toIsoDate(sellFrom) : null,
       inspectedBy: inspectedBy.trim() || null,
       storageLocation: storageLocation.trim() || null,
       temperatureC,
@@ -118,6 +124,21 @@ export function InspectionDialog({ lot, onClose, onSaved }: { lot: StockLot; onC
               readOnlyInput
             />
             <small className="text-color-secondary">Last day it should stay in good quality.</small>
+          </div>
+          <div className="col-12 sm:col-6 flex flex-column gap-2">
+            <label htmlFor="lot-sell-from">Extra from (optional)</label>
+            <Calendar
+              inputId="lot-sell-from"
+              value={sellFrom}
+              minDate={stockedAt}
+              maxDate={bestBefore ?? undefined}
+              onChange={(e) => setSellFrom((e.value as Date | null) ?? null)}
+              dateFormat="dd M yy"
+              showIcon
+              showButtonBar
+              readOnlyInput
+            />
+            <small className="text-color-secondary">From this day it counts as extra stock you can sell on the market.</small>
           </div>
           <div className="col-12 sm:col-6 flex flex-column gap-2">
             <label htmlFor="lot-inspector">Checked by (optional)</label>
@@ -183,6 +204,106 @@ export function DiscardDialog({ lot, onClose, onSaved }: { lot: StockLot; onClos
             <label htmlFor="discard-reason">Reason</label>
             <InputText id="discard-reason" value={reason} maxLength={200} placeholder="e.g. Spoiled" onChange={(e) => setReason(e.target.value)} />
           </div>
+        </div>
+      </form>
+    </FormDialog>
+  );
+}
+
+/**
+ * Post stock from a lot to the market. The quantity is set aside from the lot right away; it's on sale from today
+ * until best-before, and what doesn't sell can be taken back from the Extra tab.
+ */
+export function SellLotDialog({ lot, onClose, onSaved }: { lot: StockLot; onClose: () => void; onSaved: (lot: StockLot) => void }) {
+  const [quantity, setQuantity] = useState<number | null>(lot.remaining);
+  const [unitPrice, setUnitPrice] = useState<number | null>(null);
+  const [visibleTo, setVisibleTo] = useState<MarketRole[]>(["BUYER", "SELLER"]);
+  const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const formId = "sell-lot-form";
+  const total = quantity && unitPrice !== null ? Math.round(quantity * unitPrice * 100) / 100 : null;
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const problems: string[] = [];
+    if (!quantity || quantity <= 0) problems.push("Enter how much to sell.");
+    else if (quantity > lot.remaining) problems.push(`Only ${formatQty(lot.remaining)} ${lot.unit} is left.`);
+    if (unitPrice === null) problems.push("Enter your unit price.");
+    if (!visibleTo.length) problems.push("Choose who can see it on the market.");
+    if (problems.length) return setErrors(problems);
+    setBusy(true);
+    const result = await apiRequest<StockLot>("POST", `/api/stock/lots/${lot.id}/market`, {
+      quantity,
+      unitPrice,
+      visibleTo,
+      notes: notes.trim() || undefined,
+    });
+    setBusy(false);
+    if (result.ok) onSaved(result.data);
+    else setErrors(result.errors);
+  }
+
+  return (
+    <FormDialog header={`Sell on market · ${lot.code}`} formId={formId} busy={busy} submitLabel="Post to market" submitIcon="pi pi-megaphone" onClose={onClose}>
+      <form id={formId} className="flex flex-column gap-3" onSubmit={onSubmit} noValidate>
+        <FormErrors errors={errors} />
+        <p className="m-0 text-color-secondary line-height-3">
+          {lot.product} from {lot.supplierName}, {formatQty(lot.remaining)} {lot.unit} left. It&apos;s on sale from today until best-before (
+          {lot.bestBefore ? formatDue(lot.bestBefore, true) : "—"}). The quantity is set aside from this lot now; take back what doesn&apos;t sell
+          from the Extra tab.
+        </p>
+        <div className="grid">
+          <div className="col-12 sm:col-6 flex flex-column gap-2">
+            <label htmlFor="sell-qty">Quantity ({lot.unit})</label>
+            <InputNumber inputId="sell-qty" value={quantity} mode="decimal" maxFractionDigits={3} min={0} max={lot.remaining} onValueChange={(e) => setQuantity(e.value ?? null)} />
+          </div>
+          <div className="col-12 sm:col-6 flex flex-column gap-2">
+            <label htmlFor="sell-price">Price (Rs. per {lot.unit})</label>
+            <InputNumber inputId="sell-price" value={unitPrice} mode="decimal" minFractionDigits={2} maxFractionDigits={2} min={0} placeholder="0.00" onValueChange={(e) => setUnitPrice(e.value ?? null)} />
+            <small className="text-color-secondary">{total !== null ? `All of it: ${formatLkr(total)}` : " "}</small>
+          </div>
+          <div className="col-12 flex flex-column gap-2">
+            <label htmlFor="sell-notes">Notes (optional)</label>
+            <InputTextarea id="sell-notes" value={notes} rows={2} maxLength={1000} autoResize onChange={(e) => setNotes(e.target.value)} />
+          </div>
+        </div>
+        <AudiencePicker value={visibleTo} onChange={setVisibleTo} hints={PRODUCE_HINTS} />
+        {visibleTo.length > 0 && (
+          <small className="text-color-secondary">All {audienceLabel(visibleTo)} on AgriSync will see it and can request part of it.</small>
+        )}
+      </form>
+    </FormDialog>
+  );
+}
+
+/** Move everything left in a lot to waste (e.g. past best-before). */
+export function WasteDialog({ lot, onClose, onSaved }: { lot: StockLot; onClose: () => void; onSaved: (lot: StockLot) => void }) {
+  const [reason, setReason] = useState(lot.state === "EXPIRED" ? "Past best-before" : "");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const formId = "waste-form";
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    const result = await apiRequest<StockLot>("POST", `/api/stock/lots/${lot.id}/waste`, { reason: reason.trim() || undefined });
+    setBusy(false);
+    if (result.ok) onSaved(result.data);
+    else setErrors(result.errors);
+  }
+
+  return (
+    <FormDialog header={`Move to waste · ${lot.code}`} formId={formId} busy={busy} submitLabel={`Move ${formatQty(lot.remaining)} ${lot.unit} to waste`} submitIcon="pi pi-trash" danger onClose={onClose}>
+      <form id={formId} className="flex flex-column gap-3" onSubmit={onSubmit} noValidate>
+        <FormErrors errors={errors} />
+        <p className="m-0 line-height-3">
+          All {formatQty(lot.remaining)} {lot.unit} of {lot.product} left in this lot goes to waste
+          {lot.bestBefore ? ` (best-before was ${formatDue(lot.bestBefore, true)})` : ""}. It&apos;s recorded under the Waste tab.
+        </p>
+        <div className="flex flex-column gap-2">
+          <label htmlFor="waste-reason">Reason</label>
+          <InputText id="waste-reason" value={reason} maxLength={200} placeholder="e.g. Past best-before, spoiled" onChange={(e) => setReason(e.target.value)} />
         </div>
       </form>
     </FormDialog>

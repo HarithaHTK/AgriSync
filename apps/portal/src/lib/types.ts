@@ -506,9 +506,11 @@ export interface ProduceOffer {
 // ---- Stock (buyer's lots from delivered supplies) ----
 
 export type StockQuality = "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
-export type StockReleaseKind = "USED" | "DISCARDED";
+/** MARKET: set aside for a market post (what doesn't sell can be taken back). */
+export type StockReleaseKind = "USED" | "DISCARDED" | "MARKET";
 /** AWAITING_INSPECTION lots aren't allocated; EXPIRING is within 2 days of best-before. */
-export type StockLotState = "AWAITING_INSPECTION" | "FRESH" | "EXPIRING" | "EXPIRED" | "DEPLETED";
+/** EXTRA: its extra-from day is reached, so it can be sold on the market until best-before. */
+export type StockLotState = "AWAITING_INSPECTION" | "FRESH" | "EXPIRING" | "EXTRA" | "EXPIRED" | "DEPLETED";
 
 export interface StockRelease {
   id: string;
@@ -533,6 +535,10 @@ export interface StockLot {
   stockedAt: string;
   quality: StockQuality | null;
   bestBefore: string | null;
+  /** From this day it counts as extra stock to sell on the market. */
+  sellFrom: string | null;
+  /** Set aside for market posts and not sold yet (not part of remaining). */
+  onMarket: number;
   daysLeft: number | null;
   state: StockLotState;
   inspectedBy: string | null;
@@ -668,4 +674,44 @@ export interface StockInsight {
   incomingPending: number;
   incomingAgreed: number;
   lastStockedAt: string | null;
+}
+
+/** A market post made from one of the buyer's stock lots. */
+export interface StockMarketPost {
+  offerId: string;
+  lotId: string | null;
+  lotCode: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  /** Set aside from the lot. */
+  quantity: number;
+  /** Sold. */
+  taken: number;
+  /** Not sold yet; can be taken back. */
+  available: number;
+  unitPrice: number;
+  availableFrom: string;
+  availableUntil: string | null;
+  status: ProduceOfferStatus;
+  visibleTo: MarketRole[];
+  pendingRequests: number;
+  createdAt: string;
+}
+
+/** Stock moved to waste (discarded) from a lot. */
+export interface WasteRecord {
+  id: string;
+  wastedAt: string;
+  quantity: number;
+  reason: string | null;
+  lotId: string | null;
+  lotCode: string;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  stockedAt: string | null;
+  quality: StockQuality | null;
+  bestBefore: string | null;
 }

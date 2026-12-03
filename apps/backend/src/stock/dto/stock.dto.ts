@@ -1,18 +1,19 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
-import { MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
+import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
 
 export const STOCK_QUALITIES = ["EXCELLENT", "GOOD", "FAIR", "POOR"] as const;
 export type StockQualityName = (typeof STOCK_QUALITIES)[number];
-export const STOCK_RELEASE_KINDS = ["USED", "DISCARDED"] as const;
+export const STOCK_RELEASE_KINDS = ["USED", "DISCARDED", "MARKET"] as const;
 export type StockReleaseKindName = (typeof STOCK_RELEASE_KINDS)[number];
 /**
  * Where a lot stands today. AWAITING_INSPECTION: no quality / best-before yet, so it isn't allocated. FRESH / EXPIRING
- * (best-before within 2 days) / EXPIRED (best-before passed) / DEPLETED (nothing left).
+ * (best-before within 2 days) / EXTRA (its extra-from day is reached: sell it on the market until best-before) /
+ * EXPIRED (best-before passed) / DEPLETED (nothing left).
  */
-export const STOCK_LOT_STATES = ["AWAITING_INSPECTION", "FRESH", "EXPIRING", "EXPIRED", "DEPLETED"] as const;
+export const STOCK_LOT_STATES = ["AWAITING_INSPECTION", "FRESH", "EXPIRING", "EXTRA", "EXPIRED", "DEPLETED"] as const;
 export type StockLotStateName = (typeof STOCK_LOT_STATES)[number];
 /** IN_STOCK: lots with something left (expired ones included, so they can be discarded). HISTORY: emptied lots. */
 export const STOCK_LOT_VIEWS = ["IN_STOCK", "HISTORY"] as const;
@@ -49,6 +50,9 @@ export class StockLotDto {
   @ApiProperty({ enum: STOCK_QUALITIES, nullable: true, description: "Quality when stocked." }) quality: StockQualityName | null;
   @ApiProperty({ format: "date", type: String, nullable: true, description: "Last day it's expected to stay in good quality." })
   bestBefore: string | null;
+  @ApiProperty({ format: "date", type: String, nullable: true, description: "From this day it counts as extra stock to sell on the market." })
+  sellFrom: string | null;
+  @ApiProperty({ description: "Set aside for market posts and not sold yet (not part of remaining)." }) onMarket: number;
   @ApiProperty({ type: Number, nullable: true, description: "Days until best-before (negative once passed)." })
   daysLeft: number | null;
   @ApiProperty({ enum: STOCK_LOT_STATES }) state: StockLotStateName;
@@ -84,6 +88,19 @@ export class InspectStockLotDto {
   @Matches(DATE, { message: "Choose the best-before date." })
   @IsString({ message: "Choose the best-before date." })
   bestBefore: string;
+
+  @ApiPropertyOptional({
+    format: "date",
+    type: String,
+    nullable: true,
+    example: "2026-12-07",
+    description: "Extra from: from this day the lot counts as extra stock you can sell on the market. Between the stocked day and best-before.",
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Matches(DATE, { message: "Choose the extra-from day." })
+  @IsString({ message: "Choose the extra-from day." })
+  sellFrom?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
   @IsOptional()
@@ -367,4 +384,81 @@ export class CancelStockAllocationDto {
   @IsString({ message: "Reason must be text." })
   @Transform(trim)
   reason?: string;
+}
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "SellStockRequest",
+  description: "Post stock from a lot to the market. The quantity is set aside from the lot; take back what doesn't sell.",
+})
+export class SellStockDto {
+  @ApiProperty({ example: 30 })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much to sell (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiProperty({ example: 150, description: "Your price in LKR per unit (up to 2 decimals)." })
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter your unit price (up to 2 decimals)." })
+  unitPrice: number;
+
+  @ApiProperty({ enum: MARKET_ROLES, isArray: true, description: "Who sees it on the market, any mix." })
+  @IsVisibleTo()
+  visibleTo: MarketRoleName[];
+
+  @ApiPropertyOptional({ maxLength: 1000 })
+  @IsOptional()
+  @MaxLength(1000, { message: "Notes can be at most 1000 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string;
+}
+
+@ApiSchema({ name: "WasteStockRequest", description: "Move everything left in a lot to waste." })
+export class WasteStockDto {
+  @ApiPropertyOptional({ maxLength: 200, default: "Past best-before" })
+  @IsOptional()
+  @MaxLength(200, { message: "Reason can be at most 200 characters." })
+  @IsString({ message: "Reason must be text." })
+  @Transform(trim)
+  reason?: string;
+}
+
+@ApiSchema({ name: "StockMarketPost", description: "A market post made from one of your stock lots." })
+export class StockMarketPostDto {
+  @ApiProperty({ format: "uuid" }) offerId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) lotId: string | null;
+  @ApiProperty({ type: String, nullable: true, example: "LOT-261203-7KQ4MD" }) lotCode: string | null;
+  @ApiProperty() product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty() unit: string;
+  @ApiProperty({ description: "Set aside from the lot." }) quantity: number;
+  @ApiProperty({ description: "Sold (in accepted requests)." }) taken: number;
+  @ApiProperty({ description: "Not sold yet; can be taken back." }) available: number;
+  @ApiProperty() unitPrice: number;
+  @ApiProperty({ format: "date" }) availableFrom: string;
+  @ApiProperty({ format: "date", type: String, nullable: true }) availableUntil: string | null;
+  @ApiProperty({ enum: ["DRAFT", "OPEN", "CLOSED"] }) status: "DRAFT" | "OPEN" | "CLOSED";
+  @ApiProperty({ enum: MARKET_ROLES, isArray: true }) visibleTo: MarketRoleName[];
+  @ApiProperty({ description: "Requests awaiting your decision." }) pendingRequests: number;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+}
+
+@ApiSchema({ name: "WasteRecord", description: "Stock moved to waste (discarded) from a lot." })
+export class WasteRecordDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ format: "date-time" }) wastedAt: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ type: String, nullable: true }) reason: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) lotId: string | null;
+  @ApiProperty() lotCode: string;
+  @ApiProperty() product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty() unit: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ format: "date", type: String, nullable: true }) stockedAt: string | null;
+  @ApiProperty({ enum: STOCK_QUALITIES, nullable: true }) quality: StockQualityName | null;
+  @ApiProperty({ format: "date", type: String, nullable: true }) bestBefore: string | null;
 }

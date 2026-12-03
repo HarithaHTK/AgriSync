@@ -2,7 +2,7 @@ import type { StockLot, StockLotState, StockQuality } from "@/lib/types";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 
 /** Tabs on My stocks, kept in `?tab=`. Lives here (not in the client component) so the server page can read it. */
-export const STOCK_TABS = ["allocate", "released", "in-stock", "incoming", "history", "market"] as const;
+export const STOCK_TABS = ["allocate", "released", "in-stock", "extra", "incoming", "waste", "market"] as const;
 export type StockTab = (typeof STOCK_TABS)[number];
 
 /** The `?tab=` value as a tab, or the first tab (Allocate). */
@@ -22,6 +22,7 @@ export const STATE_LABELS: Record<StockLotState, string> = {
   AWAITING_INSPECTION: "Awaiting inspection",
   FRESH: "Good",
   EXPIRING: "Use soon",
+  EXTRA: "Extra · sell",
   EXPIRED: "Past best-before",
   DEPLETED: "Used up",
 };
@@ -29,6 +30,7 @@ export const STATE_SEVERITY: Record<StockLotState, "secondary" | "success" | "wa
   AWAITING_INSPECTION: "secondary",
   FRESH: "success",
   EXPIRING: "warning",
+  EXTRA: "info",
   EXPIRED: "danger",
   DEPLETED: "info",
 };
