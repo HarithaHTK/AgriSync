@@ -502,3 +502,101 @@ export interface ProduceOffer {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---- Stock (buyer's lots from delivered supplies) ----
+
+export type StockQuality = "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
+export type StockReleaseKind = "USED" | "DISCARDED";
+/** AWAITING_INSPECTION lots aren't allocated; EXPIRING is within 2 days of best-before. */
+export type StockLotState = "AWAITING_INSPECTION" | "FRESH" | "EXPIRING" | "EXPIRED" | "DEPLETED";
+
+export interface StockRelease {
+  id: string;
+  kind: StockReleaseKind;
+  quantity: number;
+  reason: string | null;
+  releasedAt: string;
+}
+
+/** One delivered supply in stock. `code` is marked on the physical stock. */
+export interface StockLot {
+  id: string;
+  code: string;
+  supplyId: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  quantity: number;
+  remaining: number;
+  stockedAt: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  daysLeft: number | null;
+  state: StockLotState;
+  inspectedBy: string | null;
+  inspectedAt: string | null;
+  storageLocation: string | null;
+  temperatureC: number | null;
+  moisturePct: number | null;
+  notes: string | null;
+  /** Newest first. */
+  releases: StockRelease[];
+  createdAt: string;
+}
+
+export interface AllocationLine {
+  lot: StockLot;
+  take: number;
+  remainingAfter: number;
+}
+
+/** Which lots cover a need, smallest batch first. */
+export interface AllocationPlan {
+  product: string;
+  unit: string | null;
+  requested: number;
+  covered: number;
+  shortfall: number;
+  available: number;
+  lines: AllocationLine[];
+  skipped: { expiredLots: number; expiredQuantity: number; awaitingInspectionLots: number; awaitingInspectionQuantity: number };
+  released: boolean;
+}
+
+/** An accepted supply on its way: PENDING may come, AGREED is confirmed. */
+export interface IncomingSupply {
+  id: string;
+  demandId: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  date: string;
+  quantity: number;
+  unitPrice: number | null;
+  status: "PENDING" | "AGREED";
+  notes: string | null;
+}
+
+/** How a product's stock behaved, from its lot history. */
+export interface StockInsight {
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  lots: number;
+  received: number;
+  inStock: number;
+  used: number;
+  discarded: number;
+  expired: number;
+  wastePct: number;
+  avgShelfLifeDays: number | null;
+  avgDaysToDeplete: number | null;
+  incomingPending: number;
+  incomingAgreed: number;
+  lastStockedAt: string | null;
+}

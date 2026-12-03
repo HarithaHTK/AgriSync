@@ -42,12 +42,15 @@ export function MyOffersView({
   viewer,
   ordersHref,
   posterName,
+  title = "My stocks",
 }: {
   offers: ProduceOffer[];
   viewer: "BUYER" | "SELLER" | "SUPPLIER";
   ordersHref: string;
   /** The viewer's name, shown as "Posted by" in the add-to-market preview. */
   posterName: string;
+  /** Card title; buyers show it as the "Produce for sale" tab of My stocks. */
+  title?: string;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -67,7 +70,7 @@ export function MyOffersView({
       <SectionCard
         title={
           <span>
-            My stocks {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
+            {title} {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
         actions={<Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
