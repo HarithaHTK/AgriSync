@@ -39,20 +39,28 @@ export function OrdersTabs({
 
   return (
     <>
-      <div className="flex justify-content-end gap-2 mb-2">
-        <DealsTransfer
-          kind="orders"
-          title={tab === "to-fill" ? "Orders to fill" : "Orders placed by me"}
-          rows={tab === "to-fill" ? orders.map(toFillRow) : placed.map(buyingRow("placed"))}
-        />
-      </div>
       <TabView activeIndex={ORDER_TABS.indexOf(tab)} onTabChange={(e) => choose(ORDER_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="To fill" count={openToFill} />} />
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Placed by me" count={placed.filter(isPlacedOpen).length} />} />
       </TabView>
 
-      {tab === "to-fill" && <OrdersView orders={orders} basePath={basePath} canSplit title="Orders to fill" />}
-      {tab === "placed" && <PlacedOrdersView placed={placed} orders={orders} basePath={basePath} />}
+      {tab === "to-fill" && (
+        <OrdersView
+          orders={orders}
+          basePath={basePath}
+          canSplit
+          title="Orders to fill"
+          extraActions={<DealsTransfer kind="orders" title="Orders to fill" rows={orders.map(toFillRow)} />}
+        />
+      )}
+      {tab === "placed" && (
+        <PlacedOrdersView
+          placed={placed}
+          orders={orders}
+          basePath={basePath}
+          extraActions={<DealsTransfer kind="orders" title="Orders placed by me" rows={placed.map(buyingRow("placed"))} />}
+        />
+      )}
     </>
   );
 }

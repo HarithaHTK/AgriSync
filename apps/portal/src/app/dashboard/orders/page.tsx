@@ -29,10 +29,13 @@ export default async function BuyerOrdersPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <div className="flex justify-content-end gap-2 mb-2">
-        <DealsTransfer kind="orders" title="Orders to fill" rows={orders.map(toFillRow)} />
-      </div>
-      <OrdersView orders={orders} basePath="/dashboard" canSplit={false} title="Orders to fill" />
+      <OrdersView
+        orders={orders}
+        basePath="/dashboard"
+        canSplit={false}
+        title="Orders to fill"
+        extraActions={<DealsTransfer kind="orders" title="Orders to fill" rows={orders.map(toFillRow)} />}
+      />
     </>
   );
 }

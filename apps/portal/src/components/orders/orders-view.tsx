@@ -10,7 +10,7 @@ import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { usePagination } from "@/lib/pagination";
 import { formatLkr, PERIOD_LABELS, type SellerOrder } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
@@ -31,11 +31,14 @@ const STATUS_FILTER = [
 export function OrdersView({
   orders,
   basePath,
+  extraActions,
   canSplit,
   title = "Orders",
 }: {
   orders: SellerOrder[];
   title?: string;
+  /** More buttons beside this card's own (e.g. Download / Upload). */
+  extraActions?: ReactNode;
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: string;
   /** Sellers split orders across suppliers; suppliers fill them themselves. */
@@ -63,7 +66,14 @@ export function OrdersView({
   return (
     <SectionCard
       title={<span>{title} {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
-      actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
+      actions={
+        <>
+          {extraActions}
+          <Link href={`${basePath}/requests`}>
+            <Button type="button" label="My requests" icon="pi pi-send" outlined size="small" />
+          </Link>
+        </>
+      }
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">

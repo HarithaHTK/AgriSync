@@ -12,7 +12,7 @@ import { InputText } from "primereact/inputtext";
 import { SelectButton } from "primereact/selectbutton";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { usePagination } from "@/lib/pagination";
 import { formatLkr, type OfferRequest, type SellerOrder } from "@/lib/types";
 import { OfferDialog } from "../offers/offer-dialog";
@@ -40,11 +40,14 @@ export function PlacedOrdersView({
   placed,
   orders,
   basePath,
+  extraActions,
 }: {
   placed: OfferRequest[];
   orders: SellerOrder[];
   /** "/seller" or "/supplier". */
   basePath: string;
+  /** More buttons beside this card's own (e.g. Download / Upload). */
+  extraActions?: ReactNode;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -70,9 +73,12 @@ export function PlacedOrdersView({
       <SectionCard
         title={<span>Orders placed by me {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
         actions={
-          <Link href={`${basePath}/feed?tab=sellers`}>
-            <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
-          </Link>
+          <>
+            {extraActions}
+            <Link href={`${basePath}/feed?tab=sellers`}>
+              <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
+            </Link>
+          </>
         }
         flush
       >

@@ -58,19 +58,19 @@ export function MyRequestsTabs({
   return (
     <>
       <Toast ref={toast} />
-      <div className="flex justify-content-end gap-2 mb-2">
-        <DealsTransfer
-          kind="requests"
-          title={tab === "selling" ? "Requests to sell" : "Requests to buy"}
-          rows={tab === "selling" ? supplyRequests.map(sellingRow) : offerRequests.map(buyingRow("buying"))}
-        />
-      </div>
       <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingSelling} />} />
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />
       </TabView>
 
-      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
+      {tab === "selling" && (
+        <SellerRequestsView
+          requests={supplyRequests}
+          basePath={basePath}
+          title="Requests to sell"
+          extraActions={<DealsTransfer kind="requests" title="Requests to sell" rows={supplyRequests.map(sellingRow)} />}
+        />
+      )}
       {tab === "buying" && (
         <>
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
@@ -89,6 +89,7 @@ export function MyRequestsTabs({
             }
             actions={
               <>
+                <DealsTransfer kind="requests" title="Requests to buy" rows={offerRequests.map(buyingRow("buying"))} />
                 {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
                 <Link href={`${marketHrefOf(basePath)}?tab=${isBuyer ? "buyers" : "sellers"}`}>
                   <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
