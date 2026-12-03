@@ -33,6 +33,13 @@ export const STATE_SEVERITY: Record<StockLotState, "secondary" | "success" | "wa
   DEPLETED: "info",
 };
 
+/** How long a lot stays good after the needed day: "last good day", "1 day to spare", "5 days to spare". */
+export function spareLabel(days: number | null): string {
+  if (days === null) return "";
+  if (days <= 0) return "last good day";
+  return `${days} day${days === 1 ? "" : "s"} to spare`;
+}
+
 /** "in 3 days", "today", "2 days ago". */
 export function daysLeftLabel(days: number | null): string {
   if (days === null) return "";

@@ -125,7 +125,7 @@ export class InspectStockLotDto {
   name: "AllocateStockRequest",
   description:
     "How much of a product you need. Choose it by productId (from /api/products) or by product name for supplies " +
-    "on demands without a product. Lots that are inspected, still within best-before and not empty are used, " +
+    "on demands without a product. Lots that are inspected, still within best-before on the needed day and not empty are used, " +
     "smallest batch first (ties: earliest best-before), so big batches stay whole and easy to sell.",
 })
 export class AllocateStockDto {
@@ -147,6 +147,16 @@ export class AllocateStockDto {
   @Min(0.001, { message: "Quantity must be more than 0." })
   @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much you need (up to 3 decimals)." })
   quantity: number;
+
+  @ApiPropertyOptional({
+    format: "date",
+    example: "2026-12-10",
+    description: "The day it's needed (default today). A later day plans ahead: only lots still within best-before on that day are used.",
+  })
+  @IsOptional()
+  @Matches(DATE, { message: "Choose the day it's needed." })
+  @IsString({ message: "Choose the day it's needed." })
+  date?: string;
 
   @ApiPropertyOptional({ maxLength: 200, description: "What it's released for (only used when releasing)." })
   @IsOptional()
@@ -171,14 +181,25 @@ export class AllocationSkippedDto {
   @ApiProperty() awaitingInspectionQuantity: number;
 }
 
+@ApiSchema({ name: "AllocationIncoming", description: "Supplies expected by the needed day; they can't be allocated until delivered and checked." })
+export class AllocationIncomingDto {
+  @ApiProperty() agreedSupplies: number;
+  @ApiProperty() agreedQuantity: number;
+  @ApiProperty() pendingSupplies: number;
+  @ApiProperty() pendingQuantity: number;
+}
+
 @ApiSchema({ name: "AllocationPlan", description: "Which lots cover the need, in release order." })
 export class AllocationPlanDto {
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ type: String, nullable: true, example: "kg" }) unit: string | null;
+  @ApiProperty({ format: "date", description: "The day it's needed; lots are checked against this day." }) neededOn: string;
   @ApiProperty({ example: 50 }) requested: number;
   @ApiProperty({ example: 50 }) covered: number;
   @ApiProperty({ example: 0 }) shortfall: number;
   @ApiProperty({ example: 120, description: "Usable stock before this allocation." }) available: number;
+  @ApiProperty({ type: () => AllocationIncomingDto, description: "Supplies of this product expected by the needed day (not in stock yet)." })
+  incoming: AllocationIncomingDto;
   @ApiProperty({ type: [AllocationLineDto] }) lines: AllocationLineDto[];
   @ApiProperty({ type: AllocationSkippedDto }) skipped: AllocationSkippedDto;
   @ApiProperty({ description: "True when the stock was released (POST /stock/allocate), false for a preview." }) released: boolean;
@@ -270,6 +291,7 @@ export class StockAllocationDto {
   @ApiProperty() covered: number;
   @ApiProperty() shortfall: number;
   @ApiProperty({ type: String, nullable: true }) reason: string | null;
+  @ApiProperty({ format: "date", description: "The day it was needed for." }) neededOn: string;
   @ApiProperty({ format: "date-time" }) releasedAt: string;
   @ApiProperty({ type: [StockAllocationLineDto], description: "In the order the lots were used (smallest batch first)." })
   lines: StockAllocationLineDto[];

@@ -36,6 +36,7 @@ const toAllocationDto = (a: AllocationRow): StockAllocationDto => ({
   covered: a.covered.toNumber(),
   shortfall: a.shortfall.toNumber(),
   reason: a.reason,
+  neededOn: toIso(a.neededOn),
   releasedAt: a.createdAt.toISOString(),
   lines: a.releases.map((r) => ({
     releaseId: r.id,
@@ -188,22 +189,56 @@ export class StockService {
     });
     // Quantities only add up within one unit: the product's own, else the most recent lot's.
     unit ??= lots.reduce<LotRow | null>((a, l) => (!a || l.stockedAt > a.stockedAt ? l : a), null)?.unit ?? null;
-    return { name, unit, lots: lots.filter((l) => l.unit === unit) };
+    return { name, unit, lots: lots.filter((l) => l.unit === unit), match: { sameName, productId: dto.productId } };
+  }
+
+  /** The day a need is for: today by default; a later day plans ahead. */
+  private neededDay(date: string | undefined): string {
+    const now = today();
+    if (date === undefined) return now;
+    if (toIso(toDate(date)) !== date) throw new BadRequestException("Choose a valid day it's needed.");
+    // A day behind UTC's today is allowed, so a viewer ahead of UTC can still pick their own today.
+    if (date < toIso(new Date(toDate(now).getTime() - DAY_MS))) throw new BadRequestException("Choose today or a later day.");
+    return date;
   }
 
   private async plan(tx: Prisma.TransactionClient, user: User, dto: AllocateStockDto, released: boolean) {
-    const day = today();
-    const { name, unit, lots } = await this.lotsFor(tx, user, dto);
+    const day = this.neededDay(dto.date);
+    const { name, unit, lots, match } = await this.lotsFor(tx, user, dto);
+    const coming = unit
+      ? await tx.supply.groupBy({
+          by: ["status"],
+          where: {
+            userId: user.id,
+            status: { in: ["PENDING", "AGREED"] },
+            date: { lte: toDate(day) },
+            demand: {
+              unit,
+              OR: match.productId ? [{ productId: match.productId }, { productId: null, ...match.sameName }] : [match.sameName],
+            },
+          },
+          _count: { _all: true },
+          _sum: { quantity: true },
+        })
+      : [];
+    const comingOf = (status: "PENDING" | "AGREED") => coming.find((c) => c.status === status);
     const requested = new Prisma.Decimal(dto.quantity);
     const plan = planAllocation(lots, requested, day);
     const sum = (ls: LotRow[]) => num(ls.reduce((s, l) => s.add(l.remaining), new Prisma.Decimal(0)));
     const result: AllocationPlanDto = {
       product: name,
       unit,
+      neededOn: day,
       requested: num(requested),
       covered: num(plan.covered),
       shortfall: num(plan.shortfall),
       available: num(plan.available),
+      incoming: {
+        agreedSupplies: comingOf("AGREED")?._count._all ?? 0,
+        agreedQuantity: num(comingOf("AGREED")?._sum.quantity ?? new Prisma.Decimal(0)),
+        pendingSupplies: comingOf("PENDING")?._count._all ?? 0,
+        pendingQuantity: num(comingOf("PENDING")?._sum.quantity ?? new Prisma.Decimal(0)),
+      },
       lines: plan.lines.map(({ lot, take }) => ({
         lot: toLotDto(lot, day),
         take: num(take),
@@ -244,6 +279,7 @@ export class StockService {
           productName: result.product || first.productName,
           categoryName: first.categoryName,
           unit: result.unit ?? first.unit,
+          neededOn: toDate(result.neededOn),
           requested: dto.quantity,
           covered: plan.covered,
           shortfall: plan.shortfall,

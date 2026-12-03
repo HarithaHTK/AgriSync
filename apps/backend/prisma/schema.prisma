@@ -691,6 +691,9 @@ model StockAllocation {
   productName  String         @map("product_name")
   categoryName String?        @map("category_name")
   unit         String
+  /// The day the stock is needed: today, or a later day when planning ahead. Lots are only used if they're
+  /// still within best-before on that day.
+  neededOn     DateTime       @default(now()) @map("needed_on") @db.Date
   requested    Decimal        @db.Decimal(12, 3)
   covered      Decimal        @db.Decimal(12, 3)
   shortfall    Decimal        @db.Decimal(12, 3)

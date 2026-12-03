@@ -2448,8 +2448,9 @@ paths:
   /api/stock/allocate/preview:
     post:
       description: >-
-        Uses lots that are inspected, within best-before on today's date and not empty, smallest
-        batch first (ties: earliest best-before). Changes nothing.
+        Uses lots that are inspected, still within best-before on the day it's needed (default
+        today; a later day plans ahead) and not empty, smallest batch first (ties: earliest
+        best-before). Also reports supplies expected by that day. Changes nothing.
       operationId: preview
       parameters: []
       requestBody:
@@ -2481,8 +2482,8 @@ paths:
   /api/stock/allocate:
     post:
       description: >-
-        Same plan as the preview (recomputed now), then takes each line out of its lot. Covers as
-        much as there is.
+        Same plan as the preview (recomputed now), then takes each line out of its lot, so it's set
+        aside even when it's needed on a later day. Covers as much as there is.
       operationId: allocate
       parameters: []
       requestBody:
@@ -5578,6 +5579,13 @@ components:
         quantity:
           type: number
           example: 50
+        date:
+          type: string
+          format: date
+          example: '2026-12-10'
+          description: >-
+            The day it's needed (default today). A later day plans ahead: only lots still within
+            best-before on that day are used.
         reason:
           type: string
           maxLength: 200
@@ -5585,10 +5593,27 @@ components:
       description: >-
         How much of a product you need. Choose it by productId (from /api/products) or by product
         name for supplies on demands without a product. Lots that are inspected, still within
-        best-before and not empty are used, smallest batch first (ties: earliest best-before), so
-        big batches stay whole and easy to sell.
+        best-before on the needed day and not empty are used, smallest batch first (ties: earliest
+        best-before), so big batches stay whole and easy to sell.
       required:
         - quantity
+    AllocationIncoming:
+      type: object
+      properties:
+        agreedSupplies:
+          type: number
+        agreedQuantity:
+          type: number
+        pendingSupplies:
+          type: number
+        pendingQuantity:
+          type: number
+      description: Supplies expected by the needed day; they can't be allocated until delivered and checked.
+      required:
+        - agreedSupplies
+        - agreedQuantity
+        - pendingSupplies
+        - pendingQuantity
     AllocationLine:
       type: object
       properties:
@@ -5633,6 +5658,10 @@ components:
           type: string
           nullable: true
           example: kg
+        neededOn:
+          type: string
+          format: date
+          description: The day it's needed; lots are checked against this day.
         requested:
           type: number
           example: 50
@@ -5646,6 +5675,10 @@ components:
           type: number
           example: 120
           description: Usable stock before this allocation.
+        incoming:
+          description: Supplies of this product expected by the needed day (not in stock yet).
+          allOf:
+            - $ref: '#/components/schemas/AllocationIncoming'
         lines:
           type: array
           items:
@@ -5669,10 +5702,12 @@ components:
       required:
         - product
         - unit
+        - neededOn
         - requested
         - covered
         - shortfall
         - available
+        - incoming
         - lines
         - skipped
         - released
@@ -5759,6 +5794,10 @@ components:
         reason:
           type: string
           nullable: true
+        neededOn:
+          type: string
+          format: date
+          description: The day it was needed for.
         releasedAt:
           type: string
           format: date-time
@@ -5779,6 +5818,7 @@ components:
         - covered
         - shortfall
         - reason
+        - neededOn
         - releasedAt
         - lines
     IncomingSupply:

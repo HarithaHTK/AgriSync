@@ -556,10 +556,14 @@ export interface AllocationLine {
 export interface AllocationPlan {
   product: string;
   unit: string | null;
+  /** The day it's needed; lots are checked against this day. */
+  neededOn: string;
   requested: number;
   covered: number;
   shortfall: number;
   available: number;
+  /** Supplies of this product expected by the needed day (not in stock yet, so not in the plan). */
+  incoming: { agreedSupplies: number; agreedQuantity: number; pendingSupplies: number; pendingQuantity: number };
   lines: AllocationLine[];
   skipped: { expiredLots: number; expiredQuantity: number; awaitingInspectionLots: number; awaitingInspectionQuantity: number };
   released: boolean;
@@ -593,6 +597,8 @@ export interface StockAllocation {
   covered: number;
   shortfall: number;
   reason: string | null;
+  /** The day it was needed for. */
+  neededOn: string;
   releasedAt: string;
   lines: StockAllocationLine[];
 }

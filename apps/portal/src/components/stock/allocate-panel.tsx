@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "primereact/button";
+import { Calendar } from "primereact/calendar";
 import { Column } from "primereact/column";
 import { DataTable } from "primereact/datatable";
 import { Dialog } from "primereact/dialog";
@@ -12,10 +13,11 @@ import { Tag } from "primereact/tag";
 import { type FormEvent, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import type { AllocationLine, AllocationPlan, Product, ProductCategory, StockLot } from "@/lib/types";
+import { toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
-import { daysLeftLabel, QUALITY_LABELS, QUALITY_SEVERITY } from "./stock-utils";
+import { QUALITY_LABELS, QUALITY_SEVERITY, spareLabel } from "./stock-utils";
 
 const ALL = "__all";
 const UNCATEGORIZED = "__none";
@@ -23,8 +25,9 @@ const UNCATEGORIZED = "__none";
 const NAME_PREFIX = "name:";
 
 /**
- * Choose a product and how much is needed; the plan covers it from lots that are checked and still within
- * best-before today, smallest batch first, so big batches stay whole and are easy to sell if not needed.
+ * Choose a product, the day it's needed (today, or later to plan ahead) and how much; the plan covers it from lots
+ * that are checked and still within best-before on that day, smallest batch first, so big batches stay whole and
+ * are easy to sell if not needed.
  */
 export function AllocatePanel({
   products,
@@ -42,6 +45,7 @@ export function AllocatePanel({
   const [category, setCategory] = useState<string>(ALL);
   const [product, setProduct] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number | null>(null);
+  const [neededOn, setNeededOn] = useState<Date>(() => startOfToday());
   const [plan, setPlan] = useState<AllocationPlan | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -92,7 +96,10 @@ export function AllocatePanel({
   const unit = plan?.unit ?? (product && !product.startsWith(NAME_PREFIX) ? products.find((p) => p.id === product)?.unit : undefined) ?? "";
 
   function body() {
-    return product!.startsWith(NAME_PREFIX) ? { product: product!.slice(NAME_PREFIX.length), quantity } : { productId: product, quantity };
+    const date = toIsoDate(neededOn);
+    return product!.startsWith(NAME_PREFIX)
+      ? { product: product!.slice(NAME_PREFIX.length), quantity, date }
+      : { productId: product, quantity, date };
   }
 
   async function check(e?: FormEvent<HTMLFormElement>) {
@@ -122,6 +129,7 @@ export function AllocatePanel({
     setPlan(null);
     setQuantity(null);
     setReason("");
+    setNeededOn(startOfToday());
     onReleased(
       `${p.code ? `${p.code}: released` : "Released"} ${formatQty(p.covered)} ${p.unit ?? ""} of ${p.product} from ${p.lines.length} lot${p.lines.length === 1 ? "" : "s"}` +
         (p.shortfall > 0 ? `; ${formatQty(p.shortfall)} ${p.unit ?? ""} still short.` : "."),
@@ -135,7 +143,7 @@ export function AllocatePanel({
         <form className="flex flex-column gap-3" onSubmit={check} noValidate>
           <FormErrors errors={errors} />
           <div className="grid align-items-end">
-            <div className="col-12 md:col-3 flex flex-column gap-2">
+            <div className="col-12 sm:col-6 lg:col-3 flex flex-column gap-2">
               <label htmlFor="alloc-category">Category</label>
               <Dropdown
                 inputId="alloc-category"
@@ -148,7 +156,7 @@ export function AllocatePanel({
                 }}
               />
             </div>
-            <div className="col-12 md:col-4 flex flex-column gap-2">
+            <div className="col-12 sm:col-6 lg:col-3 flex flex-column gap-2">
               <label htmlFor="alloc-product">Product</label>
               <Dropdown
                 inputId="alloc-product"
@@ -164,7 +172,22 @@ export function AllocatePanel({
                 }}
               />
             </div>
-            <div className="col-12 md:col-3 flex flex-column gap-2">
+            <div className="col-12 sm:col-6 lg:col-2 flex flex-column gap-2">
+              <label htmlFor="alloc-date">Needed on</label>
+              <Calendar
+                inputId="alloc-date"
+                value={neededOn}
+                minDate={startOfToday()}
+                dateFormat="dd M yy"
+                showIcon
+                readOnlyInput
+                onChange={(e) => {
+                  setNeededOn((e.value as Date | null) ?? startOfToday());
+                  setPlan(null);
+                }}
+              />
+            </div>
+            <div className="col-12 sm:col-6 lg:col-2 flex flex-column gap-2">
               <label htmlFor="alloc-qty">How much{unit ? ` (${unit})` : ""}</label>
               <InputNumber
                 inputId="alloc-qty"
@@ -179,13 +202,14 @@ export function AllocatePanel({
                 }}
               />
             </div>
-            <div className="col-12 md:col-2">
+            <div className="col-12 lg:col-2">
               <Button type="submit" label="Check stock" icon="pi pi-search" className="w-full" loading={busy && !confirming} />
             </div>
           </div>
           <small className="text-color-secondary line-height-3">
-            Uses lots that passed the quality check and are within best-before today. The smallest batch is used first, then
-            the next smallest, so big batches stay whole and are easy to sell if they aren&apos;t needed.
+            Uses lots that passed the quality check and are still within best-before on the day you need it. Pick a later
+            day to plan ahead. The smallest batch is used first, then the next smallest, so big batches stay whole and are
+            easy to sell if they aren&apos;t needed.
           </small>
         </form>
       </SectionCard>
@@ -209,6 +233,13 @@ export function AllocatePanel({
           }
         >
           <div className="flex flex-column gap-3">
+            {plan.neededOn !== toIsoDate(startOfToday()) && (
+              <Message
+                severity="info"
+                className="w-full justify-content-start"
+                text={`It's needed on ${formatDue(plan.neededOn, true)}. Releasing takes it out of stock now, so it's set aside for that day.`}
+              />
+            )}
             <p className="m-0 line-height-3">
               Take it out of {plan.lines.length} lot{plan.lines.length === 1 ? "" : "s"}:{" "}
               {plan.lines.map((l) => `${l.lot.code} (${formatQty(l.take)})`).join(", ")}.
@@ -226,14 +257,15 @@ export function AllocatePanel({
 
 function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boolean; onRelease: () => void }) {
   const u = plan.unit ?? "";
-  const { skipped } = plan;
+  const { skipped, incoming } = plan;
+  const by = formatDue(plan.neededOn, true);
   return (
     <SectionCard
       className="mt-3"
       flush
       title={
         <span className="flex align-items-center gap-2 flex-wrap">
-          Release plan · {plan.product}
+          Release plan · {plan.product} · needed {formatDue(plan.neededOn, true)}
           {plan.shortfall === 0 ? (
             <Tag value={`Covered: ${formatQty(plan.covered)} ${u}`} severity="success" icon="pi pi-check" />
           ) : (
@@ -251,7 +283,7 @@ function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boole
           <Message
             severity="warn"
             className="w-full justify-content-start"
-            text={`${skipped.expiredLots} lot${skipped.expiredLots === 1 ? " is" : "s are"} past best-before (${formatQty(skipped.expiredQuantity)} ${u}) and not used. Discard ${skipped.expiredLots === 1 ? "it" : "them"} from In stock.`}
+            text={`${skipped.expiredLots} lot${skipped.expiredLots === 1 ? " is" : "s are"} past best-before by ${by} (${formatQty(skipped.expiredQuantity)} ${u}) and not used.`}
           />
         )}
         {skipped.awaitingInspectionLots > 0 && (
@@ -259,6 +291,22 @@ function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boole
             severity="info"
             className="w-full justify-content-start"
             text={`${skipped.awaitingInspectionLots} lot${skipped.awaitingInspectionLots === 1 ? " is" : "s are"} awaiting a quality check (${formatQty(skipped.awaitingInspectionQuantity)} ${u}) and not used yet.`}
+          />
+        )}
+        {(incoming.agreedSupplies > 0 || incoming.pendingSupplies > 0) && (
+          <Message
+            severity="info"
+            className="w-full justify-content-start"
+            text={
+              `Expected by ${by}: ` +
+              [
+                incoming.agreedSupplies > 0 && `${formatQty(incoming.agreedQuantity)} ${u} agreed (${incoming.agreedSupplies} suppl${incoming.agreedSupplies === 1 ? "y" : "ies"})`,
+                incoming.pendingSupplies > 0 && `${formatQty(incoming.pendingQuantity)} ${u} pending (${incoming.pendingSupplies} suppl${incoming.pendingSupplies === 1 ? "y" : "ies"})`,
+              ]
+                .filter(Boolean)
+                .join(" and ") +
+              ". It isn't in stock yet, so it's not in this plan. Once delivered and checked, it can be allocated."
+            }
           />
         )}
       </div>
@@ -272,7 +320,7 @@ function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boole
           body={(l: AllocationLine) => (
             <div className="flex flex-column">
               <span>{formatDue(l.lot.bestBefore!, true)}</span>
-              <small className="text-color-secondary">{daysLeftLabel(l.lot.daysLeft)}</small>
+              <small className="text-color-secondary">{spareLabel(l.lot.daysLeft)}</small>
             </div>
           )}
         />
@@ -282,4 +330,10 @@ function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boole
       </DataTable>
     </SectionCard>
   );
+}
+
+/** Midnight today in the viewer's time zone (the earliest day that can be chosen). */
+function startOfToday(): Date {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }

@@ -36,7 +36,7 @@ function exportPlans(format: ExportFormat, releases: StockAllocation[]) {
   const one = releases.length === 1 ? releases[0] : null;
   const subtitle = one
     ? [
-        `${one.product}${one.category ? ` (${one.category})` : ""} · released ${formatReleasedAt(one.releasedAt)}`,
+        `${one.product}${one.category ? ` (${one.category})` : ""} · needed on ${formatDue(one.neededOn, true)} · released ${formatReleasedAt(one.releasedAt)}`,
         `Needed ${formatQty(one.requested)} ${one.unit} · released ${formatQty(one.covered)} ${one.unit}` +
           (one.shortfall > 0 ? ` · short ${formatQty(one.shortfall)} ${one.unit}` : "") +
           (one.reason ? ` · for: ${one.reason}` : ""),
@@ -54,6 +54,7 @@ function exportPlans(format: ExportFormat, releases: StockAllocation[]) {
         ? []
         : [
             { header: "Release", csvHeader: "release", value: (r: ExportRow) => r.release.code, width: 20 },
+            { header: "Needed on", csvHeader: "needed_on", value: (r: ExportRow) => r.release.neededOn, width: 12 },
             { header: "Released at", csvHeader: "released_at", value: (r: ExportRow) => formatReleasedAt(r.release.releasedAt), width: 22 },
             { header: "Product", csvHeader: "product", value: (r: ExportRow) => r.release.product, width: 20 },
           ]),
@@ -136,10 +137,11 @@ export function ReleasedPanel({
         >
           <Column expander style={{ width: "3rem" }} />
           <Column header="Release" body={(r: StockAllocation) => <span className="font-semibold white-space-nowrap" style={MONO}>{r.code}</span>} />
+          <Column header="Needed on" body={(r: StockAllocation) => <span className="white-space-nowrap font-medium">{formatDue(r.neededOn, true)}</span>} />
           <Column
-            header="Released"
+            header="Released at"
             body={(r: StockAllocation) => (
-              <span className="white-space-nowrap" suppressHydrationWarning>
+              <span className="white-space-nowrap text-color-secondary" suppressHydrationWarning>
                 {formatReleasedAt(r.releasedAt)}
               </span>
             )}
@@ -217,7 +219,7 @@ function PlanDetail({ release: r, onDownload }: { release: StockAllocation; onDo
             <Tag value={`Short by ${formatQty(r.shortfall)} ${r.unit}`} severity="warning" icon="pi pi-exclamation-triangle" />
           )}
           <span className="text-color-secondary">
-            Needed {formatQty(r.requested)} {r.unit} · from {r.lines.length} lot{r.lines.length === 1 ? "" : "s"}, smallest batch first
+            Needed {formatQty(r.requested)} {r.unit} on {formatDue(r.neededOn, true)} · from {r.lines.length} lot{r.lines.length === 1 ? "" : "s"}, smallest batch first
           </span>
         </div>
         <Button type="button" label="Download plan" icon="pi pi-download" size="small" outlined onClick={onDownload} />

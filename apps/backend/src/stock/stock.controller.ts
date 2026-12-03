@@ -92,8 +92,9 @@ export class StockController {
   @ApiOperation({
     summary: "Check which lots cover a need",
     description:
-      "Uses lots that are inspected, within best-before on today's date and not empty, smallest batch first " +
-      "(ties: earliest best-before). Changes nothing.",
+      "Uses lots that are inspected, still within best-before on the day it's needed (default today; a later day " +
+      "plans ahead) and not empty, smallest batch first (ties: earliest best-before). Also reports supplies expected " +
+      "by that day. Changes nothing.",
   })
   @ApiCreatedResponse({ type: AllocationPlanDto })
   @ApiBadRequestResponse({ description: "Validation failed." })
@@ -105,7 +106,9 @@ export class StockController {
   @Post("allocate")
   @ApiOperation({
     summary: "Release stock for a need",
-    description: "Same plan as the preview (recomputed now), then takes each line out of its lot. Covers as much as there is.",
+    description:
+      "Same plan as the preview (recomputed now), then takes each line out of its lot, so it's set aside even when " +
+      "it's needed on a later day. Covers as much as there is.",
   })
   @ApiCreatedResponse({ type: AllocationPlanDto })
   @ApiBadRequestResponse({ description: "Validation failed, or no usable stock." })
