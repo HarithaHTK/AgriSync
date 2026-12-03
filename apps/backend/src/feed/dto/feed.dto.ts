@@ -46,6 +46,17 @@ export class PublishOrderPostDto {
   @ApiProperty({ format: "uuid", description: "One of your open orders with quantity not yet assigned to a supplier." })
   @IsUUID("all", { message: "Choose one of your orders." })
   orderId: string;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ROLES,
+    enumName: "MarketRole",
+    isArray: true,
+    default: ["SUPPLIER"],
+    description: "Who sees it and can offer to supply part of it, any mix (default: suppliers).",
+  })
+  @IsOptional()
+  @IsVisibleTo()
+  visibleTo?: MarketRoleName[];
 }
 
 @ApiSchema({ name: "UpdateFeedPostRequest" })

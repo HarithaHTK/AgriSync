@@ -28,7 +28,7 @@ export class SupplyRequestsController {
   // ---- Requester (seller or supplier) ----
 
   @Post()
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Request to supply part of a market post",
     description:
@@ -45,7 +45,7 @@ export class SupplyRequestsController {
   }
 
   @Get("mine")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Your supply requests", description: "Newest first, with where each one stands." })
   @ApiOkResponse({ type: [SupplyRequestDto] })
   @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
@@ -54,7 +54,7 @@ export class SupplyRequestsController {
   }
 
   @Post(":id/withdraw")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Withdraw one of your pending requests" })
   @ApiOkResponse({ type: SupplyRequestDto })
   @ApiBadRequestResponse({ description: "It isn't pending any more." })

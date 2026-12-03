@@ -48,14 +48,14 @@ type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
  * orders or for their own stock.
  */
 const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
-  BUYER: ["SELLER", "SUPPLIER"],
-  SELLER: ["SELLER", "SUPPLIER"],
-  SUPPLIER: ["SELLER", "SUPPLIER"],
+  BUYER: ["BUYER", "SELLER", "SUPPLIER"],
+  SELLER: ["BUYER", "SELLER", "SUPPLIER"],
+  SUPPLIER: ["BUYER", "SELLER", "SUPPLIER"],
 };
 
 const today = () => toIso(new Date());
 const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && toIso(o.availableUntil) < today();
-const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : "SELLER");
+const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : role === "BUYER" ? "BUYER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
 const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
   r.forStock ? "STOCK" : r.requester.role === "BUYER" ? "DEMAND" : "ORDER";

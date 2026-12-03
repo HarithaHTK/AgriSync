@@ -82,14 +82,14 @@ export class FeedController {
   @ApiConflictResponse({ description: "The order is already on the market." })
   @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
   publishOrder(@CurrentUser() user: User, @Body() dto: PublishOrderPostDto): Promise<FeedPostDto> {
-    return this.service.publishOrder(user, dto.orderId);
+    return this.service.publishOrder(user, dto.orderId, dto.visibleTo);
   }
 
   @Patch(":id")
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Change who sees one of your posts",
-    description: "Any mix of buyers (view only), sellers and suppliers. Unticking sellers or suppliers cancels their pending requests on it.",
+    description: "Any mix of buyers, sellers and suppliers, for your demand or order posts. Unticking a role cancels its pending requests on it.",
   })
   @ApiOkResponse({ type: FeedPostDto })
   @ApiBadRequestResponse({ description: "Nothing ticked, or an unknown audience." })

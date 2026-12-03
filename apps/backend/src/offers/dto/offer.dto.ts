@@ -15,7 +15,7 @@ export type MarketOfferStatusName = (typeof MARKET_OFFER_STATUSES)[number];
 export const OFFER_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type OfferRequestStatusName = (typeof OFFER_REQUEST_STATUSES)[number];
 
-const POSTER_ROLES = ["SELLER", "SUPPLIER"] as const;
+const POSTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type OfferPosterRole = (typeof POSTER_ROLES)[number];
 const REQUESTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];

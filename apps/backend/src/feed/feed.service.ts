@@ -29,9 +29,8 @@ const ORDER_INCLUDE = {
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
-/** Whether a user of this role can request to supply a post shown to these roles. Buyers only ever view. */
-export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][]) =>
-  (role === "SELLER" || role === "SUPPLIER") && visibleTo.includes(role);
+/** Whether a user of this role can request to supply a post shown to these roles (anyone with stock to sell). */
+export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][]) => role !== "ADMIN" && visibleTo.includes(role);
 
 
 type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
@@ -231,7 +230,7 @@ export class FeedService {
   }
 
   /** A seller (or supplier) publishes the part of an order no supplier covers yet, for suppliers to offer on. */
-  async publishOrder(seller: User, orderId: string): Promise<FeedPostDto> {
+  async publishOrder(seller: User, orderId: string, visibleTo: MarketRoleName[] = ["SUPPLIER"]): Promise<FeedPostDto> {
     const order = await this.prisma.sellerOrder.findFirst({
       where: { id: orderId, sellerId: seller.id },
       include: { ...ORDER_INCLUDE, feedPost: { select: { id: true } } },
@@ -252,7 +251,7 @@ export class FeedService {
         ...snapshot,
         userId: seller.id,
         orderId,
-        visibleTo: ["SUPPLIER"],
+        visibleTo: normalizeVisibleTo(visibleTo),
         events: { create: { type: "PUBLISHED", quantity: snapshot.quantity, remaining: snapshot.remaining } },
       },
       include: POST_INCLUDE,
@@ -264,11 +263,11 @@ export class FeedService {
    * The buyer changes who sees their post. Unticking sellers or suppliers cancels that role's pending requests on
    * it (they can no longer see the post to follow them up).
    */
-  async setAudience(buyer: User, id: string, visibleTo: MarketRoleName[]): Promise<FeedPostDto> {
-    const post = await this.prisma.feedPost.findFirst({ where: { id, userId: buyer.id, demandId: { not: null } } });
+  async setAudience(user: User, id: string, visibleTo: MarketRoleName[]): Promise<FeedPostDto> {
+    const post = await this.prisma.feedPost.findFirst({ where: { id, userId: user.id } });
     if (!post) throw new NotFoundException("Market post not found.");
     const next = normalizeVisibleTo(visibleTo);
-    const dropped = (["SELLER", "SUPPLIER"] as const).filter((r) => post.visibleTo.includes(r) && !next.includes(r));
+    const dropped = (["BUYER", "SELLER", "SUPPLIER"] as const).filter((r) => post.visibleTo.includes(r) && !next.includes(r));
     const updated = await this.prisma.$transaction(async (tx) => {
       if (dropped.length) {
         await tx.supplyRequest.updateMany({

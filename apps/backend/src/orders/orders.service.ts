@@ -3,6 +3,7 @@ import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { FeedService } from "../feed/feed.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
+import { normalizeVisibleTo } from "../common/visible-to.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
@@ -16,7 +17,7 @@ const ORDER_INCLUDE = {
     },
   },
   pieces: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
-  feedPost: { select: { id: true, status: true } },
+  feedPost: { select: { id: true, status: true, visibleTo: true } },
   _count: { select: { supplierRequests: { where: { status: "PENDING" } } } },
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
@@ -73,7 +74,7 @@ function toOrderDto(o: OrderRow): OrderDto {
     cost,
     margin: money(revenue - cost),
     costIncomplete: active.some((p) => p.unitPrice === null),
-    post: o.feedPost ? { id: o.feedPost.id, status: o.feedPost.status } : null,
+    post: o.feedPost ? { id: o.feedPost.id, status: o.feedPost.status, visibleTo: normalizeVisibleTo(o.feedPost.visibleTo) } : null,
     pendingRequests: o._count.supplierRequests,
     deliveredAt: o.deliveredAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),

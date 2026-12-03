@@ -19,9 +19,9 @@ import { OrdersService } from "./orders.service.js";
 @ApiTags("orders")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
 @UseGuards(AuthGuard)
-@Roles("SELLER", "SUPPLIER")
+@Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("orders")
 export class OrdersController {
   constructor(private readonly service: OrdersService) {}
@@ -61,6 +61,7 @@ export class OrdersController {
   }
 
   @Post(":id/pieces")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Add a supplier piece",
     description: "Pieces that aren't cancelled can add up to the order quantity. Returns the updated order.",
@@ -77,6 +78,7 @@ export class OrdersController {
   }
 
   @Patch(":id/pieces/:pieceId")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Edit a piece or change its status", description: "Returns the updated order." })
   @ApiOkResponse({ type: OrderDto })
   @ApiBadRequestResponse({ description: "Validation failed, too much quantity, or the order can't change." })
@@ -91,6 +93,7 @@ export class OrdersController {
   }
 
   @Delete(":id/pieces/:pieceId")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Remove a piece", description: "Returns the updated order." })
   @ApiOkResponse({ type: OrderDto })
   @ApiBadRequestResponse({ description: "The order can't change." })

@@ -50,16 +50,16 @@ export class OffersController {
   }
 
   @Get("mine")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Your produce offers", description: "Open first, newest first, each with every request on it." })
   @ApiOkResponse({ type: [ProduceOfferDto] })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   mine(@CurrentUser() user: User): Promise<ProduceOfferDto[]> {
     return this.service.listMine(user);
   }
 
   @Post()
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Save produce you have to My produce",
     description:
@@ -69,13 +69,13 @@ export class OffersController {
   })
   @ApiCreatedResponse({ type: ProduceOfferDto })
   @ApiBadRequestResponse({ description: "Validation failed, or fromRequestId isn't an accepted, unlisted stock purchase of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   create(@CurrentUser() user: User, @Body() dto: CreateProduceOfferDto): Promise<ProduceOfferDto> {
     return this.service.create(user, dto);
   }
 
   @Patch(":id")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Change, close or reopen one of your offers",
     description: "Quantity can't go below what's taken. Closing it cancels pending requests.",
@@ -83,7 +83,7 @@ export class OffersController {
   @ApiOkResponse({ type: ProduceOfferDto })
   @ApiBadRequestResponse({ description: "Validation failed, or the change conflicts with requests already accepted." })
   @ApiNotFoundResponse({ description: "No such offer of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   update(
     @CurrentUser() user: User,
     @Param("id", new ParseUUIDPipe()) id: string,
@@ -93,7 +93,7 @@ export class OffersController {
   }
 
   @Delete(":id")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: "Delete one of your offers",
@@ -102,13 +102,13 @@ export class OffersController {
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: "You've accepted requests on it." })
   @ApiNotFoundResponse({ description: "No such offer of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   remove(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.service.remove(user, id);
   }
 
   @Delete(":id/market")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: "Remove one of your offers from the market",
@@ -119,7 +119,7 @@ export class OffersController {
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: "It isn't on the market." })
   @ApiNotFoundResponse({ description: "No such offer of yours." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   removeFromMarket(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.service.removeFromMarket(user, id);
   }
@@ -172,19 +172,19 @@ export class OfferRequestsController {
     return this.service.withdraw(user, id);
   }
 
-  // ---- Poster (seller or supplier) ----
+  // ---- Poster (buyer, seller or supplier) ----
 
   @Get()
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Requests on your offers", description: "Newest first; decided ones stay listed." })
   @ApiOkResponse({ type: [OfferRequestDto] })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   list(@CurrentUser() user: User): Promise<OfferRequestDto[]> {
     return this.service.listReceived(user);
   }
 
   @Post(":id/accept")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Accept a request on your offer",
     description:
@@ -195,18 +195,18 @@ export class OfferRequestsController {
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "It isn't pending, the offer is closed or doesn't have that much left, or the demand or order is gone." })
   @ApiNotFoundResponse({ description: "No such request on your offers." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   accept(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<OfferRequestDto> {
     return this.service.accept(user, id);
   }
 
   @Post(":id/reject")
-  @Roles("SELLER", "SUPPLIER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Reject a request on your offer", description: "The requester sees it as rejected, with your reason if you give one." })
   @ApiCreatedResponse({ type: OfferRequestDto })
   @ApiBadRequestResponse({ description: "It isn't pending any more." })
   @ApiNotFoundResponse({ description: "No such request on your offers." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+  @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   reject(
     @CurrentUser() user: User,
     @Param("id", new ParseUUIDPipe()) id: string,
