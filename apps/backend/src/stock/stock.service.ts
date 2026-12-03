@@ -322,16 +322,6 @@ export class StockService {
     }));
   }
 
-  /** Market posts made from stock lots, open ones first, newest first. */
-  async listMarket(user: User): Promise<StockMarketPostDto[]> {
-    const rows = await this.prisma.produceOffer.findMany({
-      where: { userId: user.id, stockLotId: { not: null } },
-      include: MARKET_INCLUDE,
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    });
-    return rows.map(toMarketDto);
-  }
-
   async discard(user: User, id: string, dto: DiscardStockDto): Promise<StockLotDto> {
     const lot = await this.prisma.stockLot.findFirst({ where: { id, userId: user.id } });
     if (!lot) throw new NotFoundException("Stock lot not found.");

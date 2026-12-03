@@ -2547,29 +2547,6 @@ paths:
       summary: Waste records
       tags:
         - stock
-  /api/stock/market:
-    get:
-      description: Open ones first, newest first.
-      operationId: market
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/StockMarketPost'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-      security:
-        - agrisync_session: []
-      summary: Market posts made from your stock
-      tags:
-        - stock
   /api/stock/market/{offerId}/take-back:
     post:
       description: >-
@@ -5266,6 +5243,19 @@ components:
         - exceedsAvailable
         - decidedAt
         - createdAt
+    OfferFromLot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: LOT-261203-7KQ4MD
+      description: The stock lot an offer was posted from.
+      required:
+        - id
+        - code
     ProduceOffer:
       type: object
       properties:
@@ -5343,6 +5333,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OfferRequest'
+        fromLot:
+          nullable: true
+          description: >-
+            Poster view (/mine): the stock lot it was posted from (its quantity was set aside from
+            the lot; take back what doesn't sell with POST /stock/market/{id}/take-back). Null
+            otherwise, and always in the market.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/OfferFromLot'
         closedAt:
           type: string
           format: date-time
@@ -5378,6 +5377,7 @@ components:
         - expired
         - pendingRequests
         - requests
+        - fromLot
         - closedAt
         - createdAt
         - updatedAt

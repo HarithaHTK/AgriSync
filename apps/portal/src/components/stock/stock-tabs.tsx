@@ -5,7 +5,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
-import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, StockMarketPost, WasteRecord } from "@/lib/types";
+import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
 import { AllocatePanel } from "./allocate-panel";
 import { ExtraPanel } from "./extra-panel";
 import { IncomingPanel } from "./incoming-panel";
@@ -31,15 +31,14 @@ type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } |
 /**
  * The buyer's My stocks: Allocate (cover a need from stock, smallest batch first), Released (every release and its
  * release plan), In stock (lots and their quality records), Extra (sell extra stock, move what's past best-before to
- * waste, take back unsold market stock), Incoming (pending and agreed supplies), Waste (waste records) and On market
- * (produce for sale).
+ * waste), Incoming (pending and agreed supplies), Waste (waste records) and On market
+ * (everything for sale, including what was posted from stock: requests, edits, take back).
  */
 export function StockTabs({
   initialTab,
   lots,
   releases,
   incoming,
-  posts,
   waste,
   products,
   categories,
@@ -51,8 +50,6 @@ export function StockTabs({
   lots: StockLot[];
   releases: StockAllocation[];
   incoming: IncomingSupply[];
-  /** Market posts made from stock lots. */
-  posts: StockMarketPost[];
   waste: WasteRecord[];
   products: Product[];
   categories: ProductCategory[];
@@ -70,7 +67,7 @@ export function StockTabs({
   const [openRelease, setOpenRelease] = useState<string | null>(null);
   const needsAttention = lots.filter((l) => l.state === "AWAITING_INSPECTION" || l.state === "EXPIRED").length;
   const expired = lots.filter((l) => l.state === "EXPIRED").length;
-  const extraCount = lots.filter((l) => l.state === "EXTRA").length + expired + posts.filter((p) => p.available > 0).length;
+  const extraCount = lots.filter((l) => l.state === "EXTRA").length + expired;
 
   function choose(next: StockTab) {
     setTab(next);
@@ -128,10 +125,8 @@ export function StockTabs({
       {tab === "extra" && (
         <ExtraPanel
           lots={lots}
-          posts={posts}
           onSell={(lot) => setModal({ kind: "sell", lot })}
           onWaste={(lot) => setModal({ kind: "waste", lot })}
-          onChanged={done}
         />
       )}
       {tab === "incoming" && <IncomingPanel incoming={incoming} />}
@@ -154,7 +149,7 @@ export function StockTabs({
           onClose={() => setModal(null)}
           onSaved={(lot) => {
             setModal(null);
-            done(`Posted ${lot.product} from ${lot.code} to the market. Find it under Extra → On market from stock, and On market.`);
+            done(`Posted ${lot.product} from ${lot.code} to the market. Manage it under On market.`);
           }}
         />
       )}

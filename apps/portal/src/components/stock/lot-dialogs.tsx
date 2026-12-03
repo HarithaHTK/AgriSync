@@ -250,8 +250,8 @@ export function SellLotDialog({ lot, onClose, onSaved }: { lot: StockLot; onClos
         <FormErrors errors={errors} />
         <p className="m-0 text-color-secondary line-height-3">
           {lot.product} from {lot.supplierName}, {formatQty(lot.remaining)} {lot.unit} left. It&apos;s on sale from today until best-before (
-          {lot.bestBefore ? formatDue(lot.bestBefore, true) : "—"}). The quantity is set aside from this lot now; take back what doesn&apos;t sell
-          from the Extra tab.
+          {lot.bestBefore ? formatDue(lot.bestBefore, true) : "—"}). The quantity is set aside from this lot now; manage the post and take back what
+          doesn&apos;t sell under On market.
         </p>
         <div className="grid">
           <div className="col-12 sm:col-6 flex flex-column gap-2">

@@ -182,6 +182,7 @@ export function MyOffersView({
           }}
         >
           It leaves the produce market and any pending requests on it are cancelled.
+          {deleting.fromLot && ` Its ${qtyOf(deleting.unit)(deleting.available)} goes back into ${deleting.fromLot.code}.`}
         </ConfirmDeleteDialog>
       )}
     </>
@@ -207,6 +208,7 @@ function OfferCard({
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [takingBack, setTakingBack] = useState(false);
   const qty = qtyOf(o.unit);
   const state = offerState(o, true);
   const takenPct = o.quantity ? Math.min(100, (o.taken / o.quantity) * 100) : 0;
@@ -244,6 +246,17 @@ function OfferCard({
     setReason("");
   }
 
+  async function takeBack() {
+    if (!o.fromLot) return;
+    const lot = o.fromLot.code;
+    await run(
+      "takeback",
+      () => apiRequest("POST", `/api/stock/market/${o.id}/take-back`),
+      `${qty(o.available)} of ${o.product} is back in ${lot}.` + (o.taken > 0 ? ` The offer closed at the ${qty(o.taken)} sold.` : " The offer was removed."),
+    );
+    setTakingBack(false);
+  }
+
   return (
     <article className="border-1 surface-border border-round p-3 flex flex-column gap-3" style={o.status === "CLOSED" ? { opacity: 0.85 } : undefined}>
       <header className="flex flex-wrap justify-content-between align-items-start gap-2">
@@ -253,6 +266,7 @@ function OfferCard({
             <small className="text-color-secondary">{o.category ?? "Uncategorized"}</small>
             <Tag value={state.label} icon={state.icon} severity={state.severity} />
             {o.pendingRequests > 0 && <Tag value={`${o.pendingRequests} pending`} severity="warning" rounded />}
+            {o.fromLot && <Tag value={`from ${o.fromLot.code}`} icon="pi pi-box" severity="secondary" title="Posted from this stock lot" />}
           </span>
           <small className="text-color-secondary">
             {formatLkr(o.unitPrice)} / {o.unit} · {availabilityText(o)}
@@ -262,6 +276,18 @@ function OfferCard({
         </div>
         <div className="flex flex-wrap gap-1">
           <Button label="Edit" icon="pi pi-pencil" size="small" text onClick={onEdit} disabled={!!busy} />
+          {o.fromLot && o.available > 0 && (
+            <Button
+              label="Take back"
+              icon="pi pi-replay"
+              size="small"
+              text
+              onClick={() => setTakingBack(true)}
+              disabled={!!busy}
+              tooltip={`Put the ${qty(o.available)} that hasn't sold back into ${o.fromLot.code}`}
+              tooltipOptions={{ position: "top" }}
+            />
+          )}
           {o.status === "DRAFT" ? (
             <Button
               label="Add to market"
@@ -445,6 +471,29 @@ function OfferCard({
             <label htmlFor="offer-reject-reason">Reason (optional, shown to them)</label>
             <InputTextarea id="offer-reject-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} autoResize />
           </div>
+        </Dialog>
+      )}
+      {takingBack && o.fromLot && (
+        <Dialog
+          visible
+          modal
+          draggable={false}
+          style={{ width: "30rem" }}
+          breakpoints={{ "640px": "95vw" }}
+          header={`Take back ${qty(o.available)} of ${o.product}?`}
+          onHide={() => busy !== "takeback" && setTakingBack(false)}
+          footer={
+            <div className="flex justify-content-end gap-2">
+              <Button type="button" label="Keep it on the market" severity="secondary" outlined onClick={() => setTakingBack(false)} disabled={busy === "takeback"} />
+              <Button type="button" label="Take back" icon="pi pi-replay" loading={busy === "takeback"} onClick={takeBack} />
+            </div>
+          }
+        >
+          <p className="m-0 line-height-3">
+            The {qty(o.available)} that hasn&apos;t sold goes back into {o.fromLot.code}.{" "}
+            {o.taken > 0 ? `The offer closes at the ${qty(o.taken)} already sold.` : "Nothing has sold, so the offer is removed."}
+            {o.pendingRequests > 0 && ` ${o.pendingRequests} pending request${o.pendingRequests === 1 ? " is" : "s are"} cancelled.`}
+          </p>
         </Dialog>
       )}
     </article>

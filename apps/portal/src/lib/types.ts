@@ -498,6 +498,8 @@ export interface ProduceOffer {
   pendingRequests: number;
   /** Poster view only: every request on it, newest first. */
   requests: OfferRequest[];
+  /** Poster view: the stock lot it was posted from (its quantity was set aside from the lot). Null otherwise. */
+  fromLot: { id: string; code: string } | null;
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -674,29 +676,6 @@ export interface StockInsight {
   incomingPending: number;
   incomingAgreed: number;
   lastStockedAt: string | null;
-}
-
-/** A market post made from one of the buyer's stock lots. */
-export interface StockMarketPost {
-  offerId: string;
-  lotId: string | null;
-  lotCode: string | null;
-  product: string;
-  category: string | null;
-  unit: string;
-  /** Set aside from the lot. */
-  quantity: number;
-  /** Sold. */
-  taken: number;
-  /** Not sold yet; can be taken back. */
-  available: number;
-  unitPrice: number;
-  availableFrom: string;
-  availableUntil: string | null;
-  status: ProduceOfferStatus;
-  visibleTo: MarketRole[];
-  pendingRequests: number;
-  createdAt: string;
 }
 
 /** Stock moved to waste (discarded) from a lot. */

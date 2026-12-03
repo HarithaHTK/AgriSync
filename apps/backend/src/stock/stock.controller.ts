@@ -125,13 +125,6 @@ export class StockController {
     return this.service.listWaste(user);
   }
 
-  @Get("market")
-  @ApiOperation({ summary: "Market posts made from your stock", description: "Open ones first, newest first." })
-  @ApiOkResponse({ type: [StockMarketPostDto] })
-  market(@CurrentUser() user: User): Promise<StockMarketPostDto[]> {
-    return this.service.listMarket(user);
-  }
-
   @Post("market/:offerId/take-back")
   @ApiOperation({
     summary: "Take back unsold stock from a market post",

@@ -41,6 +41,7 @@ type OfferRow = Prisma.ProduceOfferGetPayload<{ include: typeof OFFER_INCLUDE }>
 const MINE_INCLUDE = {
   ...OFFER_INCLUDE,
   requests: { orderBy: { createdAt: "desc" }, include: OFFER_REQUEST_INCLUDE },
+  stockLot: { select: { id: true, code: true } },
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
 
@@ -118,6 +119,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     expired: isExpired(o),
     pendingRequests: requests.filter((r) => r.status === "PENDING").length,
     requests,
+    fromLot: "stockLot" in o && o.stockLot ? { id: o.stockLot.id, code: o.stockLot.code } : null,
     closedAt: o.closedAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),

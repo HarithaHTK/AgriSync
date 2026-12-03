@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { StockTabs } from "@/components/stock/stock-tabs";
 import { stockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockLot, StockMarketPost, WasteRecord } from "@/lib/types";
+import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync" };
 
@@ -21,11 +21,10 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function BuyerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [lots, releases, incoming, posts, waste, products, categories, offers] = await Promise.all([
+  const [lots, releases, incoming, waste, products, categories, offers] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<StockAllocation>("/api/stock/allocations"),
     load<IncomingSupply>("/api/stock/incoming"),
-    load<StockMarketPost>("/api/stock/market"),
     load<WasteRecord>("/api/stock/waste"),
     load<Product>("/api/products"),
     load<ProductCategory>("/api/product-categories"),
@@ -36,7 +35,6 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
       [lots, "stock"],
       [releases, "releases"],
       [incoming, "incoming supplies"],
-      [posts, "market posts from stock"],
       [waste, "waste records"],
       [products, "products"],
       [categories, "categories"],
@@ -61,7 +59,6 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
         lots={lots.data}
         releases={releases.data}
         incoming={incoming.data}
-        posts={posts.data}
         waste={waste.data}
         products={products.data}
         categories={categories.data}
