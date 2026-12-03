@@ -109,12 +109,12 @@ export function OfferDialog({
         {fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
             You bought {formatQty(fromRequest.quantity)} {fromRequest.unit} from {fromRequest.poster.firstName} {fromRequest.poster.lastName} at{" "}
-            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price; it's saved to My produce, and you add it to the market when you're ready.
+            {formatLkr(fromRequest.unitPrice)} / {fromRequest.unit}. Set your own price; it's saved to My stocks, and you add it to the market when you're ready.
           </p>
         )}
         {!offer && !fromRequest && (
           <p className="m-0 text-color-secondary line-height-3">
-            It&apos;s saved to My produce first; add it to the market from there when you&apos;re ready. Then buyers (and, for
+            It&apos;s saved to My stocks first; add it to the market from there when you&apos;re ready. Then buyers (and, for
             suppliers, sellers) see it and request part of it. You accept or reject each request; accepting one becomes an order
             for you.
           </p>

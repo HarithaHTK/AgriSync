@@ -9,7 +9,7 @@ import { DetailList } from "../detail-list";
 import { AudiencePicker, audienceLabel, capitalize, PRODUCE_HINTS } from "../market/audience-picker";
 import { availabilityText, qtyOf } from "./offer-utils";
 
-/** Confirms adding a draft from My produce to the market, choosing who sees it and showing what they'll see. */
+/** Confirms adding a draft from My stocks to the market, choosing who sees it and showing what they'll see. */
 export function AddOfferToMarketDialog({
   offer,
   posterName,

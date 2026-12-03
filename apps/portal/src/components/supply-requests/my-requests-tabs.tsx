@@ -67,7 +67,7 @@ export function MyRequestsTabs({
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
             {isBuyer
               ? "Stock you've asked buyers, sellers and suppliers for, for your demands. Once accepted, it's added to your supplies."
-              : "Stock you've asked buyers, sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for your stock is accepted, list it under My produce to sell it on."}
+              : "Stock you've asked buyers, sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for your stock is accepted, list it under My stocks to sell it on."}
           </p>
           <OfferRequestsTable
             requests={buying}

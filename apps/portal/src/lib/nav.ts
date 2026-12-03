@@ -22,7 +22,7 @@ export const PORTAL_NAV: NavSection[] = [
   {
     label: "Selling",
     items: [
-      { label: "My produce", href: "/dashboard/produce", icon: "pi pi-tags" },
+      { label: "My stocks", href: "/dashboard/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/dashboard/orders", icon: "pi pi-box" },
       { label: "My requests", href: "/dashboard/requests", icon: "pi pi-send" },
     ],
@@ -47,11 +47,11 @@ export const SELLER_NAV: NavSection[] = [
     items: [{ label: "Market", href: "/seller/feed", icon: "pi pi-shop" }],
   },
   {
-    label: "Records",
+    label: "Selling",
     items: [
-      { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
+      { label: "My stocks", href: "/seller/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
-      { label: "My produce", href: "/seller/produce", icon: "pi pi-tags" },
+      { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
     ],
   },
 ];
@@ -64,11 +64,11 @@ export const SUPPLIER_NAV: NavSection[] = [
     items: [{ label: "Market", href: "/supplier/feed", icon: "pi pi-shop" }],
   },
   {
-    label: "Records",
+    label: "Selling",
     items: [
-      { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
+      { label: "My stocks", href: "/supplier/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
-      { label: "My produce", href: "/supplier/produce", icon: "pi pi-tags" },
+      { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
     ],
   },
 ];

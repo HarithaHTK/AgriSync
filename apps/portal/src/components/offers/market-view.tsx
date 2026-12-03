@@ -385,7 +385,7 @@ export function OfferRequestsTable({
               <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
               {r.status === "ACCEPTED" && (
                 <small className="text-color-secondary line-height-3">
-                  {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My produce" : ACCEPTED_NOTE[r.purpose]}
+                  {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My stocks" : ACCEPTED_NOTE[r.purpose]}
                 </small>
               )}
               {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
@@ -410,7 +410,7 @@ export function OfferRequestsTable({
           onClose={() => setListing(null)}
           onSaved={(o) => {
             setListing(null);
-            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce. Add it to the market from there when you're ready.`);
+            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My stocks. Add it to the market from there when you're ready.`);
           }}
         />
       )}

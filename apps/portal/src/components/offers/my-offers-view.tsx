@@ -67,7 +67,7 @@ export function MyOffersView({
       <SectionCard
         title={
           <span>
-            My produce {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
+            My stocks {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
         actions={<Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
@@ -109,7 +109,7 @@ export function MyOffersView({
           onSaved={(o) => {
             const isNew = editing === "new";
             setEditing(null);
-            done(isNew ? `Saved ${o.product} to My produce. Add it to the market when you're ready.` : `Saved ${o.product}.`);
+            done(isNew ? `Saved ${o.product} to My stocks. Add it to the market when you're ready.` : `Saved ${o.product}.`);
           }}
         />
       )}
@@ -152,12 +152,12 @@ export function MyOffersView({
             { label: "Available", value: qtyOf(market.offer.unit)(market.offer.available) },
             { label: "Market status", value: offerState(market.offer, true).label },
           ]}
-          note="Nobody will see it on the market any more, and pending requests on it are cancelled. It stays in My produce with its accepted deals, and you can add it to the market again later."
+          note="Nobody will see it on the market any more, and pending requests on it are cancelled. It stays in My stocks with its accepted deals, and you can add it to the market again later."
           onClose={() => setMarket(null)}
           onDeleted={() => {
             const name = market.offer.product;
             setMarket(null);
-            done(`Removed ${name} from the market. It's still in My produce.`);
+            done(`Removed ${name} from the market. It's still in My stocks.`);
           }}
         >
           You&apos;re about to take this produce off the market:
