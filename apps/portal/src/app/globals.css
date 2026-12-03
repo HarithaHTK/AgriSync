@@ -212,6 +212,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 /* ---- Tabs inside a flush section card (e.g. consumption) ---- */
 .app-tabs.p-tabview .p-tabview-nav { background: transparent; border-color: var(--ds-border); padding: 0 1rem; }
 .app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { background: transparent; }
+/* Every tab link fills the bar's height, so tabs without a count badge keep their bottom border on the bar's line. */
+.app-tabs.p-tabview .p-tabview-nav li { display: flex; }
+.app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { flex: 1; }
 .app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
 .app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }
 

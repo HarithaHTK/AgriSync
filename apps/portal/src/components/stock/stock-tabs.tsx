@@ -84,7 +84,7 @@ export function StockTabs({
         <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releases.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-box" label="In stock" count={lots.length} attention={needsAttention} attentionHint="awaiting a check or past best-before" />} />
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-history" label="History" />} />
+        <TabPanel header={<TabHeader icon="pi pi-history" label="History" count={history.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-tags" label="On market" count={offerCount} attention={pendingOfferRequests} attentionHint="requests awaiting you" />} />
       </TabView>
 
