@@ -18,7 +18,7 @@ import { PAGE_SIZE } from "@/lib/pagination";
 import { type Demand, formatLkr, type OfferRequest, type ProduceOffer, type SellerOrder } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
-import { formatDue } from "../supply-demand/demand-utils";
+import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { OfferDialog } from "./offer-dialog";
 import { OfferRequestDialog } from "./offer-request-dialog";
 import {
@@ -77,9 +77,19 @@ export function MarketView({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("OPEN");
   const [first, setFirst] = useState(0);
+  /** Each offer's pending count and the viewer's latest request on it, so they can see where it stands. */
   const pendingByOffer = useMemo(() => {
     const map = new Map<string, number>();
     for (const r of myRequests) if (r.status === "PENDING" && r.offerId) map.set(r.offerId, (map.get(r.offerId) ?? 0) + 1);
+    return map;
+  }, [myRequests]);
+  const latestByOffer = useMemo(() => {
+    const map = new Map<string, OfferRequest>();
+    for (const r of myRequests) {
+      if (!r.offerId) continue;
+      const seen = map.get(r.offerId);
+      if (!seen || r.createdAt > seen.createdAt) map.set(r.offerId, r);
+    }
     return map;
   }, [myRequests]);
 
@@ -127,6 +137,8 @@ export function MarketView({
                 <OfferCard
                   offer={o}
                   pending={pendingByOffer.get(o.id) ?? 0}
+                  latest={latestByOffer.get(o.id)}
+                  requestsHref={requestsHref}
                   mine={!!mineIds?.has(o.id)}
                   onRequest={readOnly || mineIds?.has(o.id) ? undefined : () => setRequesting(o)}
                 />
@@ -174,7 +186,22 @@ export function MarketView({
 }
 
 /** One offer. Without `onRequest` it's view-only: no Request button. */
-function OfferCard({ offer: o, pending, mine = false, onRequest }: { offer: ProduceOffer; pending: number; mine?: boolean; onRequest?: () => void }) {
+function OfferCard({
+  offer: o,
+  pending,
+  latest,
+  requestsHref,
+  mine = false,
+  onRequest,
+}: {
+  offer: ProduceOffer;
+  pending: number;
+  /** The viewer's most recent request on this offer, if any. */
+  latest?: OfferRequest;
+  requestsHref?: string;
+  mine?: boolean;
+  onRequest?: () => void;
+}) {
   const qty = qtyOf(o.unit);
   const state = offerState(o);
   const requestable = o.status === "OPEN" && !o.expired && o.available > 0;
@@ -224,11 +251,31 @@ function OfferCard({ offer: o, pending, mine = false, onRequest }: { offer: Prod
       {o.notes && <small className="text-color-secondary line-height-3">{o.notes}</small>}
       {onRequest && (
         <div className="flex align-items-center justify-content-between gap-2 mt-auto pt-2">
-          <small className="text-color-secondary">{pending > 0 ? `You have ${pending} pending request${pending === 1 ? "" : "s"}` : " "}</small>
+          {latest ? (
+            <MyRequestTag request={latest} pending={pending} href={requestsHref} />
+          ) : (
+            <small className="text-color-secondary"> </small>
+          )}
           <Button label="Request" icon="pi pi-send" size="small" onClick={onRequest} disabled={!requestable} />
         </div>
       )}
     </article>
+  );
+}
+
+/** Where the viewer's latest request on an offer stands, linking to their full list when there is one. */
+function MyRequestTag({ request: r, pending, href }: { request: OfferRequest; pending: number; href?: string }) {
+  const value =
+    r.status === "PENDING"
+      ? `You requested ${formatQty(r.quantity)} ${r.unit}${pending > 1 ? ` (+${pending - 1} more)` : ""} · awaiting review`
+      : `Your request for ${formatQty(r.quantity)} ${r.unit}: ${REQUEST_STATUS_LABELS[r.status].toLowerCase()}`;
+  const tag = <Tag value={value} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="text-xs" />;
+  return href ? (
+    <Link href={href} className="no-underline" title="See it in My requests">
+      {tag}
+    </Link>
+  ) : (
+    tag
   );
 }
 
