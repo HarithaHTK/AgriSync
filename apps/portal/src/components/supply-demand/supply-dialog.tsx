@@ -10,7 +10,7 @@ import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import Link from "next/link";
-import type { Demand, Supplier, Supply } from "@/lib/types";
+import type { Demand, Supply, Trader } from "@/lib/types";
 import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
@@ -27,10 +27,11 @@ export function SupplyDialog({
 }: {
   demand: Demand;
   supply?: Supply;
-  /** Supplier names used before, suggested after the buyer's own suppliers. */
+  /** Supplier names used before, suggested after the buyer's saved traders. */
   supplierNames: string[];
   /** The buyer's Suppliers list, suggested first. Choosing one links the supply to it. */
-  suppliers: Supplier[];
+  /** Saved traders, `id` = their entry id. */
+  suppliers: Trader[];
   onClose: () => void;
   onSaved: (s: Supply) => void;
 }) {
@@ -137,8 +138,8 @@ export function SupplyDialog({
         <div className="flex flex-column gap-2">
           <span className="flex justify-content-between align-items-center gap-2">
             <label htmlFor="supply-supplier">Supplier</label>
-            <Link href="/dashboard/suppliers" className="text-sm no-underline">
-              Manage suppliers
+            <Link href="/dashboard/traders" className="text-sm no-underline">
+              Manage traders
             </Link>
           </span>
           <AutoComplete
@@ -155,12 +156,12 @@ export function SupplyDialog({
                 <span className="flex flex-column">
                   <span className="flex align-items-center gap-2">
                     {n}
-                    {x?.seller && <i className="pi pi-verified text-primary text-sm" title="On AgriSync" />}
+                    {x && x.tab !== "NOT_ON_AGRISYNC" && <i className="pi pi-verified text-primary text-sm" title="On AgriSync" />}
                   </span>
                   {x && (x.phone || x.location) && (
                     <small className="text-color-secondary">{[x.phone, x.location].filter(Boolean).join(" · ")}</small>
                   )}
-                  {!x && <small className="text-color-secondary">Used before · not in your suppliers</small>}
+                  {!x && <small className="text-color-secondary">Used before · not in your traders</small>}
                 </span>
               );
             }}
@@ -176,10 +177,10 @@ export function SupplyDialog({
               {listed ? (
                 <>
                   <i className="pi pi-check-circle text-green-500 mr-1" />
-                  From your suppliers{listed.phone ? ` · ${listed.phone}` : ""}
+                  From your traders{listed.phone ? ` · ${listed.phone}` : ""}
                 </>
               ) : (
-                <>Not in your suppliers. You can add them on the Suppliers page.</>
+                <>Not in your traders. You can add them on the Traders page.</>
               )}
             </small>
           )}

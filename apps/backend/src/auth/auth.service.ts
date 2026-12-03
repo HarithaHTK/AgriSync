@@ -2,7 +2,7 @@ import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/co
 import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "node:crypto";
 import type { AppConfig } from "../config/configuration.js";
-import type { User } from "../generated/prisma/client.js";
+import type { Role, User } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { AuthResponseDto, LoginDto, RegisterDto, UserDto } from "./dto/auth.dto.js";
@@ -21,19 +21,20 @@ export const USER_DTO_SELECT = {
   createdAt: true,
 } as const;
 
+/** For accounts only: placeholders (role null) never sign in and are left out of the admin list. */
 export function toUserDto(u: Pick<User, keyof typeof USER_DTO_SELECT>): UserDto {
   const { id, email, firstName, lastName, role, createdAt } = u;
-  return { id, email, firstName, lastName, role, createdAt: createdAt.toISOString() };
+  return { id, email, firstName, lastName, role: role!, createdAt: createdAt.toISOString() };
 }
 
 /** Admins land in the admin portal, sellers in the seller portal, suppliers in the supplier portal, buyers in the dashboard. */
-const HOMES: Record<User["role"], string> = {
+const HOMES: Record<Role, string> = {
   ADMIN: "/admin",
   SELLER: "/seller",
   SUPPLIER: "/supplier",
   BUYER: "/dashboard",
 };
-export const homeFor = (role: User["role"]) => HOMES[role];
+export const homeFor = (role: Role | null) => (role ? HOMES[role] : "/login");
 
 export interface IssuedSession {
   token: string;
@@ -48,27 +49,38 @@ export class AuthService {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  /** Self-registration creates a BUYER, SELLER or SUPPLIER (per OPEN_ACCOUNT_TYPES); admins are only created by the startup seed. */
+  /**
+   * Self-registration creates a BUYER, SELLER or SUPPLIER (per OPEN_ACCOUNT_TYPES); admins are only created by the
+   * startup seed. If someone already recorded this email as a trader (a placeholder: no role, no password), signing up
+   * claims that row, keeping its id, so the traders lists and records that point at it now point at the new account.
+   */
   async register(dto: RegisterDto): Promise<IssuedSession> {
     try {
       const passwordHash = await hashPassword(dto.password);
       const user = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.user.create({
-          data: {
-            email: dto.email,
-            firstName: dto.firstName,
-            lastName: dto.lastName,
-            passwordHash,
-            role: dto.accountType,
-          },
-        });
-        // A seller signing up from a buyer's invite link becomes that buyer's linked supplier.
-        if (dto.inviteToken && dto.accountType === "SELLER") {
-          await tx.supplier.updateMany({
-            where: { inviteToken: dto.inviteToken, sellerId: null },
-            data: { sellerId: created.id, inviteToken: null },
-          });
+        const fields = { firstName: dto.firstName, lastName: dto.lastName, passwordHash, role: dto.accountType };
+        const existing = await tx.user.findUnique({ where: { email: dto.email }, select: { id: true, role: true } });
+        if (existing && existing.role) throw new ConflictException("An account with this email already exists.");
+        const created = existing
+          ? await tx.user.update({ where: { id: existing.id }, data: { ...fields, claimedAt: new Date() } })
+          : await tx.user.create({ data: { email: dto.email, ...fields } });
+        // Signing up from an invite link links the inviter's traders entry to the new account (unless they already
+        // have one for it, e.g. it was linked by email above).
+        if (dto.inviteToken) {
+          const contact = await tx.traderContact.findUnique({ where: { inviteToken: dto.inviteToken } });
+          if (contact && (!contact.traderId || contact.traderId === created.id)) {
+            const dup = await tx.traderContact.findFirst({
+              where: { ownerId: contact.ownerId, traderId: created.id, id: { not: contact.id } },
+              select: { id: true },
+            });
+            await tx.traderContact.update({
+              where: { id: contact.id },
+              data: { inviteToken: null, ...(dup ? {} : { traderId: created.id }) },
+            });
+          }
         }
+        // A claimed placeholder's other open invite links are spent too.
+        await tx.traderContact.updateMany({ where: { traderId: created.id, inviteToken: { not: null } }, data: { inviteToken: null } });
         return created;
       });
       return this.issueSession(user);
@@ -83,7 +95,7 @@ export class AuthService {
   async login(dto: LoginDto): Promise<IssuedSession> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     const ok = await verifyPassword(dto.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !ok) throw new UnauthorizedException("Invalid email or password.");
+    if (!user || !ok || !user.passwordHash || !user.role) throw new UnauthorizedException("Invalid email or password.");
     return this.issueSession(user);
   }
 
@@ -98,7 +110,7 @@ export class AuthService {
       where: { tokenHash: hashToken(token) },
       include: { user: true },
     });
-    if (!session) return null;
+    if (!session || !session.user.role) return null;
     if (session.expiresAt <= new Date()) {
       await this.prisma.session.delete({ where: { id: session.id } }).catch(() => {});
       return null;

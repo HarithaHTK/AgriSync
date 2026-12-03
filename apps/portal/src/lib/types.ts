@@ -239,14 +239,23 @@ export type SupplyRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRA
  * A request, made from a feed post, to supply part of what it needs. `seller` is the requester (a seller or supplier);
  * `buyer` is who decides: the buyer of a demand, or the seller of an order (targetOrderId).
  */
+/** The other side of a deal. */
+export interface Party {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
 export interface SupplyRequest {
   id: string;
+  /** Uploaded history: read-only, and only the uploader sees it. */
+  imported: boolean;
   status: SupplyRequestStatus;
   /** The requester's user id; buyers can look them up (seller details). */
   sellerId: string;
-  seller: { firstName: string; lastName: string };
+  seller: Party;
   requesterRole: "BUYER" | "SELLER" | "SUPPLIER";
-  buyer: { firstName: string; lastName: string };
+  buyer: Party;
   recipientRole: "BUYER" | "SELLER" | "SUPPLIER";
   /** Set when the request is on a seller's order post. */
   targetOrderId: string | null;
@@ -307,10 +316,12 @@ export interface OrderPiece {
 /** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
 export interface SellerOrder {
   id: string;
+  /** Uploaded history: read-only, and only the uploader sees it. */
+  imported: boolean;
   requestId: string;
   status: SellerOrderStatus;
   notes: string | null;
-  buyer: { firstName: string; lastName: string };
+  buyer: Party;
   product: string;
   unit: string;
   period: ConsumptionPeriod;
@@ -341,50 +352,63 @@ export interface SellerOrder {
   createdAt: string;
 }
 
-/** Someone a buyer gets supplies from, optionally linked to an AgriSync seller. */
-export interface Supplier {
+export type TraderTab = "BUYER" | "SELLER" | "SUPPLIER" | "NOT_ON_AGRISYNC";
+
+/**
+ * A row in the Traders list: an entry the user saved (contactId), an AgriSync user they've dealt with (userId), or
+ * both. A trader not on AgriSync yet is a placeholder account known by email; it's claimed when they sign up.
+ */
+export interface Trader {
+  /** Stable row key: the entry id, or `user:<userId>` for a trader that isn't saved. */
   id: string;
+  contactId: string | null;
+  userId: string | null;
+  tab: TraderTab;
   name: string;
-  phone: string | null;
   email: string | null;
+  phone: string | null;
   location: string | null;
-  /** What they supply, free text. */
+  /** What they trade, free text. */
   products: string | null;
   notes: string | null;
-  /** Set once they're on AgriSync as a seller. */
-  seller: { id: string; firstName: string; lastName: string } | null;
   /** An invite link is out and hasn't been used yet. */
   invited: boolean;
   invitedAt: string | null;
+  /** Requests, orders and order pieces between you, uploaded history included. */
+  deals: number;
+  lastDealDate: string | null;
+  /** Supplies a buyer recorded from them. */
   supplyCount: number;
   lastSupplyDate: string | null;
-  createdAt: string;
+  /** When they joined AgriSync (null: not on AgriSync). */
+  memberSince: string | null;
 }
 
-/** A link the supplier opens to sign up as a seller, linked to the buyer's supplier entry. */
-export interface SupplierInvite {
+/** A link the trader opens to create their account, linked to the inviter's entry. */
+export interface TraderInvite {
   token: string;
   url: string;
-  supplier: Supplier;
+  trader: Trader;
 }
 
 /** What the sign-up page shows for an invite link. */
 export interface InvitePreview {
-  buyerName: string;
+  inviterName: string;
   name: string;
   email: string | null;
 }
 
-/** Basic details of a seller who has sent the buyer supply requests. */
-export interface SellerDetails {
+/** Basic details of an AgriSync user the viewer has dealt with. */
+export interface TraderDetails {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
-  memberSince: string;
+  role: "BUYER" | "SELLER" | "SUPPLIER" | null;
+  memberSince: string | null;
   requests: { total: number; pending: number; accepted: number; rejected: number; delivered: number };
-  /** The buyer's supplier entry for them, if they're in the list. */
-  supplierId: string | null;
+  /** The viewer's saved entry for them, if any. */
+  contactId: string | null;
 }
 
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
@@ -433,14 +457,16 @@ export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";
  */
 export interface OfferRequest {
   id: string;
+  /** Uploaded history: read-only, and only the uploader sees it. */
+  imported: boolean;
   status: OfferRequestStatus;
   /** Null once the offer was deleted. */
   offerId: string | null;
   offerStatus: ProduceOfferStatus | null;
   requesterId: string;
-  requester: { firstName: string; lastName: string };
+  requester: Party;
   requesterRole: OfferRequesterRole;
-  poster: { firstName: string; lastName: string };
+  poster: Party;
   posterRole: OfferPosterRole;
   demandId: string | null;
   portionId: string | null;
@@ -472,6 +498,8 @@ export interface OfferRequest {
 /** Produce a seller or supplier published to the market. */
 export interface ProduceOffer {
   id: string;
+  /** Uploaded history: read-only, and only the uploader sees it. */
+  imported: boolean;
   posterId: string;
   postedBy: { firstName: string; lastName: string };
   posterRole: OfferPosterRole;

@@ -8,7 +8,9 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
+import { buyingRow, sellingRow } from "@/lib/trade-transfer";
 import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import { DealsTransfer } from "../trade-transfer";
 import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
@@ -61,7 +63,14 @@ export function MyRequestsTabs({
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />
       </TabView>
 
-      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
+      {tab === "selling" && (
+        <SellerRequestsView
+          requests={supplyRequests}
+          basePath={basePath}
+          title="Requests to sell"
+          extraActions={<DealsTransfer kind="requests" title="Requests to sell" rows={supplyRequests.map(sellingRow)} />}
+        />
+      )}
       {tab === "buying" && (
         <>
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
@@ -80,6 +89,7 @@ export function MyRequestsTabs({
             }
             actions={
               <>
+                <DealsTransfer kind="requests" title="Requests to buy" rows={offerRequests.map(buyingRow("buying"))} />
                 {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
                 <Link href={`${marketHrefOf(basePath)}?tab=${isBuyer ? "buyers" : "sellers"}`}>
                   <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />

@@ -32,7 +32,7 @@ export const PORTAL_NAV: NavSection[] = [
     items: [
       { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
-      { label: "Suppliers", href: "/dashboard/suppliers", icon: "pi pi-truck" },
+      { label: "Traders", href: "/dashboard/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/dashboard/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
     ],
@@ -54,6 +54,7 @@ export const SELLER_NAV: NavSection[] = [
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
     ],
   },
+  { label: "Records", items: [{ label: "Traders", href: "/seller/traders", icon: "pi pi-users" }] },
 ];
 
 /** Supplier portal (/supplier): producers and growers. */
@@ -71,6 +72,7 @@ export const SUPPLIER_NAV: NavSection[] = [
       { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
     ],
   },
+  { label: "Records", items: [{ label: "Traders", href: "/supplier/traders", icon: "pi pi-users" }] },
 ];
 
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */

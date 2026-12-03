@@ -229,8 +229,8 @@ export class SupplyDemandService {
   /** A chosen supplier must be in the buyer's own list. `undefined` on an edit keeps the current one. */
   private async checkSupplier(userId: string, supplierId: string | null | undefined) {
     if (!supplierId) return;
-    const found = await this.prisma.supplier.findFirst({ where: { id: supplierId, buyerId: userId }, select: { id: true } });
-    if (!found) throw new BadRequestException("Choose one of your suppliers.");
+    const found = await this.prisma.traderContact.findFirst({ where: { id: supplierId, ownerId: userId }, select: { id: true } });
+    if (!found) throw new BadRequestException("Choose one of your traders.");
   }
 
   /** New supplies are expected deliveries: they start PENDING and may be dated in the future. */

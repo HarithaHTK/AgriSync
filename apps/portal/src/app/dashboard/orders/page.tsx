@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { OrdersView } from "@/components/orders/orders-view";
 import { PageHeader } from "@/components/page-header";
+import { DealsTransfer } from "@/components/trade-transfer";
+import { toFillRow } from "@/lib/trade-transfer";
 import { backendFetch, requireBuyer } from "@/lib/session";
 import type { SellerOrder } from "@/lib/types";
 
@@ -27,7 +29,13 @@ export default async function BuyerOrdersPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <OrdersView orders={orders} basePath="/dashboard" canSplit={false} title="Orders to fill" />
+      <OrdersView
+        orders={orders}
+        basePath="/dashboard"
+        canSplit={false}
+        title="Orders to fill"
+        extraActions={<DealsTransfer kind="orders" title="Orders to fill" rows={orders.map(toFillRow)} />}
+      />
     </>
   );
 }

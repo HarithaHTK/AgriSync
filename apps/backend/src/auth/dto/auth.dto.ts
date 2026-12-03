@@ -106,8 +106,9 @@ export class RegisterDto {
 
   @ApiPropertyOptional({
     description:
-      "Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller with it links you to " +
-      "that buyer's supplier entry. Unknown or used tokens are ignored.",
+      "Token from a trader invite link (/register?invite=…). Signing up with it links your new account to the " +
+      "inviter's traders entry. Unknown or used tokens are ignored. Signing up with an email someone already recorded " +
+      "as a trader claims that record either way.",
   })
   @IsOptional()
   @MaxLength(100)

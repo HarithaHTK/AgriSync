@@ -4,7 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { useState } from "react";
+import { buyingRow, toFillRow } from "@/lib/trade-transfer";
 import type { OfferRequest, SellerOrder } from "@/lib/types";
+import { DealsTransfer } from "../trade-transfer";
 import { ORDER_TABS, type OrderTab } from "./order-utils";
 import { OrdersView } from "./orders-view";
 import { isPlacedOpen, PlacedOrdersView } from "./placed-orders-view";
@@ -42,8 +44,23 @@ export function OrdersTabs({
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Placed by me" count={placed.filter(isPlacedOpen).length} />} />
       </TabView>
 
-      {tab === "to-fill" && <OrdersView orders={orders} basePath={basePath} canSplit title="Orders to fill" />}
-      {tab === "placed" && <PlacedOrdersView placed={placed} orders={orders} basePath={basePath} />}
+      {tab === "to-fill" && (
+        <OrdersView
+          orders={orders}
+          basePath={basePath}
+          canSplit
+          title="Orders to fill"
+          extraActions={<DealsTransfer kind="orders" title="Orders to fill" rows={orders.map(toFillRow)} />}
+        />
+      )}
+      {tab === "placed" && (
+        <PlacedOrdersView
+          placed={placed}
+          orders={orders}
+          basePath={basePath}
+          extraActions={<DealsTransfer kind="orders" title="Orders placed by me" rows={placed.map(buyingRow("placed"))} />}
+        />
+      )}
     </>
   );
 }

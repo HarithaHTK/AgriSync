@@ -8,7 +8,7 @@ import { useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { type Demand, formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
-import { SellerDetailsDialog } from "../suppliers/seller-details-dialog";
+import { TraderDetailsDialog } from "../traders/trader-details-dialog";
 import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, requestTotal } from "../supply-requests/request-utils";
 import { formatDue, formatQty, remainingOf, STATUS_LABELS, STATUS_SEVERITY } from "./demand-utils";
 
@@ -278,7 +278,7 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
           }
         />
       </DataTable>
-      {viewingSeller && <SellerDetailsDialog sellerId={viewingSeller} onClose={() => setViewingSeller(null)} />}
+      {viewingSeller && <TraderDetailsDialog userId={viewingSeller} onClose={() => setViewingSeller(null)} />}
     </>
   );
 }

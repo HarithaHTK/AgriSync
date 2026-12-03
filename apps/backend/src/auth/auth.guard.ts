@@ -51,7 +51,7 @@ export class AuthGuard implements CanActivate {
       ctx.getHandler(),
       ctx.getClass(),
     ]);
-    if (roles?.length && !roles.includes(user.role)) {
+    if (roles?.length && !roles.includes(user.role!)) {
       throw new ForbiddenException("You don't have access to this resource.");
     }
     return true;

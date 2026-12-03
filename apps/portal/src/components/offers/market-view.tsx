@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
@@ -351,10 +352,14 @@ export function OfferRequestsTable({
         <Column
           header="Product"
           body={(r: OfferRequest) => (
-            <span className="flex flex-column gap-1">
-              <span className="font-medium">{r.product}</span>
+            <span className="flex flex-column gap-1 align-items-start">
+              <span className="flex align-items-center gap-2">
+                <span className="font-medium">{r.product}</span>
+                {r.imported && <ImportedTag />}
+              </span>
               <small className="text-color-secondary">
-                from {r.poster.firstName} {r.poster.lastName} ({POSTER_LABEL[r.posterRole].toLowerCase()})
+                from {r.poster.firstName} {r.poster.lastName}
+                {!r.imported && ` (${POSTER_LABEL[r.posterRole].toLowerCase()})`}
                 {r.portionDueDate && <> · portion due {formatDue(r.portionDueDate)}</>}
               </small>
               {viewer === "SELLER" && (
@@ -383,7 +388,7 @@ export function OfferRequestsTable({
           body={(r: OfferRequest) => (
             <span className="flex flex-column gap-1 align-items-start">
               <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
-              {r.status === "ACCEPTED" && (
+              {r.status === "ACCEPTED" && !r.imported && (
                 <small className="text-color-secondary line-height-3">
                   {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My stocks" : ACCEPTED_NOTE[r.purpose]}
                 </small>
@@ -398,7 +403,7 @@ export function OfferRequestsTable({
           body={(r: OfferRequest) =>
             r.status === "PENDING" ? (
               <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
-            ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
+            ) : !r.imported && r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
               <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />
             ) : null
           }

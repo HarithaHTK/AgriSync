@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
@@ -12,7 +13,7 @@ import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
 import { formatLkr, PERIOD_LABELS, type SupplyRequest } from "@/lib/types";
@@ -53,11 +54,14 @@ export function SellerRequestsView({
   requests,
   basePath,
   title = "My requests",
+  extraActions,
 }: {
   requests: SupplyRequest[];
   /** "/dashboard" (buyers), "/seller" or "/supplier": where the market and orders live. */
   basePath: string;
   title?: string;
+  /** More buttons beside this card's own (e.g. Download / Upload). */
+  extraActions?: ReactNode;
 }) {
   const isSupplier = basePath === "/supplier";
   const router = useRouter();
@@ -102,7 +106,14 @@ export function SellerRequestsView({
             {title} {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Link href={marketHrefOf(basePath)}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        actions={
+          <>
+            {extraActions}
+            <Link href={marketHrefOf(basePath)}>
+              <Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" />
+            </Link>
+          </>
+        }
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -137,10 +148,13 @@ export function SellerRequestsView({
           <Column
             header="Product"
             body={(r: SupplyRequest) => (
-              <span className="flex flex-column gap-1">
-                <span className="font-medium">{r.product}</span>
+              <span className="flex flex-column gap-1 align-items-start">
+                <span className="flex align-items-center gap-2">
+                  <span className="font-medium">{r.product}</span>
+                  {r.imported && <ImportedTag />}
+                </span>
                 <small className="text-color-secondary">
-                  {PERIOD_LABELS[r.period]} · {formatPeriod(r)}
+                  {r.imported ? `to ${r.buyer.firstName} ${r.buyer.lastName}`.trim() : `${PERIOD_LABELS[r.period]} · ${formatPeriod(r)}`}
                   {r.portionDueDate && ` · portion due ${formatDue(r.portionDueDate)}`}
                 </small>
               </span>

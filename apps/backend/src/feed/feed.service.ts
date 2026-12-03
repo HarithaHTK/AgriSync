@@ -232,7 +232,7 @@ export class FeedService {
   /** A seller (or supplier) publishes the part of an order no supplier covers yet, for suppliers to offer on. */
   async publishOrder(seller: User, orderId: string, visibleTo: MarketRoleName[] = ["SUPPLIER"]): Promise<FeedPostDto> {
     const order = await this.prisma.sellerOrder.findFirst({
-      where: { id: orderId, sellerId: seller.id },
+      where: { id: orderId, sellerId: seller.id, imported: false },
       include: { ...ORDER_INCLUDE, feedPost: { select: { id: true } } },
     });
     if (!order) throw new BadRequestException("Choose one of your orders.");

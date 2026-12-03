@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -9,7 +10,7 @@ import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { usePagination } from "@/lib/pagination";
 import { formatLkr, PERIOD_LABELS, type SellerOrder } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
@@ -30,18 +31,24 @@ const STATUS_FILTER = [
 export function OrdersView({
   orders,
   basePath,
+  extraActions,
   canSplit,
   title = "Orders",
 }: {
   orders: SellerOrder[];
   title?: string;
+  /** More buttons beside this card's own (e.g. Download / Upload). */
+  extraActions?: ReactNode;
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: string;
   /** Sellers split orders across suppliers; suppliers fill them themselves. */
   canSplit: boolean;
 }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>(OPEN);
+  // Open orders first; with none open (e.g. only uploaded history), show everything so the table isn't empty.
+  const [statusFilter, setStatusFilter] = useState<string>(() =>
+    orders.some((o) => o.status === "IN_PROGRESS" || o.status === "READY") ? OPEN : ALL,
+  );
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -59,7 +66,14 @@ export function OrdersView({
   return (
     <SectionCard
       title={<span>{title} {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
-      actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
+      actions={
+        <>
+          {extraActions}
+          <Link href={`${basePath}/requests`}>
+            <Button type="button" label="My requests" icon="pi pi-send" outlined size="small" />
+          </Link>
+        </>
+      }
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -108,9 +122,12 @@ export function OrdersView({
           header="Product"
           body={(o: SellerOrder) => (
             <span className="flex flex-column gap-1">
-              <Link href={`${basePath}/orders/${o.id}`} className="font-medium text-primary no-underline">
-                {o.product}
-              </Link>
+              <span className="flex align-items-center gap-2">
+                <Link href={`${basePath}/orders/${o.id}`} className="font-medium text-primary no-underline">
+                  {o.product}
+                </Link>
+                {o.imported && <ImportedTag />}
+              </span>
               <small className="text-color-secondary">
                 {PERIOD_LABELS[o.period]} · {formatPeriod(o)}
                 {o.portionDueDate && ` · portion due ${formatDue(o.portionDueDate)}`}
@@ -158,7 +175,7 @@ export function OrdersView({
           align="right"
           body={(o: SellerOrder) => (
             <Link href={`${basePath}/orders/${o.id}`}>
-              <Button type="button" label="Manage" icon="pi pi-angle-right" iconPos="right" size="small" text />
+              <Button type="button" label={o.imported ? "View" : "Manage"} icon="pi pi-angle-right" iconPos="right" size="small" text />
             </Link>
           )}
         />

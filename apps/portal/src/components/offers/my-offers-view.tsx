@@ -14,7 +14,9 @@ import { formatLkr, type OfferRequest, type ProduceOffer } from "@/lib/types";
 import { AudienceDialog, audienceLabel, capitalize, PRODUCE_HINTS } from "../market/audience-picker";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { FormErrors } from "../form-errors";
+import { ImportedTag } from "../imported-tag";
 import { SectionCard } from "../section-card";
+import { StocksTransfer } from "../trade-transfer";
 import { formatDue } from "../supply-demand/demand-utils";
 import { AddOfferToMarketDialog } from "./add-offer-to-market-dialog";
 import { OfferDialog } from "./offer-dialog";
@@ -70,7 +72,12 @@ export function MyOffersView({
             My stocks {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
+        actions={
+          <>
+            <StocksTransfer offers={offers} />
+            <Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />
+          </>
+        }
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -250,6 +257,7 @@ function OfferCard({
             <small className="text-color-secondary">{o.category ?? "Uncategorized"}</small>
             <Tag value={state.label} icon={state.icon} severity={state.severity} />
             {o.pendingRequests > 0 && <Tag value={`${o.pendingRequests} pending`} severity="warning" rounded />}
+            {o.imported && <ImportedTag />}
           </span>
           <small className="text-color-secondary">
             {formatLkr(o.unitPrice)} / {o.unit} · {availabilityText(o)}

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import type { Prisma, User } from "../generated/prisma/client.js";
+import type { Prisma, Role, User } from "../generated/prisma/client.js";
+import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
 import { MARKET_ROLES, normalizeVisibleTo } from "../common/visible-to.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -23,8 +24,9 @@ import type {
   UpdateProduceOfferDto,
 } from "./dto/offer.dto.js";
 import { OfferSyncService } from "./offer-sync.service.js";
+import { checkStockRows, STOCK_COLUMNS, STOCK_REQUIRED, stockKey } from "./offers-import.js";
 
-const PARTY = { select: { firstName: true, lastName: true, role: true } } as const;
+const PARTY = { select: { firstName: true, lastName: true, email: true, role: true } } as const;
 
 const OFFER_REQUEST_INCLUDE = {
   offer: { select: { status: true, available: true } },
@@ -47,7 +49,7 @@ type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
  * Whose offers each role can request. Sellers and suppliers buy from sellers and suppliers, either for one of their
  * orders or for their own stock.
  */
-const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
+const REQUESTABLE_FOR: Partial<Record<Role, OfferPosterRole[]>> = {
   BUYER: ["BUYER", "SELLER", "SUPPLIER"],
   SELLER: ["BUYER", "SELLER", "SUPPLIER"],
   SUPPLIER: ["BUYER", "SELLER", "SUPPLIER"],
@@ -56,13 +58,14 @@ const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
 const today = () => toIso(new Date());
 const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && toIso(o.availableUntil) < today();
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : role === "BUYER" ? "BUYER" : "SELLER");
-const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
+const party = (u: { firstName: string; lastName: string; email: string }) => ({ firstName: u.firstName, lastName: u.lastName, email: u.email });
 const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
   r.forStock ? "STOCK" : r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
 
 function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
   return {
     id: r.id,
+    imported: r.imported,
     status: r.status,
     offerId: r.offerId,
     offerStatus: r.offer?.status ?? null,
@@ -98,6 +101,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
   const requests = "requests" in o ? o.requests.map((r) => toRequestDto(r, true)) : [];
   return {
     id: o.id,
+    imported: o.imported,
     posterId: o.userId,
     postedBy: party(o.user),
     posterRole: posterRole(o.user.role),
@@ -196,6 +200,51 @@ export class OffersService {
       return offer;
     });
     return toOfferDto(created);
+  }
+
+  // ---- My stocks CSV import ----
+
+  private async checkImport(user: User, csv: string) {
+    const { rows, warnings } = readImportCsv(csv, STOCK_COLUMNS, STOCK_REQUIRED);
+    const mine = await this.prisma.produceOffer.findMany({
+      where: { userId: user.id },
+      select: { productName: true, unit: true, availableFrom: true, quantity: true, unitPrice: true },
+    });
+    const existing = new Set(
+      mine.map((o) => stockKey(o.productName, o.unit, toIso(o.availableFrom), o.quantity.toNumber(), o.unitPrice.toNumber())),
+    );
+    return { checked: checkStockRows(rows, existing), warnings };
+  }
+
+  async previewImport(user: User, csv: string): Promise<ImportPreviewDto> {
+    const { checked, warnings } = await this.checkImport(user, csv);
+    return toPreview(STOCK_COLUMNS, checked, warnings);
+  }
+
+  /** Uploaded stock is never on the market: drafts can be added to it later, closed entries are records. */
+  async importCsv(user: User, csv: string): Promise<ImportResultDto> {
+    const { checked } = await this.checkImport(user, csv);
+    const ok = checked.flatMap((c) => (c.ok ? [c.value] : []));
+    const now = new Date();
+    await this.prisma.produceOffer.createMany({
+      data: ok.map((v) => ({
+        userId: user.id,
+        productName: v.product,
+        category: v.category,
+        unit: v.unit,
+        quantity: v.quantity,
+        unitPrice: v.unitPrice,
+        availableFrom: toDate(v.availableFrom),
+        availableUntil: v.availableUntil ? toDate(v.availableUntil) : null,
+        location: v.location,
+        notes: v.notes,
+        available: v.quantity,
+        status: v.status,
+        closedAt: v.status === "CLOSED" ? now : null,
+        imported: true,
+      })),
+    });
+    return { imported: ok.length, skipped: checked.length - ok.length };
   }
 
   private insert(db: Prisma.TransactionClient | PrismaService, user: User, dto: CreateProduceOfferDto): Promise<MineRow> {
@@ -319,10 +368,10 @@ export class OffersService {
 
   async send(user: User, dto: SendOfferRequestDto): Promise<OfferRequestDto> {
     const offer = await this.prisma.produceOffer.findUnique({ where: { id: dto.offerId }, include: OFFER_INCLUDE });
-    if (!offer || offer.userId === user.id || !offer.visibleTo.includes(user.role)) {
+    if (!offer || offer.userId === user.id || !offer.visibleTo.includes(user.role!)) {
       throw new BadRequestException("This offer is no longer on the market.");
     }
-    if (!(REQUESTABLE_FOR[user.role] ?? []).includes(posterRole(offer.user.role))) {
+    if (!(REQUESTABLE_FOR[user.role!] ?? []).includes(posterRole(offer.user.role))) {
       throw new BadRequestException("You can't request this offer.");
     }
     if (offer.status !== "OPEN") throw new BadRequestException(offer.status === "DRAFT" ? "This offer isn't on the market." : "This offer is closed.");
@@ -405,7 +454,7 @@ export class OffersService {
   /** A seller's request goes against one of their open orders, in the offer's unit, up to what no piece covers yet. */
   private async orderTarget(seller: User, offer: OfferRow, dto: SendOfferRequestDto) {
     if (dto.demandId || dto.portionId) throw new BadRequestException("Request for one of your orders or your own stock, not a demand.");
-    const order = await this.prisma.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: seller.id }, include: TARGET_ORDER_INCLUDE });
+    const order = await this.prisma.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: seller.id, imported: false }, include: TARGET_ORDER_INCLUDE });
     if (!order) throw new BadRequestException("Choose one of your orders.");
     if (order.status !== "IN_PROGRESS" && order.status !== "READY") {
       throw new BadRequestException(`This order is ${order.status.toLowerCase()}; it can't take suppliers.`);
@@ -443,7 +492,8 @@ export class OffersService {
 
   async listReceived(user: User): Promise<OfferRequestDto[]> {
     const rows = await this.prisma.offerRequest.findMany({
-      where: { posterId: user.id },
+      // Uploaded history is the uploader's alone.
+      where: { posterId: user.id, imported: false },
       orderBy: { createdAt: "desc" },
       include: OFFER_REQUEST_INCLUDE,
     });
@@ -462,7 +512,7 @@ export class OffersService {
    */
   async accept(user: User, id: string): Promise<OfferRequestDto> {
     await this.prisma.$transaction(async (tx) => {
-      const req = await tx.offerRequest.findFirst({ where: { id, posterId: user.id }, include: { offer: true } });
+      const req = await tx.offerRequest.findFirst({ where: { id, posterId: user.id, imported: false }, include: { offer: true } });
       if (!req) throw new NotFoundException("Offer request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
       const offer = req.offer;

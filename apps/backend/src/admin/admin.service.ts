@@ -12,7 +12,7 @@ export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listUsers(): Promise<UserDto[]> {
-    const users = await this.prisma.user.findMany({ orderBy: { createdAt: "desc" }, select: USER_DTO_SELECT });
+    const users = await this.prisma.user.findMany({ where: { role: { not: null } }, orderBy: { createdAt: "desc" }, select: USER_DTO_SELECT });
     return users.map(toUserDto);
   }
 
@@ -53,7 +53,8 @@ export class AdminService {
   }
 
   private async findOrThrow(id: string): Promise<User> {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    // Placeholders (traders recorded by users, not accounts) aren't managed here.
+    const user = await this.prisma.user.findFirst({ where: { id, role: { not: null } } });
     if (!user) throw new NotFoundException("User not found.");
     return user;
   }

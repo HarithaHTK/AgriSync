@@ -1175,15 +1175,15 @@ paths:
           description: Signed in as an admin.
       security:
         - agrisync_session: []
-      summary: The AgriSync feed
+      summary: 'The market: buyers'' demands and sellers'' and suppliers'' orders'
       tags:
         - feed
     post:
       description: >-
-        Sellers (and suppliers, with audience ALL) see what's still needed (quantity minus
-        everything arranged). The post updates as you edit the demand and its supplies (pending
-        supplies still count as needed), and closes once suppliers have agreed to or delivered the
-        whole quantity.
+        The roles you tick in visibleTo (default buyers and sellers; buyers only view) see what's
+        still needed (quantity minus everything arranged). The post updates as you edit the demand
+        and its supplies (pending supplies still count as needed), and closes once suppliers have
+        agreed to or delivered the whole quantity.
       operationId: publish
       parameters: []
       requestBody:
@@ -1206,10 +1206,10 @@ paths:
         '403':
           description: Signed in, but not a buyer.
         '409':
-          description: The demand is already published.
+          description: The demand is already on the market.
       security:
         - agrisync_session: []
-      summary: Publish one of your demands to the feed
+      summary: Add one of your demands to the market
       tags:
         - feed
   /api/feed/mine:
@@ -1229,10 +1229,10 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
-      summary: Your published posts
+      summary: Your posts on the market
       tags:
         - feed
   /api/feed/orders:
@@ -1261,19 +1261,19 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '409':
-          description: The order is already published.
+          description: The order is already on the market.
       security:
         - agrisync_session: []
-      summary: Publish one of your orders to the suppliers' feed
+      summary: Add one of your orders to the market for suppliers
       tags:
         - feed
   /api/feed/{id}:
     patch:
       description: >-
-        Sellers only, or sellers and suppliers. Narrowing it to sellers cancels suppliers' pending
-        requests on it.
+        Any mix of buyers, sellers and suppliers, for your demand or order posts. Unticking a role
+        cancels its pending requests on it.
       operationId: update
       parameters:
         - name: id
@@ -1295,7 +1295,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FeedPost'
         '400':
-          description: Invalid audience.
+          description: Nothing ticked, or an unknown audience.
         '401':
           description: Not signed in.
         '403':
@@ -1310,7 +1310,7 @@ paths:
     delete:
       description: >-
         Nobody sees it any more, history included, and pending requests on it are cancelled. The
-        demand or order stays and can be published again.
+        demand or order stays and can be added to the market again.
       operationId: remove
       parameters:
         - name: id
@@ -1324,12 +1324,12 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such post of yours.
       security:
         - agrisync_session: []
-      summary: Remove one of your posts from the feed
+      summary: Remove one of your posts from the market
       tags:
         - feed
   /api/supply-requests:
@@ -1363,13 +1363,13 @@ paths:
           description: You already have a pending request for this post (and portion).
       security:
         - agrisync_session: []
-      summary: Request to supply part of a feed post
+      summary: Request to supply part of a market post
       tags:
         - supply requests
     get:
       description: >-
-        Buyers: sellers' and suppliers' requests on your demands. Sellers: suppliers' requests on
-        your orders. Newest first; decided ones stay listed.
+        Buyers: sellers' and suppliers' requests on your demands. Sellers and suppliers: suppliers'
+        requests on your orders. Newest first; decided ones stay listed.
       operationId: list
       parameters: []
       responses:
@@ -1384,7 +1384,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests for you to decide on
@@ -1446,8 +1446,8 @@ paths:
     post:
       description: >-
         Buyers: adds it to your supplies as a PENDING supply from the requester, against the demand
-        (and portion), and gives them an order to fill. Sellers: adds it to your order as a
-        confirmed piece from that supplier.
+        (and portion), and gives them an order to fill. Sellers and suppliers: adds it to your order
+        as a confirmed piece from that supplier.
       operationId: accept
       parameters:
         - name: id
@@ -1473,7 +1473,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request for you to decide on.
         '409':
@@ -1511,7 +1511,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request for you to decide on.
       security:
@@ -1519,11 +1519,128 @@ paths:
       summary: Reject a request
       tags:
         - supply requests
+  /api/orders/import/preview:
+    post:
+      description: >-
+        Columns: direction
+        (to_fill|placed),date,product,quantity,unit,unit_price,trader_name,trader_email,trader_phone,status
+        (delivered|cancelled),notes. trader_email is required: it links each deal to that trader's
+        AgriSync account, or adds them to your traders as not on AgriSync yet (you can invite them).
+        Saved rows are read-only history only you see.
+      operationId: preview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Check an orders CSV without saving
+      tags:
+        - orders
+  /api/orders/import:
+    post:
+      operationId: import
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of an orders CSV
+      tags:
+        - orders
+  /api/requests/import/preview:
+    post:
+      description: >-
+        Columns: direction
+        (selling|buying),date,product,quantity,unit,unit_price,trader_name,trader_email,trader_phone,status
+        (accepted|rejected|withdrawn|cancelled),reject_reason,notes. Accepted selling rows also get
+        a delivered order. trader_email is required: it links each deal to that trader's AgriSync
+        account, or adds them to your traders as not on AgriSync yet (you can invite them). Saved
+        rows are read-only history only you see.
+      operationId: preview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Check a requests CSV without saving
+      tags:
+        - requests
+  /api/requests/import:
+    post:
+      operationId: import
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a requests CSV
+      tags:
+        - requests
   /api/orders:
     get:
       description: >-
         Supply requests buyers accepted, newest first. Sellers and suppliers dealing directly with
-        buyers both have orders.
+        buyers both have orders, and both can split them into supplier pieces.
       operationId: list
       parameters: []
       responses:
@@ -1538,7 +1655,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Your orders
@@ -1563,7 +1680,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1600,7 +1717,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1636,7 +1753,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1677,7 +1794,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order or piece.
       security:
@@ -1711,7 +1828,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order or piece.
       security:
@@ -1719,9 +1836,11 @@ paths:
       summary: Remove a piece
       tags:
         - orders
-  /api/suppliers:
+  /api/traders:
     get:
-      description: Sorted by name, with how many supplies you've recorded from each.
+      description: >-
+        Entries you saved plus every AgriSync user you've dealt with, sorted by name. `tab` says
+        where each one shows.
       operationId: list
       parameters: []
       responses:
@@ -1732,20 +1851,21 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Supplier'
+                  $ref: '#/components/schemas/Trader'
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
-      summary: Your suppliers
+      summary: Your traders
       tags:
-        - suppliers
+        - traders
     post:
       description: >-
-        With invite: true the response is a SupplierInvite (the link to share plus the supplier);
-        otherwise a Supplier.
+        The email links them to their AgriSync account, or records them as not on AgriSync yet. With
+        invite: true (and they aren't on AgriSync) the response is a TraderInvite; otherwise a
+        Trader.
       operationId: create
       parameters: []
       requestBody:
@@ -1753,7 +1873,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateSupplierRequest'
+              $ref: '#/components/schemas/CreateTraderRequest'
       responses:
         '201':
           description: ''
@@ -1761,57 +1881,109 @@ paths:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/Supplier'
-                  - $ref: '#/components/schemas/SupplierInvite'
+                  - $ref: '#/components/schemas/Trader'
+                  - $ref: '#/components/schemas/TraderInvite'
         '400':
-          description: Validation failed.
+          description: Validation failed, or the email is yours or an admin's.
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
+        '409':
+          description: Already in your traders.
       security:
         - agrisync_session: []
-      summary: Add a supplier
+      summary: Add a trader
       tags:
-        - suppliers
-  /api/suppliers/from-seller:
+        - traders
+  /api/traders/import/preview:
     post:
-      description: >-
-        Only sellers who've sent you a supply request. Their accepted supplies are linked to the new
-        entry.
-      operationId: addSeller
+      description: 'Columns: name,email,phone,location,products,notes.'
+      operationId: previewImport
       parameters: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddSellerAsSupplierRequest'
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Check a traders CSV without saving
+      tags:
+        - traders
+  /api/traders/import:
+    post:
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
       responses:
         '201':
           description: ''
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Supplier'
+                $ref: '#/components/schemas/CsvImportResult'
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such seller has sent you a request.
-        '409':
-          description: Already in your suppliers.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
-      summary: Add an AgriSync seller to your suppliers
+      summary: Import the accepted rows of a traders CSV
       tags:
-        - suppliers
-  /api/suppliers/sellers/{sellerId}:
+        - traders
+  /api/traders/from-user:
+    post:
+      operationId: addUser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddUserAsTraderRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trader'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: You haven't dealt with this user.
+        '409':
+          description: Already in your traders.
+      security:
+        - agrisync_session: []
+      summary: Save an AgriSync user you've dealt with to your traders
+      tags:
+        - traders
+  /api/traders/users/{userId}:
     get:
-      operationId: seller
+      operationId: details
       parameters:
-        - name: sellerId
+        - name: userId
           required: true
           in: path
           schema:
@@ -1822,20 +1994,21 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SellerDetails'
+                $ref: '#/components/schemas/TraderDetails'
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '404':
-          description: No such seller has sent you a request.
+          description: You haven't dealt with this user.
       security:
         - agrisync_session: []
-      summary: Basic details of a seller who has sent you requests
+      summary: Basic details of an AgriSync user you've dealt with
       tags:
-        - suppliers
-  /api/suppliers/{id}:
+        - traders
+  /api/traders/{id}:
     patch:
+      description: Changing the email relinks the entry to that email's trader.
       operationId: update
       parameters:
         - name: id
@@ -1848,29 +2021,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateSupplierRequest'
+              $ref: '#/components/schemas/UpdateTraderRequest'
       responses:
         '200':
           description: ''
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Supplier'
+                $ref: '#/components/schemas/Trader'
         '400':
           description: Validation failed.
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '404':
-          description: No such supplier of yours.
+          description: No such entry of yours.
       security:
         - agrisync_session: []
-      summary: Edit a supplier
+      summary: Edit a saved trader
       tags:
-        - suppliers
+        - traders
     delete:
-      description: Supplies recorded from them keep the supplier's name.
+      description: Records with them keep the trader's name.
       operationId: remove
       parameters:
         - name: id
@@ -1884,19 +2057,17 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '404':
-          description: No such supplier of yours.
+          description: No such entry of yours.
       security:
         - agrisync_session: []
-      summary: Remove a supplier
+      summary: Remove a saved trader
       tags:
-        - suppliers
-  /api/suppliers/{id}/invite:
+        - traders
+  /api/traders/{id}/invite:
     post:
-      description: >-
-        Creates it the first time. When they sign up as a seller with it, they're linked to this
-        supplier entry.
+      description: Creates it the first time. When they sign up with it, their account is linked to this entry.
       operationId: invite
       parameters:
         - name: id
@@ -1910,21 +2081,21 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SupplierInvite'
+                $ref: '#/components/schemas/TraderInvite'
         '400':
-          description: Already on AgriSync.
+          description: Already on AgriSync, or no email saved.
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '404':
-          description: No such supplier of yours.
+          description: No such entry of yours.
       security:
         - agrisync_session: []
-      summary: Get an invite link for a supplier
+      summary: Get an invite link for a trader not on AgriSync
       tags:
-        - suppliers
-  /api/supplier-invites/{token}:
+        - traders
+  /api/trader-invites/{token}:
     get:
       description: No sign-in needed.
       operationId: preview
@@ -1940,25 +2111,25 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SupplierInvitePreview'
+                $ref: '#/components/schemas/TraderInvitePreview'
         '404':
           description: Unknown or already used.
       summary: Look up an invite link
       tags:
-        - suppliers
+        - traders
   /api/offers:
     get:
       description: >-
-        Buyers, sellers and suppliers see sellers' and suppliers' produce offers (sellers can only
-        request suppliers'; suppliers only view). Never your own. Open offers first, then most
-        recently changed. Posters are shown by name only.
+        Buyers, sellers and suppliers see and can request sellers' and suppliers' produce offers.
+        Never your own. Open offers first, then most recently changed. Posters are shown by name
+        only.
       operationId: list
       parameters:
         - name: status
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/ProduceOfferStatus'
+            $ref: '#/components/schemas/MarketOfferStatus'
       responses:
         '200':
           description: ''
@@ -1981,8 +2152,10 @@ paths:
         - produce offers
     post:
       description: >-
-        Sellers' offers are seen by buyers; suppliers' offers by buyers and sellers. They request
-        part of it and you accept or reject each request.
+        It's saved as a DRAFT, off the market; PATCH it with status OPEN to add it to the market.
+        Once on the market, buyers, sellers and suppliers request part of it and you accept or
+        reject each request. Pass fromRequestId to list stock you bought for yourself (an accepted
+        stock request).
       operationId: create
       parameters: []
       requestBody:
@@ -1999,14 +2172,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProduceOffer'
         '400':
-          description: Validation failed.
+          description: Validation failed, or fromRequestId isn't an accepted, unlisted stock purchase of yours.
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
-      summary: Publish produce you have
+      summary: Save produce you have to My stocks
       tags:
         - produce offers
   /api/offers/mine:
@@ -2026,10 +2199,63 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Your produce offers
+      tags:
+        - produce offers
+  /api/offers/import/preview:
+    post:
+      description: >-
+        Columns:
+        product,category,quantity,unit,unit_price,available_from,available_until,location,notes,status
+        (draft|closed).
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Check a My stocks CSV without saving
+      tags:
+        - produce offers
+  /api/offers/import:
+    post:
+      description: Saved as drafts or closed; never on the market.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a My stocks CSV
       tags:
         - produce offers
   /api/offers/{id}:
@@ -2060,7 +2286,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such offer of yours.
       security:
@@ -2087,7 +2313,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such offer of yours.
       security:
@@ -2095,12 +2321,41 @@ paths:
       summary: Delete one of your offers
       tags:
         - produce offers
+  /api/offers/{id}/market:
+    delete:
+      description: >-
+        It goes back to a draft in My produce. Pending requests are cancelled; accepted deals stay.
+        Add it to the market again with PATCH status OPEN.
+      operationId: removeFromMarket
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: It isn't on the market.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such offer of yours.
+      security:
+        - agrisync_session: []
+      summary: Remove one of your offers from the market
+      tags:
+        - produce offers
   /api/offer-requests:
     post:
       description: >-
         Buyers: against one of your demands (and portion), in the offer's unit, up to what the
-        demand still needs. Sellers: suppliers' offers only, against one of your open orders, up to
-        what no piece covers yet. The poster accepts or rejects it.
+        demand still needs. Sellers and suppliers: other sellers' and suppliers' offers, against one
+        of your open orders (up to what no piece covers yet), or with no orderId to buy for your own
+        stock (up to what the offer has available). The poster accepts or rejects it.
       operationId: send
       parameters: []
       requestBody:
@@ -2121,9 +2376,9 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
-          description: You already have a pending request on this offer for that demand or order.
+          description: You already have a pending request on this offer for that demand, order or your stock.
       security:
         - agrisync_session: []
       summary: Request part of a produce offer
@@ -2145,7 +2400,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests on your offers
@@ -2168,7 +2423,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests you sent on offers
@@ -2195,7 +2450,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request of yours.
       security:
@@ -2208,7 +2463,8 @@ paths:
       description: >-
         Takes the quantity from the offer. A buyer's request adds a PENDING supply to their demand
         and gives you an order to fill; a seller's request adds a confirmed piece from you to their
-        order. The offer closes when nothing is left.
+        order, or (stock requests) is simply theirs to list as their own stock. The offer closes
+        when nothing is left.
       operationId: accept
       parameters:
         - name: id
@@ -2230,7 +2486,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request on your offers.
       security:
@@ -2266,7 +2522,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request on your offers.
       security:
@@ -2422,8 +2678,9 @@ components:
         inviteToken:
           type: string
           description: >-
-            Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller
-            with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
+            Token from a trader invite link (/register?invite=…). Signing up with it links your new
+            account to the inviter's traders entry. Unknown or used tokens are ignored. Signing up
+            with an email someone already recorded as a trader claims that record either way.
       required:
         - firstName
         - lastName
@@ -3191,8 +3448,8 @@ components:
           type: string
           example: '2026-11-30'
           description: >-
-            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
-            Monday, monthly demands against the 1st. Future periods are allowed.
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
         quantity:
           type: number
           example: 100
@@ -3243,8 +3500,8 @@ components:
           type: string
           example: '2026-11-30'
           description: >-
-            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
-            Monday, monthly demands against the 1st. Future periods are allowed.
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
         quantity:
           type: number
           example: 100
@@ -3410,8 +3667,8 @@ components:
           format: uuid
           nullable: true
           description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
+            One of your saved traders (a Trader contactId, see /api/traders). supplierName is still
+            saved as the name on the supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -3455,8 +3712,8 @@ components:
           format: uuid
           nullable: true
           description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
+            One of your saved traders (a Trader contactId, see /api/traders). supplierName is still
+            saved as the name on the supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -3510,13 +3767,15 @@ components:
       enum:
         - BUYER
         - SELLER
-      description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
-    FeedAudience:
+        - SUPPLIER
+      description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
+    MarketRole:
       type: string
       enum:
-        - SELLERS
-        - SUPPLIERS
-        - ALL
+        - BUYER
+        - SELLER
+        - SUPPLIER
+      description: 'Who sees it. Order posts: SUPPLIER only.'
     FeedPostAuthor:
       type: object
       properties:
@@ -3604,12 +3863,14 @@ components:
           type: string
           format: uuid
         source:
-          description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
+          description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
           allOf:
             - $ref: '#/components/schemas/FeedPostSource'
-        audience:
-          allOf:
-            - $ref: '#/components/schemas/FeedAudience'
+        visibleTo:
+          type: array
+          description: 'Who sees it. Order posts: SUPPLIER only.'
+          items:
+            $ref: '#/components/schemas/MarketRole'
         demandId:
           type: string
           format: uuid
@@ -3697,14 +3958,14 @@ components:
           items:
             $ref: '#/components/schemas/FeedPostEvent'
       description: >-
-        A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a
-        seller's order that has no supplier yet (source SELLER). It follows its source: quantity and
+        A post on the market: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or
+        supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and
         still-needed update as it changes, and it closes (but stays listed) once suppliers have
         agreed to the whole quantity, or it is withdrawn.
       required:
         - id
         - source
-        - audience
+        - visibleTo
         - demandId
         - orderId
         - postedBy
@@ -3727,14 +3988,6 @@ components:
         - publishedAt
         - updatedAt
         - events
-    BuyerFeedAudience:
-      type: string
-      enum:
-        - SELLERS
-        - ALL
-      description: >-
-        SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see it
-        too and can offer directly.
     PublishFeedPostRequest:
       type: object
       properties:
@@ -3742,13 +3995,16 @@ components:
           type: string
           format: uuid
           description: One of your demands that isn't fulfilled yet.
-        audience:
-          default: SELLERS
+        visibleTo:
+          type: array
+          default:
+            - BUYER
+            - SELLER
           description: >-
-            SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see
-            it too and can offer directly.
-          allOf:
-            - $ref: '#/components/schemas/BuyerFeedAudience'
+            Who sees it, any mix. BUYER: other buyers, view only. SELLER: sellers take it and source
+            from smaller suppliers. SUPPLIER: suppliers can offer to supply you directly.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - demandId
     PublishOrderPostRequest:
@@ -3758,16 +4014,25 @@ components:
           type: string
           format: uuid
           description: One of your open orders with quantity not yet assigned to a supplier.
+        visibleTo:
+          type: array
+          default:
+            - SUPPLIER
+          description: 'Who sees it and can offer to supply part of it, any mix (default: suppliers).'
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - orderId
     UpdateFeedPostRequest:
       type: object
       properties:
-        audience:
-          allOf:
-            - $ref: '#/components/schemas/BuyerFeedAudience'
+        visibleTo:
+          type: array
+          description: Who sees it, any mix.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
-        - audience
+        - visibleTo
     SendSupplyRequestRequest:
       type: object
       properties:
@@ -3822,12 +4087,17 @@ components:
         lastName:
           type: string
           example: Perera
+        email:
+          type: string
+          example: nimal@example.com
       required:
         - firstName
         - lastName
+        - email
     SupplyRequesterRole:
       type: string
       enum:
+        - BUYER
         - SELLER
         - SUPPLIER
     SupplyRecipientRole:
@@ -3835,6 +4105,7 @@ components:
       enum:
         - BUYER
         - SELLER
+        - SUPPLIER
     OrderPieceStatus:
       type: string
       enum:
@@ -3849,13 +4120,16 @@ components:
         id:
           type: string
           format: uuid
+        imported:
+          type: boolean
+          description: 'Uploaded history: read-only, and only the uploader sees it.'
         status:
           allOf:
             - $ref: '#/components/schemas/SupplyRequestStatus'
         sellerId:
           type: string
           format: uuid
-          description: The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+          description: The requester's user id (look them up at /api/traders/users/{id}).
         seller:
           description: The requester.
           allOf:
@@ -3977,6 +4251,7 @@ components:
         order for the requester; a seller accepting adds a piece to their order.
       required:
         - id
+        - imported
         - status
         - sellerId
         - seller
@@ -4087,15 +4362,24 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/FeedPostStatus'
+        visibleTo:
+          type: array
+          description: Who sees it.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - id
         - status
+        - visibleTo
     SellerOrder:
       type: object
       properties:
         id:
           type: string
           format: uuid
+        imported:
+          type: boolean
+          description: 'Uploaded history: read-only, and only the uploader sees it.'
         requestId:
           type: string
           format: uuid
@@ -4170,7 +4454,7 @@ components:
           description: Some pieces that aren't cancelled have no unit price, so cost is incomplete.
         post:
           nullable: true
-          description: The order's post on the suppliers' feed, if published.
+          description: The order's post on the market, if it has one.
           type: object
           allOf:
             - $ref: '#/components/schemas/SellerOrderPost'
@@ -4190,6 +4474,7 @@ components:
         the suppliers' feed.
       required:
         - id
+        - imported
         - requestId
         - status
         - notes
@@ -4298,36 +4583,39 @@ components:
           allOf:
             - $ref: '#/components/schemas/OrderPieceStatus'
       description: Fields to change; omitted fields stay as they are.
-    SupplierSeller:
+    TraderTab:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+        - SUPPLIER
+        - NOT_ON_AGRISYNC
+    Trader:
       type: object
       properties:
         id:
           type: string
-          format: uuid
-        firstName:
-          type: string
-          example: Sunil
-        lastName:
-          type: string
-          example: Perera
-      description: The AgriSync seller a supplier is linked to.
-      required:
-        - id
-        - firstName
-        - lastName
-    Supplier:
-      type: object
-      properties:
-        id:
+          description: 'Stable row key: the entry id, or `user:<userId>` for a trader you haven''t saved.'
+        contactId:
           type: string
           format: uuid
+          nullable: true
+          description: Your saved entry, if any.
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The AgriSync user (registered or not yet).
+        tab:
+          allOf:
+            - $ref: '#/components/schemas/TraderTab'
         name:
           type: string
           example: Sunil Perera
-        phone:
+        email:
           type: string
           nullable: true
-        email:
+        phone:
           type: string
           nullable: true
         location:
@@ -4339,12 +4627,6 @@ components:
         notes:
           type: string
           nullable: true
-        seller:
-          nullable: true
-          description: Set once they're on AgriSync as a seller.
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/SupplierSeller'
         invited:
           type: boolean
           description: An invite link is out and hasn't been used yet.
@@ -4352,32 +4634,48 @@ components:
           type: string
           format: date-time
           nullable: true
+        deals:
+          type: number
+          description: Requests, orders and order pieces between you (including uploaded history).
+        lastDealDate:
+          type: string
+          format: date
+          nullable: true
+          description: Day of the latest of those.
         supplyCount:
           type: number
-          description: Supplies you've recorded from them.
+          description: Supplies you've recorded from them (buyers).
         lastSupplyDate:
           type: string
           format: date
           nullable: true
-          description: Day of their latest supply.
-        createdAt:
+        memberSince:
           type: string
           format: date-time
+          nullable: true
+          description: When they joined AgriSync.
+      description: >-
+        A row in your Traders list: an entry you saved (contactId), an AgriSync user you've dealt
+        with (userId), or both.
       required:
         - id
+        - contactId
+        - userId
+        - tab
         - name
-        - phone
         - email
+        - phone
         - location
         - products
         - notes
-        - seller
         - invited
         - invitedAt
+        - deals
+        - lastDealDate
         - supplyCount
         - lastSupplyDate
-        - createdAt
-    SupplierInvite:
+        - memberSince
+    TraderInvite:
       type: object
       properties:
         token:
@@ -4385,29 +4683,29 @@ components:
         url:
           type: string
           example: http://localhost:3000/register?invite=…
-        supplier:
-          $ref: '#/components/schemas/Supplier'
-      description: A link the supplier opens to sign up as a seller, linked to you.
+        trader:
+          $ref: '#/components/schemas/Trader'
+      description: A link the trader opens to create their AgriSync account, linked to you.
       required:
         - token
         - url
-        - supplier
-    CreateSupplierRequest:
+        - trader
+    CreateTraderRequest:
       type: object
       properties:
         name:
           type: string
           example: Sunil Perera
           maxLength: 100
-        phone:
-          type: string
-          example: '0771234567'
-          maxLength: 30
-          nullable: true
         email:
           type: string
           example: sunil@example.com
           maxLength: 254
+          description: Required. Links them to their AgriSync account, now or when they join.
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
           nullable: true
         location:
           type: string
@@ -4426,20 +4724,21 @@ components:
         invite:
           type: boolean
           default: false
-          description: Also create an invite link for them to join AgriSync as a seller.
-      description: Someone you get supplies from.
+          description: Also create an invite link (only for traders not on AgriSync).
+      description: Someone you buy from or sell to. Their email links them to AgriSync.
       required:
         - name
-    AddSellerAsSupplierRequest:
+        - email
+    AddUserAsTraderRequest:
       type: object
       properties:
-        sellerId:
+        userId:
           type: string
           format: uuid
-          description: A seller who has sent you a supply request (see SupplyRequest.sellerId).
+          description: An AgriSync user you've dealt with.
       required:
-        - sellerId
-    SellerRequestStats:
+        - userId
+    TraderDealStats:
       type: object
       properties:
         total:
@@ -4452,15 +4751,15 @@ components:
           type: number
         delivered:
           type: number
-          description: Accepted requests the seller has delivered.
-      description: A seller's supply requests to you.
+          description: Orders delivered between you.
+      description: Requests between you and an AgriSync trader.
       required:
         - total
         - pending
         - accepted
         - rejected
         - delivered
-    SellerDetails:
+    TraderDetails:
       type: object
       properties:
         id:
@@ -4468,48 +4767,55 @@ components:
           format: uuid
         firstName:
           type: string
-          example: Sunil
         lastName:
           type: string
-          example: Perera
         email:
           type: string
-          example: sunil@example.com
+        role:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+            - SUPPLIER
+          nullable: true
+          description: 'Null: not on AgriSync yet.'
         memberSince:
           type: string
           format: date-time
+          nullable: true
         requests:
-          $ref: '#/components/schemas/SellerRequestStats'
-        supplierId:
+          $ref: '#/components/schemas/TraderDealStats'
+        contactId:
           type: string
           format: uuid
           nullable: true
-          description: Your supplier entry for them, if they're in your list.
-      description: Basic details of a seller who has sent you supply requests.
+          description: Your saved entry for them, if any.
+      description: Basic details of an AgriSync user you've dealt with.
       required:
         - id
         - firstName
         - lastName
         - email
+        - role
         - memberSince
         - requests
-        - supplierId
-    UpdateSupplierRequest:
+        - contactId
+    UpdateTraderRequest:
       type: object
       properties:
         name:
           type: string
           example: Sunil Perera
           maxLength: 100
-        phone:
-          type: string
-          example: '0771234567'
-          maxLength: 30
-          nullable: true
         email:
           type: string
           example: sunil@example.com
           maxLength: 254
+          description: Required. Links them to their AgriSync account, now or when they join.
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
           nullable: true
         location:
           type: string
@@ -4526,26 +4832,26 @@ components:
           maxLength: 500
           nullable: true
       description: Fields to change; omitted fields stay as they are.
-    SupplierInvitePreview:
+    TraderInvitePreview:
       type: object
       properties:
-        buyerName:
+        inviterName:
           type: string
           example: Nimal Silva
-          description: The buyer who sent the invite.
+          description: Who sent the invite.
         name:
           type: string
           example: Sunil Perera
-          description: The name the buyer saved for the supplier.
+          description: The name they saved for you.
         email:
           type: string
           nullable: true
       description: What the sign-up page shows for an invite link.
       required:
-        - buyerName
+        - inviterName
         - name
         - email
-    ProduceOfferStatus:
+    MarketOfferStatus:
       type: string
       enum:
         - OPEN
@@ -4559,14 +4865,25 @@ components:
         lastName:
           type: string
           example: Perera
+        email:
+          type: string
+          example: nimal@example.com
       required:
         - firstName
         - lastName
+        - email
     OfferPosterRole:
       type: string
       enum:
+        - BUYER
         - SELLER
         - SUPPLIER
+    ProduceOfferStatus:
+      type: string
+      enum:
+        - DRAFT
+        - OPEN
+        - CLOSED
     OfferRequestStatus:
       type: string
       enum:
@@ -4580,12 +4897,23 @@ components:
       enum:
         - BUYER
         - SELLER
+        - SUPPLIER
+    OfferRequestPurpose:
+      type: string
+      enum:
+        - DEMAND
+        - ORDER
+        - STOCK
+      description: A buyer's demand, a seller's order, or a seller's own stock.
     OfferRequest:
       type: object
       properties:
         id:
           type: string
           format: uuid
+        imported:
+          type: boolean
+          description: 'Uploaded history: read-only, and only the uploader sees it.'
         status:
           allOf:
             - $ref: '#/components/schemas/OfferRequestStatus'
@@ -4601,7 +4929,7 @@ components:
         requesterId:
           type: string
           format: uuid
-          description: The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+          description: The requester's user id (buyers can look sellers up at /api/traders/users/{id}).
         requester:
           $ref: '#/components/schemas/OfferParty'
         requesterRole:
@@ -4633,6 +4961,15 @@ components:
           format: uuid
           nullable: true
           description: 'Seller requests: the seller''s order.'
+        purpose:
+          description: A buyer's demand, a seller's order, or a seller's own stock.
+          allOf:
+            - $ref: '#/components/schemas/OfferRequestPurpose'
+        stockOfferId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Stock requests: the offer the seller listed this stock in, once they did.'
         product:
           type: string
           example: Tomatoes
@@ -4666,6 +5003,11 @@ components:
           format: uuid
           nullable: true
           description: 'Buyer deals: the poster''s order, once accepted.'
+        pieceStatus:
+          nullable: true
+          description: 'Seller order requests: the supplier piece''s status on the seller''s order, once accepted.'
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
         exceedsAvailable:
           type: boolean
           description: >-
@@ -4680,11 +5022,12 @@ components:
           format: date-time
       description: >-
         A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller
-        (against an order); `poster` is who decides. Accepting it creates the deal: a PENDING supply
-        on the buyer's demand and an order for the poster, or a confirmed piece on the seller's
-        order.
+        or supplier (against an order, or for their own stock); `poster` is who decides. Accepting
+        it creates the deal: a PENDING supply on the buyer's demand and an order for the poster, a
+        confirmed piece on the seller's order, or stock the seller can list as their own.
       required:
         - id
+        - imported
         - status
         - offerId
         - offerStatus
@@ -4697,6 +5040,8 @@ components:
         - portionId
         - portionDueDate
         - orderId
+        - purpose
+        - stockOfferId
         - product
         - unit
         - quantity
@@ -4706,6 +5051,7 @@ components:
         - rejectReason
         - supplyRequestId
         - dealOrderId
+        - pieceStatus
         - exceedsAvailable
         - decidedAt
         - createdAt
@@ -4715,10 +5061,13 @@ components:
         id:
           type: string
           format: uuid
+        imported:
+          type: boolean
+          description: 'Uploaded history: read-only, and only the uploader sees it.'
         posterId:
           type: string
           format: uuid
-          description: The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+          description: The poster's user id (buyers can look sellers up at /api/traders/users/{id}).
         postedBy:
           description: The seller or supplier who posted it (name only).
           allOf:
@@ -4769,6 +5118,11 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/ProduceOfferStatus'
+        visibleTo:
+          type: array
+          description: Who sees it on the market. Empty for drafts.
+          items:
+            $ref: '#/components/schemas/MarketRole'
         expired:
           type: boolean
           description: True when the available-until day has passed; it can't be requested any more.
@@ -4792,11 +5146,12 @@ components:
           type: string
           format: date-time
       description: >-
-        Produce a seller or supplier has published to the market. Buyers see sellers' and suppliers'
-        offers; sellers see suppliers' offers. Available drops as the poster accepts requests and
-        the offer closes when nothing is left.
+        Produce a seller or supplier has published to the market. Buyers, sellers and suppliers can
+        request others' offers. Available drops as the poster accepts requests and the offer closes
+        when nothing is left.
       required:
         - id
+        - imported
         - posterId
         - postedBy
         - posterRole
@@ -4812,6 +5167,7 @@ components:
         - taken
         - available
         - status
+        - visibleTo
         - expired
         - pendingRequests
         - requests
@@ -4867,6 +5223,13 @@ components:
           type: string
           example: Grade A, harvested this week
           maxLength: 500
+        fromRequestId:
+          type: string
+          format: uuid
+          description: >-
+            Sellers and suppliers: one of your accepted stock requests (bought for your own stock)
+            that you haven't listed yet. Links the new offer to it; same unit, and the quantity
+            can't be more than you bought.
       description: Produce you have and want to sell.
       required:
         - product
@@ -4925,11 +5288,19 @@ components:
           maxLength: 500
         status:
           allOf:
-            - $ref: '#/components/schemas/ProduceOfferStatus'
+            - $ref: '#/components/schemas/MarketOfferStatus'
+        visibleTo:
+          type: array
+          description: >-
+            Who sees it on the market, any mix. Sent with status OPEN to add a draft (default:
+            everyone), or alone to change who sees it; unticking a role cancels its pending
+            requests.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       description: >-
         Fields to change; omitted fields stay as they are. Quantity can't go below what's already
-        taken. CLOSED takes it off the market and cancels pending requests; OPEN puts it back if
-        something is still available.
+        taken. OPEN adds a draft to the market, or puts a closed offer back if something is still
+        available; CLOSED takes it off the market and cancels pending requests.
     SendOfferRequestRequest:
       type: object
       properties:
@@ -4948,7 +5319,9 @@ components:
         orderId:
           type: string
           format: uuid
-          description: 'Sellers (required): one of your open orders, in the offer''s unit.'
+          description: >-
+            Sellers and suppliers: one of your open orders, in the offer's unit. Leave it out to buy
+            for your own stock.
         quantity:
           type: number
           example: 30
@@ -4963,7 +5336,7 @@ components:
           maxLength: 500
       description: >-
         A buyer's request for part of an offer against one of their demands, or a seller's against
-        one of their orders.
+        one of their orders or for their own stock (no orderId).
       required:
         - offerId
         - quantity

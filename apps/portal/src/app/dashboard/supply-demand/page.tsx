@@ -3,7 +3,7 @@ import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
 import { SupplyDemandView } from "@/components/supply-demand/supply-demand-view";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { Demand, FeedPost, Product, Supplier, Supply, SupplyRequest, OfferRequest } from "@/lib/types";
+import type { Demand, FeedPost, Product, Supply, Trader, SupplyRequest, OfferRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Supply & demand · AgriSync" };
 
@@ -21,7 +21,7 @@ export default async function SupplyDemandPage() {
     load<Product>("/api/products"),
     load<FeedPost>("/api/feed/mine"),
     load<SupplyRequest>("/api/supply-requests"),
-    load<Supplier>("/api/suppliers"),
+    load<Trader>("/api/traders"),
     load<OfferRequest>("/api/offer-requests/mine"),
   ]);
   const failed = [demands, supplies, products, posts, requests, suppliers, sent].find((r) => r.status !== null);
@@ -46,7 +46,7 @@ export default async function SupplyDemandPage() {
         products={products.data}
         posts={posts.data}
         requests={requests.data}
-        suppliers={suppliers.data}
+        suppliers={suppliers.data.flatMap((t) => (t.contactId ? [{ ...t, id: t.contactId }] : []))}
         buyerName={`${user.firstName} ${user.lastName}`}
         sentRequests={sent.data}
       />
