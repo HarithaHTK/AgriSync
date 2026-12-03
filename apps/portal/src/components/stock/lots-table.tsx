@@ -26,8 +26,9 @@ export function LotsTable({
   lots: StockLot[];
   title: ReactNode;
   emptyMessage: string;
-  /** In-stock actions; left out for history. */
+  /** Quality check (left out for read-only lists). */
   onInspect?: (lot: StockLot) => void;
+  /** Move all or part of the lot to waste. */
   onDiscard?: (lot: StockLot) => void;
   /** Post stock from the lot to the market (inspected lots within best-before). */
   onSell?: (lot: StockLot) => void;
@@ -160,7 +161,20 @@ export function LotsTable({
                     onClick={() => onSell(l)}
                   />
                 )}
-                {onDiscard && <Button type="button" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Discard" title="Discard" onClick={() => onDiscard(l)} />}
+                {onDiscard && (
+                  <Button
+                    type="button"
+                    icon="pi pi-trash"
+                    severity="danger"
+                    text
+                    rounded
+                    size="small"
+                    aria-label={`Move ${l.code} to waste`}
+                    tooltip="Move to waste"
+                    tooltipOptions={{ position: "top" }}
+                    onClick={() => onDiscard(l)}
+                  />
+                )}
               </span>
             )}
           />

@@ -19,7 +19,7 @@ const HINTS: Record<StockTab, string> = {
   allocate: "",
   released: "",
   "in-stock":
-    "Each delivered supply is a lot with its own code. Print the label and mark the stock with it. Record the quality check (quality, best-before and, optionally, the day it becomes extra) so the lot can be allocated. Sell stock on the market from any checked lot.",
+    "Each delivered supply is a lot with its own code. Print the label and mark the stock with it. Record the quality check (quality, best-before and, optionally, the day it becomes extra) so the lot can be allocated. Sell stock on the market from any checked lot, or move all or part of a lot to waste (bin icon).",
   extra: "",
   incoming: "",
   waste: "",
@@ -168,8 +168,9 @@ export function StockTabs({
           lot={modal.lot}
           onClose={() => setModal(null)}
           onSaved={(lot) => {
+            const moved = modal.lot.remaining - lot.remaining;
             setModal(null);
-            done(`Discarded from ${lot.code}.`);
+            done(`Moved ${Math.round(moved * 1000) / 1000} ${lot.unit} of ${lot.product} from ${lot.code} to waste. It's recorded under the Waste tab.`);
           }}
         />
       )}

@@ -166,7 +166,7 @@ export function InspectionDialog({ lot, onClose, onSaved }: { lot: StockLot; onC
   );
 }
 
-/** Throw away (part of) a lot, e.g. spoiled or past best-before. Counts as waste in the history. */
+/** Move all or part of a lot to waste by hand (e.g. spoiled or damaged). It's recorded under the Waste tab. */
 export function DiscardDialog({ lot, onClose, onSaved }: { lot: StockLot; onClose: () => void; onSaved: (lot: StockLot) => void }) {
   const [quantity, setQuantity] = useState<number | null>(lot.remaining);
   const [reason, setReason] = useState(lot.state === "EXPIRED" ? "Past best-before" : "");
@@ -177,9 +177,9 @@ export function DiscardDialog({ lot, onClose, onSaved }: { lot: StockLot; onClos
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const problems: string[] = [];
-    if (!quantity || quantity <= 0) problems.push("Enter how much to discard.");
+    if (!quantity || quantity <= 0) problems.push("Enter how much to move to waste.");
     else if (quantity > lot.remaining) problems.push(`Only ${formatQty(lot.remaining)} ${lot.unit} is left.`);
-    if (!reason.trim()) problems.push("Say why it's discarded.");
+    if (!reason.trim()) problems.push("Say why it goes to waste.");
     if (problems.length) return setErrors(problems);
     setBusy(true);
     const result = await apiRequest<StockLot>("POST", `/api/stock/lots/${lot.id}/discard`, { quantity, reason: reason.trim() });
@@ -189,20 +189,37 @@ export function DiscardDialog({ lot, onClose, onSaved }: { lot: StockLot; onClos
   }
 
   return (
-    <FormDialog header={`Discard stock · ${lot.code}`} formId={formId} busy={busy} submitLabel="Discard" submitIcon="pi pi-trash" danger onClose={onClose}>
+    <FormDialog
+      header={`Move to waste · ${lot.code}`}
+      formId={formId}
+      busy={busy}
+      submitLabel={quantity ? `Move ${formatQty(quantity)} ${lot.unit} to waste` : "Move to waste"}
+      submitIcon="pi pi-trash"
+      danger
+      onClose={onClose}
+    >
       <form id={formId} className="flex flex-column gap-3" onSubmit={onSubmit} noValidate>
         <FormErrors errors={errors} />
+        <p className="m-0 text-color-secondary line-height-3">
+          {lot.product} from {lot.supplierName}, {formatQty(lot.remaining)} {lot.unit} left. Move all of it or just part (e.g. what&apos;s
+          spoiled). It&apos;s taken out of the lot and recorded under the Waste tab.
+        </p>
         <div className="grid">
           <div className="col-12 sm:col-5 flex flex-column gap-2">
             <label htmlFor="discard-qty">Quantity ({lot.unit})</label>
             <InputNumber inputId="discard-qty" value={quantity} mode="decimal" maxFractionDigits={3} min={0} max={lot.remaining} onValueChange={(e) => setQuantity(e.value ?? null)} />
-            <small className="text-color-secondary">
-              {formatQty(lot.remaining)} {lot.unit} left
-            </small>
+            <span className="flex align-items-center gap-2">
+              <small className="text-color-secondary">
+                {formatQty(lot.remaining)} {lot.unit} left
+              </small>
+              {quantity !== lot.remaining && (
+                <Button type="button" label="All" size="small" text className="p-0 text-sm" onClick={() => setQuantity(lot.remaining)} />
+              )}
+            </span>
           </div>
           <div className="col-12 sm:col-7 flex flex-column gap-2">
             <label htmlFor="discard-reason">Reason</label>
-            <InputText id="discard-reason" value={reason} maxLength={200} placeholder="e.g. Spoiled" onChange={(e) => setReason(e.target.value)} />
+            <InputText id="discard-reason" value={reason} maxLength={200} placeholder="e.g. Spoiled, damaged, pests" onChange={(e) => setReason(e.target.value)} />
           </div>
         </div>
       </form>
