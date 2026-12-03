@@ -84,6 +84,9 @@ export class SupplyRequestPartyDto {
 
   @ApiProperty({ example: "Perera" })
   lastName: string;
+
+  @ApiProperty({ example: "nimal@example.com" })
+  email: string;
 }
 
 @ApiSchema({
@@ -96,6 +99,9 @@ export class SupplyRequestPartyDto {
 export class SupplyRequestDto {
   @ApiProperty({ format: "uuid" })
   id: string;
+
+  @ApiProperty({ description: "Uploaded history: read-only, and only the uploader sees it." })
+  imported: boolean;
 
   @ApiProperty({ enum: SUPPLY_REQUEST_STATUSES, enumName: "SupplyRequestStatus" })
   status: SupplyRequestStatusName;

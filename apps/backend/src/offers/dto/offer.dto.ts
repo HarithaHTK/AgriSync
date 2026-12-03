@@ -199,6 +199,9 @@ export class OfferPartyDto {
 
   @ApiProperty({ example: "Perera" })
   lastName: string;
+
+  @ApiProperty({ example: "nimal@example.com" })
+  email: string;
 }
 
 @ApiSchema({
@@ -212,6 +215,9 @@ export class OfferRequestDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
+  @ApiProperty({ description: "Uploaded history: read-only, and only the uploader sees it." })
+  imported: boolean;
+
   @ApiProperty({ enum: OFFER_REQUEST_STATUSES, enumName: "OfferRequestStatus" })
   status: OfferRequestStatusName;
 
@@ -221,7 +227,7 @@ export class OfferRequestDto {
   @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus", nullable: true })
   offerStatus: ProduceOfferStatusName | null;
 
-  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/traders/users/{id})." })
   requesterId: string;
 
   @ApiProperty({ type: OfferPartyDto })
@@ -311,7 +317,10 @@ export class ProduceOfferDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ format: "uuid", description: "The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  @ApiProperty({ description: "Uploaded history: read-only, and only the uploader sees it." })
+  imported: boolean;
+
+  @ApiProperty({ format: "uuid", description: "The poster's user id (buyers can look sellers up at /api/traders/users/{id})." })
   posterId: string;
 
   @ApiProperty({ type: OfferPartyDto, description: "The seller or supplier who posted it (name only)." })

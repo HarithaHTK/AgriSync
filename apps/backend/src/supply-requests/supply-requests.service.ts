@@ -9,8 +9,8 @@ import type { DemandDto } from "../supply-demand/dto/demand.dto.js";
 import type { SendSupplyRequestDto, SupplyRequestDto } from "./dto/supply-request.dto.js";
 
 export const REQUEST_INCLUDE = {
-  seller: { select: { firstName: true, lastName: true, role: true } },
-  buyer: { select: { firstName: true, lastName: true, role: true } },
+  seller: { select: { firstName: true, lastName: true, email: true, role: true } },
+  buyer: { select: { firstName: true, lastName: true, email: true, role: true } },
   piece: { select: { status: true } },
   post: { select: { status: true } },
   order: { select: { id: true } },
@@ -32,11 +32,12 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
   const start = toIso(r.periodStart);
   return {
     id: r.id,
+    imported: r.imported,
     status: r.status,
     sellerId: r.sellerId,
-    seller: { firstName: r.seller.firstName, lastName: r.seller.lastName },
+    seller: { firstName: r.seller.firstName, lastName: r.seller.lastName, email: r.seller.email },
     requesterRole: r.seller.role === "SUPPLIER" ? "SUPPLIER" : r.seller.role === "BUYER" ? "BUYER" : "SELLER",
-    buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
+    buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName, email: r.buyer.email },
     recipientRole: r.buyer.role === "SUPPLIER" ? "SUPPLIER" : r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
     targetOrderId: r.targetOrderId,
     pieceId: r.pieceId,
@@ -212,7 +213,8 @@ export class SupplyRequestsService {
   /** Requests on the user's demands or orders, newest first, flagged when accepting would over-commit. */
   async listForBuyer(buyer: User): Promise<SupplyRequestDto[]> {
     const rows = await this.prisma.supplyRequest.findMany({
-      where: { buyerId: buyer.id },
+      // Uploaded history is the uploader's alone.
+      where: { buyerId: buyer.id, imported: false },
       orderBy: { createdAt: "desc" },
       include: REQUEST_INCLUDE,
     });
@@ -247,7 +249,7 @@ export class SupplyRequestsService {
    */
   async accept(buyer: User, id: string, force = false): Promise<SupplyRequestDto> {
     return this.prisma.$transaction(async (tx) => {
-      const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id }, include: REQUEST_INCLUDE });
+      const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id, imported: false }, include: REQUEST_INCLUDE });
       if (!req) throw new NotFoundException("Supply request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
       return this.acceptLoaded(tx, req, force);
@@ -286,8 +288,8 @@ export class SupplyRequestsService {
       );
     }
 
-    // Link it to the buyer's supplier entry for this seller, if they have one.
-    const supplier = await tx.supplier.findFirst({ where: { buyerId: req.buyerId, sellerId: req.sellerId }, select: { id: true } });
+    // Link it to the buyer's traders entry for this seller, if they have one.
+    const supplier = await tx.traderContact.findFirst({ where: { ownerId: req.buyerId, traderId: req.sellerId }, select: { id: true } });
     const supply = await tx.supply.create({
       data: {
         userId: req.buyerId,

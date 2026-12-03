@@ -28,33 +28,44 @@ enum Role {
 }
 
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
+/// A placeholder (role null, no password) is a trader someone recorded who isn't on AgriSync yet, known by email. Signing up
+/// with that email claims it: the same row gets a password and role, so everything recorded against it stays linked.
 /// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
 model User {
-  id                 String              @id @default(uuid()) @db.Uuid
-  email              String              @unique
-  firstName          String              @map("first_name")
-  lastName           String              @map("last_name")
-  passwordHash       String              @map("password_hash")
-  role               Role
-  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  sessions           Session[]
-  consumptionRecords ConsumptionRecord[]
-  products           Product[]
-  productCategories  ProductCategory[]
-  productPrices      ProductPrice[]
-  demands            Demand[]
-  supplies           Supply[]
-  feedPosts          FeedPost[]
-  sentRequests       SupplyRequest[]     @relation("SellerRequests")
-  receivedRequests   SupplyRequest[]     @relation("BuyerRequests")
-  sellerOrders       SellerOrder[]
-  suppliers          Supplier[]          @relation("BuyerSuppliers")
-  supplierOf         Supplier[]          @relation("SellerSupplierLinks")
-  supplierPieces     OrderPiece[]        @relation("SupplierPieces")
-  produceOffers      ProduceOffer[]
-  sentOfferRequests  OfferRequest[]      @relation("OfferRequester")
-  offerRequests      OfferRequest[]      @relation("OfferPoster")
+  id                  String              @id @default(uuid()) @db.Uuid
+  email               String              @unique
+  firstName           String              @map("first_name")
+  lastName            String              @map("last_name")
+  /// Null for placeholders.
+  passwordHash        String?             @map("password_hash")
+  /// Null for placeholders.
+  role                Role?
+  phone               String?
+  /// Placeholders: the user who first recorded them.
+  createdById         String?             @map("created_by_id") @db.Uuid
+  createdBy           User?               @relation("PlaceholderCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdPlaceholders User[]              @relation("PlaceholderCreator")
+  /// When a placeholder was claimed by signing up.
+  claimedAt           DateTime?           @map("claimed_at") @db.Timestamptz(6)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions            Session[]
+  consumptionRecords  ConsumptionRecord[]
+  products            Product[]
+  productCategories   ProductCategory[]
+  productPrices       ProductPrice[]
+  demands             Demand[]
+  supplies            Supply[]
+  feedPosts           FeedPost[]
+  sentRequests        SupplyRequest[]     @relation("SellerRequests")
+  receivedRequests    SupplyRequest[]     @relation("BuyerRequests")
+  sellerOrders        SellerOrder[]
+  contacts            TraderContact[]     @relation("ContactOwner")
+  contactOf           TraderContact[]     @relation("ContactTrader")
+  supplierPieces      OrderPiece[]        @relation("SupplierPieces")
+  produceOffers       ProduceOffer[]
+  sentOfferRequests   OfferRequest[]      @relation("OfferRequester")
+  offerRequests       OfferRequest[]      @relation("OfferPoster")
 
   @@map("users")
 }
@@ -245,7 +256,7 @@ model Supply {
   consumptionRecord   ConsumptionRecord? @relation(fields: [consumptionRecordId], references: [id], onDelete: SetNull)
   /// The buyer's supplier entry, when chosen from their Suppliers list. supplierName stays as the snapshot.
   supplierId          String?            @map("supplier_id") @db.Uuid
-  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplier            TraderContact?     @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   /// The seller's request this supply was created from, when it came through the feed.
   request             SupplyRequest?
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -391,6 +402,8 @@ model SupplyRequest {
   order          SellerOrder?        @relation("OrderFromRequest")
   /// Set when this deal came from a request on a produce offer (the poster is `seller`, the requester `buyer`).
   offerRequest   OfferRequest?
+  /// Uploaded history: read-only, shown only to the user who uploaded it.
+  imported       Boolean             @default(false)
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -435,6 +448,8 @@ model SellerOrder {
   status           SellerOrderStatus @default(IN_PROGRESS)
   notes            String?
   deliveredAt      DateTime?         @map("delivered_at") @db.Timestamptz(6)
+  /// Uploaded history: read-only, shown only to the user who uploaded it.
+  imported         Boolean           @default(false)
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   pieces           OrderPiece[]
@@ -469,22 +484,22 @@ model OrderPiece {
   @@map("order_pieces")
 }
 
-/// Someone a buyer gets supplies from, kept in the buyer's Suppliers list. May be linked to an AgriSync seller,
-/// either added from a seller's request or joined through the buyer's invite link.
-model Supplier {
+/// A trader in a user's Traders list: someone they buy from or sell to. `trader` is the AgriSync user it is, registered
+/// or a placeholder (matched by email); null only for old entries saved without an email. Name, phone and the rest are
+/// the owner's own notes about them. Table kept as `suppliers` (it began as the buyer's Suppliers list).
+model TraderContact {
   id          String    @id @default(uuid()) @db.Uuid
-  buyerId     String    @map("buyer_id") @db.Uuid
-  buyer       User      @relation("BuyerSuppliers", fields: [buyerId], references: [id], onDelete: Cascade)
+  ownerId     String    @map("buyer_id") @db.Uuid
+  owner       User      @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   name        String
   phone       String?
   email       String?
   location    String?
-  /// What they supply, free text.
+  /// What they trade, free text.
   products    String?
   notes       String?
-  /// The AgriSync seller this supplier is, once linked.
-  sellerId    String?   @map("seller_id") @db.Uuid
-  seller      User?     @relation("SellerSupplierLinks", fields: [sellerId], references: [id], onDelete: SetNull)
+  traderId    String?   @map("seller_id") @db.Uuid
+  trader      User?     @relation("ContactTrader", fields: [traderId], references: [id], onDelete: SetNull)
   /// Secret for the invite link; cleared once someone signs up with it.
   inviteToken String?   @unique @map("invite_token")
   invitedAt   DateTime? @map("invited_at") @db.Timestamptz(6)
@@ -492,8 +507,8 @@ model Supplier {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   supplies    Supply[]
 
-  @@unique([buyerId, sellerId])
-  @@index([buyerId])
+  @@unique([ownerId, traderId], map: "suppliers_buyer_id_seller_id_key")
+  @@index([ownerId], map: "suppliers_buyer_id_idx")
   @@map("suppliers")
 }
 
@@ -532,6 +547,8 @@ model ProduceOffer {
   /// True when it closed because nothing was left (it reopens if quantity frees up); false when the poster closed it.
   autoClosed     Boolean            @default(false) @map("auto_closed")
   closedAt       DateTime?          @map("closed_at") @db.Timestamptz(6)
+  /// Uploaded history: read-only, shown only to the user who uploaded it.
+  imported       Boolean            @default(false)
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   requests       OfferRequest[]     @relation("OfferRequests")
@@ -591,6 +608,8 @@ model OfferRequest {
   /// Stock deals (a seller buying with no order): the offer the seller listed this stock in, once they did.
   stockOfferId    String?            @unique @map("stock_offer_id") @db.Uuid
   stockOffer      ProduceOffer?      @relation("StockFromRequest", fields: [stockOfferId], references: [id], onDelete: SetNull)
+  /// Uploaded history: read-only, shown only to the user who uploaded it.
+  imported        Boolean            @default(false)
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 

@@ -150,6 +150,9 @@ export class OrderDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
+  @ApiProperty({ description: "Uploaded history: read-only, and only the uploader sees it." })
+  imported: boolean;
+
   @ApiProperty({ format: "uuid" })
   requestId: string;
 

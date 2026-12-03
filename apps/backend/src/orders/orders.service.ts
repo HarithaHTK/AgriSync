@@ -12,7 +12,7 @@ import type { CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, Upda
 const ORDER_INCLUDE = {
   request: {
     include: {
-      buyer: { select: { firstName: true, lastName: true } },
+      buyer: { select: { firstName: true, lastName: true, email: true } },
       supply: { select: { status: true } },
     },
   },
@@ -52,10 +52,11 @@ function toOrderDto(o: OrderRow): OrderDto {
   const start = toIso(r.periodStart);
   return {
     id: o.id,
+    imported: o.imported,
     requestId: o.requestId,
     status: o.status,
     notes: o.notes,
-    buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
+    buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName, email: r.buyer.email },
     product: r.productName,
     unit: r.unit,
     period: r.period,
@@ -108,15 +109,17 @@ export class OrdersService {
     return toOrderDto(await this.find(seller, id));
   }
 
-  private async find(seller: User, id: string): Promise<OrderRow> {
+  /** `forChange`: uploaded history is read-only. */
+  private async find(seller: User, id: string, forChange = false): Promise<OrderRow> {
     const row = await this.prisma.sellerOrder.findFirst({ where: { id, sellerId: seller.id }, include: ORDER_INCLUDE });
     if (!row) throw new NotFoundException("Order not found.");
+    if (forChange && row.imported) throw new BadRequestException("This order is uploaded history; it can't be changed.");
     return row;
   }
 
   /** Changes status and/or notes. DELIVERED marks the buyer's supply SUPPLIED in the same transaction. */
   async update(seller: User, id: string, dto: UpdateOrderDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
+    const order = await this.find(seller, id, true);
     const status = dto.status;
     if (status && status !== order.status) {
       if (order.status === "DELIVERED") throw new BadRequestException("This order is already delivered.");
@@ -164,7 +167,7 @@ export class OrdersService {
   // ---- Pieces ----
 
   async addPiece(seller: User, id: string, dto: CreateOrderPieceDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
+    const order = await this.find(seller, id, true);
     this.checkEditable(order);
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid date.");
     this.checkCapacity(order, null, dto.quantity);
@@ -187,7 +190,7 @@ export class OrdersService {
   }
 
   async updatePiece(seller: User, id: string, pieceId: string, dto: UpdateOrderPieceDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
+    const order = await this.find(seller, id, true);
     const piece = order.pieces.find((p) => p.id === pieceId);
     if (!piece) throw new NotFoundException("Piece not found.");
     this.checkEditable(order);
@@ -214,7 +217,7 @@ export class OrdersService {
   }
 
   async removePiece(seller: User, id: string, pieceId: string): Promise<OrderDto> {
-    const order = await this.find(seller, id);
+    const order = await this.find(seller, id, true);
     if (!order.pieces.some((p) => p.id === pieceId)) throw new NotFoundException("Piece not found.");
     this.checkEditable(order);
     await this.prisma.$transaction(async (tx) => {

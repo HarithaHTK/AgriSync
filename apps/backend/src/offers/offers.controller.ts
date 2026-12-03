@@ -14,6 +14,7 @@ import {
 } from "@nestjs/swagger";
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
+import { ImportCsvDto, ImportPreviewDto, ImportResultDto } from "../common/import.js";
 import type { User } from "../generated/prisma/client.js";
 import {
   CreateProduceOfferDto,
@@ -58,10 +59,30 @@ export class OffersController {
     return this.service.listMine(user);
   }
 
+  @Post("import/preview")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Check a My stocks CSV without saving",
+    description: "Columns: product,category,quantity,unit,unit_price,available_from,available_until,location,notes,status (draft|closed).",
+  })
+  @ApiOkResponse({ type: ImportPreviewDto })
+  previewImport(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportPreviewDto> {
+    return this.service.previewImport(user, dto.csv);
+  }
+
+  @Post("import")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({ summary: "Import the accepted rows of a My stocks CSV", description: "Saved as drafts or closed; never on the market." })
+  @ApiCreatedResponse({ type: ImportResultDto })
+  importCsv(@CurrentUser() user: User, @Body() dto: ImportCsvDto): Promise<ImportResultDto> {
+    return this.service.importCsv(user, dto.csv);
+  }
+
   @Post()
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
-    summary: "Save produce you have to My produce",
+    summary: "Save produce you have to My stocks",
     description:
       "It's saved as a DRAFT, off the market; PATCH it with status OPEN to add it to the market. Once on the market, " +
       "buyers, sellers and suppliers request part of it and you accept or reject each request. Pass fromRequestId " +
