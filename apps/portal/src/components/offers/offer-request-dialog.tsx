@@ -4,6 +4,7 @@ import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
+import { SelectButton } from "primereact/selectbutton";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useMemo, useState } from "react";
@@ -58,9 +59,16 @@ function orderTargets(orders: SellerOrder[], unit: string): Target[] {
     }));
 }
 
+type Purpose = "ORDER" | "STOCK";
+const PURPOSE_OPTIONS: { label: string; value: Purpose; icon: string }[] = [
+  { label: "For one of my orders", value: "ORDER", icon: "pi pi-box" },
+  { label: "For my own stock", value: "STOCK", icon: "pi pi-warehouse" },
+];
+
 /**
- * A buyer requests part of an offer for one of their demands, or a seller for one of their orders. The poster
- * reviews it; accepting adds it to the buyer's supplies (or the seller's order) at the offer's price.
+ * A buyer requests part of an offer for one of their demands; a seller for one of their orders or for their own
+ * stock. The poster reviews it; accepting adds it to the buyer's supplies (or the seller's order) at the offer's
+ * price, or (stock) it's the seller's to list under My produce.
  */
 export function OfferRequestDialog({
   offer,
@@ -82,12 +90,16 @@ export function OfferRequestDialog({
     [viewer, demands, orders, offer.unit],
   );
   const qty = qtyOf(offer.unit);
+  const isSeller = viewer === "SELLER";
+  // Sellers with no matching order start on "own stock", so the dialog is never a dead end.
+  const [purpose, setPurpose] = useState<Purpose>(isSeller && !targets.length ? "STOCK" : "ORDER");
+  const forStock = isSeller && purpose === "STOCK";
   const defaultDate = (t: Target | undefined) => fromIsoDate(t && t.due > offer.availableFrom ? t.due : offer.availableFrom);
 
   const [key, setKey] = useState<string | null>(targets[0]?.key ?? null);
   const target = targets.find((t) => t.key === key);
-  const max = Math.min(offer.available, target?.needed ?? offer.available);
-  const [quantity, setQuantity] = useState<number | null>(target ? max : null);
+  const max = forStock ? offer.available : Math.min(offer.available, target?.needed ?? offer.available);
+  const [quantity, setQuantity] = useState<number | null>(target || forStock ? max : null);
   const [date, setDate] = useState<Date | null>(() => defaultDate(target));
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
@@ -100,7 +112,7 @@ export function OfferRequestDialog({
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const problems: string[] = [];
-    if (!target) problems.push(`Choose which of your ${what}s this is for.`);
+    if (!target && !forStock) problems.push(`Choose which of your ${what}s this is for.`);
     if (!quantity || quantity <= 0) problems.push("Enter how much you want.");
     else if (quantity > max) problems.push(`You can request up to ${qty(max)}.`);
     if (!date) problems.push("Choose the day you want it.");
@@ -110,7 +122,7 @@ export function OfferRequestDialog({
     setErrors([]);
     const result = await apiRequest<OfferRequest>("POST", "/api/offer-requests", {
       offerId: offer.id,
-      ...target!.body,
+      ...(forStock ? {} : target!.body),
       quantity,
       date: toIsoDate(date!),
       notes: notes.trim(),
@@ -141,7 +153,7 @@ export function OfferRequestDialog({
       footer={
         <div className="flex justify-content-end gap-2">
           <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button type="submit" form={formId} label={busy ? "Sending…" : "Send request"} icon="pi pi-send" loading={busy} disabled={!targets.length} />
+          <Button type="submit" form={formId} label={busy ? "Sending…" : "Send request"} icon="pi pi-send" loading={busy} disabled={!forStock && !targets.length} />
         </div>
       }
     >
@@ -157,11 +169,43 @@ export function OfferRequestDialog({
           <small className="text-color-secondary text-right line-height-3" style={{ maxWidth: "15rem" }}>
             {viewer === "BUYER"
               ? "The poster reviews your request. If they accept, it's added to your supplies for that demand at their price."
-              : "The supplier reviews your request. If they accept, they're added to your order as a confirmed supplier at their price."}
+              : forStock
+                ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price; list it under My produce to sell it on.`
+                : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, they're added to your order as a confirmed supplier at their price.`}
           </small>
         </div>
 
-        {targets.length ? (
+        {isSeller && (
+          <div className="flex flex-column gap-2">
+            <label>What&apos;s it for?</label>
+            <SelectButton
+              value={purpose}
+              options={PURPOSE_OPTIONS}
+              optionLabel="label"
+              optionValue="value"
+              allowEmpty={false}
+              itemTemplate={(o: (typeof PURPOSE_OPTIONS)[number]) => (
+                <span className="flex align-items-center gap-2">
+                  <i className={o.icon} />
+                  {o.label}
+                </span>
+              )}
+              onChange={(e) => {
+                const next = e.value as Purpose;
+                setPurpose(next);
+                if (next === "STOCK") {
+                  setQuantity(offer.available);
+                  setDate(defaultDate(undefined));
+                } else if (target) {
+                  setQuantity(Math.min(offer.available, target.needed));
+                  setDate(defaultDate(target));
+                } else setQuantity(null);
+              }}
+            />
+          </div>
+        )}
+
+        {forStock ? null : targets.length ? (
           <div className="flex flex-column gap-2">
             <label htmlFor="offer-request-target">For which {what}?</label>
             <Dropdown
@@ -199,9 +243,9 @@ export function OfferRequestDialog({
               max={max}
               placeholder="0"
               onValueChange={(e) => setQuantity(e.value ?? null)}
-              disabled={!target}
+              disabled={!target && !forStock}
             />
-            <small className="text-color-secondary">{target ? `Up to ${qty(max)}` : " "}</small>
+            <small className="text-color-secondary">{target || forStock ? `Up to ${qty(max)}` : " "}</small>
           </div>
           <div className="col-12 sm:col-6 flex flex-column gap-2">
             <label htmlFor="offer-request-date">Wanted on</label>

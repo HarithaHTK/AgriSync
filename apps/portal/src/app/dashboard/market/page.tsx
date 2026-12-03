@@ -4,7 +4,7 @@ import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { Demand, FeedPost, OfferRequest, ProduceOffer } from "@/lib/types";
+import type { Demand, FeedPost, OfferRequest, ProduceOffer, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync" };
 
@@ -14,17 +14,20 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The buyer's Market: other buyers' demands (view only), sellers' stock and suppliers' produce, as tabs. Buyers
- * request part of an offer for one of their demands.
+ * The buyer's Market: demands and orders shared with buyers (offer extra stock to them), and the stock and produce
+ * buyers, sellers and suppliers want to sell (request part of it for a demand), as tabs.
  */
 export default async function BuyerMarketPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [posts, offers, mine, demands] = await Promise.all([
+  const [posts, offers, mine, demands, myPosts, myOffers, supplyRequests] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<ProduceOffer>("/api/offers"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<Demand>("/api/demands"),
+    load<FeedPost>("/api/feed/mine"),
+    load<ProduceOffer>("/api/offers/mine"),
+    load<SupplyRequest>("/api/supply-requests/mine"),
   ]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
@@ -35,7 +38,7 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Market"
-        subtitle="What other buyers need, what sellers have in stock and what suppliers have grown"
+        subtitle="What others need, and the stock and produce buyers, sellers and suppliers want to sell"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Market" }]}
       />
       {failed.length > 0 && (
@@ -48,6 +51,9 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
         offers={offers.data}
         offerRequests={mine.data}
         demands={demands.data}
+        myPosts={myPosts.data}
+        myOffers={myOffers.data}
+        supplyRequests={supplyRequests.data}
       />
     </>
   );

@@ -30,8 +30,8 @@ export function SupplyRequestDialog({
   onSent: (r: SupplyRequest) => void;
 }) {
   const usesPortions = post.fulfillment === "PORTIONS";
-  /** Who reviews the request: the seller for an order post, otherwise the buyer. */
-  const party = post.source === "SELLER" ? "seller" : "buyer";
+  /** Who reviews the request: the seller or supplier for an order post, otherwise the buyer. */
+  const party = post.source === "SELLER" ? "seller" : post.source === "SUPPLIER" ? "supplier" : "buyer";
   /** The delivery date starts on the portion's day (or the period's first day); the seller can pick any other day. */
   const defaultDateFor = (iso: string) => fromIsoDate(iso);
 
@@ -96,7 +96,7 @@ export function SupplyRequestDialog({
         <span className="flex flex-column gap-1">
           <span>Request to supply · {post.product}</span>
           <small className="text-color-secondary font-normal">
-            {PERIOD_LABELS[post.period]} · {formatPeriod(post)} · for {post.postedBy.firstName} {post.postedBy.lastName}{post.source === "SELLER" ? " (seller)" : ""}
+            {PERIOD_LABELS[post.period]} · {formatPeriod(post)} · for {post.postedBy.firstName} {post.postedBy.lastName}{party !== "buyer" ? ` (${party})` : ""}
           </small>
         </span>
       }
@@ -119,8 +119,8 @@ export function SupplyRequestDialog({
             </span>
           </span>
           <small className="text-color-secondary text-right line-height-3" style={{ maxWidth: "14rem" }}>
-            {party === "seller"
-              ? "The seller reviews your request. If they accept, you're added to their order as a supplier."
+            {party !== "buyer"
+              ? `The ${party} reviews your request. If they accept, you're added to their order as a supplier.`
               : "The buyer reviews your request. If they accept, it's added to their supplies and becomes an order for you."}
           </small>
         </div>
@@ -198,7 +198,7 @@ export function SupplyRequestDialog({
               {portion
                 ? `That's after this portion is needed (${formatDue(portion.dueDate, true)}). You can still send it; the buyer decides.`
                 : post.dueDate
-                  ? `That's after the seller needs it (${formatDue(post.dueDate, true)}). You can still send it; the seller decides.`
+                  ? `That's after the ${party} needs it (${formatDue(post.dueDate, true)}). You can still send it; the ${party} decides.`
                   : `That's after the demand's period (${formatPeriod(post)}). You can still send it; the buyer decides.`}
             </small>
           ) : (
@@ -206,7 +206,7 @@ export function SupplyRequestDialog({
               {portion
                 ? `This portion is needed by ${formatDue(portion.dueDate, true)}. Choose another day if that suits you better.`
                 : post.dueDate
-                  ? `The seller needs it by ${formatDue(post.dueDate, true)}. Choose another day if that suits you better.`
+                  ? `The ${party} needs it by ${formatDue(post.dueDate, true)}. Choose another day if that suits you better.`
                   : `Needed within ${formatPeriod(post)}. Choose another day if that suits you better.`}
             </small>
           )}

@@ -177,10 +177,11 @@ export interface Supply {
 }
 
 export type FeedPostStatus = "OPEN" | "CLOSED";
-/** SELLERS: sellers only. SUPPLIERS: suppliers only (sellers' order posts). ALL: sellers and suppliers. */
-export type FeedAudience = "SELLERS" | "SUPPLIERS" | "ALL";
+/** Who can see something on the market: posters tick any mix of buyers, sellers and suppliers. */
+export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
+export type MarketRole = (typeof MARKET_ROLES)[number];
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
-export type FeedPostSource = "BUYER" | "SELLER";
+export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
 
 /** One change to a feed post; `previous*` are set when that value changed. */
@@ -198,7 +199,8 @@ export interface FeedPostEvent {
 export interface FeedPost {
   id: string;
   source: FeedPostSource;
-  audience: FeedAudience;
+  /** Who sees it. Buyers only view; sellers and suppliers can offer to supply. */
+  visibleTo: MarketRole[];
   /** Buyer posts; null once the buyer deleted the demand. */
   demandId: string | null;
   /** Seller posts: the seller's order. */
@@ -243,9 +245,9 @@ export interface SupplyRequest {
   /** The requester's user id; buyers can look them up (seller details). */
   sellerId: string;
   seller: { firstName: string; lastName: string };
-  requesterRole: "SELLER" | "SUPPLIER";
+  requesterRole: "BUYER" | "SELLER" | "SUPPLIER";
   buyer: { firstName: string; lastName: string };
-  recipientRole: "BUYER" | "SELLER";
+  recipientRole: "BUYER" | "SELLER" | "SUPPLIER";
   /** Set when the request is on a seller's order post. */
   targetOrderId: string | null;
   /** The order piece created when the seller accepted it. */
@@ -332,7 +334,7 @@ export interface SellerOrder {
   /** Some active pieces have no unit price, so cost is incomplete. */
   costIncomplete: boolean;
   /** The order's post on the suppliers' feed, if published. */
-  post: { id: string; status: FeedPostStatus } | null;
+  post: { id: string; status: FeedPostStatus; visibleTo: MarketRole[] } | null;
   /** Suppliers' requests on this order waiting for a decision. */
   pendingRequests: number;
   deliveredAt: string | null;
@@ -417,10 +419,13 @@ export interface ApiError {
   statusCode: number;
 }
 
-export type ProduceOfferStatus = "OPEN" | "CLOSED";
+/** DRAFT: saved in My produce, not on the market yet. */
+export type ProduceOfferStatus = "DRAFT" | "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
-export type OfferPosterRole = "SELLER" | "SUPPLIER";
-export type OfferRequesterRole = "BUYER" | "SELLER";
+export type OfferPosterRole = "BUYER" | "SELLER" | "SUPPLIER";
+export type OfferRequesterRole = "BUYER" | "SELLER" | "SUPPLIER";
+/** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
+export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";
 
 /**
  * A request for part of a produce offer: a buyer's against one of their demands, or a seller's against one of their
@@ -441,6 +446,9 @@ export interface OfferRequest {
   portionId: string | null;
   portionDueDate: string | null;
   orderId: string | null;
+  purpose: OfferRequestPurpose;
+  /** Stock requests: the offer the seller listed this stock in, once they did. */
+  stockOfferId: string | null;
   product: string;
   unit: string;
   quantity: number;
@@ -453,6 +461,8 @@ export interface OfferRequest {
   supplyRequestId: string | null;
   /** Buyer deals: the poster's order, once accepted. */
   dealOrderId: string | null;
+  /** Seller order requests: the supplier piece's status on the seller's order, once accepted. */
+  pieceStatus: OrderPieceStatus | null;
   /** Poster view: the offer no longer has this much available. */
   exceedsAvailable: boolean;
   decidedAt: string | null;
@@ -480,6 +490,8 @@ export interface ProduceOffer {
   /** What can still be requested. */
   available: number;
   status: ProduceOfferStatus;
+  /** Who sees it on the market. Empty for drafts. */
+  visibleTo: MarketRole[];
   /** The available-until day has passed. */
   expired: boolean;
   /** Poster view only. */

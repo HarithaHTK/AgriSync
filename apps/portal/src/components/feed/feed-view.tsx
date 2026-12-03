@@ -28,23 +28,26 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { SupplyRequestDialog } from "./supply-request-dialog";
 
 const ALL = "__all";
+const ORDERS = "__orders";
 const STATUS_FILTER = [
   { label: "Open and closed", value: ALL },
   { label: "Open", value: "OPEN" },
   { label: "Closed", value: "CLOSED" },
 ];
 const SOURCE_FILTER = [
-  { label: "Sellers and buyers", value: ALL },
-  { label: "Sellers' orders", value: "SELLER" },
+  { label: "Orders and demands", value: ALL },
+  { label: "Sellers' and suppliers' orders", value: ORDERS },
   { label: "Buyers' demands", value: "BUYER" },
 ];
 /** Who published a post, as a word. */
-const SOURCE_LABEL = { BUYER: "Buyer", SELLER: "Seller" } as const;
+const SOURCE_LABEL = { BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" } as const;
+/** Tag for an order post, by who published it. */
+const ORDER_TAG = { SELLER: "Seller's order", SUPPLIER: "Supplier's order" } as const;
 const PERIOD_FILTER = [{ label: "All periods", value: ALL }, ...CONSUMPTION_PERIODS.map((p) => ({ label: PERIOD_LABELS[p], value: p }))];
 
 /** Title, icon and accent colour for each kind of history entry. */
 const EVENT_META: Record<FeedPostEventType, { label: string; icon: string; color: string }> = {
-  PUBLISHED: { label: "Published to the feed", icon: "pi pi-megaphone", color: "var(--primary-color)" },
+  PUBLISHED: { label: "Added to the market", icon: "pi pi-megaphone", color: "var(--primary-color)" },
   INCREASED: { label: "Demand increased", icon: "pi pi-arrow-up", color: "var(--orange-500)" },
   REDUCED: { label: "Demand reduced", icon: "pi pi-arrow-down", color: "var(--blue-500)" },
   ARRANGED: { label: "Still needed updated", icon: "pi pi-sync", color: "var(--cyan-600)" },
@@ -101,8 +104,11 @@ export function FeedView({
   myRequests = [],
   viewer,
   requestsHref = "",
+  mineIds,
 }: {
   posts: FeedPost[];
+  /** The viewer's own posts (shown when they choose to): tagged, and never requestable. */
+  mineIds?: Set<string>;
   /** The signed-in user's own requests. */
   myRequests?: SupplyRequest[];
   /** Buyers only view the feed: no requests. */
@@ -131,7 +137,7 @@ export function FeedView({
       (p) =>
         (statusFilter === ALL || p.status === statusFilter) &&
         (periodFilter === ALL || p.period === periodFilter) &&
-        (sourceFilter === ALL || p.source === sourceFilter) &&
+        (sourceFilter === ALL || (sourceFilter === ORDERS ? p.source !== "BUYER" : p.source === sourceFilter)) &&
         (!q ||
           p.product.toLowerCase().includes(q) ||
           (p.category ?? "").toLowerCase().includes(q) ||
@@ -153,18 +159,19 @@ export function FeedView({
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
         {viewer === "BUYER" ? (
           <>
-            Demands other buyers have published, so you can see what&apos;s in demand. Only sellers and suppliers can offer to supply
-            them. Fulfilled or withdrawn demands stay here marked closed.
+            Demands other buyers, and orders sellers and suppliers, have shared with buyers. Have extra stock? Offer to supply part of a
+            post; if they accept, it becomes an order for you to deliver. &ldquo;Still needed&rdquo; is what nobody covers yet, and fulfilled or
+            withdrawn posts stay here marked closed.
           </>
         ) : viewer === "SUPPLIER" ? (
           <>
-            Sellers post the part of their orders they still need suppliers for, and buyers can share their demands with suppliers too.
-            Offer to supply part of a seller&apos;s order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
+            Sellers and other suppliers post the part of their orders they still need suppliers for, and buyers can share their demands
+            with suppliers too. Offer to supply part of an order, or a buyer&apos;s whole demand if you can cover it. &ldquo;Still needed&rdquo; is what
             no supplier covers yet. Changes are listed in each post&apos;s history, and fulfilled or withdrawn posts stay here marked closed.
           </>
         ) : (
           <>
-            Demands published by buyers. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
+            Demands buyers have added to the market. &ldquo;Still needed&rdquo; is what no supplier has agreed to or delivered yet, so you can still offer
             it. Posts follow the buyer&apos;s records: changes are listed in each post&apos;s history, and fulfilled or withdrawn demands stay
             here marked closed.
           </>
@@ -188,15 +195,13 @@ export function FeedView({
           aria-label="Filter by status"
           style={{ minWidth: "11rem" }}
         />
-        {viewer === "SUPPLIER" && (
-          <Dropdown
-            value={sourceFilter}
-            options={SOURCE_FILTER}
-            onChange={(e) => setFilter(() => setSourceFilter(e.value as string))}
-            aria-label="Filter by who posted"
-            style={{ minWidth: "12rem" }}
-          />
-        )}
+        <Dropdown
+          value={sourceFilter}
+          options={SOURCE_FILTER}
+          onChange={(e) => setFilter(() => setSourceFilter(e.value as string))}
+          aria-label="Filter by who posted"
+          style={{ minWidth: "12rem" }}
+        />
         <Dropdown
           value={periodFilter}
           options={PERIOD_FILTER}
@@ -212,9 +217,10 @@ export function FeedView({
               <PostCard
                 post={p}
                 pending={pendingByPost.get(p.id) ?? []}
-                showSource={viewer === "SUPPLIER"}
+                showSource
                 requestsHref={requestsHref}
-                onRequest={viewer === "BUYER" ? undefined : () => setRequesting(p)}
+                mine={!!mineIds?.has(p.id)}
+                onRequest={mineIds?.has(p.id) ? undefined : () => setRequesting(p)}
               />
             </div>
           ))
@@ -225,8 +231,8 @@ export function FeedView({
               : viewer === "SUPPLIER"
                 ? "Nothing has been posted for suppliers yet."
                 : viewer === "BUYER"
-                  ? "No other buyer has published a demand yet."
-                  : "No buyer has published a demand yet."}
+                  ? "Nothing has been shared with buyers yet."
+                  : "Nothing has been added to the market for sellers yet."}
           </p>
         )}
       </div>
@@ -260,10 +266,13 @@ function PostCard({
   pending,
   showSource,
   requestsHref,
+  mine,
   onRequest,
 }: {
   post: FeedPost;
   pending: SupplyRequest[];
+  /** The viewer's own post. */
+  mine: boolean;
   /** Tag the post as a buyer's or a seller's (suppliers see both). */
   showSource: boolean;
   requestsHref: string;
@@ -285,12 +294,12 @@ function PostCard({
             <small className="text-color-secondary">{p.category ?? "Uncategorized"}</small>
           </span>
           <small className="text-color-secondary flex align-items-center gap-1 flex-wrap">
-            <i className={`${p.source === "SELLER" ? "pi pi-box" : "pi pi-building"} text-xs`} />
+            <i className={`${p.source !== "BUYER" ? "pi pi-box" : "pi pi-building"} text-xs`} />
             {p.postedBy.firstName} {p.postedBy.lastName} · {SOURCE_LABEL[p.source]}
             {showSource && (
               <Tag
-                value={p.source === "SELLER" ? "Seller's order" : "Buyer's demand · direct"}
-                severity={p.source === "SELLER" ? "info" : "warning"}
+                value={p.source !== "BUYER" ? ORDER_TAG[p.source] : "Buyer's demand · direct"}
+                severity={p.source !== "BUYER" ? "info" : "warning"}
                 rounded
                 className="ml-1 text-xs"
               />
@@ -298,6 +307,7 @@ function PostCard({
           </small>
         </span>
         <span className="flex align-items-center gap-1 flex-shrink-0">
+          {mine && <Tag value="Your post" icon="pi pi-user" severity="info" />}
           {closed ? (
             <Tag value={withdrawn ? "Closed · withdrawn" : "Closed · fulfilled"} icon="pi pi-lock" severity="secondary" />
           ) : (
@@ -556,6 +566,6 @@ function describe(e: FeedPostEvent, qty: (n: number) => string, source: FeedPost
         </>
       );
     case "WITHDRAWN":
-      return source === "SELLER" ? <>The seller cancelled this order.</> : <>The buyer withdrew this demand.</>;
+      return source !== "BUYER" ? <>The {SOURCE_LABEL[source].toLowerCase()} cancelled this order.</> : <>The buyer withdrew this demand.</>;
   }
 }

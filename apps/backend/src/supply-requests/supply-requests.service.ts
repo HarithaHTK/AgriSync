@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
-import { canSeeAudience, FeedService } from "../feed/feed.service.js";
+import { canRequestOn, FeedService } from "../feed/feed.service.js";
 import type { FeedPostPortionDto } from "../feed/dto/feed.dto.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
@@ -35,9 +35,9 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
     status: r.status,
     sellerId: r.sellerId,
     seller: { firstName: r.seller.firstName, lastName: r.seller.lastName },
-    requesterRole: r.seller.role === "SUPPLIER" ? "SUPPLIER" : "SELLER",
+    requesterRole: r.seller.role === "SUPPLIER" ? "SUPPLIER" : r.seller.role === "BUYER" ? "BUYER" : "SELLER",
     buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
-    recipientRole: r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
+    recipientRole: r.buyer.role === "SUPPLIER" ? "SUPPLIER" : r.targetOrderId || r.buyer.role === "SELLER" ? "SELLER" : "BUYER",
     targetOrderId: r.targetOrderId,
     pieceId: r.pieceId,
     pieceStatus: r.piece?.status ?? null,
@@ -95,11 +95,11 @@ export class SupplyRequestsService {
       where: { id: dto.postId },
       include: { demand: { select: { id: true, fulfillment: true } } },
     });
-    if (!post || !canSeeAudience(seller.role, post.audience) || post.userId === seller.id) {
-      throw new BadRequestException("This post is no longer on the feed.");
+    if (!post || !canRequestOn(seller.role, post.visibleTo) || post.userId === seller.id) {
+      throw new BadRequestException("This post is no longer on the market.");
     }
     if (post.orderId) return this.sendForOrder(seller, post, dto);
-    if (!post.demand) throw new BadRequestException("This post is no longer on the feed.");
+    if (!post.demand) throw new BadRequestException("This post is no longer on the market.");
     if (post.status !== "OPEN") throw new BadRequestException("This post is closed; the buyer doesn't need more supply.");
     const demand = post.demand;
 

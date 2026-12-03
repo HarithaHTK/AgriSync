@@ -190,7 +190,7 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
                   rounded
                   className="p-0 w-2rem h-2rem"
                   aria-label={`View ${r.seller.firstName} ${r.seller.lastName}'s details`}
-                  tooltip={r.requesterRole === "SUPPLIER" ? "Supplier details" : "Seller details"}
+                  tooltip={r.requesterRole === "SUPPLIER" ? "Supplier details" : r.requesterRole === "BUYER" ? "Buyer details" : "Seller details"}
                   tooltipOptions={{ position: "top" }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -200,8 +200,8 @@ function RequestList({ demand, requests, onReview }: { demand: Demand; requests:
               </span>
               <span className="flex align-items-center gap-2 flex-wrap">
                 <Tag
-                  value={r.requesterRole === "SUPPLIER" ? "Supplier · direct" : "Seller"}
-                  severity={r.requesterRole === "SUPPLIER" ? "warning" : "info"}
+                  value={r.requesterRole === "SUPPLIER" ? "Supplier · direct" : r.requesterRole === "BUYER" ? "Buyer · extra stock" : "Seller"}
+                  severity={r.requesterRole === "SELLER" ? "info" : "warning"}
                   rounded
                   className="text-xs"
                 />

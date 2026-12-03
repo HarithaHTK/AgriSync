@@ -275,14 +275,6 @@ enum FeedPostEventType {
   WITHDRAWN
 }
 
-/// Who sees a feed post. Buyers publish to SELLERS (the usual buyer -> seller -> supplier flow) or ALL (large
-/// suppliers can offer directly too); sellers publish the unassigned part of an order to SUPPLIERS.
-enum FeedAudience {
-  SELLERS
-  SUPPLIERS
-  ALL
-}
-
 /// A demand published to the AgriSync feed: a buyer's demand (demandId) or the part of a seller's order still
 /// without a supplier (orderId). It holds a snapshot of its source that is kept in sync whenever the source changes,
 /// so it survives the source being deleted.
@@ -295,7 +287,9 @@ model FeedPost {
   demand      Demand?           @relation(fields: [demandId], references: [id], onDelete: SetNull)
   orderId     String?           @unique @map("order_id") @db.Uuid
   order       SellerOrder?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  audience    FeedAudience      @default(SELLERS)
+  /// Who sees it: any mix of BUYER (view only), SELLER and SUPPLIER, as the buyer ticks them. Order posts are
+  /// always SUPPLIER only.
+  visibleTo   Role[]            @default([]) @map("visible_to")
   /// Order posts: the day the seller needs it by (the order's delivery day).
   dueDate     DateTime?         @map("due_date") @db.Date
   productName String            @map("product")
@@ -503,8 +497,10 @@ model Supplier {
   @@map("suppliers")
 }
 
-/// OPEN offers can be requested; CLOSED ones were closed by the poster or have nothing left.
+/// DRAFT offers are saved in the poster's My produce but not on the market yet; OPEN offers are on the market and
+/// can be requested; CLOSED ones were closed by the poster or have nothing left.
 enum ProduceOfferStatus {
+  DRAFT
   OPEN
   CLOSED
 }
@@ -531,12 +527,16 @@ model ProduceOffer {
   /// What can still be requested: quantity − taken, never below 0.
   available      Decimal            @db.Decimal(12, 3)
   status         ProduceOfferStatus @default(OPEN)
+  /// Who sees it on the market: any mix of BUYER, SELLER and SUPPLIER, as the poster ticks them. Empty for drafts.
+  visibleTo      Role[]             @default([]) @map("visible_to")
   /// True when it closed because nothing was left (it reopens if quantity frees up); false when the poster closed it.
   autoClosed     Boolean            @default(false) @map("auto_closed")
   closedAt       DateTime?          @map("closed_at") @db.Timestamptz(6)
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  requests       OfferRequest[]
+  requests       OfferRequest[]     @relation("OfferRequests")
+  /// Set when a seller listed this offer from stock they bought on the market.
+  listedFrom     OfferRequest?      @relation("StockFromRequest")
 
   @@index([status, updatedAt])
   @@index([userId])
@@ -554,12 +554,14 @@ enum OfferRequestStatus {
 }
 
 /// A buyer's request for part of an offer against one of their demands (demandId), or a seller's against one of
-/// their orders (orderId). Accepting it creates the deal as an accepted SupplyRequest (supplyRequestId): a supply
-/// plus an order for the poster, or a piece on the seller's order. Holds a snapshot so lists still read right later.
+/// their orders (orderId) or for their own stock (neither). Accepting a demand or order request creates the deal as
+/// an accepted SupplyRequest (supplyRequestId): a supply plus an order for the poster, or a piece on the seller's
+/// order. A stock request just takes the quantity; the seller can then list it as their own offer (stockOfferId).
+/// Holds a snapshot so lists still read right later.
 model OfferRequest {
   id              String             @id @default(uuid()) @db.Uuid
   offerId         String?            @map("offer_id") @db.Uuid
-  offer           ProduceOffer?      @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  offer           ProduceOffer?      @relation("OfferRequests", fields: [offerId], references: [id], onDelete: SetNull)
   requesterId     String             @map("requester_id") @db.Uuid
   requester       User               @relation("OfferRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   posterId        String             @map("poster_id") @db.Uuid
@@ -584,6 +586,11 @@ model OfferRequest {
   decidedAt       DateTime?          @map("decided_at") @db.Timestamptz(6)
   supplyRequestId String?            @unique @map("supply_request_id") @db.Uuid
   supplyRequest   SupplyRequest?     @relation(fields: [supplyRequestId], references: [id], onDelete: SetNull)
+  /// A seller buying for their own stock (no demand or order).
+  forStock        Boolean            @default(false) @map("for_stock")
+  /// Stock deals (a seller buying with no order): the offer the seller listed this stock in, once they did.
+  stockOfferId    String?            @unique @map("stock_offer_id") @db.Uuid
+  stockOffer      ProduceOffer?      @relation("StockFromRequest", fields: [stockOfferId], references: [id], onDelete: SetNull)
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 

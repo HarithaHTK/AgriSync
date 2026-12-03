@@ -4,24 +4,28 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 /** Offer requests use the same statuses (and labels) as feed supply requests. */
 export { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, requestTotal } from "../supply-requests/request-utils";
 
-export const POSTER_LABEL: Record<OfferPosterRole, string> = { SELLER: "Seller", SUPPLIER: "Supplier" };
-export const POSTER_ICON: Record<OfferPosterRole, string> = { SELLER: "pi pi-briefcase", SUPPLIER: "pi pi-sun" };
+export const POSTER_LABEL: Record<OfferPosterRole, string> = { BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
+export const POSTER_ICON: Record<OfferPosterRole, string> = { BUYER: "pi pi-building", SELLER: "pi pi-briefcase", SUPPLIER: "pi pi-sun" };
 
 /** "From Thu, 3 Dec" or "Thu, 3 Dec – Sun, 20 Dec". */
 export const availabilityText = (o: Pick<ProduceOffer, "availableFrom" | "availableUntil">) =>
   o.availableUntil ? `${formatDue(o.availableFrom)} – ${formatDue(o.availableUntil)}` : `From ${formatDue(o.availableFrom)}`;
 
 /** Where an offer stands, as a tag. */
-export function offerState(o: ProduceOffer): { label: string; icon: string; severity: "success" | "secondary" | "warning" } {
+export function offerState(o: ProduceOffer, mine = false): { label: string; icon: string; severity: "success" | "secondary" | "warning" | "info" } {
+  if (o.status === "DRAFT") return { label: "Not on market", icon: "pi pi-eye-slash", severity: "secondary" };
   if (o.status === "CLOSED") return { label: o.available > 0 ? "Closed" : "Sold out", icon: "pi pi-lock", severity: "secondary" };
   if (o.expired) return { label: "Expired", icon: "pi pi-calendar-times", severity: "warning" };
-  return { label: "Open", icon: "pi pi-shop", severity: "success" };
+  return mine ? { label: "On market", icon: "pi pi-megaphone", severity: "info" } : { label: "Open", icon: "pi pi-shop", severity: "success" };
 }
 
 export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;
 
+/** Where a portal's Market lives: the buyer's is /dashboard/market, sellers' and suppliers' /…/feed. */
+export const marketHrefOf = (basePath: string) => (basePath === "/dashboard" ? "/dashboard/market" : `${basePath}/feed`);
+
 /** Tabs on the seller and supplier Market pages, kept in `?tab=`. Lives here (not in the client component) so the server pages can read it. */
-export const MARKET_TABS = ["demands", "sellers", "suppliers"] as const;
+export const MARKET_TABS = ["demands", "buyers", "sellers", "suppliers"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
 
 /** The `?tab=` value as a market tab, or the first tab. */

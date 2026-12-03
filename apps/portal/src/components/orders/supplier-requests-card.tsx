@@ -75,7 +75,7 @@ export function SupplierRequestsCard({
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        Offers from AgriSync suppliers who saw this order on the suppliers&apos; feed. Accepting one adds them to the order as a confirmed
+        Offers from AgriSync suppliers who saw this order in the market. Accepting one adds them to the order as a confirmed
         supplier at their price.
       </p>
       {errors.length > 0 && (

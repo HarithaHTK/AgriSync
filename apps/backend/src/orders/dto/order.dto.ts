@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestj
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
+import { MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { FEED_POST_STATUSES, type FeedPostStatusName } from "../../feed/dto/feed.dto.js";
 import { SUPPLY_STATUSES, type SupplyStatusName } from "../../supply-demand/dto/supply.dto.js";
 import { SupplyRequestPartyDto } from "../../supply-requests/dto/supply-request.dto.js";
@@ -134,6 +135,9 @@ export class OrderPostDto {
 
   @ApiProperty({ enum: FEED_POST_STATUSES, enumName: "FeedPostStatus" })
   status: FeedPostStatusName;
+
+  @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it." })
+  visibleTo: MarketRoleName[];
 }
 
 @ApiSchema({
@@ -217,7 +221,7 @@ export class OrderDto {
   @ApiProperty({ description: "Some pieces that aren't cancelled have no unit price, so cost is incomplete." })
   costIncomplete: boolean;
 
-  @ApiProperty({ type: OrderPostDto, nullable: true, description: "The order's post on the suppliers' feed, if published." })
+  @ApiProperty({ type: OrderPostDto, nullable: true, description: "The order's post on the market, if it has one." })
   post: OrderPostDto | null;
 
   @ApiProperty({ description: "Suppliers' requests on this order still waiting for your decision." })

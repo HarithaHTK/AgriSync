@@ -53,8 +53,8 @@ export class CreateDemandDto {
   @ApiProperty({
     example: "2026-11-30",
     description:
-      "Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's Monday, monthly " +
-      "demands against the 1st. Future periods are allowed.",
+      "YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday). Monthly: any day " +
+      "in the month (stored against the 1st). Future periods are allowed.",
   })
   @IsDateString({ strict: true }, { message: "Choose a valid date." })
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid date." })

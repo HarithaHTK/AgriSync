@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -17,7 +18,8 @@ import { PAGE_SIZE } from "@/lib/pagination";
 import { type Demand, formatLkr, type OfferRequest, type ProduceOffer, type SellerOrder } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
-import { formatDue } from "../supply-demand/demand-utils";
+import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { OfferDialog } from "./offer-dialog";
 import { OfferRequestDialog } from "./offer-request-dialog";
 import {
   availabilityText,
@@ -40,8 +42,9 @@ const STATUS_FILTER = [
 
 /**
  * A list of produce offers. Request part of one for a demand (buyers) or an order (sellers); the poster accepts or
- * rejects it. Below: the requests you've sent. `readOnly` lists offers just to compare (sellers looking at other
- * sellers' stock): no Request button and no sent-requests table.
+ * rejects it. Below: the requests you've sent, or (with `requestsHref`) a link to where they're listed instead.
+ * `readOnly` lists offers just to compare (suppliers looking at sellers' stock and other suppliers' produce): no
+ * Request button and no sent requests.
  */
 export function MarketView({
   offers,
@@ -50,15 +53,21 @@ export function MarketView({
   title,
   intro,
   readOnly = false,
+  requestsHref,
   demands = [],
   orders = [],
+  mineIds,
 }: {
   offers: ProduceOffer[];
+  /** The viewer's own offers (shown when they choose to): tagged, and never requestable. */
+  mineIds?: Set<string>;
   myRequests?: OfferRequest[];
   viewer: "BUYER" | "SELLER";
   title: ReactNode;
   intro: ReactNode;
   readOnly?: boolean;
+  /** Sellers: their sent requests live on My requests › Buying, so link there instead of repeating the table. */
+  requestsHref?: string;
   demands?: Demand[];
   orders?: SellerOrder[];
 }) {
@@ -68,9 +77,19 @@ export function MarketView({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("OPEN");
   const [first, setFirst] = useState(0);
+  /** Each offer's pending count and the viewer's latest request on it, so they can see where it stands. */
   const pendingByOffer = useMemo(() => {
     const map = new Map<string, number>();
     for (const r of myRequests) if (r.status === "PENDING" && r.offerId) map.set(r.offerId, (map.get(r.offerId) ?? 0) + 1);
+    return map;
+  }, [myRequests]);
+  const latestByOffer = useMemo(() => {
+    const map = new Map<string, OfferRequest>();
+    for (const r of myRequests) {
+      if (!r.offerId) continue;
+      const seen = map.get(r.offerId);
+      if (!seen || r.createdAt > seen.createdAt) map.set(r.offerId, r);
+    }
     return map;
   }, [myRequests]);
 
@@ -115,20 +134,29 @@ export function MarketView({
           {page.length ? (
             page.map((o) => (
               <div key={o.id} className="col-12 lg:col-6 p-2">
-                <OfferCard offer={o} pending={pendingByOffer.get(o.id) ?? 0} onRequest={readOnly ? undefined : () => setRequesting(o)} />
+                <OfferCard
+                  offer={o}
+                  pending={pendingByOffer.get(o.id) ?? 0}
+                  latest={latestByOffer.get(o.id)}
+                  requestsHref={requestsHref}
+                  mine={!!mineIds?.has(o.id)}
+                  onRequest={readOnly || mineIds?.has(o.id) ? undefined : () => setRequesting(o)}
+                />
               </div>
             ))
           ) : (
             <p className="col-12 text-color-secondary m-0 py-4 text-center">
-              {offers.length ? "No offers match your filters." : "No produce has been published yet."}
+              {offers.length ? "No offers match your filters." : "No produce has been added to the market yet."}
             </p>
           )}
         </div>
         {visible.length > PAGE_SIZE && <Paginator first={first} rows={PAGE_SIZE} totalRecords={visible.length} onPageChange={(e) => setFirst(e.first)} />}
       </SectionCard>
 
-      {!readOnly && (
-        <SentRequests requests={myRequests} viewer={viewer} onChanged={(detail) => {
+      {!readOnly && requestsHref && <RequestsLink requests={myRequests} href={requestsHref} />}
+
+      {!readOnly && !requestsHref && (
+        <OfferRequestsTable requests={myRequests} viewer={viewer} onChanged={(detail) => {
           toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
           router.refresh();
         }} />
@@ -158,7 +186,22 @@ export function MarketView({
 }
 
 /** One offer. Without `onRequest` it's view-only: no Request button. */
-function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pending: number; onRequest?: () => void }) {
+function OfferCard({
+  offer: o,
+  pending,
+  latest,
+  requestsHref,
+  mine = false,
+  onRequest,
+}: {
+  offer: ProduceOffer;
+  pending: number;
+  /** The viewer's most recent request on this offer, if any. */
+  latest?: OfferRequest;
+  requestsHref?: string;
+  mine?: boolean;
+  onRequest?: () => void;
+}) {
   const qty = qtyOf(o.unit);
   const state = offerState(o);
   const requestable = o.status === "OPEN" && !o.expired && o.available > 0;
@@ -182,7 +225,10 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
             )}
           </small>
         </span>
-        <Tag value={state.label} icon={state.icon} severity={state.severity} />
+        <span className="flex align-items-center gap-1 flex-shrink-0">
+          {mine && <Tag value="Yours" icon="pi pi-user" severity="info" />}
+          <Tag value={state.label} icon={state.icon} severity={state.severity} />
+        </span>
       </header>
       <div className="flex flex-wrap gap-4 align-items-end">
         <span className="flex flex-column">
@@ -205,7 +251,11 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
       {o.notes && <small className="text-color-secondary line-height-3">{o.notes}</small>}
       {onRequest && (
         <div className="flex align-items-center justify-content-between gap-2 mt-auto pt-2">
-          <small className="text-color-secondary">{pending > 0 ? `You have ${pending} pending request${pending === 1 ? "" : "s"}` : " "}</small>
+          {latest ? (
+            <MyRequestTag request={latest} pending={pending} href={requestsHref} />
+          ) : (
+            <small className="text-color-secondary"> </small>
+          )}
           <Button label="Request" icon="pi pi-send" size="small" onClick={onRequest} disabled={!requestable} />
         </div>
       )}
@@ -213,17 +263,73 @@ function OfferCard({ offer: o, pending, onRequest }: { offer: ProduceOffer; pend
   );
 }
 
-function SentRequests({
+/** Where the viewer's latest request on an offer stands, linking to their full list when there is one. */
+function MyRequestTag({ request: r, pending, href }: { request: OfferRequest; pending: number; href?: string }) {
+  const value =
+    r.status === "PENDING"
+      ? `You requested ${formatQty(r.quantity)} ${r.unit}${pending > 1 ? ` (+${pending - 1} more)` : ""} · awaiting review`
+      : `Your request for ${formatQty(r.quantity)} ${r.unit}: ${REQUEST_STATUS_LABELS[r.status].toLowerCase()}`;
+  const tag = <Tag value={value} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="text-xs" />;
+  return href ? (
+    <Link href={href} className="no-underline" title="See it in My requests">
+      {tag}
+    </Link>
+  ) : (
+    tag
+  );
+}
+
+/** A one-line pointer to the full list of sent requests, with how many are still awaiting review. */
+function RequestsLink({ requests, href }: { requests: OfferRequest[]; href: string }) {
+  const pending = requests.filter((r) => r.status === "PENDING").length;
+  return (
+    <div className="flex flex-wrap align-items-center justify-content-between gap-2 mt-3 px-3 py-2 border-1 surface-border border-round">
+      <small className="text-color-secondary flex align-items-center gap-2">
+        <i className="pi pi-send" />
+        {pending > 0
+          ? `You have ${pending} request${pending === 1 ? "" : "s"} awaiting review here.`
+          : requests.length
+            ? "None of your requests here are awaiting review."
+            : "You haven't requested anything here yet."}
+      </small>
+      <Link href={href}>
+        <Button type="button" label="View in My requests" icon="pi pi-arrow-right" iconPos="right" size="small" text />
+      </Link>
+    </div>
+  );
+}
+
+/** What an accepted request became, in a line. */
+const ACCEPTED_NOTE: Record<OfferRequest["purpose"], string> = {
+  DEMAND: "Added to your supplies",
+  ORDER: "Added to your order",
+  STOCK: "Bought for your stock",
+};
+
+/**
+ * Offer requests you've sent, with Withdraw for pending ones and, for stock you bought, List as my stock (which
+ * publishes it as your own offer). Used under the Market tabs and on the seller's My requests › Buying tab.
+ */
+export function OfferRequestsTable({
   requests,
   viewer,
   onChanged,
+  title = "My requests on offers",
+  actions,
+  emptyMessage = "You haven't requested any produce yet.",
+  className = "mt-3",
 }: {
   requests: OfferRequest[];
   viewer: "BUYER" | "SELLER";
   onChanged: (message: string) => void;
+  title?: ReactNode;
+  actions?: ReactNode;
+  emptyMessage?: string;
+  className?: string;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [listing, setListing] = useState<OfferRequest | null>(null);
 
   async function withdraw(r: OfferRequest) {
     setBusy(r.id);
@@ -235,13 +341,13 @@ function SentRequests({
   }
 
   return (
-    <SectionCard title="My requests on offers" className="mt-3" flush>
+    <SectionCard title={title} actions={actions} className={className} flush>
       {errors.length > 0 && (
         <div className="px-4 pt-3">
           <FormErrors errors={errors} />
         </div>
       )}
-      <DataTable value={requests} dataKey="id" size="small" className="app-table" emptyMessage="You haven't requested any produce yet." paginator={requests.length > PAGE_SIZE} rows={PAGE_SIZE}>
+      <DataTable value={requests} dataKey="id" size="small" className="app-table" emptyMessage={emptyMessage} paginator={requests.length > PAGE_SIZE} rows={PAGE_SIZE}>
         <Column
           header="Product"
           body={(r: OfferRequest) => (
@@ -251,6 +357,12 @@ function SentRequests({
                 from {r.poster.firstName} {r.poster.lastName} ({POSTER_LABEL[r.posterRole].toLowerCase()})
                 {r.portionDueDate && <> · portion due {formatDue(r.portionDueDate)}</>}
               </small>
+              {viewer === "SELLER" && (
+                <small className="text-color-secondary flex align-items-center gap-1">
+                  <i className={`${r.purpose === "STOCK" ? "pi pi-warehouse" : "pi pi-box"} text-xs`} />
+                  {r.purpose === "STOCK" ? "For my stock" : "For an order"}
+                </small>
+              )}
             </span>
           )}
         />
@@ -273,7 +385,7 @@ function SentRequests({
               <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
               {r.status === "ACCEPTED" && (
                 <small className="text-color-secondary line-height-3">
-                  {viewer === "BUYER" ? "Added to your supplies" : "Added to your order"}
+                  {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My produce" : ACCEPTED_NOTE[r.purpose]}
                 </small>
               )}
               {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
@@ -286,10 +398,22 @@ function SentRequests({
           body={(r: OfferRequest) =>
             r.status === "PENDING" ? (
               <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
+            ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
+              <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />
             ) : null
           }
         />
       </DataTable>
+      {listing && (
+        <OfferDialog
+          fromRequest={listing}
+          onClose={() => setListing(null)}
+          onSaved={(o) => {
+            setListing(null);
+            onChanged(`Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce. Add it to the market from there when you're ready.`);
+          }}
+        />
+      )}
     </SectionCard>
   );
 }

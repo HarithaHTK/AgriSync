@@ -48,3 +48,11 @@ export function buyerProblem(o: SellerOrder): string | null {
   if (o.buyerSupplyStatus === "CANCELLED") return "The buyer cancelled this supply. Contact them before sourcing more, then cancel the order.";
   return null;
 }
+
+/** Tabs on the seller's Orders page, kept in `?tab=`. Lives here (not in the client component) so the server page can read it. */
+export const ORDER_TABS = ["to-fill", "placed"] as const;
+export type OrderTab = (typeof ORDER_TABS)[number];
+
+/** The `?tab=` value as an orders tab, or the first tab. */
+export const orderTabOf = (raw: string | string[] | undefined): OrderTab =>
+  (ORDER_TABS as readonly string[]).includes(raw as string) ? (raw as OrderTab) : "to-fill";

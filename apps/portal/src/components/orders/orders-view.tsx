@@ -31,9 +31,11 @@ export function OrdersView({
   orders,
   basePath,
   canSplit,
+  title = "Orders",
 }: {
   orders: SellerOrder[];
-  /** "/seller" or "/supplier". */
+  title?: string;
+  /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: string;
   /** Sellers split orders across suppliers; suppliers fill them themselves. */
   canSplit: boolean;
@@ -56,16 +58,29 @@ export function OrdersView({
 
   return (
     <SectionCard
-      title={<span>Orders {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
+      title={<span>{title} {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
       actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-        {canSplit ? (
+        {canSplit && basePath === "/supplier" ? (
           <>
-            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or publish the rest to
-            the suppliers&apos; feed), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
+            When a buyer accepts your direct request it becomes an order here. Can&apos;t grow it all yourself? Open it to split it across
+            other suppliers (or add the rest to the market for suppliers), track what you&apos;ve received, and mark it delivered.
+            Delivering also marks it delivered in the buyer&apos;s records. Parts of sellers&apos; and other suppliers&apos; orders you supply
+            are listed in My requests.
+          </>
+        ) : canSplit ? (
+          <>
+            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or add the rest to
+            the market for suppliers), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
             buyer&apos;s records.
+          </>
+        ) : basePath === "/dashboard" ? (
+          <>
+            Extra stock you&apos;ve sold to other buyers: when a buyer accepts your request, or you accept theirs on your produce, it becomes an
+            order here. Mark it ready and then delivered; delivering also marks it delivered in their records. Parts of sellers&apos; and
+            suppliers&apos; orders you supply are listed in My requests.
           </>
         ) : (
           <>

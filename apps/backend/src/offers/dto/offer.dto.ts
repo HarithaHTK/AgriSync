@@ -1,18 +1,27 @@
-import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
+import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
+import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
-export const PRODUCE_OFFER_STATUSES = ["OPEN", "CLOSED"] as const;
+/** DRAFT: saved in My produce, not on the market yet. OPEN: on the market. CLOSED: closed or nothing left. */
+export const PRODUCE_OFFER_STATUSES = ["DRAFT", "OPEN", "CLOSED"] as const;
 export type ProduceOfferStatusName = (typeof PRODUCE_OFFER_STATUSES)[number];
+/** What a poster sets (OPEN adds a draft to the market or reopens it) and what the market can be filtered by. */
+export const MARKET_OFFER_STATUSES = ["OPEN", "CLOSED"] as const satisfies readonly ProduceOfferStatusName[];
+export type MarketOfferStatusName = (typeof MARKET_OFFER_STATUSES)[number];
 
 export const OFFER_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type OfferRequestStatusName = (typeof OFFER_REQUEST_STATUSES)[number];
 
-const POSTER_ROLES = ["SELLER", "SUPPLIER"] as const;
+const POSTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type OfferPosterRole = (typeof POSTER_ROLES)[number];
-const REQUESTER_ROLES = ["BUYER", "SELLER"] as const;
+const REQUESTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];
+/** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
+const REQUEST_PURPOSES = ["DEMAND", "ORDER", "STOCK"] as const;
+export type OfferRequestPurpose = (typeof REQUEST_PURPOSES)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,32 +88,57 @@ export class CreateProduceOfferDto {
   @IsString({ message: "Notes must be text." })
   @Transform(trim)
   notes?: string;
+
+  @ApiPropertyOptional({
+    format: "uuid",
+    description:
+      "Sellers and suppliers: one of your accepted stock requests (bought for your own stock) that you haven't listed yet. Links the " +
+      "new offer to it; same unit, and the quantity can't be more than you bought.",
+  })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your stock purchases." })
+  fromRequestId?: string;
 }
 
 @ApiSchema({
   name: "UpdateProduceOfferRequest",
   description:
-    "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. CLOSED takes it " +
-    "off the market and cancels pending requests; OPEN puts it back if something is still available.",
+    "Fields to change; omitted fields stay as they are. Quantity can't go below what's already taken. OPEN adds a draft " +
+    "to the market, or puts a closed offer back if something is still available; CLOSED takes it off the market and " +
+    "cancels pending requests.",
 })
-export class UpdateProduceOfferDto extends PartialType(CreateProduceOfferDto) {
-  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOfferDto, ["fromRequestId"] as const)) {
+  @ApiPropertyOptional({ enum: MARKET_OFFER_STATUSES, enumName: "MarketOfferStatus" })
   @IsOptional()
-  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
-  status?: ProduceOfferStatusName;
+  @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: MarketOfferStatusName;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ROLES,
+    enumName: "MarketRole",
+    isArray: true,
+    description:
+      "Who sees it on the market, any mix. Sent with status OPEN to add a draft (default: everyone), or alone to change " +
+      "who sees it; unticking a role cancels its pending requests.",
+  })
+  @IsOptional()
+  @IsVisibleTo()
+  visibleTo?: MarketRoleName[];
 }
 
 @ApiSchema({ name: "ListProduceOffersQuery" })
 export class ListProduceOffersQueryDto {
-  @ApiPropertyOptional({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
+  @ApiPropertyOptional({ enum: MARKET_OFFER_STATUSES, enumName: "MarketOfferStatus" })
   @IsOptional()
-  @IsIn(PRODUCE_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
-  status?: ProduceOfferStatusName;
+  @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
+  status?: MarketOfferStatusName;
 }
 
 @ApiSchema({
   name: "SendOfferRequestRequest",
-  description: "A buyer's request for part of an offer against one of their demands, or a seller's against one of their orders.",
+  description:
+    "A buyer's request for part of an offer against one of their demands, or a seller's against one of their orders " +
+    "or for their own stock (no orderId).",
 })
 export class SendOfferRequestDto {
   @ApiProperty({ format: "uuid", description: "An open offer from the market (see /api/offers)." })
@@ -121,7 +155,10 @@ export class SendOfferRequestDto {
   @IsUUID("all", { message: "Choose one of the demand's portions." })
   portionId?: string;
 
-  @ApiPropertyOptional({ format: "uuid", description: "Sellers (required): one of your open orders, in the offer's unit." })
+  @ApiPropertyOptional({
+    format: "uuid",
+    description: "Sellers and suppliers: one of your open orders, in the offer's unit. Leave it out to buy for your own stock.",
+  })
   @IsOptional()
   @IsUUID("all", { message: "Choose one of your orders." })
   orderId?: string;
@@ -167,9 +204,9 @@ export class OfferPartyDto {
 @ApiSchema({
   name: "OfferRequest",
   description:
-    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller (against an order); " +
-    "`poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's demand and an order for " +
-    "the poster, or a confirmed piece on the seller's order.",
+    "A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller or supplier (against " +
+    "an order, or for their own stock); `poster` is who decides. Accepting it creates the deal: a PENDING supply on the buyer's " +
+    "demand and an order for the poster, a confirmed piece on the seller's order, or stock the seller can list as their own.",
 })
 export class OfferRequestDto {
   @ApiProperty({ format: "uuid" })
@@ -181,7 +218,7 @@ export class OfferRequestDto {
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Null once the offer was deleted." })
   offerId: string | null;
 
-  @ApiProperty({ enum: ["OPEN", "CLOSED"], enumName: "ProduceOfferStatus", nullable: true })
+  @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus", nullable: true })
   offerStatus: ProduceOfferStatusName | null;
 
   @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
@@ -211,6 +248,12 @@ export class OfferRequestDto {
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Seller requests: the seller's order." })
   orderId: string | null;
 
+  @ApiProperty({ enum: REQUEST_PURPOSES, enumName: "OfferRequestPurpose", description: "A buyer's demand, a seller's order, or a seller's own stock." })
+  purpose: OfferRequestPurpose;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Stock requests: the offer the seller listed this stock in, once they did." })
+  stockOfferId: string | null;
+
   @ApiProperty({ example: "Tomatoes" })
   product: string;
 
@@ -239,6 +282,14 @@ export class OfferRequestDto {
   dealOrderId: string | null;
 
   @ApiProperty({
+    enum: ORDER_PIECE_STATUSES,
+    enumName: "OrderPieceStatus",
+    nullable: true,
+    description: "Seller order requests: the supplier piece's status on the seller's order, once accepted.",
+  })
+  pieceStatus: OrderPieceStatusName | null;
+
+  @ApiProperty({
     description:
       "Poster view, pending requests only: the offer no longer has this much available (accepting would fail). Always false for requesters.",
   })
@@ -254,8 +305,7 @@ export class OfferRequestDto {
 @ApiSchema({
   name: "ProduceOffer",
   description:
-    "Produce a seller or supplier has published to the market. Buyers see sellers' and suppliers' offers; sellers see " +
-    "suppliers' offers. Available drops as the poster accepts requests and the offer closes when nothing is left.",
+    "Produce a seller or supplier has published to the market. Buyers, sellers and suppliers can request others' offers. Available drops as the poster accepts requests and the offer closes when nothing is left.",
 })
 export class ProduceOfferDto {
   @ApiProperty({ format: "uuid" })
@@ -305,6 +355,9 @@ export class ProduceOfferDto {
 
   @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus" })
   status: ProduceOfferStatusName;
+
+  @ApiProperty({ enum: MARKET_ROLES, enumName: "MarketRole", isArray: true, description: "Who sees it on the market. Empty for drafts." })
+  visibleTo: MarketRoleName[];
 
   @ApiProperty({ description: "True when the available-until day has passed; it can't be requested any more." })
   expired: boolean;

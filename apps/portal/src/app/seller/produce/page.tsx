@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "My produce · AgriSync Seller" };
 
 /** The seller's produce offers in the market, and the requests on them. */
 export default async function SellerProducePage() {
-  await requireSeller();
+  const { user } = await requireSeller();
   const res = await backendFetch("/api/offers/mine").catch(() => null);
   const offers = res?.ok ? ((await res.json()) as ProduceOffer[]) : [];
 
@@ -27,7 +27,7 @@ export default async function SellerProducePage() {
           className="w-full justify-content-start mb-3"
         />
       )}
-      <MyOffersView offers={offers} viewer="SELLER" ordersHref="/seller/orders" />
+      <MyOffersView offers={offers} viewer="SELLER" ordersHref="/seller/orders" posterName={`${user.firstName} ${user.lastName}`} />
     </>
   );
 }

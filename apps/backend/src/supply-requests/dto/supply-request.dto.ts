@@ -7,8 +7,8 @@ import { FEED_POST_STATUSES, type FeedPostStatusName } from "../../feed/dto/feed
 export const SUPPLY_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type SupplyRequestStatusName = (typeof SUPPLY_REQUEST_STATUSES)[number];
 
-const REQUESTER_ROLES = ["SELLER", "SUPPLIER"] as const;
-const RECIPIENT_ROLES = ["BUYER", "SELLER"] as const;
+const REQUESTER_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
+const RECIPIENT_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 const PIECE_STATUSES = ["PENDING", "CONFIRMED", "RECEIVED", "CANCELLED"] as const;
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);

@@ -11,10 +11,12 @@ import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { formatLkr, type OfferRequest, type ProduceOffer } from "@/lib/types";
+import { AudienceDialog, audienceLabel, capitalize, PRODUCE_HINTS } from "../market/audience-picker";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
+import { AddOfferToMarketDialog } from "./add-offer-to-market-dialog";
 import { OfferDialog } from "./offer-dialog";
 import {
   availabilityText,
@@ -39,15 +41,19 @@ export function MyOffersView({
   offers,
   viewer,
   ordersHref,
+  posterName,
 }: {
   offers: ProduceOffer[];
-  viewer: "SELLER" | "SUPPLIER";
+  viewer: "BUYER" | "SELLER" | "SUPPLIER";
   ordersHref: string;
+  /** The viewer's name, shown as "Posted by" in the add-to-market preview. */
+  posterName: string;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [editing, setEditing] = useState<ProduceOffer | "new" | null>(null);
   const [deleting, setDeleting] = useState<ProduceOffer | null>(null);
+  const [market, setMarket] = useState<{ kind: "add" | "audience" | "remove"; offer: ProduceOffer } | null>(null);
   const pending = offers.reduce((n, o) => n + o.pendingRequests, 0);
 
   const done = (detail: string) => {
@@ -64,15 +70,18 @@ export function MyOffersView({
             My produce {pending > 0 && <Tag value={`${pending} request${pending === 1 ? "" : "s"} awaiting you`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Button label="Publish produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
+        actions={<Button label="Add produce" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           {viewer === "SUPPLIER"
-            ? "Produce you've grown or made and want to sell. Buyers and sellers see it in the market and request part of it; "
-            : "Stock you have but no buyer for yet. Buyers see it in the produce market and request part of it; "}
-          you accept or reject each request. Accepting a buyer&apos;s request adds it to their supplies and gives you an order to fill
-          {viewer === "SUPPLIER" && "; accepting a seller's adds you to their order as a supplier"}. An offer closes when nothing is left.
+            ? "Produce you've grown or made and want to sell. "
+            : viewer === "BUYER"
+              ? "Extra stock you have and want to sell, so it doesn't go to waste. "
+              : "Stock you have but no buyer for yet. "}
+          New items are saved here first; once you add one to the market, the buyers, sellers and suppliers you choose see it
+          and request part of it. You accept or reject each request: accepting a buyer&apos;s adds it to their supplies and gives
+          you an order to fill, and accepting a seller&apos;s or supplier&apos;s adds you to their order. An offer closes when nothing is left.
         </p>
         <div className="flex flex-column gap-3 p-4">
           {offers.length ? (
@@ -83,11 +92,12 @@ export function MyOffersView({
                 ordersHref={ordersHref}
                 onEdit={() => setEditing(o)}
                 onDelete={() => setDeleting(o)}
+                onMarket={(kind) => setMarket({ kind, offer: o })}
                 onChanged={done}
               />
             ))
           ) : (
-            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t published any produce yet.</p>
+            <p className="text-color-secondary m-0 py-4 text-center">You haven&apos;t added any produce yet.</p>
           )}
         </div>
       </SectionCard>
@@ -99,9 +109,59 @@ export function MyOffersView({
           onSaved={(o) => {
             const isNew = editing === "new";
             setEditing(null);
-            done(isNew ? `${o.product} is now in the produce market.` : `Saved ${o.product}.`);
+            done(isNew ? `Saved ${o.product} to My produce. Add it to the market when you're ready.` : `Saved ${o.product}.`);
           }}
         />
+      )}
+      {market?.kind === "add" && (
+        <AddOfferToMarketDialog
+          offer={market.offer}
+          posterName={posterName}
+          onClose={() => setMarket(null)}
+          onAdded={(o) => {
+            setMarket(null);
+            done(`${o.product} is now on the market. ${capitalize(audienceLabel(o.visibleTo))} can see it.`);
+          }}
+        />
+      )}
+      {market?.kind === "audience" && (
+        <AudienceDialog
+          title={`Who sees ${market.offer.product}?`}
+          initial={market.offer.visibleTo}
+          hints={PRODUCE_HINTS}
+          droppable={["BUYER", "SELLER", "SUPPLIER"]}
+          onSave={(visibleTo) => apiRequest<ProduceOffer>("PATCH", `/api/offers/${market.offer.id}`, { visibleTo })}
+          onClose={() => setMarket(null)}
+          onSaved={(visibleTo, dropped) => {
+            const name = market.offer.product;
+            setMarket(null);
+            done(
+              `${capitalize(audienceLabel(visibleTo))} can now see ${name}.` +
+                (dropped.length ? ` Pending requests from ${audienceLabel(dropped)} on it were cancelled.` : ""),
+            );
+          }}
+        />
+      )}
+      {market?.kind === "remove" && (
+        <ConfirmDeleteDialog
+          header="Remove this produce from the market?"
+          confirmLabel="Yes, remove"
+          endpoint={`/api/offers/${market.offer.id}/market`}
+          summary={[
+            { label: "Product", value: market.offer.product },
+            { label: "Available", value: qtyOf(market.offer.unit)(market.offer.available) },
+            { label: "Market status", value: offerState(market.offer, true).label },
+          ]}
+          note="Nobody will see it on the market any more, and pending requests on it are cancelled. It stays in My produce with its accepted deals, and you can add it to the market again later."
+          onClose={() => setMarket(null)}
+          onDeleted={() => {
+            const name = market.offer.product;
+            setMarket(null);
+            done(`Removed ${name} from the market. It's still in My produce.`);
+          }}
+        >
+          You&apos;re about to take this produce off the market:
+        </ConfirmDeleteDialog>
       )}
       {deleting && (
         <ConfirmDeleteDialog
@@ -130,12 +190,14 @@ function OfferCard({
   ordersHref,
   onEdit,
   onDelete,
+  onMarket,
   onChanged,
 }: {
   offer: ProduceOffer;
   ordersHref: string;
   onEdit: () => void;
   onDelete: () => void;
+  onMarket: (kind: "add" | "audience" | "remove") => void;
   onChanged: (message: string) => void;
 }) {
   const [rejecting, setRejecting] = useState<OfferRequest | null>(null);
@@ -143,7 +205,7 @@ function OfferCard({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const qty = qtyOf(o.unit);
-  const state = offerState(o);
+  const state = offerState(o, true);
   const takenPct = o.quantity ? Math.min(100, (o.taken / o.quantity) * 100) : 0;
   const rows = [...o.requests].sort(byPriority);
   const hasAccepted = o.requests.some((r) => r.status === "ACCEPTED");
@@ -158,15 +220,17 @@ function OfferCard({
   }
 
   const setStatus = (status: "OPEN" | "CLOSED") =>
-    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "OPEN" ? `${o.product} is open again.` : `Closed ${o.product}.`);
+    run(status, () => apiRequest("PATCH", `/api/offers/${o.id}`, { status }), status === "CLOSED" ? `Closed ${o.product}.` : `${o.product} is open again.`);
 
   const accept = (r: OfferRequest) =>
     run(
       r.id,
       () => apiRequest("POST", `/api/offer-requests/${r.id}/accept`),
-      r.requesterRole === "BUYER"
+      r.purpose === "DEMAND"
         ? `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. It's now in your orders.`
-        : `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. You're now a supplier on their order.`,
+        : r.purpose === "STOCK"
+          ? `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)} for their stock.`
+          : `Accepted ${fullName(r.requester)}'s request for ${qty(r.quantity)}. You're now a supplier on their order.`,
     );
 
   async function reject() {
@@ -195,7 +259,17 @@ function OfferCard({
         </div>
         <div className="flex flex-wrap gap-1">
           <Button label="Edit" icon="pi pi-pencil" size="small" text onClick={onEdit} disabled={!!busy} />
-          {o.status === "OPEN" ? (
+          {o.status === "DRAFT" ? (
+            <Button
+              label="Add to market"
+              icon="pi pi-megaphone"
+              size="small"
+              onClick={() => onMarket("add")}
+              disabled={!!busy || o.expired}
+              tooltip={o.expired ? "The available-until day has passed. Edit it first." : undefined}
+              tooltipOptions={{ showOnDisabled: true, position: "top" }}
+            />
+          ) : o.status === "OPEN" ? (
             <Button label="Close" icon="pi pi-lock" size="small" text severity="secondary" onClick={() => setStatus("CLOSED")} loading={busy === "CLOSED"} disabled={!!busy} />
           ) : (
             <Button
@@ -209,6 +283,33 @@ function OfferCard({
               tooltip={o.available <= 0 ? "Nothing is left. Raise the quantity to reopen it." : undefined}
               tooltipOptions={{ showOnDisabled: true, position: "top" }}
             />
+          )}
+          {o.status !== "DRAFT" && (
+            <>
+              <Button
+                icon="pi pi-users"
+                size="small"
+                rounded
+                text
+                aria-label={`Change who sees ${o.product}`}
+                tooltip="Change who sees it"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onMarket("audience")}
+                disabled={!!busy}
+              />
+              <Button
+                icon="pi pi-eye-slash"
+                size="small"
+                rounded
+                text
+                severity="danger"
+                aria-label={`Remove ${o.product} from the market`}
+                tooltip="Remove from market"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => onMarket("remove")}
+                disabled={!!busy}
+              />
+            </>
           )}
           {!hasAccepted && <Button label="Delete" icon="pi pi-trash" size="small" text severity="danger" onClick={onDelete} disabled={!!busy} />}
         </div>
@@ -241,7 +342,15 @@ function OfferCard({
               <span className="flex flex-column gap-1">
                 <span className="flex align-items-center gap-2">
                   <span className="font-medium">{fullName(r.requester)}</span>
-                  <Tag value={r.requesterRole === "BUYER" ? "Buyer" : "Seller"} severity={r.requesterRole === "BUYER" ? "warning" : "info"} rounded />
+                  <Tag
+                    value={
+                      r.requesterRole === "BUYER"
+                        ? "Buyer"
+                        : `${r.requesterRole === "SUPPLIER" ? "Supplier" : "Seller"} · ${r.purpose === "STOCK" ? "for stock" : "for an order"}`
+                    }
+                    severity={r.requesterRole === "BUYER" ? "warning" : "info"}
+                    rounded
+                  />
                 </span>
                 {r.notes && <small className="text-color-secondary line-height-3">{r.notes}</small>}
               </span>

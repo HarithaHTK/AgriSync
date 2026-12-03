@@ -67,7 +67,8 @@ interface DemandShape {
  */
 function checkDemand(d: DemandShape): { periodStart: string; portions: { dueDate: string; quantity: number }[] } {
   if (!isRealDate(d.date)) throw new BadRequestException("Choose a valid date.");
-  const periodStart = normalizeStart(d.period, d.date);
+  // Weekly demands cover any 7 days starting on the chosen day; daily and monthly ones are normalized as usual.
+  const periodStart = d.period === "WEEKLY" ? d.date : normalizeStart(d.period, d.date);
   if (d.fulfillment === "AT_ONCE") return { periodStart, portions: [] };
   if (d.period === "DAILY") throw new BadRequestException("A daily demand is filled at once; portions are for weekly or monthly demands.");
   if (!d.portions.length) throw new BadRequestException("Add at least one portion, or choose to fill it at once.");
