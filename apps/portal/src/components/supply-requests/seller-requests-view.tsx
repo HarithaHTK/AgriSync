@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
@@ -137,10 +138,13 @@ export function SellerRequestsView({
           <Column
             header="Product"
             body={(r: SupplyRequest) => (
-              <span className="flex flex-column gap-1">
-                <span className="font-medium">{r.product}</span>
+              <span className="flex flex-column gap-1 align-items-start">
+                <span className="flex align-items-center gap-2">
+                  <span className="font-medium">{r.product}</span>
+                  {r.imported && <ImportedTag />}
+                </span>
                 <small className="text-color-secondary">
-                  {PERIOD_LABELS[r.period]} · {formatPeriod(r)}
+                  {r.imported ? `to ${r.buyer.firstName} ${r.buyer.lastName}`.trim() : `${PERIOD_LABELS[r.period]} · ${formatPeriod(r)}`}
                   {r.portionDueDate && ` · portion due ${formatDue(r.portionDueDate)}`}
                 </small>
               </span>

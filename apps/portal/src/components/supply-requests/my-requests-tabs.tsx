@@ -8,7 +8,9 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
+import { buyingRow, sellingRow } from "@/lib/trade-transfer";
 import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import { DealsTransfer } from "../trade-transfer";
 import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
@@ -56,6 +58,13 @@ export function MyRequestsTabs({
   return (
     <>
       <Toast ref={toast} />
+      <div className="flex justify-content-end gap-2 mb-2">
+        <DealsTransfer
+          kind="requests"
+          title={tab === "selling" ? "Requests to sell" : "Requests to buy"}
+          rows={tab === "selling" ? supplyRequests.map(sellingRow) : offerRequests.map(buyingRow("buying"))}
+        />
+      </div>
       <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingSelling} />} />
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />

@@ -7,46 +7,77 @@ import { DataTable } from "primereact/datatable";
 import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
+import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
-import type { Supplier, SupplierInvite } from "@/lib/types";
+import { exportTraders, importSummary, TRADER_TEMPLATE } from "@/lib/trade-transfer";
+import type { Trader, TraderInvite, TraderTab } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
+import { CsvImportDialog } from "../csv-import-dialog";
+import { ExportDialog } from "../export-dialog";
 import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
+import { TransferButtons } from "../transfer-buttons";
 import { InviteLinkDialog } from "./invite-link-dialog";
-import { SupplierDialog } from "./supplier-dialog";
+import { TraderDialog } from "./trader-dialog";
 
-type Modal = { kind: "edit"; supplier?: Supplier } | { kind: "delete"; supplier: Supplier } | { kind: "invite"; invite: SupplierInvite } | null;
+const TABS: { tab: TraderTab; label: string; icon: string; empty: string }[] = [
+  { tab: "BUYER", label: "Buyers", icon: "pi pi-shopping-cart", empty: "No buyers yet. Buyers you deal with on AgriSync show here." },
+  { tab: "SELLER", label: "Sellers", icon: "pi pi-shop", empty: "No sellers yet. Sellers you deal with on AgriSync show here." },
+  { tab: "SUPPLIER", label: "Suppliers", icon: "pi pi-truck", empty: "No suppliers yet. Growers you deal with on AgriSync show here." },
+  {
+    tab: "NOT_ON_AGRISYNC",
+    label: "Not on AgriSync",
+    icon: "pi pi-user-plus",
+    empty: "Nobody here. Traders you add, or upload deals with, who aren't on AgriSync yet show here, ready to invite.",
+  },
+];
 
-/** The buyer's suppliers: add, edit, remove, and invite them to AgriSync as sellers. */
-export function SuppliersView({ suppliers, buyerName }: { suppliers: Supplier[]; buyerName: string }) {
+type Modal =
+  | { kind: "edit"; trader?: Trader }
+  | { kind: "delete"; trader: Trader }
+  | { kind: "invite"; invite: TraderInvite }
+  | { kind: "import" }
+  | { kind: "export" }
+  | null;
+
+/**
+ * Everyone the user trades with, by tab: AgriSync buyers, sellers and suppliers, and traders not on AgriSync yet
+ * (placeholders, known by email) to invite. Add, edit, remove, invite, upload and download.
+ */
+export function TradersView({ traders, inviterName, intro }: { traders: Trader[]; inviterName: string; intro: string }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
+  const [tabIndex, setTabIndex] = useState(() => {
+    const first = TABS.findIndex((t) => traders.some((r) => r.tab === t.tab));
+    return first < 0 ? 0 : first;
+  });
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<Modal>(null);
   const [inviting, setInviting] = useState<string | null>(null);
+  const tab = TABS[tabIndex];
 
+  const inTab = useMemo(() => traders.filter((t) => t.tab === tab.tab), [traders, tab.tab]);
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return suppliers;
-    return suppliers.filter((s) =>
-      [s.name, s.phone, s.email, s.location, s.products].some((v) => v?.toLowerCase().includes(q)),
-    );
-  }, [suppliers, search]);
-  const paging = usePagination(visible.length, search.trim());
-  const onAgriSync = suppliers.filter((s) => s.seller).length;
+    if (!q) return inTab;
+    return inTab.filter((t) => [t.name, t.phone, t.email, t.location, t.products].some((v) => v?.toLowerCase().includes(q)));
+  }, [inTab, search]);
+  const paging = usePagination(visible.length, `${tab.tab}|${search.trim()}`);
+  const notOnAgriSync = tab.tab === "NOT_ON_AGRISYNC";
 
   const done = (detail: string) => {
     toast.current?.show({ severity: "success", summary: "Saved", detail, life: 4000 });
     router.refresh();
   };
 
-  async function invite(s: Supplier) {
-    setInviting(s.id);
-    const result = await apiRequest<SupplierInvite>("POST", `/api/suppliers/${s.id}/invite`);
+  async function invite(t: Trader) {
+    if (!t.contactId) return;
+    setInviting(t.id);
+    const result = await apiRequest<TraderInvite>("POST", `/api/traders/${t.contactId}/invite`);
     setInviting(null);
     if (!result.ok) {
       toast.current?.show({ severity: "error", summary: "Couldn't create the invite", detail: result.errors.join(" "), life: 6000 });
@@ -60,22 +91,34 @@ export function SuppliersView({ suppliers, buyerName }: { suppliers: Supplier[];
     <>
       <Toast ref={toast} />
       <SectionCard
-        title={
-          <span>
-            Suppliers {onAgriSync > 0 && <Tag value={`${onAgriSync} on AgriSync`} severity="success" rounded className="ml-2" />}
-          </span>
+        title="Traders"
+        actions={
+          <>
+            <TransferButtons onDownload={() => setModal({ kind: "export" })} onUpload={() => setModal({ kind: "import" })} />
+            <Button type="button" label="Add trader" icon="pi pi-plus" onClick={() => setModal({ kind: "edit" })} />
+          </>
         }
-        actions={<Button type="button" label="Add supplier" icon="pi pi-plus" size="small" onClick={() => setModal({ kind: "edit" })} />}
         flush
       >
-        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
-          Keep the people you buy from in one place. They&apos;re offered when you add a supply to a demand. Invite them to AgriSync so
-          they can see your demands in the market and send you supply requests.
-        </p>
+        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{intro}</p>
+        <TabView activeIndex={tabIndex} onTabChange={(e) => setTabIndex(e.index)} className="app-tabs">
+          {TABS.map((t) => (
+            <TabPanel
+              key={t.tab}
+              header={
+                <span className="flex align-items-center gap-2">
+                  <i className={t.icon} aria-hidden />
+                  {t.label}
+                  <Tag value={String(traders.filter((r) => r.tab === t.tab).length)} severity={t.tab === "NOT_ON_AGRISYNC" ? "warning" : "secondary"} rounded />
+                </span>
+              }
+            />
+          ))}
+        </TabView>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
-            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone, location or products" aria-label="Search" className="w-full" />
+            <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, phone, location or products" aria-label="Search" className="w-full" />
           </IconField>
         </div>
         <DataTable
@@ -83,82 +126,96 @@ export function SuppliersView({ suppliers, buyerName }: { suppliers: Supplier[];
           dataKey="id"
           size="small"
           className="app-table"
-          emptyMessage={suppliers.length ? "No suppliers match your search." : "No suppliers yet. Add the people you buy from."}
+          emptyMessage={inTab.length ? "No traders match your search." : tab.empty}
           {...paging}
         >
           <Column
-            header="Supplier"
-            body={(s: Supplier) => (
+            header="Trader"
+            body={(t: Trader) => (
               <span className="flex flex-column gap-1 align-items-start">
-                <span className="font-medium">{s.name}</span>
-                {s.seller ? (
-                  <Tag value="On AgriSync" icon="pi pi-verified" severity="success" className="white-space-nowrap" />
-                ) : s.invited ? (
+                <span className="font-medium">{t.name}</span>
+                {t.invited ? (
                   <Tag value="Invited" icon="pi pi-send" severity="info" className="white-space-nowrap" />
+                ) : !t.contactId ? (
+                  <small className="text-color-secondary">Not saved</small>
+                ) : t.memberSince ? (
+                  <small className="text-color-secondary white-space-nowrap">On AgriSync since {new Date(t.memberSince).toLocaleDateString()}</small>
                 ) : null}
               </span>
             )}
           />
           <Column
             header="Contact"
-            body={(s: Supplier) =>
-              !s.phone && !s.email ? (
-                <span className="text-color-secondary">—</span>
+            body={(t: Trader) =>
+              !t.phone && !t.email ? (
+                <span className="app-error-text text-sm">Add their email</span>
               ) : (
                 <span className="flex flex-column gap-1">
-                  {s.phone && (
-                    <a href={`tel:${s.phone}`} className="no-underline white-space-nowrap">
+                  {t.phone && (
+                    <a href={`tel:${t.phone}`} className="no-underline white-space-nowrap">
                       <i className="pi pi-phone text-xs mr-1" />
-                      {s.phone}
+                      {t.phone}
                     </a>
                   )}
-                  {s.email && (
-                    <a href={`mailto:${s.email}`} className="no-underline text-sm" style={{ wordBreak: "break-all" }}>
+                  {t.email ? (
+                    <a href={`mailto:${t.email}`} className="no-underline text-sm" style={{ wordBreak: "break-all" }}>
                       <i className="pi pi-envelope text-xs mr-1" />
-                      {s.email}
+                      {t.email}
                     </a>
+                  ) : (
+                    <span className="app-error-text text-sm">Add their email</span>
                   )}
                 </span>
               )
             }
           />
-          <Column header="Location" body={(s: Supplier) => s.location ?? <span className="text-color-secondary">—</span>} />
+          <Column header="Location" body={(t: Trader) => t.location ?? <span className="text-color-secondary">—</span>} />
           <Column
             header="Products"
-            body={(s: Supplier) => (
+            body={(t: Trader) => (
               <span className="flex flex-column gap-1">
-                {s.products ?? <span className="text-color-secondary">—</span>}
-                {s.notes && <small className="text-color-secondary line-height-3">{s.notes}</small>}
+                {t.products ?? <span className="text-color-secondary">—</span>}
+                {t.notes && <small className="text-color-secondary line-height-3">{t.notes}</small>}
               </span>
             )}
           />
           <Column
-            header="Supplies"
-            body={(s: Supplier) => (
+            header="Deals"
+            body={(t: Trader) => (
               <span className="flex flex-column gap-1">
-                <span>{s.supplyCount}</span>
-                {s.lastSupplyDate && <small className="text-color-secondary white-space-nowrap">Last {formatDue(s.lastSupplyDate, true)}</small>}
+                <span>{t.deals + t.supplyCount}</span>
+                {(t.lastDealDate || t.lastSupplyDate) && (
+                  <small className="text-color-secondary white-space-nowrap">
+                    Last {formatDue([t.lastDealDate, t.lastSupplyDate].filter(Boolean).sort().at(-1)!, true)}
+                  </small>
+                )}
               </span>
             )}
           />
           <Column
             header={<span className="p-hidden-accessible">Actions</span>}
             align="right"
-            body={(s: Supplier) => (
+            body={(t: Trader) => (
               <span className="flex justify-content-end gap-1">
-                {!s.seller && (
+                {notOnAgriSync && t.contactId && t.email && (
                   <Button
                     type="button"
-                    label={s.invited ? "Invite link" : "Invite"}
-                    icon={s.invited ? "pi pi-link" : "pi pi-send"}
+                    label={t.invited ? "Invite link" : "Invite"}
+                    icon={t.invited ? "pi pi-link" : "pi pi-send"}
                     size="small"
                     text
-                    loading={inviting === s.id}
-                    onClick={() => invite(s)}
+                    loading={inviting === t.id}
+                    onClick={() => invite(t)}
                   />
                 )}
-                <Button type="button" icon="pi pi-pencil" size="small" text aria-label={`Edit ${s.name}`} onClick={() => setModal({ kind: "edit", supplier: s })} />
-                <Button type="button" icon="pi pi-trash" size="small" text severity="danger" aria-label={`Remove ${s.name}`} onClick={() => setModal({ kind: "delete", supplier: s })} />
+                {t.contactId ? (
+                  <>
+                    <Button type="button" icon="pi pi-pencil" size="small" text aria-label={`Edit ${t.name}`} onClick={() => setModal({ kind: "edit", trader: t })} />
+                    <Button type="button" icon="pi pi-trash" size="small" text severity="danger" aria-label={`Remove ${t.name}`} onClick={() => setModal({ kind: "delete", trader: t })} />
+                  </>
+                ) : (
+                  <Button type="button" label="Save" icon="pi pi-user-plus" size="small" text onClick={() => setModal({ kind: "edit", trader: t })} />
+                )}
               </span>
             )}
           />
@@ -166,47 +223,90 @@ export function SuppliersView({ suppliers, buyerName }: { suppliers: Supplier[];
       </SectionCard>
 
       {modal?.kind === "edit" && (
-        <SupplierDialog
-          supplier={modal.supplier}
+        <TraderDialog
+          trader={modal.trader}
           onClose={() => setModal(null)}
-          onSaved={(s, inv) => {
+          onSaved={(t, inv) => {
             if (inv) {
               setModal({ kind: "invite", invite: inv });
               router.refresh();
             } else {
               setModal(null);
-              done(`${modal.supplier ? "Saved" : "Added"} ${s.name}.`);
+              done(`${modal.trader?.contactId ? "Saved" : "Added"} ${t.name}${t.tab === "NOT_ON_AGRISYNC" ? " (not on AgriSync yet)" : ""}.`);
             }
           }}
         />
       )}
-      {modal?.kind === "invite" && <InviteLinkDialog invite={modal.invite} buyerName={buyerName} onClose={() => setModal(null)} />}
+      {modal?.kind === "invite" && <InviteLinkDialog invite={modal.invite} inviterName={inviterName} onClose={() => setModal(null)} />}
       {modal?.kind === "delete" && (
         <ConfirmDeleteDialog
-          header="Remove this supplier?"
+          header="Remove this trader?"
           confirmLabel="Yes, remove"
-          endpoint={`/api/suppliers/${modal.supplier.id}`}
+          endpoint={`/api/traders/${modal.trader.contactId}`}
           summary={[
-            { label: "Supplier", value: modal.supplier.name },
-            { label: "Supplies recorded", value: modal.supplier.supplyCount },
+            { label: "Trader", value: modal.trader.name },
+            { label: "Deals", value: modal.trader.deals + modal.trader.supplyCount },
           ]}
           note={
-            modal.supplier.seller
-              ? "Their AgriSync account isn't affected, and past supplies keep their name."
-              : modal.supplier.invited
-                ? "Their invite link stops working. Past supplies keep their name."
-                : "Past supplies keep their name."
+            modal.trader.tab !== "NOT_ON_AGRISYNC"
+              ? "Their AgriSync account isn't affected, and your deals with them stay. They stay in this list while you have deals together."
+              : modal.trader.invited
+                ? "Their invite link stops working. Deals you recorded with them keep their name."
+                : "Deals you recorded with them keep their name."
           }
           onClose={() => setModal(null)}
           onDeleted={() => {
-            const name = modal.supplier.name;
+            const name = modal.trader.name;
             setModal(null);
             done(`Removed ${name}.`);
           }}
         >
-          {modal.supplier.name} will be removed from your suppliers.
+          {modal.trader.name} will be removed from your saved traders.
         </ConfirmDeleteDialog>
+      )}
+      {modal?.kind === "export" && (
+        <ExportDialog
+          title={`Download ${tab.label.toLowerCase()}`}
+          rowCount={visible.length}
+          noun="traders"
+          onExport={(format) => exportTraders(format, visible, [tab.label, ...(search.trim() ? [`Search: ${search.trim()}`] : [])])}
+          onClose={() => setModal(null)}
+        >
+          <small className="text-color-secondary line-height-3">
+            The {tab.label} tab{search.trim() ? ", matching your search" : ""}. The CSV can be uploaded again (traders already in your list are skipped).
+          </small>
+        </ExportDialog>
+      )}
+      {modal?.kind === "import" && (
+        <CsvImportDialog
+          title="Upload traders"
+          templateName="traders-template.csv"
+          templateRows={TRADER_TEMPLATE}
+          previewEndpoint="/api/traders/import/preview"
+          importEndpoint="/api/traders/import"
+          noun="traders"
+          help={
+            <ul className="m-0 pl-3">
+              <li>
+                <strong>name</strong> and <strong>email</strong> (required). The email links them to their AgriSync account, or adds
+                them under Not on AgriSync, ready to invite.
+              </li>
+              <li>
+                <strong>phone</strong>, <strong>location</strong>, <strong>products</strong>, <strong>notes</strong> (optional): your own
+                notes about them.
+              </li>
+              <li>Emails already in your list, or repeated in the file, are rejected.</li>
+              <li>Up to 1,000 rows and 1 MB per file.</li>
+            </ul>
+          }
+          onClose={() => setModal(null)}
+          onImported={(r) => {
+            setModal(null);
+            done(importSummary(r, "trader"));
+          }}
+        />
       )}
     </>
   );
 }
+

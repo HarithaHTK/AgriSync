@@ -61,8 +61,8 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: strin
   const [errors, setErrors] = useState<string[]>([]);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // An invite link from a buyer is always a seller sign-up.
-  const [accountType, setAccountType] = useState<AccountType>(invite ? "SELLER" : "BUYER");
+  // Invitees pick their own account type (buyer, seller or supplier).
+  const [accountType, setAccountType] = useState<AccountType>("BUYER");
   const [inviteFirst, ...inviteRest] = (invite?.preview.name ?? "").trim().split(/\s+/);
   const [rememberMe, setRememberMe] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -123,7 +123,7 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: strin
               <Message
                 severity="success"
                 icon="pi pi-envelope"
-                text={`${invite.preview.buyerName} invited you to supply them on AgriSync. Create your seller account to see their demands and send supply requests.`}
+                text={`${invite.preview.inviterName} invited you to trade with them on AgriSync. Create your account to see each other on the market and keep your deals in one place.`}
                 className="w-full justify-content-start"
               />
             )}
@@ -162,7 +162,7 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: strin
                             inputId={`accountType-${t.value}`}
                             value={t.value}
                             checked={accountType === t.value}
-                            disabled={!t.enabled || (!!invite && t.value !== "SELLER")}
+                            disabled={!t.enabled}
                             onChange={(ev) => setAccountType(ev.value as AccountType)}
                           />
                           <span className="flex flex-column">

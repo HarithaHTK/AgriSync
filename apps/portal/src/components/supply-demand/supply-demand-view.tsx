@@ -26,7 +26,7 @@ import {
   type OfferRequest,
   PERIOD_LABELS,
   type Product,
-  type Supplier,
+  type Trader,
   type Supply,
   type SupplyRequest,
   type SupplyStatus,
@@ -109,7 +109,8 @@ export function SupplyDemandView({
   /** Sellers' and suppliers' requests on the buyer's demands. */
   requests: SupplyRequest[];
   /** The buyer's Suppliers list, offered when adding a supply. */
-  suppliers: Supplier[];
+  /** Saved traders, `id` = their entry id (what a supply links to). */
+  suppliers: Trader[];
   buyerName: string;
 }) {
   const router = useRouter();

@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -41,7 +42,10 @@ export function OrdersView({
   canSplit: boolean;
 }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>(OPEN);
+  // Open orders first; with none open (e.g. only uploaded history), show everything so the table isn't empty.
+  const [statusFilter, setStatusFilter] = useState<string>(() =>
+    orders.some((o) => o.status === "IN_PROGRESS" || o.status === "READY") ? OPEN : ALL,
+  );
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -108,9 +112,12 @@ export function OrdersView({
           header="Product"
           body={(o: SellerOrder) => (
             <span className="flex flex-column gap-1">
-              <Link href={`${basePath}/orders/${o.id}`} className="font-medium text-primary no-underline">
-                {o.product}
-              </Link>
+              <span className="flex align-items-center gap-2">
+                <Link href={`${basePath}/orders/${o.id}`} className="font-medium text-primary no-underline">
+                  {o.product}
+                </Link>
+                {o.imported && <ImportedTag />}
+              </span>
               <small className="text-color-secondary">
                 {PERIOD_LABELS[o.period]} · {formatPeriod(o)}
                 {o.portionDueDate && ` · portion due ${formatDue(o.portionDueDate)}`}
@@ -158,7 +165,7 @@ export function OrdersView({
           align="right"
           body={(o: SellerOrder) => (
             <Link href={`${basePath}/orders/${o.id}`}>
-              <Button type="button" label="Manage" icon="pi pi-angle-right" iconPos="right" size="small" text />
+              <Button type="button" label={o.imported ? "View" : "Manage"} icon="pi pi-angle-right" iconPos="right" size="small" text />
             </Link>
           )}
         />

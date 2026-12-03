@@ -4,7 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { useState } from "react";
+import { buyingRow, toFillRow } from "@/lib/trade-transfer";
 import type { OfferRequest, SellerOrder } from "@/lib/types";
+import { DealsTransfer } from "../trade-transfer";
 import { ORDER_TABS, type OrderTab } from "./order-utils";
 import { OrdersView } from "./orders-view";
 import { isPlacedOpen, PlacedOrdersView } from "./placed-orders-view";
@@ -37,6 +39,13 @@ export function OrdersTabs({
 
   return (
     <>
+      <div className="flex justify-content-end gap-2 mb-2">
+        <DealsTransfer
+          kind="orders"
+          title={tab === "to-fill" ? "Orders to fill" : "Orders placed by me"}
+          rows={tab === "to-fill" ? orders.map(toFillRow) : placed.map(buyingRow("placed"))}
+        />
+      </div>
       <TabView activeIndex={ORDER_TABS.indexOf(tab)} onTabChange={(e) => choose(ORDER_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="To fill" count={openToFill} />} />
         <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Placed by me" count={placed.filter(isPlacedOpen).length} />} />

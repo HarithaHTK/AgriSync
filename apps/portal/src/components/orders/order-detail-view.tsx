@@ -148,6 +148,14 @@ export function OrderDetailView({
     <>
       <Toast ref={toast} />
       {problem && <Message severity="warn" text={problem} className="w-full justify-content-start mb-3" />}
+      {order.imported && (
+        <Message
+          severity="info"
+          icon="pi pi-upload"
+          text={`You uploaded this order as history. It's read-only, and only you see it: ${order.buyer.firstName} ${order.buyer.lastName}`.trim() + " doesn't."}
+          className="w-full justify-content-start mb-3"
+        />
+      )}
 
       <div className="grid">
         <div className={canSplit ? "col-12 lg:col-7" : "col-12"}>

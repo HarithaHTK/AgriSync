@@ -12,7 +12,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const token = typeof raw === "string" && /^[\w-]{10,100}$/.test(raw) ? raw : null;
   let invite: { token: string; preview: InvitePreview } | undefined;
   if (token) {
-    const res = await backendFetch(`/api/supplier-invites/${encodeURIComponent(token)}`).catch(() => null);
+    const res = await backendFetch(`/api/trader-invites/${encodeURIComponent(token)}`).catch(() => null);
     if (res?.ok) invite = { token, preview: (await res.json()) as InvitePreview };
   }
   return <AuthForm mode="register" invite={invite} />;

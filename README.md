@@ -126,14 +126,27 @@ It also works the other way round, with **produce offers**: sellers and supplier
 An offer's available quantity drops as requests are accepted (and comes back if the resulting order or piece is
 cancelled). It closes by itself when nothing is left, or the poster can close it.
 
+### Traders, history uploads and downloads
+
+Every portal has a **Traders** page (Records): buyers, sellers and suppliers you've dealt with on AgriSync, plus
+traders who aren't on AgriSync yet. Those are **placeholder users** (`users.role` null, no password), always known
+by email. Invite them with a link; signing up with that email (invite or not) claims the placeholder, so everything
+recorded against it stays linked. Placeholders can't sign in. Traders replaced the buyer's old Suppliers page.
+
+**My stocks**, **Orders** and **My requests** have Download (CSV, Excel, PDF) and Upload (CSV) in every portal, like
+the buyer's Records pages. Uploaded orders and requests are past deals with a trader (by email, registered or
+placeholder). They're saved with `imported = true`: read-only, and only the uploader sees them, never the other trader.
+Uploaded stock is saved as drafts or closed, never straight on the market. A downloaded CSV uses the upload columns,
+so it can be uploaded again (deals already recorded are rejected).
+
 ## Authentication
 
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), supply & demand, consumption, suppliers, prices, products |
-| `/seller` | `SELLER` | Seller portal: market (buyer demands, other sellers' stock, supplier produce), supply requests, orders (split across suppliers, publish to the suppliers' feed), my produce |
-| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market (buyer demands, sellers' stock, supplier produce), supply requests, direct orders, my produce |
+| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), my stocks, orders, requests, supply & demand, consumption, traders, prices, products |
+| `/seller` | `SELLER` | Seller portal: market (buyer demands, other sellers' stock, supplier produce), my stocks, orders (split across suppliers, publish to the suppliers' feed), requests, traders |
+| `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market (buyer demands, sellers' stock, supplier produce), my stocks, direct orders, requests, traders |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
 | `/` | | Redirects to the signed-in user's portal, or `/login` |
 

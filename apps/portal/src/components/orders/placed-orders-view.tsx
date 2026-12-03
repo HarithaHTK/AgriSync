@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportedTag } from "../imported-tag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
@@ -29,7 +30,7 @@ const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
 
 /** Still needs something from the seller: an order piece not received or cancelled yet, or stock not listed yet. */
 export const isPlacedOpen = (r: OfferRequest) =>
-  r.purpose === "STOCK" ? !r.stockOfferId : r.pieceStatus === "PENDING" || r.pieceStatus === "CONFIRMED";
+  !r.imported && (r.purpose === "STOCK" ? !r.stockOfferId : r.pieceStatus === "PENDING" || r.pieceStatus === "CONFIRMED");
 
 /**
  * Orders a seller or supplier placed: their accepted requests on sellers' stock and suppliers' produce. For an order,
@@ -99,10 +100,14 @@ export function PlacedOrdersView({
           <Column
             header="Product"
             body={(r: OfferRequest) => (
-              <span className="flex flex-column gap-1">
-                <span className="font-medium">{r.product}</span>
+              <span className="flex flex-column gap-1 align-items-start">
+                <span className="flex align-items-center gap-2">
+                  <span className="font-medium">{r.product}</span>
+                  {r.imported && <ImportedTag />}
+                </span>
                 <small className="text-color-secondary">
-                  from {r.poster.firstName} {r.poster.lastName} ({POSTER_LABEL[r.posterRole].toLowerCase()})
+                  from {r.poster.firstName} {r.poster.lastName}
+                  {!r.imported && ` (${POSTER_LABEL[r.posterRole].toLowerCase()})`}
                 </small>
               </span>
             )}
@@ -165,7 +170,7 @@ export function PlacedOrdersView({
             header={<span className="p-hidden-accessible">Actions</span>}
             align="right"
             body={(r: OfferRequest) =>
-              r.purpose === "STOCK" ? (
+              r.imported ? null : r.purpose === "STOCK" ? (
                 r.stockOfferId ? (
                   <Link href={`${basePath}/produce`}>
                     <Button type="button" label="My stocks" icon="pi pi-angle-right" iconPos="right" size="small" text />
