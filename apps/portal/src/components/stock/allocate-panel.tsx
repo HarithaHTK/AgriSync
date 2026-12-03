@@ -12,11 +12,14 @@ import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
 import { type FormEvent, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { AllocationLine, AllocationPlan, Product, ProductCategory, StockLot } from "@/lib/types";
+import Link from "next/link";
+import type { AllocationDemand, AllocationLine, AllocationPlan, Product, ProductCategory, StockLot } from "@/lib/types";
+import { PERIOD_LABELS } from "@/lib/types";
 import { toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
-import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { formatDue, formatQty, SUPPLY_STATUS_LABELS, SUPPLY_STATUS_SEVERITY } from "../supply-demand/demand-utils";
+import { audienceLabel } from "../market/audience-picker";
 import { ShortageDemandDialog, type ShortageResult } from "./shortage-demand-dialog";
 import { QUALITY_LABELS, QUALITY_SEVERITY, spareLabel } from "./stock-utils";
 
@@ -55,9 +58,8 @@ export function AllocatePanel({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
-  const [shortageOpen, setShortageOpen] = useState(false);
-  /** The plan a demand was already added for, so the same shortage isn't added twice. */
-  const [demandFor, setDemandFor] = useState<AllocationPlan | null>(null);
+  /** The shortage dialog, with the quantity it starts at (what's uncovered, or the whole shortfall). */
+  const [shortageQty, setShortageQty] = useState<number | null>(null);
   /** Demands need one of the buyer's products; stock on demands without one is chosen by name. */
   const demandProductId = product && !product.startsWith(NAME_PREFIX) ? product : null;
 
@@ -228,19 +230,21 @@ export function AllocatePanel({
           plan={plan}
           busy={busy}
           onRelease={() => setConfirming(true)}
-          shortage={{ canAdd: !!demandProductId, added: demandFor === plan, onAdd: () => setShortageOpen(true) }}
+          shortage={{ canAdd: !!demandProductId, onAdd: (qty) => setShortageQty(qty) }}
         />
       )}
 
-      {shortageOpen && plan && demandProductId && (
+      {shortageQty !== null && plan && demandProductId && (
         <ShortageDemandDialog
           plan={plan}
           productId={demandProductId}
-          onClose={() => setShortageOpen(false)}
+          defaultQuantity={shortageQty}
+          onClose={() => setShortageQty(null)}
           onDone={(result) => {
-            setShortageOpen(false);
-            setDemandFor(plan);
+            setShortageQty(null);
             onNotify(result);
+            // Check again, so the plan lists the new demand and what's still uncovered.
+            void check();
           }}
         />
       )}
@@ -288,7 +292,7 @@ export function AllocatePanel({
  * The missing quantity, shown as the plan's last row. Its state lives in the row data: the table's cells are memoized
  * on row data, so a change kept only in a cell renderer's closure wouldn't re-render them.
  */
-type ShortageRow = { shortage: number; canAdd: boolean; added: boolean };
+type ShortageRow = { shortage: number; canAdd: boolean } & AllocationPlan["shortage"];
 type PlanRow = AllocationLine | ShortageRow;
 const isShortage = (r: PlanRow): r is ShortageRow => "shortage" in r;
 const NOT_IN_STOCK = <span className="text-color-secondary">Not in stock</span>;
@@ -302,11 +306,12 @@ function PlanView({
   plan: AllocationPlan;
   busy: boolean;
   onRelease: () => void;
-  shortage: { canAdd: boolean; added: boolean; onAdd: () => void };
+  /** `onAdd` opens the shortage dialog at that quantity. */
+  shortage: { canAdd: boolean; onAdd: (quantity: number) => void };
 }) {
   const u = plan.unit ?? "";
   const rows: PlanRow[] =
-    plan.shortfall > 0 ? [...plan.lines, { shortage: plan.shortfall, canAdd: shortage.canAdd, added: shortage.added }] : plan.lines;
+    plan.shortfall > 0 ? [...plan.lines, { shortage: plan.shortfall, canAdd: shortage.canAdd, ...plan.shortage }] : plan.lines;
   const { skipped, incoming } = plan;
   const by = formatDue(plan.neededOn, true);
   return (
@@ -343,7 +348,7 @@ function PlanView({
             text={`${skipped.awaitingInspectionLots} lot${skipped.awaitingInspectionLots === 1 ? " is" : "s are"} awaiting a quality check (${formatQty(skipped.awaitingInspectionQuantity)} ${u}) and not used yet.`}
           />
         )}
-        {(incoming.agreedSupplies > 0 || incoming.pendingSupplies > 0) && (
+        {plan.shortfall === 0 && (incoming.agreedSupplies > 0 || incoming.pendingSupplies > 0) && (
           <Message
             severity="info"
             className="w-full justify-content-start"
@@ -396,9 +401,18 @@ function PlanView({
           header="Take"
           body={(r: PlanRow) =>
             isShortage(r) ? (
-              <span className="font-semibold text-red-500 white-space-nowrap">
-                {formatQty(r.shortage)} {u} short
-              </span>
+              <div className="flex flex-column">
+                <span className="font-semibold text-red-500 white-space-nowrap">
+                  {formatQty(r.shortage)} {u} short
+                </span>
+                {(r.expected > 0 || r.askedFor > 0) && (
+                  <small className="text-color-secondary white-space-nowrap">
+                    {[r.expected > 0 && `${formatQty(r.expected)} expected`, r.askedFor > 0 && `${formatQty(r.askedFor)} on demand`, `${formatQty(r.uncovered)} uncovered`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                )}
+              </div>
             ) : (
               <span className="font-semibold">
                 {formatQty(r.take)} {u}
@@ -410,10 +424,28 @@ function PlanView({
           header="Left after"
           body={(r: PlanRow) => {
             if (!isShortage(r)) return `${formatQty(r.remainingAfter)} ${u}`;
-            if (r.added) return <Tag value="Demand added" severity="success" icon="pi pi-check" />;
+            const hint = r.canAdd ? undefined : "Add this product to your Products list to create a demand for it.";
+            if (r.uncovered === 0) {
+              return (
+                <div className="flex flex-column align-items-start gap-1">
+                  <Tag value="Covered by demand / supplies" severity="success" icon="pi pi-check" />
+                  <Button type="button" label="Add more" icon="pi pi-plus" size="small" text className="p-0" disabled={!r.canAdd} title={hint} onClick={() => shortage.onAdd(r.shortage)} />
+                </div>
+              );
+            }
             return (
-              <span title={r.canAdd ? undefined : "Add this product to your Products list to create a demand for it."}>
-                <Button type="button" label="Add demand" icon="pi pi-plus-circle" size="small" severity="danger" outlined disabled={!r.canAdd} onClick={shortage.onAdd} />
+              <span title={hint}>
+                <Button
+                  type="button"
+                  label={r.uncovered < r.shortage ? `Add demand · ${formatQty(r.uncovered)}` : "Add demand"}
+                  icon="pi pi-plus-circle"
+                  size="small"
+                  severity="danger"
+                  outlined
+                  className="white-space-nowrap"
+                  disabled={!r.canAdd}
+                  onClick={() => shortage.onAdd(r.uncovered)}
+                />
               </span>
             );
           }}
@@ -424,7 +456,89 @@ function PlanView({
           To add a demand for the shortage, add {plan.product} to your Products list first.
         </p>
       )}
+      {plan.shortfall > 0 && (plan.demands.length > 0 || incoming.supplies.length > 0) && <HandlingShortage plan={plan} />}
     </SectionCard>
+  );
+}
+
+const demandTag = (d: AllocationDemand) =>
+  !d.post ? (
+    <Tag value="Not on market" severity="secondary" />
+  ) : d.post.status === "OPEN" ? (
+    <Tag value={`On market · ${audienceLabel(d.post.visibleTo)}`} severity="info" icon="pi pi-megaphone" />
+  ) : (
+    <Tag value="Market post closed" severity="secondary" icon="pi pi-lock" />
+  );
+
+/** Demands and supplies already working on the shortage, so the buyer can manage it instead of asking again. */
+function HandlingShortage({ plan }: { plan: AllocationPlan }) {
+  const u = plan.unit ?? "";
+  const { demands, incoming, shortage } = plan;
+  const periodText = (d: AllocationDemand) =>
+    d.period === "DAILY" ? formatDue(d.periodStart, true) : `${formatDue(d.periodStart)} – ${formatDue(d.periodEnd, true)}`;
+  return (
+    <div className="app-shortage-handling mx-4 mb-4 mt-1 p-3 border-round flex flex-column gap-3">
+      <div className="flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span className="font-semibold">
+          <i className="pi pi-sitemap mr-2" />
+          Handling this shortage
+        </span>
+        <span className="text-color-secondary">
+          {formatQty(plan.shortfall)} {u} short · {formatQty(shortage.expected)} expected · {formatQty(shortage.askedFor)} on demand ·{" "}
+          <span className={shortage.uncovered > 0 ? "text-red-500 font-semibold" : "text-green-600 font-semibold"}>
+            {formatQty(shortage.uncovered)} uncovered
+          </span>
+        </span>
+      </div>
+
+      {demands.length > 0 && (
+        <div className="flex flex-column gap-2">
+          <small className="text-color-secondary font-medium">Open demands due by {formatDue(plan.neededOn, true)}</small>
+          {demands.map((d) => (
+            <div key={d.id} className="flex align-items-center gap-2 flex-wrap">
+              <i className="pi pi-file-edit text-color-secondary" />
+              <span className="font-medium">
+                {PERIOD_LABELS[d.period]} · {periodText(d)}
+              </span>
+              <span>
+                · {formatQty(d.quantity)} {u}, <strong>{formatQty(d.open)} still open</strong>
+              </span>
+              {demandTag(d)}
+              {(d.supplied > 0 || d.agreed > 0 || d.pending > 0) && (
+                <small className="text-color-secondary">
+                  {[d.supplied > 0 && `${formatQty(d.supplied)} supplied`, d.agreed > 0 && `${formatQty(d.agreed)} agreed`, d.pending > 0 && `${formatQty(d.pending)} pending`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {incoming.supplies.length > 0 && (
+        <div className="flex flex-column gap-2">
+          <small className="text-color-secondary font-medium">Supplies expected by {formatDue(plan.neededOn, true)} (counted once delivered and checked)</small>
+          {incoming.supplies.map((s) => (
+            <div key={s.id} className="flex align-items-center gap-2 flex-wrap">
+              <i className="pi pi-truck text-color-secondary" />
+              <span className="font-medium">{s.supplierName}</span>
+              <span>
+                · {formatQty(s.quantity)} {u} · {formatDue(s.date, true)}
+              </span>
+              <Tag value={SUPPLY_STATUS_LABELS[s.status]} severity={SUPPLY_STATUS_SEVERITY[s.status]} />
+              {demands.some((d) => d.id === s.demandId) && <small className="text-color-secondary">for an open demand above</small>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div>
+        <Link href="/dashboard/supply-demand">
+          <Button type="button" label="Manage in Supply & demand" icon="pi pi-arrow-right" iconPos="right" size="small" text className="p-0" />
+        </Link>
+      </div>
+    </div>
   );
 }
 

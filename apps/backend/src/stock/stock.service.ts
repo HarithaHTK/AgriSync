@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { normalizeVisibleTo } from "../common/visible-to.js";
+import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
 import type {
   AllocateStockDto,
   CancelStockAllocationDto,
@@ -214,25 +216,46 @@ export class StockService {
   private async plan(tx: Prisma.TransactionClient, user: User, dto: AllocateStockDto, released: boolean) {
     const day = this.neededDay(dto.date);
     const { name, unit, lots, match } = await this.lotsFor(tx, user, dto);
-    const coming = unit
-      ? await tx.supply.groupBy({
-          by: ["status"],
-          where: {
-            userId: user.id,
-            status: { in: ["PENDING", "AGREED"] },
-            date: { lte: toDate(day) },
-            demand: {
-              unit,
-              OR: match.productId ? [{ productId: match.productId }, { productId: null, ...match.sameName }] : [match.sameName],
-            },
-          },
-          _count: { _all: true },
-          _sum: { quantity: true },
-        })
-      : [];
-    const comingOf = (status: "PENDING" | "AGREED") => coming.find((c) => c.status === status);
+    const sameProduct = match.productId ? [{ productId: match.productId }, { productId: null, ...match.sameName }] : [match.sameName];
+    const [coming, demandRows] = unit
+      ? await Promise.all([
+          tx.supply.findMany({
+            where: { userId: user.id, status: { in: ["PENDING", "AGREED"] }, date: { lte: toDate(day) }, demand: { unit, OR: sameProduct } },
+            select: { id: true, demandId: true, supplierName: true, date: true, quantity: true, status: true },
+            orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+          }),
+          tx.demand.findMany({
+            where: { userId: user.id, unit, OR: sameProduct, periodStart: { lte: toDate(day) } },
+            include: { ...DEMAND_INCLUDE, feedPost: { select: { status: true, visibleTo: true } } },
+            orderBy: { periodStart: "asc" },
+          }),
+        ])
+      : [[], []];
+    const now = today();
+    const demands = demandRows
+      .map((row) => ({ d: toDemandDto(row), post: row.feedPost }))
+      .filter(({ d }) => d.periodEnd >= now && milli(d.committed) < milli(d.quantity))
+      .map(({ d, post }) => ({
+        id: d.id,
+        period: d.period,
+        periodStart: d.periodStart,
+        periodEnd: d.periodEnd,
+        quantity: d.quantity,
+        supplied: d.supplied,
+        agreed: d.agreed,
+        pending: d.pending,
+        open: fromMilli(milli(d.quantity) - milli(d.committed)),
+        notes: d.notes,
+        post: post ? { status: post.status, visibleTo: normalizeVisibleTo(post.visibleTo) } : null,
+      }));
+    const ofStatus = (status: "PENDING" | "AGREED") => coming.filter((s) => s.status === status);
+    const milliSum = (xs: { quantity: Prisma.Decimal | number }[]) => xs.reduce((n, x) => n + milli(Number(x.quantity)), 0);
     const requested = new Prisma.Decimal(dto.quantity);
     const plan = planAllocation(lots, requested, day);
+    // How much of the shortfall is already handled: supplies on their way, then demands still waiting for supply.
+    const expected = milliSum(coming);
+    const askedFor = demands.reduce((n, d) => n + milli(d.open), 0);
+    const uncovered = Math.max(0, milli(num(plan.shortfall)) - expected - askedFor);
     const sum = (ls: LotRow[]) => num(ls.reduce((s, l) => s.add(l.remaining), new Prisma.Decimal(0)));
     const result: AllocationPlanDto = {
       product: name,
@@ -243,11 +266,21 @@ export class StockService {
       shortfall: num(plan.shortfall),
       available: num(plan.available),
       incoming: {
-        agreedSupplies: comingOf("AGREED")?._count._all ?? 0,
-        agreedQuantity: num(comingOf("AGREED")?._sum.quantity ?? new Prisma.Decimal(0)),
-        pendingSupplies: comingOf("PENDING")?._count._all ?? 0,
-        pendingQuantity: num(comingOf("PENDING")?._sum.quantity ?? new Prisma.Decimal(0)),
+        agreedSupplies: ofStatus("AGREED").length,
+        agreedQuantity: fromMilli(milliSum(ofStatus("AGREED"))),
+        pendingSupplies: ofStatus("PENDING").length,
+        pendingQuantity: fromMilli(milliSum(ofStatus("PENDING"))),
+        supplies: coming.map((s) => ({
+          id: s.id,
+          demandId: s.demandId,
+          supplierName: s.supplierName,
+          date: toIso(s.date),
+          quantity: num(s.quantity),
+          status: s.status as "PENDING" | "AGREED",
+        })),
       },
+      demands,
+      shortage: { expected: fromMilli(expected), askedFor: fromMilli(askedFor), uncovered: fromMilli(uncovered) },
       lines: plan.lines.map(({ lot, take }) => ({
         lot: toLotDto(lot, day),
         take: num(take),

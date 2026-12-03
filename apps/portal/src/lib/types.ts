@@ -552,6 +552,23 @@ export interface AllocationLine {
   remainingAfter: number;
 }
 
+/** An open demand for a product, as listed with a release plan. */
+export interface AllocationDemand {
+  id: string;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  quantity: number;
+  supplied: number;
+  agreed: number;
+  pending: number;
+  /** Not matched by any supply yet. */
+  open: number;
+  notes: string | null;
+  /** Its market post; null when never published. */
+  post: { status: FeedPostStatus; visibleTo: MarketRole[] } | null;
+}
+
 /** Which lots cover a need, smallest batch first. */
 export interface AllocationPlan {
   product: string;
@@ -563,7 +580,18 @@ export interface AllocationPlan {
   shortfall: number;
   available: number;
   /** Supplies of this product expected by the needed day (not in stock yet, so not in the plan). */
-  incoming: { agreedSupplies: number; agreedQuantity: number; pendingSupplies: number; pendingQuantity: number };
+  incoming: {
+    agreedSupplies: number;
+    agreedQuantity: number;
+    pendingSupplies: number;
+    pendingQuantity: number;
+    /** Soonest first. */
+    supplies: { id: string; demandId: string; supplierName: string; date: string; quantity: number; status: "PENDING" | "AGREED" }[];
+  };
+  /** Open demands for the product due by the needed day (started by then, not over, not fully committed). */
+  demands: AllocationDemand[];
+  /** How much of the shortfall is already handled. */
+  shortage: { expected: number; askedFor: number; uncovered: number };
   lines: AllocationLine[];
   skipped: { expiredLots: number; expiredQuantity: number; awaitingInspectionLots: number; awaitingInspectionQuantity: number };
   released: boolean;

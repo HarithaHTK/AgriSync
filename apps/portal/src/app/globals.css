@@ -216,6 +216,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-tabs.p-tabview .p-tabview-nav li { display: flex; }
 .app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { flex: 1; }
 .app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
+/* "Handling this shortage" on My stocks → Allocate. */
+.app-shortage-handling { border: 1px solid var(--ds-border); background: var(--ds-muted); }
 /* A cancelled release on My stocks → Released. */
 .app-table.p-datatable .p-datatable-tbody > tr.app-cancelled-row > td { color: var(--text-color-secondary); }
 /* The shortage row closing a release plan on My stocks → Allocate. */

@@ -5635,6 +5635,36 @@ components:
         best-before), so big batches stay whole and easy to sell.
       required:
         - quantity
+    AllocationIncomingSupply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+          description: The demand it supplies.
+        supplierName:
+          type: string
+        date:
+          type: string
+          format: date
+        quantity:
+          type: number
+        status:
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+      description: A pending or agreed supply of the product expected by the needed day.
+      required:
+        - id
+        - demandId
+        - supplierName
+        - date
+        - quantity
+        - status
     AllocationIncoming:
       type: object
       properties:
@@ -5646,12 +5676,108 @@ components:
           type: number
         pendingQuantity:
           type: number
+        supplies:
+          description: Soonest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/AllocationIncomingSupply'
       description: Supplies expected by the needed day; they can't be allocated until delivered and checked.
       required:
         - agreedSupplies
         - agreedQuantity
         - pendingSupplies
         - pendingQuantity
+        - supplies
+    AllocationDemandPost:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        visibleTo:
+          type: array
+          items:
+            type: string
+            enum:
+              - BUYER
+              - SELLER
+              - SUPPLIER
+      description: The demand's market post.
+      required:
+        - status
+        - visibleTo
+    AllocationDemand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        period:
+          type: string
+          enum:
+            - DAILY
+            - WEEKLY
+            - MONTHLY
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        quantity:
+          type: number
+        supplied:
+          type: number
+        agreed:
+          type: number
+        pending:
+          type: number
+        open:
+          type: number
+          description: 'Still open: quantity not matched by any supply yet.'
+        notes:
+          type: string
+          nullable: true
+        post:
+          nullable: true
+          description: Null when it was never published.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/AllocationDemandPost'
+      description: >-
+        An open demand for the product due by the needed day: period started by then, not over yet,
+        not fully committed.
+      required:
+        - id
+        - period
+        - periodStart
+        - periodEnd
+        - quantity
+        - supplied
+        - agreed
+        - pending
+        - open
+        - notes
+        - post
+    AllocationShortage:
+      type: object
+      properties:
+        expected:
+          type: number
+          description: Pending + agreed supplies expected by the needed day.
+        askedFor:
+          type: number
+          description: Still open on open demands (asked for, no supply yet).
+        uncovered:
+          type: number
+          description: 'Shortfall not covered by either: max(0, shortfall − expected − askedFor).'
+      description: How much of the shortfall is already being handled.
+      required:
+        - expected
+        - askedFor
+        - uncovered
     AllocationLine:
       type: object
       properties:
@@ -5717,6 +5843,13 @@ components:
           description: Supplies of this product expected by the needed day (not in stock yet).
           allOf:
             - $ref: '#/components/schemas/AllocationIncoming'
+        demands:
+          description: Open demands for the product due by the needed day.
+          type: array
+          items:
+            $ref: '#/components/schemas/AllocationDemand'
+        shortage:
+          $ref: '#/components/schemas/AllocationShortage'
         lines:
           type: array
           items:
@@ -5746,6 +5879,8 @@ components:
         - shortfall
         - available
         - incoming
+        - demands
+        - shortage
         - lines
         - skipped
         - released

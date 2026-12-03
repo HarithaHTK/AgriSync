@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
+import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
+import { MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
 
 export const STOCK_QUALITIES = ["EXCELLENT", "GOOD", "FAIR", "POOR"] as const;
@@ -181,12 +183,55 @@ export class AllocationSkippedDto {
   @ApiProperty() awaitingInspectionQuantity: number;
 }
 
+@ApiSchema({ name: "AllocationIncomingSupply", description: "A pending or agreed supply of the product expected by the needed day." })
+export class AllocationIncomingSupplyDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ format: "uuid", description: "The demand it supplies." }) demandId: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ format: "date" }) date: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ enum: ["PENDING", "AGREED"] }) status: "PENDING" | "AGREED";
+}
+
 @ApiSchema({ name: "AllocationIncoming", description: "Supplies expected by the needed day; they can't be allocated until delivered and checked." })
 export class AllocationIncomingDto {
   @ApiProperty() agreedSupplies: number;
   @ApiProperty() agreedQuantity: number;
   @ApiProperty() pendingSupplies: number;
   @ApiProperty() pendingQuantity: number;
+  @ApiProperty({ type: [AllocationIncomingSupplyDto], description: "Soonest first." }) supplies: AllocationIncomingSupplyDto[];
+}
+
+@ApiSchema({ name: "AllocationDemandPost", description: "The demand's market post." })
+export class AllocationDemandPostDto {
+  @ApiProperty({ enum: ["OPEN", "CLOSED"] }) status: "OPEN" | "CLOSED";
+  @ApiProperty({ enum: MARKET_ROLES, isArray: true }) visibleTo: MarketRoleName[];
+}
+
+@ApiSchema({
+  name: "AllocationDemand",
+  description: "An open demand for the product due by the needed day: period started by then, not over yet, not fully committed.",
+})
+export class AllocationDemandDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: CONSUMPTION_PERIODS }) period: ConsumptionPeriodName;
+  @ApiProperty({ format: "date" }) periodStart: string;
+  @ApiProperty({ format: "date" }) periodEnd: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty() supplied: number;
+  @ApiProperty() agreed: number;
+  @ApiProperty() pending: number;
+  @ApiProperty({ description: "Still open: quantity not matched by any supply yet." }) open: number;
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+  @ApiProperty({ type: AllocationDemandPostDto, nullable: true, description: "Null when it was never published." })
+  post: AllocationDemandPostDto | null;
+}
+
+@ApiSchema({ name: "AllocationShortage", description: "How much of the shortfall is already being handled." })
+export class AllocationShortageDto {
+  @ApiProperty({ description: "Pending + agreed supplies expected by the needed day." }) expected: number;
+  @ApiProperty({ description: "Still open on open demands (asked for, no supply yet)." }) askedFor: number;
+  @ApiProperty({ description: "Shortfall not covered by either: max(0, shortfall − expected − askedFor)." }) uncovered: number;
 }
 
 @ApiSchema({ name: "AllocationPlan", description: "Which lots cover the need, in release order." })
@@ -200,6 +245,9 @@ export class AllocationPlanDto {
   @ApiProperty({ example: 120, description: "Usable stock before this allocation." }) available: number;
   @ApiProperty({ type: () => AllocationIncomingDto, description: "Supplies of this product expected by the needed day (not in stock yet)." })
   incoming: AllocationIncomingDto;
+  @ApiProperty({ type: [AllocationDemandDto], description: "Open demands for the product due by the needed day." })
+  demands: AllocationDemandDto[];
+  @ApiProperty({ type: AllocationShortageDto }) shortage: AllocationShortageDto;
   @ApiProperty({ type: [AllocationLineDto] }) lines: AllocationLineDto[];
   @ApiProperty({ type: AllocationSkippedDto }) skipped: AllocationSkippedDto;
   @ApiProperty({ description: "True when the stock was released (POST /stock/allocate), false for a preview." }) released: boolean;

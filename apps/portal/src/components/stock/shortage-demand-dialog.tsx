@@ -33,20 +33,23 @@ export interface ShortageResult {
 export function ShortageDemandDialog({
   plan,
   productId,
+  defaultQuantity,
   onClose,
   onDone,
 }: {
   plan: AllocationPlan;
   productId: string;
+  /** What's still uncovered, or the whole shortfall when adding more. */
+  defaultQuantity: number;
   onClose: () => void;
   onDone: (result: ShortageResult) => void;
 }) {
   const u = plan.unit ?? "";
   const day = formatDue(plan.neededOn, true);
-  const { incoming } = plan;
-  const expected = incoming.agreedQuantity + incoming.pendingQuantity;
+  const { shortage, demands } = plan;
+  const onMarket = demands.filter((d) => d.post?.status === "OPEN").length;
   const [mode, setMode] = useState<Mode>("PUBLISH");
-  const [quantity, setQuantity] = useState<number | null>(plan.shortfall);
+  const [quantity, setQuantity] = useState<number | null>(defaultQuantity);
   const [notes, setNotes] = useState(`Shortage from My stocks for ${day}.`);
   const [visibleTo, setVisibleTo] = useState<MarketRole[]>(["BUYER", "SELLER"]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -123,16 +126,24 @@ export function ShortageDemandDialog({
           Your usable stock covers {formatQty(plan.covered)} of the {formatQty(plan.requested)} {u} needed on {day}. Add a demand for
           the rest. It&apos;s saved under Supply &amp; demand as a daily demand for that day.
         </p>
-        {expected > 0 && (
+        {(shortage.expected > 0 || shortage.askedFor > 0) && (
           <Message
-            severity="info"
+            severity={shortage.uncovered > 0 ? "info" : "warn"}
             className="w-full justify-content-start"
-            text={`${formatQty(expected)} ${u} is already expected by ${day} (${[
-              incoming.agreedSupplies > 0 && `${formatQty(incoming.agreedQuantity)} agreed`,
-              incoming.pendingSupplies > 0 && `${formatQty(incoming.pendingQuantity)} pending`,
-            ]
-              .filter(Boolean)
-              .join(", ")}). You may need less.`}
+            text={
+              "Already handled: " +
+              [
+                shortage.askedFor > 0 &&
+                  `${formatQty(shortage.askedFor)} ${u} on ${demands.length} open demand${demands.length === 1 ? "" : "s"}` +
+                    (onMarket ? ` (${onMarket} on the market)` : ""),
+                shortage.expected > 0 && `${formatQty(shortage.expected)} ${u} expected from supplies`,
+              ]
+                .filter(Boolean)
+                .join(", ") +
+              (shortage.uncovered > 0
+                ? `. ${formatQty(shortage.uncovered)} ${u} is still uncovered.`
+                : ". The whole shortage is covered; only add more if you expect those to fall through.")
+            }
           />
         )}
         <SelectButton
