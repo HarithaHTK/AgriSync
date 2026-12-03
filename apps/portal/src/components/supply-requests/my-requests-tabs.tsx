@@ -57,8 +57,8 @@ export function MyRequestsTabs({
     <>
       <Toast ref={toast} />
       <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={pendingSelling} />} />
-        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={pendingBuying} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingSelling} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />
       </TabView>
 
       {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
@@ -100,12 +100,18 @@ export function MyRequestsTabs({
   );
 }
 
-function TabHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
+/** Every request in the tab; highlighted (with a hover note) while some still await review. */
+function TabHeader({ icon, label, count, pending }: { icon: string; label: string; count: number; pending: number }) {
   return (
     <span className="flex align-items-center gap-2">
       <i className={icon} />
       {label}
-      <Tag value={String(count)} severity={count > 0 ? "warning" : "secondary"} rounded />
+      <Tag
+        value={String(count)}
+        severity={pending > 0 ? "warning" : count > 0 ? "info" : "secondary"}
+        rounded
+        title={pending > 0 ? `${pending} awaiting review` : undefined}
+      />
     </span>
   );
 }
