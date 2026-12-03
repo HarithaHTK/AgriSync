@@ -109,12 +109,13 @@ export class StockController {
     summary: "Release stock for a need",
     description:
       "Same plan as the preview (recomputed now), then takes each line out of its lot, so it's set aside even when " +
-      "it's needed on a later day. Covers as much as there is.",
+      "it's needed on a later day. If current stock can't cover the whole quantity, it's refused (409) unless " +
+      "allowPartial is true; then it releases what's available.",
   })
   @ApiCreatedResponse({ type: AllocationPlanDto })
   @ApiBadRequestResponse({ description: "Validation failed, or no usable stock." })
   @ApiNotFoundResponse({ description: "Product not found." })
-  @ApiConflictResponse({ description: "Stock changed meanwhile." })
+  @ApiConflictResponse({ description: "Stock changed meanwhile, or only part is covered and allowPartial wasn't set." })
   allocate(@CurrentUser() user: User, @Body() dto: AllocateStockDto): Promise<AllocationPlanDto> {
     return this.service.allocate(user, dto);
   }

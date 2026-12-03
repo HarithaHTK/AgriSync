@@ -309,6 +309,12 @@ export class StockService {
     return this.prisma.$transaction(async (tx) => {
       const { plan, dto: result } = await this.plan(tx, user, dto, true);
       if (plan.lines.length === 0) throw new BadRequestException("There's no usable stock of this product to release.");
+      if (plan.shortfall.gt(0) && !dto.allowPartial) {
+        const u = result.unit ?? "";
+        throw new ConflictException(
+          `Current stock covers only ${result.covered} ${u} of the ${result.requested} ${u} needed. Confirm releasing just ${result.covered} ${u}, or wait until the shortage is covered.`,
+        );
+      }
       const first = plan.lines[0].lot;
       const now = new Date();
       let code = newCode("REL", now);

@@ -58,6 +58,8 @@ export function AllocatePanel({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
+  /** Why the last release attempt failed, shown in the confirm dialog. */
+  const [releaseErrors, setReleaseErrors] = useState<string[]>([]);
   /** The shortage dialog, with the quantity it starts at (what's uncovered, or the whole shortfall). */
   const [shortageQty, setShortageQty] = useState<number | null>(null);
   /** Demands need one of the buyer's products; stock on demands without one is chosen by name. */
@@ -131,11 +133,22 @@ export function AllocatePanel({
   }
 
   async function release() {
+    if (!plan) return;
     setBusy(true);
-    const result = await apiRequest<AllocationPlan>("POST", "/api/stock/allocate", { ...body(), reason: reason.trim() || undefined });
+    setReleaseErrors([]);
+    const result = await apiRequest<AllocationPlan>("POST", "/api/stock/allocate", {
+      ...body(),
+      reason: reason.trim() || undefined,
+      // Only a shortage the buyer has just confirmed may be released in part; otherwise the server refuses.
+      allowPartial: plan.shortfall > 0,
+    });
     setBusy(false);
+    if (!result.ok) {
+      // Stock may have changed since the check (e.g. it's short now): keep the dialog open, say why, refresh the plan.
+      setReleaseErrors(result.errors);
+      return;
+    }
     setConfirming(false);
-    if (!result.ok) return setErrors(result.errors);
     const p = result.data;
     setPlan(null);
     setQuantity(null);
@@ -146,6 +159,14 @@ export function AllocatePanel({
         (p.shortfall > 0 ? `; ${formatQty(p.shortfall)} ${p.unit ?? ""} still short.` : "."),
       p.allocationId,
     );
+  }
+
+  function closeConfirm() {
+    setConfirming(false);
+    if (releaseErrors.length) {
+      setReleaseErrors([]);
+      void check(); // The release failed, so the plan may be out of date.
+    }
   }
 
   return (
@@ -256,16 +277,51 @@ export function AllocatePanel({
           draggable={false}
           style={{ width: "30rem" }}
           breakpoints={{ "640px": "95vw" }}
-          header={`Release ${formatQty(plan.covered)} ${plan.unit ?? ""} of ${plan.product}?`}
-          onHide={() => !busy && setConfirming(false)}
+          header={
+            plan.shortfall > 0
+              ? `Only ${formatQty(plan.covered)} of ${formatQty(plan.requested)} ${plan.unit ?? ""} can be covered`
+              : `Release ${formatQty(plan.covered)} ${plan.unit ?? ""} of ${plan.product}?`
+          }
+          onHide={() => !busy && closeConfirm()}
           footer={
             <div className="flex justify-content-end gap-2">
-              <Button type="button" label="Cancel" severity="secondary" outlined onClick={() => setConfirming(false)} disabled={busy} />
-              <Button type="button" label="Release" icon="pi pi-sign-out" loading={busy} onClick={release} />
+              <Button
+                type="button"
+                label={plan.shortfall > 0 ? "No, wait" : "Cancel"}
+                severity="secondary"
+                outlined
+                onClick={closeConfirm}
+                disabled={busy}
+              />
+              <Button
+                type="button"
+                label={plan.shortfall > 0 ? `Yes, release ${formatQty(plan.covered)} ${plan.unit ?? ""}` : "Release"}
+                icon="pi pi-sign-out"
+                severity={plan.shortfall > 0 ? "warning" : undefined}
+                loading={busy}
+                onClick={release}
+              />
             </div>
           }
         >
           <div className="flex flex-column gap-3">
+            <FormErrors errors={releaseErrors} />
+            {plan.shortfall > 0 && (
+              <Message
+                severity="warn"
+                className="w-full justify-content-start"
+                text={
+                  `Current stock can cover only ${formatQty(plan.covered)} ${plan.unit ?? ""} of the ${formatQty(plan.requested)} ${plan.unit ?? ""} ` +
+                  `${plan.product} needed on ${formatDue(plan.neededOn, true)}. ${formatQty(plan.shortfall)} ${plan.unit ?? ""} is still short` +
+                  (plan.shortage.uncovered === 0
+                    ? " (covered by demand / supplies on their way)."
+                    : plan.shortage.uncovered < plan.shortfall
+                      ? ` (${formatQty(plan.shortage.uncovered)} not covered by any demand or supply yet).`
+                      : ", with no demand or supply covering it yet.") +
+                  ` Would you like to release the ${formatQty(plan.covered)} ${plan.unit ?? ""} you have now?`
+                }
+              />
+            )}
             {plan.neededOn !== toIsoDate(startOfToday()) && (
               <Message
                 severity="info"
@@ -328,7 +384,23 @@ function PlanView({
           )}
         </span>
       }
-      actions={plan.lines.length > 0 && <Button type="button" label="Release from stock" icon="pi pi-sign-out" size="small" onClick={onRelease} disabled={busy} />}
+      actions={
+        plan.lines.length > 0 &&
+        (plan.shortfall > 0 ? (
+          <Button
+            type="button"
+            label={`Release ${formatQty(plan.covered)} ${u} available`}
+            icon="pi pi-exclamation-triangle"
+            severity="warning"
+            size="small"
+            onClick={onRelease}
+            disabled={busy}
+            title={`Stock covers only ${formatQty(plan.covered)} of ${formatQty(plan.requested)} ${u}; you'll be asked to confirm.`}
+          />
+        ) : (
+          <Button type="button" label="Release from stock" icon="pi pi-sign-out" size="small" onClick={onRelease} disabled={busy} />
+        ))
+      }
     >
       <div className="px-4 pt-3 flex flex-column gap-2">
         <span className="text-color-secondary">

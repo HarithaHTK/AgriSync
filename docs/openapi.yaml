@@ -2483,7 +2483,8 @@ paths:
     post:
       description: >-
         Same plan as the preview (recomputed now), then takes each line out of its lot, so it's set
-        aside even when it's needed on a later day. Covers as much as there is.
+        aside even when it's needed on a later day. If current stock can't cover the whole quantity,
+        it's refused (409) unless allowPartial is true; then it releases what's available.
       operationId: allocate
       parameters: []
       requestBody:
@@ -2508,7 +2509,7 @@ paths:
         '404':
           description: Product not found.
         '409':
-          description: Stock changed meanwhile.
+          description: Stock changed meanwhile, or only part is covered and allowPartial wasn't set.
       security:
         - agrisync_session: []
       summary: Release stock for a need
@@ -5624,6 +5625,12 @@ components:
           description: >-
             The day it's needed (default today). A later day plans ahead: only lots still within
             best-before on that day are used.
+        allowPartial:
+          type: boolean
+          default: false
+          description: >-
+            Releasing only: when current stock can't cover the whole quantity, the release is
+            refused unless this is true (you confirmed releasing just what's available).
         reason:
           type: string
           maxLength: 200

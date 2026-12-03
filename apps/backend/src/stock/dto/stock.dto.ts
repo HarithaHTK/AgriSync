@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import { MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
-import { IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
 
 export const STOCK_QUALITIES = ["EXCELLENT", "GOOD", "FAIR", "POOR"] as const;
 export type StockQualityName = (typeof STOCK_QUALITIES)[number];
@@ -159,6 +159,16 @@ export class AllocateStockDto {
   @Matches(DATE, { message: "Choose the day it's needed." })
   @IsString({ message: "Choose the day it's needed." })
   date?: string;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      "Releasing only: when current stock can't cover the whole quantity, the release is refused unless this is true " +
+      "(you confirmed releasing just what's available).",
+  })
+  @IsOptional()
+  @IsBoolean({ message: "allowPartial must be true or false." })
+  allowPartial?: boolean;
 
   @ApiPropertyOptional({ maxLength: 200, description: "What it's released for (only used when releasing)." })
   @IsOptional()
