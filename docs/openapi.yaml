@@ -1175,15 +1175,15 @@ paths:
           description: Signed in as an admin.
       security:
         - agrisync_session: []
-      summary: The AgriSync feed
+      summary: 'The market: buyers'' demands and sellers'' and suppliers'' orders'
       tags:
         - feed
     post:
       description: >-
-        Sellers (and suppliers, with audience ALL) see what's still needed (quantity minus
-        everything arranged). The post updates as you edit the demand and its supplies (pending
-        supplies still count as needed), and closes once suppliers have agreed to or delivered the
-        whole quantity.
+        The roles you tick in visibleTo (default buyers and sellers; buyers only view) see what's
+        still needed (quantity minus everything arranged). The post updates as you edit the demand
+        and its supplies (pending supplies still count as needed), and closes once suppliers have
+        agreed to or delivered the whole quantity.
       operationId: publish
       parameters: []
       requestBody:
@@ -1206,10 +1206,10 @@ paths:
         '403':
           description: Signed in, but not a buyer.
         '409':
-          description: The demand is already published.
+          description: The demand is already on the market.
       security:
         - agrisync_session: []
-      summary: Publish one of your demands to the feed
+      summary: Add one of your demands to the market
       tags:
         - feed
   /api/feed/mine:
@@ -1229,10 +1229,10 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
-      summary: Your published posts
+      summary: Your posts on the market
       tags:
         - feed
   /api/feed/orders:
@@ -1261,19 +1261,19 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '409':
-          description: The order is already published.
+          description: The order is already on the market.
       security:
         - agrisync_session: []
-      summary: Publish one of your orders to the suppliers' feed
+      summary: Add one of your orders to the market for suppliers
       tags:
         - feed
   /api/feed/{id}:
     patch:
       description: >-
-        Sellers only, or sellers and suppliers. Narrowing it to sellers cancels suppliers' pending
-        requests on it.
+        Any mix of buyers, sellers and suppliers, for your demand or order posts. Unticking a role
+        cancels its pending requests on it.
       operationId: update
       parameters:
         - name: id
@@ -1295,7 +1295,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FeedPost'
         '400':
-          description: Invalid audience.
+          description: Nothing ticked, or an unknown audience.
         '401':
           description: Not signed in.
         '403':
@@ -1310,7 +1310,7 @@ paths:
     delete:
       description: >-
         Nobody sees it any more, history included, and pending requests on it are cancelled. The
-        demand or order stays and can be published again.
+        demand or order stays and can be added to the market again.
       operationId: remove
       parameters:
         - name: id
@@ -1324,12 +1324,12 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such post of yours.
       security:
         - agrisync_session: []
-      summary: Remove one of your posts from the feed
+      summary: Remove one of your posts from the market
       tags:
         - feed
   /api/supply-requests:
@@ -1363,13 +1363,13 @@ paths:
           description: You already have a pending request for this post (and portion).
       security:
         - agrisync_session: []
-      summary: Request to supply part of a feed post
+      summary: Request to supply part of a market post
       tags:
         - supply requests
     get:
       description: >-
-        Buyers: sellers' and suppliers' requests on your demands. Sellers: suppliers' requests on
-        your orders. Newest first; decided ones stay listed.
+        Buyers: sellers' and suppliers' requests on your demands. Sellers and suppliers: suppliers'
+        requests on your orders. Newest first; decided ones stay listed.
       operationId: list
       parameters: []
       responses:
@@ -1384,7 +1384,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests for you to decide on
@@ -1446,8 +1446,8 @@ paths:
     post:
       description: >-
         Buyers: adds it to your supplies as a PENDING supply from the requester, against the demand
-        (and portion), and gives them an order to fill. Sellers: adds it to your order as a
-        confirmed piece from that supplier.
+        (and portion), and gives them an order to fill. Sellers and suppliers: adds it to your order
+        as a confirmed piece from that supplier.
       operationId: accept
       parameters:
         - name: id
@@ -1473,7 +1473,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request for you to decide on.
         '409':
@@ -1511,7 +1511,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request for you to decide on.
       security:
@@ -1523,7 +1523,7 @@ paths:
     get:
       description: >-
         Supply requests buyers accepted, newest first. Sellers and suppliers dealing directly with
-        buyers both have orders.
+        buyers both have orders, and both can split them into supplier pieces.
       operationId: list
       parameters: []
       responses:
@@ -1538,7 +1538,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Your orders
@@ -1563,7 +1563,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1600,7 +1600,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1636,7 +1636,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order of yours.
       security:
@@ -1677,7 +1677,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order or piece.
       security:
@@ -1711,7 +1711,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: 'Signed in, but not a seller or supplier (pieces: not a seller).'
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such order or piece.
       security:
@@ -1949,16 +1949,16 @@ paths:
   /api/offers:
     get:
       description: >-
-        Buyers, sellers and suppliers see sellers' and suppliers' produce offers (sellers can only
-        request suppliers'; suppliers only view). Never your own. Open offers first, then most
-        recently changed. Posters are shown by name only.
+        Buyers, sellers and suppliers see and can request sellers' and suppliers' produce offers.
+        Never your own. Open offers first, then most recently changed. Posters are shown by name
+        only.
       operationId: list
       parameters:
         - name: status
           required: false
           in: query
           schema:
-            $ref: '#/components/schemas/ProduceOfferStatus'
+            $ref: '#/components/schemas/MarketOfferStatus'
       responses:
         '200':
           description: ''
@@ -1981,8 +1981,10 @@ paths:
         - produce offers
     post:
       description: >-
-        Sellers' offers are seen by buyers; suppliers' offers by buyers and sellers. They request
-        part of it and you accept or reject each request.
+        It's saved as a DRAFT, off the market; PATCH it with status OPEN to add it to the market.
+        Once on the market, buyers, sellers and suppliers request part of it and you accept or
+        reject each request. Pass fromRequestId to list stock you bought for yourself (an accepted
+        stock request).
       operationId: create
       parameters: []
       requestBody:
@@ -1999,14 +2001,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProduceOffer'
         '400':
-          description: Validation failed.
+          description: Validation failed, or fromRequestId isn't an accepted, unlisted stock purchase of yours.
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
-      summary: Publish produce you have
+      summary: Save produce you have to My produce
       tags:
         - produce offers
   /api/offers/mine:
@@ -2026,7 +2028,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Your produce offers
@@ -2060,7 +2062,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such offer of yours.
       security:
@@ -2087,7 +2089,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such offer of yours.
       security:
@@ -2095,12 +2097,41 @@ paths:
       summary: Delete one of your offers
       tags:
         - produce offers
+  /api/offers/{id}/market:
+    delete:
+      description: >-
+        It goes back to a draft in My produce. Pending requests are cancelled; accepted deals stay.
+        Add it to the market again with PATCH status OPEN.
+      operationId: removeFromMarket
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: It isn't on the market.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such offer of yours.
+      security:
+        - agrisync_session: []
+      summary: Remove one of your offers from the market
+      tags:
+        - produce offers
   /api/offer-requests:
     post:
       description: >-
         Buyers: against one of your demands (and portion), in the offer's unit, up to what the
-        demand still needs. Sellers: suppliers' offers only, against one of your open orders, up to
-        what no piece covers yet. The poster accepts or rejects it.
+        demand still needs. Sellers and suppliers: other sellers' and suppliers' offers, against one
+        of your open orders (up to what no piece covers yet), or with no orderId to buy for your own
+        stock (up to what the offer has available). The poster accepts or rejects it.
       operationId: send
       parameters: []
       requestBody:
@@ -2121,9 +2152,9 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
-          description: You already have a pending request on this offer for that demand or order.
+          description: You already have a pending request on this offer for that demand, order or your stock.
       security:
         - agrisync_session: []
       summary: Request part of a produce offer
@@ -2145,7 +2176,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests on your offers
@@ -2168,7 +2199,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Requests you sent on offers
@@ -2195,7 +2226,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request of yours.
       security:
@@ -2208,7 +2239,8 @@ paths:
       description: >-
         Takes the quantity from the offer. A buyer's request adds a PENDING supply to their demand
         and gives you an order to fill; a seller's request adds a confirmed piece from you to their
-        order. The offer closes when nothing is left.
+        order, or (stock requests) is simply theirs to list as their own stock. The offer closes
+        when nothing is left.
       operationId: accept
       parameters:
         - name: id
@@ -2230,7 +2262,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request on your offers.
       security:
@@ -2266,7 +2298,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such request on your offers.
       security:
@@ -2274,6 +2306,261 @@ paths:
       summary: Reject a request on your offer
       tags:
         - produce offers
+  /api/stock/lots:
+    get:
+      description: >-
+        Every supply marked SUPPLIED becomes a lot with a unique code. IN_STOCK (default): lots with
+        something left, soonest best-before first (uninspected lots on top). HISTORY: emptied lots,
+        most recently changed first.
+      operationId: lots
+      parameters:
+        - name: view
+          required: false
+          in: query
+          schema:
+            default: IN_STOCK
+            type: string
+            enum:
+              - IN_STOCK
+              - HISTORY
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockLot'
+        '400':
+          description: Invalid view.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Your stock lots
+      tags:
+        - stock
+  /api/stock/lots/by-code/{code}:
+    get:
+      description: Case-insensitive.
+      operationId: byCode
+      parameters:
+        - name: code
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: None of your lots has that code.
+      security:
+        - agrisync_session: []
+      summary: Find a lot by the code on the physical stock
+      tags:
+        - stock
+  /api/stock/lots/{id}/inspection:
+    patch:
+      description: Quality and best-before make the lot available for allocation. Can be updated any time.
+      operationId: inspect
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectStockLotRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '400':
+          description: Validation failed, or best-before is before the stocked day.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Stock lot not found.
+      security:
+        - agrisync_session: []
+      summary: Record a lot's quality inspection
+      tags:
+        - stock
+  /api/stock/lots/{id}/discard:
+    post:
+      description: For spoiled or expired stock. Counts as waste in the history.
+      operationId: discard
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscardStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '400':
+          description: Validation failed, or more than is left.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Stock lot not found.
+        '409':
+          description: The lot changed meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Discard (part of) a lot
+      tags:
+        - stock
+  /api/stock/allocate/preview:
+    post:
+      description: >-
+        Uses lots that are inspected, within best-before on today's date and not empty, smallest
+        batch first (ties: earliest best-before). Changes nothing.
+      operationId: preview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllocateStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllocationPlan'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Product not found.
+      security:
+        - agrisync_session: []
+      summary: Check which lots cover a need
+      tags:
+        - stock
+  /api/stock/allocate:
+    post:
+      description: >-
+        Same plan as the preview (recomputed now), then takes each line out of its lot. Covers as
+        much as there is.
+      operationId: allocate
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllocateStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllocationPlan'
+        '400':
+          description: Validation failed, or no usable stock.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+        '404':
+          description: Product not found.
+        '409':
+          description: Stock changed meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Release stock for a need
+      tags:
+        - stock
+  /api/stock/incoming:
+    get:
+      description: >-
+        Your supplies that are PENDING (accepted, may come) or AGREED (confirmed to come soon),
+        soonest first.
+      operationId: incoming
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IncomingSupply'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Stock on its way
+      tags:
+        - stock
+  /api/stock/insights:
+    get:
+      description: From all your lots and incoming supplies.
+      operationId: insights
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockInsight'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: How each product's stock behaved
+      tags:
+        - stock
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -3191,8 +3478,8 @@ components:
           type: string
           example: '2026-11-30'
           description: >-
-            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
-            Monday, monthly demands against the 1st. Future periods are allowed.
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
         quantity:
           type: number
           example: 100
@@ -3243,8 +3530,8 @@ components:
           type: string
           example: '2026-11-30'
           description: >-
-            Any day in the period (YYYY-MM-DD). Weekly demands are stored against that week's
-            Monday, monthly demands against the 1st. Future periods are allowed.
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
         quantity:
           type: number
           example: 100
@@ -3510,13 +3797,15 @@ components:
       enum:
         - BUYER
         - SELLER
-      description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
-    FeedAudience:
+        - SUPPLIER
+      description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
+    MarketRole:
       type: string
       enum:
-        - SELLERS
-        - SUPPLIERS
-        - ALL
+        - BUYER
+        - SELLER
+        - SUPPLIER
+      description: 'Who sees it. Order posts: SUPPLIER only.'
     FeedPostAuthor:
       type: object
       properties:
@@ -3604,12 +3893,14 @@ components:
           type: string
           format: uuid
         source:
-          description: 'BUYER: a buyer''s demand. SELLER: a seller''s order.'
+          description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
           allOf:
             - $ref: '#/components/schemas/FeedPostSource'
-        audience:
-          allOf:
-            - $ref: '#/components/schemas/FeedAudience'
+        visibleTo:
+          type: array
+          description: 'Who sees it. Order posts: SUPPLIER only.'
+          items:
+            $ref: '#/components/schemas/MarketRole'
         demandId:
           type: string
           format: uuid
@@ -3697,14 +3988,14 @@ components:
           items:
             $ref: '#/components/schemas/FeedPostEvent'
       description: >-
-        A demand published to the AgriSync feed: a buyer's demand (source BUYER) or the part of a
-        seller's order that has no supplier yet (source SELLER). It follows its source: quantity and
+        A post on the market: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or
+        supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and
         still-needed update as it changes, and it closes (but stays listed) once suppliers have
         agreed to the whole quantity, or it is withdrawn.
       required:
         - id
         - source
-        - audience
+        - visibleTo
         - demandId
         - orderId
         - postedBy
@@ -3727,14 +4018,6 @@ components:
         - publishedAt
         - updatedAt
         - events
-    BuyerFeedAudience:
-      type: string
-      enum:
-        - SELLERS
-        - ALL
-      description: >-
-        SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see it
-        too and can offer directly.
     PublishFeedPostRequest:
       type: object
       properties:
@@ -3742,13 +4025,16 @@ components:
           type: string
           format: uuid
           description: One of your demands that isn't fulfilled yet.
-        audience:
-          default: SELLERS
+        visibleTo:
+          type: array
+          default:
+            - BUYER
+            - SELLER
           description: >-
-            SELLERS (default): sellers take it and source from smaller suppliers. ALL: suppliers see
-            it too and can offer directly.
-          allOf:
-            - $ref: '#/components/schemas/BuyerFeedAudience'
+            Who sees it, any mix. BUYER: other buyers, view only. SELLER: sellers take it and source
+            from smaller suppliers. SUPPLIER: suppliers can offer to supply you directly.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - demandId
     PublishOrderPostRequest:
@@ -3758,16 +4044,25 @@ components:
           type: string
           format: uuid
           description: One of your open orders with quantity not yet assigned to a supplier.
+        visibleTo:
+          type: array
+          default:
+            - SUPPLIER
+          description: 'Who sees it and can offer to supply part of it, any mix (default: suppliers).'
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - orderId
     UpdateFeedPostRequest:
       type: object
       properties:
-        audience:
-          allOf:
-            - $ref: '#/components/schemas/BuyerFeedAudience'
+        visibleTo:
+          type: array
+          description: Who sees it, any mix.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
-        - audience
+        - visibleTo
     SendSupplyRequestRequest:
       type: object
       properties:
@@ -3828,6 +4123,7 @@ components:
     SupplyRequesterRole:
       type: string
       enum:
+        - BUYER
         - SELLER
         - SUPPLIER
     SupplyRecipientRole:
@@ -3835,6 +4131,7 @@ components:
       enum:
         - BUYER
         - SELLER
+        - SUPPLIER
     OrderPieceStatus:
       type: string
       enum:
@@ -4087,9 +4384,15 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/FeedPostStatus'
+        visibleTo:
+          type: array
+          description: Who sees it.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       required:
         - id
         - status
+        - visibleTo
     SellerOrder:
       type: object
       properties:
@@ -4170,7 +4473,7 @@ components:
           description: Some pieces that aren't cancelled have no unit price, so cost is incomplete.
         post:
           nullable: true
-          description: The order's post on the suppliers' feed, if published.
+          description: The order's post on the market, if it has one.
           type: object
           allOf:
             - $ref: '#/components/schemas/SellerOrderPost'
@@ -4545,7 +4848,7 @@ components:
         - buyerName
         - name
         - email
-    ProduceOfferStatus:
+    MarketOfferStatus:
       type: string
       enum:
         - OPEN
@@ -4565,8 +4868,15 @@ components:
     OfferPosterRole:
       type: string
       enum:
+        - BUYER
         - SELLER
         - SUPPLIER
+    ProduceOfferStatus:
+      type: string
+      enum:
+        - DRAFT
+        - OPEN
+        - CLOSED
     OfferRequestStatus:
       type: string
       enum:
@@ -4580,6 +4890,14 @@ components:
       enum:
         - BUYER
         - SELLER
+        - SUPPLIER
+    OfferRequestPurpose:
+      type: string
+      enum:
+        - DEMAND
+        - ORDER
+        - STOCK
+      description: A buyer's demand, a seller's order, or a seller's own stock.
     OfferRequest:
       type: object
       properties:
@@ -4633,6 +4951,15 @@ components:
           format: uuid
           nullable: true
           description: 'Seller requests: the seller''s order.'
+        purpose:
+          description: A buyer's demand, a seller's order, or a seller's own stock.
+          allOf:
+            - $ref: '#/components/schemas/OfferRequestPurpose'
+        stockOfferId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Stock requests: the offer the seller listed this stock in, once they did.'
         product:
           type: string
           example: Tomatoes
@@ -4666,6 +4993,11 @@ components:
           format: uuid
           nullable: true
           description: 'Buyer deals: the poster''s order, once accepted.'
+        pieceStatus:
+          nullable: true
+          description: 'Seller order requests: the supplier piece''s status on the seller''s order, once accepted.'
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
         exceedsAvailable:
           type: boolean
           description: >-
@@ -4680,9 +5012,9 @@ components:
           format: date-time
       description: >-
         A request for part of a produce offer. `requester` is a buyer (against a demand) or a seller
-        (against an order); `poster` is who decides. Accepting it creates the deal: a PENDING supply
-        on the buyer's demand and an order for the poster, or a confirmed piece on the seller's
-        order.
+        or supplier (against an order, or for their own stock); `poster` is who decides. Accepting
+        it creates the deal: a PENDING supply on the buyer's demand and an order for the poster, a
+        confirmed piece on the seller's order, or stock the seller can list as their own.
       required:
         - id
         - status
@@ -4697,6 +5029,8 @@ components:
         - portionId
         - portionDueDate
         - orderId
+        - purpose
+        - stockOfferId
         - product
         - unit
         - quantity
@@ -4706,6 +5040,7 @@ components:
         - rejectReason
         - supplyRequestId
         - dealOrderId
+        - pieceStatus
         - exceedsAvailable
         - decidedAt
         - createdAt
@@ -4769,6 +5104,11 @@ components:
         status:
           allOf:
             - $ref: '#/components/schemas/ProduceOfferStatus'
+        visibleTo:
+          type: array
+          description: Who sees it on the market. Empty for drafts.
+          items:
+            $ref: '#/components/schemas/MarketRole'
         expired:
           type: boolean
           description: True when the available-until day has passed; it can't be requested any more.
@@ -4792,9 +5132,9 @@ components:
           type: string
           format: date-time
       description: >-
-        Produce a seller or supplier has published to the market. Buyers see sellers' and suppliers'
-        offers; sellers see suppliers' offers. Available drops as the poster accepts requests and
-        the offer closes when nothing is left.
+        Produce a seller or supplier has published to the market. Buyers, sellers and suppliers can
+        request others' offers. Available drops as the poster accepts requests and the offer closes
+        when nothing is left.
       required:
         - id
         - posterId
@@ -4812,6 +5152,7 @@ components:
         - taken
         - available
         - status
+        - visibleTo
         - expired
         - pendingRequests
         - requests
@@ -4867,6 +5208,13 @@ components:
           type: string
           example: Grade A, harvested this week
           maxLength: 500
+        fromRequestId:
+          type: string
+          format: uuid
+          description: >-
+            Sellers and suppliers: one of your accepted stock requests (bought for your own stock)
+            that you haven't listed yet. Links the new offer to it; same unit, and the quantity
+            can't be more than you bought.
       description: Produce you have and want to sell.
       required:
         - product
@@ -4925,11 +5273,19 @@ components:
           maxLength: 500
         status:
           allOf:
-            - $ref: '#/components/schemas/ProduceOfferStatus'
+            - $ref: '#/components/schemas/MarketOfferStatus'
+        visibleTo:
+          type: array
+          description: >-
+            Who sees it on the market, any mix. Sent with status OPEN to add a draft (default:
+            everyone), or alone to change who sees it; unticking a role cancels its pending
+            requests.
+          items:
+            $ref: '#/components/schemas/MarketRole'
       description: >-
         Fields to change; omitted fields stay as they are. Quantity can't go below what's already
-        taken. CLOSED takes it off the market and cancels pending requests; OPEN puts it back if
-        something is still available.
+        taken. OPEN adds a draft to the market, or puts a closed offer back if something is still
+        available; CLOSED takes it off the market and cancels pending requests.
     SendOfferRequestRequest:
       type: object
       properties:
@@ -4948,7 +5304,9 @@ components:
         orderId:
           type: string
           format: uuid
-          description: 'Sellers (required): one of your open orders, in the offer''s unit.'
+          description: >-
+            Sellers and suppliers: one of your open orders, in the offer's unit. Leave it out to buy
+            for your own stock.
         quantity:
           type: number
           example: 30
@@ -4963,7 +5321,7 @@ components:
           maxLength: 500
       description: >-
         A buyer's request for part of an offer against one of their demands, or a seller's against
-        one of their orders.
+        one of their orders or for their own stock (no orderId).
       required:
         - offerId
         - quantity
@@ -4976,3 +5334,432 @@ components:
           example: Already promised to another buyer
           maxLength: 300
           description: Shown to the requester.
+    StockRelease:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - USED
+            - DISCARDED
+        quantity:
+          type: number
+          example: 20
+        reason:
+          type: string
+          nullable: true
+        releasedAt:
+          type: string
+          format: date-time
+      description: Stock taken out of a lot.
+      required:
+        - id
+        - kind
+        - quantity
+        - reason
+        - releasedAt
+    StockLot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: LOT-261203-7KQ4MD
+          description: Unique code to mark the physical stock with.
+        supplyId:
+          type: string
+          format: uuid
+          description: The delivered supply this lot came from.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+          example: Vegetables
+        unit:
+          type: string
+          example: kg
+        supplierName:
+          type: string
+          example: Green Farm
+        quantity:
+          type: number
+          example: 100
+          description: How much was delivered.
+        remaining:
+          type: number
+          example: 80
+          description: How much is left.
+        stockedAt:
+          type: string
+          format: date
+          description: The day it came into stock.
+        quality:
+          type: string
+          enum:
+            - EXCELLENT
+            - GOOD
+            - FAIR
+            - POOR
+          nullable: true
+          description: Quality when stocked.
+        bestBefore:
+          type: string
+          format: date
+          nullable: true
+          description: Last day it's expected to stay in good quality.
+        daysLeft:
+          type: number
+          nullable: true
+          description: Days until best-before (negative once passed).
+        state:
+          type: string
+          enum:
+            - AWAITING_INSPECTION
+            - FRESH
+            - EXPIRING
+            - EXPIRED
+            - DEPLETED
+        inspectedBy:
+          type: string
+          nullable: true
+        inspectedAt:
+          type: string
+          format: date-time
+          nullable: true
+        storageLocation:
+          type: string
+          nullable: true
+        temperatureC:
+          type: number
+          nullable: true
+          description: Storage temperature at inspection (°C).
+        moisturePct:
+          type: number
+          nullable: true
+          description: Moisture at inspection (%).
+        notes:
+          type: string
+          nullable: true
+        releases:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRelease'
+        createdAt:
+          type: string
+          format: date-time
+      description: 'A batch of your stock: one delivered supply. Mark the physical stock with its code.'
+      required:
+        - id
+        - code
+        - supplyId
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - quantity
+        - remaining
+        - stockedAt
+        - quality
+        - bestBefore
+        - daysLeft
+        - state
+        - inspectedBy
+        - inspectedAt
+        - storageLocation
+        - temperatureC
+        - moisturePct
+        - notes
+        - releases
+        - createdAt
+    InspectStockLotRequest:
+      type: object
+      properties:
+        quality:
+          type: string
+          enum:
+            - EXCELLENT
+            - GOOD
+            - FAIR
+            - POOR
+        bestBefore:
+          type: string
+          format: date
+          example: '2026-12-10'
+          description: Not before the day it was stocked.
+        inspectedBy:
+          type: string
+          nullable: true
+          maxLength: 100
+        storageLocation:
+          type: string
+          nullable: true
+          maxLength: 100
+          example: Cold room 2
+        temperatureC:
+          type: number
+          nullable: true
+          example: 4
+        moisturePct:
+          type: number
+          nullable: true
+          example: 12.5
+        notes:
+          type: string
+          nullable: true
+          maxLength: 1000
+      description: >-
+        The quality checker's record of a lot. Quality and best-before make it available for
+        allocation.
+      required:
+        - quality
+        - bestBefore
+    DiscardStockRequest:
+      type: object
+      properties:
+        quantity:
+          type: number
+          example: 5
+        reason:
+          type: string
+          maxLength: 200
+          example: Spoiled
+      description: Throw away (part of) a lot, e.g. spoiled stock.
+      required:
+        - quantity
+        - reason
+    AllocateStockRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        product:
+          type: string
+          example: Tomatoes
+          description: Used when productId is left out.
+        quantity:
+          type: number
+          example: 50
+        reason:
+          type: string
+          maxLength: 200
+          description: What it's released for (only used when releasing).
+      description: >-
+        How much of a product you need. Choose it by productId (from /api/products) or by product
+        name for supplies on demands without a product. Lots that are inspected, still within
+        best-before and not empty are used, smallest batch first (ties: earliest best-before), so
+        big batches stay whole and easy to sell.
+      required:
+        - quantity
+    AllocationLine:
+      type: object
+      properties:
+        lot:
+          $ref: '#/components/schemas/StockLot'
+        take:
+          type: number
+          example: 20
+        remainingAfter:
+          type: number
+          example: 0
+          description: Left in the lot afterwards.
+      description: Take this much from this lot.
+      required:
+        - lot
+        - take
+        - remainingAfter
+    AllocationSkipped:
+      type: object
+      properties:
+        expiredLots:
+          type: number
+        expiredQuantity:
+          type: number
+        awaitingInspectionLots:
+          type: number
+        awaitingInspectionQuantity:
+          type: number
+      description: Stock of this product that can't be allocated.
+      required:
+        - expiredLots
+        - expiredQuantity
+        - awaitingInspectionLots
+        - awaitingInspectionQuantity
+    AllocationPlan:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Tomatoes
+        unit:
+          type: string
+          nullable: true
+          example: kg
+        requested:
+          type: number
+          example: 50
+        covered:
+          type: number
+          example: 50
+        shortfall:
+          type: number
+          example: 0
+        available:
+          type: number
+          example: 120
+          description: Usable stock before this allocation.
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllocationLine'
+        skipped:
+          $ref: '#/components/schemas/AllocationSkipped'
+        released:
+          type: boolean
+          description: True when the stock was released (POST /stock/allocate), false for a preview.
+      description: Which lots cover the need, in release order.
+      required:
+        - product
+        - unit
+        - requested
+        - covered
+        - shortfall
+        - available
+        - lines
+        - skipped
+        - released
+    IncomingSupply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          example: kg
+        supplierName:
+          type: string
+        date:
+          type: string
+          format: date
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+        notes:
+          type: string
+          nullable: true
+      description: 'Stock on its way: PENDING may come in the future, AGREED is confirmed to come soon.'
+      required:
+        - id
+        - demandId
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - date
+        - quantity
+        - unitPrice
+        - status
+        - notes
+    StockInsight:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        lots:
+          type: number
+          description: Lots received so far.
+        received:
+          type: number
+        inStock:
+          type: number
+          description: Left in stock, within best-before or not yet inspected.
+        used:
+          type: number
+        discarded:
+          type: number
+        expired:
+          type: number
+          description: Left in lots past their best-before.
+        wastePct:
+          type: number
+          description: Discarded + expired, as % of received.
+        avgShelfLifeDays:
+          type: number
+          nullable: true
+          description: Average days from stocking to best-before.
+        avgDaysToDeplete:
+          type: number
+          nullable: true
+          description: Average days from stocking until an emptied lot ran out.
+        incomingPending:
+          type: number
+          description: Accepted supplies that may still come (PENDING).
+        incomingAgreed:
+          type: number
+          description: Supplies agreed to come soon (AGREED).
+        lastStockedAt:
+          type: string
+          format: date
+          nullable: true
+      description: How a product's stock has behaved, from its lot history.
+      required:
+        - productId
+        - product
+        - category
+        - unit
+        - lots
+        - received
+        - inStock
+        - used
+        - discarded
+        - expired
+        - wastePct
+        - avgShelfLifeDays
+        - avgDaysToDeplete
+        - incomingPending
+        - incomingAgreed
+        - lastStockedAt

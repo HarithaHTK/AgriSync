@@ -1,0 +1,242 @@
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import { IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
+
+export const STOCK_QUALITIES = ["EXCELLENT", "GOOD", "FAIR", "POOR"] as const;
+export type StockQualityName = (typeof STOCK_QUALITIES)[number];
+export const STOCK_RELEASE_KINDS = ["USED", "DISCARDED"] as const;
+export type StockReleaseKindName = (typeof STOCK_RELEASE_KINDS)[number];
+/**
+ * Where a lot stands today. AWAITING_INSPECTION: no quality / best-before yet, so it isn't allocated. FRESH / EXPIRING
+ * (best-before within 2 days) / EXPIRED (best-before passed) / DEPLETED (nothing left).
+ */
+export const STOCK_LOT_STATES = ["AWAITING_INSPECTION", "FRESH", "EXPIRING", "EXPIRED", "DEPLETED"] as const;
+export type StockLotStateName = (typeof STOCK_LOT_STATES)[number];
+/** IN_STOCK: lots with something left (expired ones included, so they can be discarded). HISTORY: emptied lots. */
+export const STOCK_LOT_VIEWS = ["IN_STOCK", "HISTORY"] as const;
+export type StockLotViewName = (typeof STOCK_LOT_VIEWS)[number];
+
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+@ApiSchema({ name: "StockRelease", description: "Stock taken out of a lot." })
+export class StockReleaseDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: STOCK_RELEASE_KINDS }) kind: StockReleaseKindName;
+  @ApiProperty({ example: 20 }) quantity: number;
+  @ApiProperty({ type: String, nullable: true }) reason: string | null;
+  @ApiProperty({ format: "date-time" }) releasedAt: string;
+}
+
+@ApiSchema({
+  name: "StockLot",
+  description: "A batch of your stock: one delivered supply. Mark the physical stock with its code.",
+})
+export class StockLotDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "LOT-261203-7KQ4MD", description: "Unique code to mark the physical stock with." }) code: string;
+  @ApiProperty({ format: "uuid", description: "The delivered supply this lot came from." }) supplyId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ type: String, nullable: true, example: "Vegetables" }) category: string | null;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty({ example: "Green Farm" }) supplierName: string;
+  @ApiProperty({ example: 100, description: "How much was delivered." }) quantity: number;
+  @ApiProperty({ example: 80, description: "How much is left." }) remaining: number;
+  @ApiProperty({ format: "date", description: "The day it came into stock." }) stockedAt: string;
+  @ApiProperty({ enum: STOCK_QUALITIES, nullable: true, description: "Quality when stocked." }) quality: StockQualityName | null;
+  @ApiProperty({ format: "date", type: String, nullable: true, description: "Last day it's expected to stay in good quality." })
+  bestBefore: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Days until best-before (negative once passed)." })
+  daysLeft: number | null;
+  @ApiProperty({ enum: STOCK_LOT_STATES }) state: StockLotStateName;
+  @ApiProperty({ type: String, nullable: true }) inspectedBy: string | null;
+  @ApiProperty({ format: "date-time", type: String, nullable: true }) inspectedAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) storageLocation: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Storage temperature at inspection (°C)." }) temperatureC: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Moisture at inspection (%)." }) moisturePct: number | null;
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+  @ApiProperty({ type: [StockReleaseDto], description: "Newest first." }) releases: StockReleaseDto[];
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+}
+
+@ApiSchema({ name: "ListStockLotsQuery" })
+export class ListStockLotsQueryDto {
+  @ApiPropertyOptional({ enum: STOCK_LOT_VIEWS, default: "IN_STOCK" })
+  @IsOptional()
+  @IsIn(STOCK_LOT_VIEWS, { message: `View must be one of: ${STOCK_LOT_VIEWS.join(", ")}.` })
+  view?: StockLotViewName;
+}
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "InspectStockLotRequest",
+  description: "The quality checker's record of a lot. Quality and best-before make it available for allocation.",
+})
+export class InspectStockLotDto {
+  @ApiProperty({ enum: STOCK_QUALITIES })
+  @IsIn(STOCK_QUALITIES, { message: `Quality must be one of: ${STOCK_QUALITIES.join(", ")}.` })
+  quality: StockQualityName;
+
+  @ApiProperty({ format: "date", example: "2026-12-10", description: "Not before the day it was stocked." })
+  @Matches(DATE, { message: "Choose the best-before date." })
+  @IsString({ message: "Choose the best-before date." })
+  bestBefore: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
+  @IsOptional()
+  @MaxLength(100, { message: "Inspector can be at most 100 characters." })
+  @IsString({ message: "Inspector must be text." })
+  @Transform(trim)
+  inspectedBy?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100, example: "Cold room 2" })
+  @IsOptional()
+  @MaxLength(100, { message: "Storage location can be at most 100 characters." })
+  @IsString({ message: "Storage location must be text." })
+  @Transform(trim)
+  storageLocation?: string | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 4 })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Max(100, { message: "Temperature must be between -50 and 100 °C." })
+  @Min(-50, { message: "Temperature must be between -50 and 100 °C." })
+  @IsNumber({ maxDecimalPlaces: 1 }, { message: "Enter the temperature (up to 1 decimal)." })
+  temperatureC?: number | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 12.5 })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @Max(100, { message: "Moisture must be between 0 and 100%." })
+  @Min(0, { message: "Moisture must be between 0 and 100%." })
+  @IsNumber({ maxDecimalPlaces: 1 }, { message: "Enter the moisture (up to 1 decimal)." })
+  moisturePct?: number | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 1000 })
+  @IsOptional()
+  @MaxLength(1000, { message: "Notes can be at most 1000 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string | null;
+}
+
+@ApiSchema({
+  name: "AllocateStockRequest",
+  description:
+    "How much of a product you need. Choose it by productId (from /api/products) or by product name for supplies " +
+    "on demands without a product. Lots that are inspected, still within best-before and not empty are used, " +
+    "smallest batch first (ties: earliest best-before), so big batches stay whole and easy to sell.",
+})
+export class AllocateStockDto {
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose a product." })
+  productId?: string;
+
+  @ApiPropertyOptional({ example: "Tomatoes", description: "Used when productId is left out." })
+  @ValidateIf((o: AllocateStockDto) => !o.productId)
+  @MaxLength(100, { message: "Product can be at most 100 characters." })
+  @MinLength(1, { message: "Choose a product." })
+  @IsString({ message: "Choose a product." })
+  @Transform(trim)
+  product?: string;
+
+  @ApiProperty({ example: 50 })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much you need (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiPropertyOptional({ maxLength: 200, description: "What it's released for (only used when releasing)." })
+  @IsOptional()
+  @MaxLength(200, { message: "Reason can be at most 200 characters." })
+  @IsString({ message: "Reason must be text." })
+  @Transform(trim)
+  reason?: string;
+}
+
+@ApiSchema({ name: "AllocationLine", description: "Take this much from this lot." })
+export class AllocationLineDto {
+  @ApiProperty({ type: StockLotDto }) lot: StockLotDto;
+  @ApiProperty({ example: 20 }) take: number;
+  @ApiProperty({ example: 0, description: "Left in the lot afterwards." }) remainingAfter: number;
+}
+
+@ApiSchema({ name: "AllocationSkipped", description: "Stock of this product that can't be allocated." })
+export class AllocationSkippedDto {
+  @ApiProperty() expiredLots: number;
+  @ApiProperty() expiredQuantity: number;
+  @ApiProperty() awaitingInspectionLots: number;
+  @ApiProperty() awaitingInspectionQuantity: number;
+}
+
+@ApiSchema({ name: "AllocationPlan", description: "Which lots cover the need, in release order." })
+export class AllocationPlanDto {
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ type: String, nullable: true, example: "kg" }) unit: string | null;
+  @ApiProperty({ example: 50 }) requested: number;
+  @ApiProperty({ example: 50 }) covered: number;
+  @ApiProperty({ example: 0 }) shortfall: number;
+  @ApiProperty({ example: 120, description: "Usable stock before this allocation." }) available: number;
+  @ApiProperty({ type: [AllocationLineDto] }) lines: AllocationLineDto[];
+  @ApiProperty({ type: AllocationSkippedDto }) skipped: AllocationSkippedDto;
+  @ApiProperty({ description: "True when the stock was released (POST /stock/allocate), false for a preview." }) released: boolean;
+}
+
+@ApiSchema({ name: "DiscardStockRequest", description: "Throw away (part of) a lot, e.g. spoiled stock." })
+export class DiscardStockDto {
+  @ApiProperty({ example: 5 })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much to discard (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiProperty({ maxLength: 200, example: "Spoiled" })
+  @MaxLength(200, { message: "Reason can be at most 200 characters." })
+  @MinLength(1, { message: "Say why it's discarded." })
+  @IsString({ message: "Say why it's discarded." })
+  @Transform(trim)
+  reason: string;
+}
+
+@ApiSchema({
+  name: "IncomingSupply",
+  description: "Stock on its way: PENDING may come in the future, AGREED is confirmed to come soon.",
+})
+export class IncomingSupplyDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ format: "uuid" }) demandId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ format: "date" }) date: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ type: Number, nullable: true }) unitPrice: number | null;
+  @ApiProperty({ enum: ["PENDING", "AGREED"] }) status: "PENDING" | "AGREED";
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+}
+
+@ApiSchema({ name: "StockInsight", description: "How a product's stock has behaved, from its lot history." })
+export class StockInsightDto {
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty() product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty() unit: string;
+  @ApiProperty({ description: "Lots received so far." }) lots: number;
+  @ApiProperty() received: number;
+  @ApiProperty({ description: "Left in stock, within best-before or not yet inspected." }) inStock: number;
+  @ApiProperty() used: number;
+  @ApiProperty() discarded: number;
+  @ApiProperty({ description: "Left in lots past their best-before." }) expired: number;
+  @ApiProperty({ description: "Discarded + expired, as % of received." }) wastePct: number;
+  @ApiProperty({ type: Number, nullable: true, description: "Average days from stocking to best-before." })
+  avgShelfLifeDays: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Average days from stocking until an emptied lot ran out." })
+  avgDaysToDeplete: number | null;
+  @ApiProperty({ description: "Accepted supplies that may still come (PENDING)." }) incomingPending: number;
+  @ApiProperty({ description: "Supplies agreed to come soon (AGREED)." }) incomingAgreed: number;
+  @ApiProperty({ format: "date", type: String, nullable: true }) lastStockedAt: string | null;
+}

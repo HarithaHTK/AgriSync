@@ -1,0 +1,133 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
+import { SESSION_COOKIE } from "../auth/auth.service.js";
+import type { User } from "../generated/prisma/client.js";
+import {
+  AllocateStockDto,
+  AllocationPlanDto,
+  DiscardStockDto,
+  IncomingSupplyDto,
+  InspectStockLotDto,
+  ListStockLotsQueryDto,
+  StockInsightDto,
+  StockLotDto,
+} from "./dto/stock.dto.js";
+import { StockService } from "./stock.service.js";
+
+@ApiTags("stock")
+@ApiCookieAuth(SESSION_COOKIE)
+@ApiUnauthorizedResponse({ description: "Not signed in." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+@UseGuards(AuthGuard)
+@Roles("BUYER")
+@Controller("stock")
+export class StockController {
+  constructor(private readonly service: StockService) {}
+
+  @Get("lots")
+  @ApiOperation({
+    summary: "Your stock lots",
+    description:
+      "Every supply marked SUPPLIED becomes a lot with a unique code. IN_STOCK (default): lots with something left, " +
+      "soonest best-before first (uninspected lots on top). HISTORY: emptied lots, most recently changed first.",
+  })
+  @ApiOkResponse({ type: [StockLotDto] })
+  @ApiBadRequestResponse({ description: "Invalid view." })
+  lots(@CurrentUser() user: User, @Query() query: ListStockLotsQueryDto): Promise<StockLotDto[]> {
+    return this.service.listLots(user, query);
+  }
+
+  @Get("lots/by-code/:code")
+  @ApiOperation({ summary: "Find a lot by the code on the physical stock", description: "Case-insensitive." })
+  @ApiOkResponse({ type: StockLotDto })
+  @ApiNotFoundResponse({ description: "None of your lots has that code." })
+  byCode(@CurrentUser() user: User, @Param("code") code: string): Promise<StockLotDto> {
+    return this.service.findByCode(user, code);
+  }
+
+  @Patch("lots/:id/inspection")
+  @ApiOperation({
+    summary: "Record a lot's quality inspection",
+    description: "Quality and best-before make the lot available for allocation. Can be updated any time.",
+  })
+  @ApiOkResponse({ type: StockLotDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or best-before is before the stocked day." })
+  @ApiNotFoundResponse({ description: "Stock lot not found." })
+  inspect(
+    @CurrentUser() user: User,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: InspectStockLotDto,
+  ): Promise<StockLotDto> {
+    return this.service.inspect(user, id, dto);
+  }
+
+  @Post("lots/:id/discard")
+  @ApiOperation({ summary: "Discard (part of) a lot", description: "For spoiled or expired stock. Counts as waste in the history." })
+  @ApiCreatedResponse({ type: StockLotDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or more than is left." })
+  @ApiNotFoundResponse({ description: "Stock lot not found." })
+  @ApiConflictResponse({ description: "The lot changed meanwhile." })
+  discard(
+    @CurrentUser() user: User,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: DiscardStockDto,
+  ): Promise<StockLotDto> {
+    return this.service.discard(user, id, dto);
+  }
+
+  @Post("allocate/preview")
+  @ApiOperation({
+    summary: "Check which lots cover a need",
+    description:
+      "Uses lots that are inspected, within best-before on today's date and not empty, smallest batch first " +
+      "(ties: earliest best-before). Changes nothing.",
+  })
+  @ApiCreatedResponse({ type: AllocationPlanDto })
+  @ApiBadRequestResponse({ description: "Validation failed." })
+  @ApiNotFoundResponse({ description: "Product not found." })
+  preview(@CurrentUser() user: User, @Body() dto: AllocateStockDto): Promise<AllocationPlanDto> {
+    return this.service.preview(user, dto);
+  }
+
+  @Post("allocate")
+  @ApiOperation({
+    summary: "Release stock for a need",
+    description: "Same plan as the preview (recomputed now), then takes each line out of its lot. Covers as much as there is.",
+  })
+  @ApiCreatedResponse({ type: AllocationPlanDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or no usable stock." })
+  @ApiNotFoundResponse({ description: "Product not found." })
+  @ApiConflictResponse({ description: "Stock changed meanwhile." })
+  allocate(@CurrentUser() user: User, @Body() dto: AllocateStockDto): Promise<AllocationPlanDto> {
+    return this.service.allocate(user, dto);
+  }
+
+  @Get("incoming")
+  @ApiOperation({
+    summary: "Stock on its way",
+    description: "Your supplies that are PENDING (accepted, may come) or AGREED (confirmed to come soon), soonest first.",
+  })
+  @ApiOkResponse({ type: [IncomingSupplyDto] })
+  incoming(@CurrentUser() user: User): Promise<IncomingSupplyDto[]> {
+    return this.service.incoming(user);
+  }
+
+  @Get("insights")
+  @ApiOperation({ summary: "How each product's stock behaved", description: "From all your lots and incoming supplies." })
+  @ApiOkResponse({ type: [StockInsightDto] })
+  insights(@CurrentUser() user: User): Promise<StockInsightDto[]> {
+    return this.service.insights(user);
+  }
+}

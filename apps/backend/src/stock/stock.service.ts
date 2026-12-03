@@ -1,0 +1,298 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma, type User } from "../generated/prisma/client.js";
+import { toDate, toIso } from "../consumption/consumption.rollup.js";
+import { PrismaService } from "../prisma/prisma.service.js";
+import type {
+  AllocateStockDto,
+  AllocationPlanDto,
+  DiscardStockDto,
+  IncomingSupplyDto,
+  InspectStockLotDto,
+  ListStockLotsQueryDto,
+  StockInsightDto,
+  StockLotDto,
+  StockLotStateName,
+} from "./dto/stock.dto.js";
+import { planAllocation } from "./stock-allocation.js";
+
+const LOT_INCLUDE = { releases: { orderBy: { releasedAt: "desc" } } } as const satisfies Prisma.StockLotInclude;
+type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
+
+const DAY_MS = 86_400_000;
+/** Lots this many days (or fewer) from best-before are flagged EXPIRING. */
+const EXPIRING_DAYS = 2;
+
+const today = () => toIso(new Date());
+const daysBetween = (fromIso: string, toIsoDay: string) => Math.round((toDate(toIsoDay).getTime() - toDate(fromIso).getTime()) / DAY_MS);
+const num = (d: Prisma.Decimal) => d.toNumber();
+const round1 = (n: number) => Math.round(n * 10) / 10;
+/** Float sums of 3-decimal quantities, back to 3 decimals. */
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+function lotState(lot: { remaining: Prisma.Decimal; bestBefore: Date | null }, day: string): StockLotStateName {
+  if (lot.remaining.lte(0)) return "DEPLETED";
+  if (!lot.bestBefore) return "AWAITING_INSPECTION";
+  const left = daysBetween(day, toIso(lot.bestBefore));
+  if (left < 0) return "EXPIRED";
+  return left <= EXPIRING_DAYS ? "EXPIRING" : "FRESH";
+}
+
+function toLotDto(l: LotRow, day = today()): StockLotDto {
+  return {
+    id: l.id,
+    code: l.code,
+    supplyId: l.supplyId,
+    productId: l.productId,
+    product: l.productName,
+    category: l.categoryName,
+    unit: l.unit,
+    supplierName: l.supplierName,
+    quantity: num(l.quantity),
+    remaining: num(l.remaining),
+    stockedAt: toIso(l.stockedAt),
+    quality: l.quality,
+    bestBefore: l.bestBefore ? toIso(l.bestBefore) : null,
+    daysLeft: l.bestBefore ? daysBetween(day, toIso(l.bestBefore)) : null,
+    state: lotState(l, day),
+    inspectedBy: l.inspectedBy,
+    inspectedAt: l.inspectedAt?.toISOString() ?? null,
+    storageLocation: l.storageLocation,
+    temperatureC: l.temperatureC ? num(l.temperatureC) : null,
+    moisturePct: l.moisturePct ? num(l.moisturePct) : null,
+    notes: l.notes,
+    releases: l.releases.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      quantity: num(r.quantity),
+      reason: r.reason,
+      releasedAt: r.releasedAt.toISOString(),
+    })),
+    createdAt: l.createdAt.toISOString(),
+  };
+}
+
+/** A buyer's stock: lots from delivered supplies, their inspection records, allocation and history. */
+@Injectable()
+export class StockService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listLots(user: User, query: ListStockLotsQueryDto): Promise<StockLotDto[]> {
+    const history = query.view === "HISTORY";
+    const rows = await this.prisma.stockLot.findMany({
+      where: { userId: user.id, remaining: history ? { lte: 0 } : { gt: 0 } },
+      include: LOT_INCLUDE,
+      orderBy: history ? [{ updatedAt: "desc" }] : [{ bestBefore: { sort: "asc", nulls: "first" } }, { stockedAt: "asc" }],
+    });
+    const day = today();
+    return rows.map((r) => toLotDto(r, day));
+  }
+
+  async findByCode(user: User, code: string): Promise<StockLotDto> {
+    const lot = await this.prisma.stockLot.findFirst({
+      where: { userId: user.id, code: { equals: code.trim(), mode: "insensitive" } },
+      include: LOT_INCLUDE,
+    });
+    if (!lot) throw new NotFoundException("No stock lot with that code.");
+    return toLotDto(lot);
+  }
+
+  async inspect(user: User, id: string, dto: InspectStockLotDto): Promise<StockLotDto> {
+    const lot = await this.prisma.stockLot.findFirst({ where: { id, userId: user.id } });
+    if (!lot) throw new NotFoundException("Stock lot not found.");
+    if (toIso(toDate(dto.bestBefore)) !== dto.bestBefore) throw new BadRequestException("Choose a valid best-before date.");
+    if (dto.bestBefore < toIso(lot.stockedAt)) throw new BadRequestException("Best-before can't be before the day it was stocked.");
+    const updated = await this.prisma.stockLot.update({
+      where: { id },
+      data: {
+        quality: dto.quality,
+        bestBefore: toDate(dto.bestBefore),
+        inspectedAt: new Date(),
+        ...(dto.inspectedBy !== undefined ? { inspectedBy: dto.inspectedBy || null } : {}),
+        ...(dto.storageLocation !== undefined ? { storageLocation: dto.storageLocation || null } : {}),
+        ...(dto.temperatureC !== undefined ? { temperatureC: dto.temperatureC } : {}),
+        ...(dto.moisturePct !== undefined ? { moisturePct: dto.moisturePct } : {}),
+        ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
+      },
+      include: LOT_INCLUDE,
+    });
+    return toLotDto(updated);
+  }
+
+  async discard(user: User, id: string, dto: DiscardStockDto): Promise<StockLotDto> {
+    const lot = await this.prisma.stockLot.findFirst({ where: { id, userId: user.id } });
+    if (!lot) throw new NotFoundException("Stock lot not found.");
+    const quantity = new Prisma.Decimal(dto.quantity);
+    if (quantity.gt(lot.remaining)) throw new BadRequestException(`Only ${num(lot.remaining)} ${lot.unit} is left in this lot.`);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.stockLot.updateMany({
+        where: { id, remaining: { gte: quantity } },
+        data: { remaining: { decrement: quantity } },
+      });
+      if (count === 0) throw new ConflictException("This lot changed meanwhile. Reload and try again.");
+      await tx.stockRelease.create({ data: { lotId: id, kind: "DISCARDED", quantity, reason: dto.reason } });
+      return tx.stockLot.findUniqueOrThrow({ where: { id }, include: LOT_INCLUDE });
+    });
+    return toLotDto(updated);
+  }
+
+  /** The buyer's lots of the product being allocated: by product id (and same-named lots without one) or by name. */
+  private async lotsFor(tx: Prisma.TransactionClient, user: User, dto: AllocateStockDto) {
+    let name = dto.product ?? "";
+    let unit: string | null = null;
+    if (dto.productId) {
+      const product = await tx.product.findFirst({ where: { id: dto.productId, userId: user.id }, select: { name: true, unit: true } });
+      if (!product) throw new NotFoundException("Product not found.");
+      name = product.name;
+      unit = product.unit;
+    }
+    const sameName = { productName: { equals: name, mode: "insensitive" as const } };
+    const lots = await tx.stockLot.findMany({
+      where: {
+        userId: user.id,
+        remaining: { gt: 0 },
+        OR: dto.productId ? [{ productId: dto.productId }, { productId: null, ...sameName }] : [sameName],
+      },
+      include: LOT_INCLUDE,
+    });
+    // Quantities only add up within one unit: the product's own, else the most recent lot's.
+    unit ??= lots.reduce<LotRow | null>((a, l) => (!a || l.stockedAt > a.stockedAt ? l : a), null)?.unit ?? null;
+    return { name, unit, lots: lots.filter((l) => l.unit === unit) };
+  }
+
+  private async plan(tx: Prisma.TransactionClient, user: User, dto: AllocateStockDto, released: boolean) {
+    const day = today();
+    const { name, unit, lots } = await this.lotsFor(tx, user, dto);
+    const requested = new Prisma.Decimal(dto.quantity);
+    const plan = planAllocation(lots, requested, day);
+    const sum = (ls: LotRow[]) => num(ls.reduce((s, l) => s.add(l.remaining), new Prisma.Decimal(0)));
+    const result: AllocationPlanDto = {
+      product: name,
+      unit,
+      requested: num(requested),
+      covered: num(plan.covered),
+      shortfall: num(plan.shortfall),
+      available: num(plan.available),
+      lines: plan.lines.map(({ lot, take }) => ({
+        lot: toLotDto(lot, day),
+        take: num(take),
+        remainingAfter: num(lot.remaining.sub(take)),
+      })),
+      skipped: {
+        expiredLots: plan.expired.length,
+        expiredQuantity: sum(plan.expired),
+        awaitingInspectionLots: plan.awaitingInspection.length,
+        awaitingInspectionQuantity: sum(plan.awaitingInspection),
+      },
+      released,
+    };
+    return { plan, dto: result };
+  }
+
+  /** Which lots would cover the need, without changing anything. */
+  async preview(user: User, dto: AllocateStockDto): Promise<AllocationPlanDto> {
+    return (await this.plan(this.prisma, user, dto, false)).dto;
+  }
+
+  /** Releases the planned quantities from their lots (recomputed and re-checked inside the transaction). */
+  async allocate(user: User, dto: AllocateStockDto): Promise<AllocationPlanDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const { plan, dto: result } = await this.plan(tx, user, dto, true);
+      if (plan.lines.length === 0) throw new BadRequestException("There's no usable stock of this product to release.");
+      for (const { lot, take } of plan.lines) {
+        const { count } = await tx.stockLot.updateMany({
+          where: { id: lot.id, remaining: { gte: take } },
+          data: { remaining: { decrement: take } },
+        });
+        if (count === 0) throw new ConflictException("Stock changed meanwhile. Check stock again.");
+        await tx.stockRelease.create({ data: { lotId: lot.id, kind: "USED", quantity: take, reason: dto.reason || null } });
+      }
+      return result;
+    });
+  }
+
+  /** Accepted supplies still on their way: PENDING (may come) and AGREED (confirmed to come soon). */
+  async incoming(user: User): Promise<IncomingSupplyDto[]> {
+    const rows = await this.prisma.supply.findMany({
+      where: { userId: user.id, status: { in: ["PENDING", "AGREED"] } },
+      include: { demand: { select: { productId: true, productName: true, unit: true, product: { select: { category: { select: { name: true } } } } } } },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    });
+    return rows.map((s) => ({
+      id: s.id,
+      demandId: s.demandId,
+      productId: s.demand.productId,
+      product: s.demand.productName,
+      category: s.demand.product?.category?.name ?? null,
+      unit: s.demand.unit,
+      supplierName: s.supplierName,
+      date: toIso(s.date),
+      quantity: num(s.quantity),
+      unitPrice: s.unitPrice ? num(s.unitPrice) : null,
+      status: s.status as "PENDING" | "AGREED",
+      notes: s.notes,
+    }));
+  }
+
+  /** How each product's stock behaved: shelf life, how fast lots run out, waste, and what's still coming. */
+  async insights(user: User): Promise<StockInsightDto[]> {
+    const day = today();
+    const [lots, incoming] = await Promise.all([
+      this.prisma.stockLot.findMany({ where: { userId: user.id }, include: LOT_INCLUDE }),
+      this.incoming(user),
+    ]);
+    const keyOf = (productId: string | null, name: string, unit: string) => `${productId ?? name.toLowerCase()}|${unit}`;
+    const groups = new Map<string, StockInsightDto & { shelf: number[]; deplete: number[] }>();
+    const group = (productId: string | null, product: string, category: string | null, unit: string) => {
+      const key = keyOf(productId, product, unit);
+      let g = groups.get(key);
+      if (!g) {
+        g = {
+          productId, product, category, unit, lots: 0, received: 0, inStock: 0, used: 0, discarded: 0, expired: 0,
+          wastePct: 0, avgShelfLifeDays: null, avgDaysToDeplete: null, incomingPending: 0, incomingAgreed: 0,
+          lastStockedAt: null, shelf: [], deplete: [],
+        };
+        groups.set(key, g);
+      }
+      return g;
+    };
+
+    for (const l of lots) {
+      const g = group(l.productId, l.productName, l.categoryName, l.unit);
+      const stocked = toIso(l.stockedAt);
+      g.lots++;
+      g.received += num(l.quantity);
+      if (!g.lastStockedAt || stocked > g.lastStockedAt) g.lastStockedAt = stocked;
+      for (const r of l.releases) {
+        if (r.kind === "USED") g.used += num(r.quantity);
+        else g.discarded += num(r.quantity);
+      }
+      const state = lotState(l, day);
+      if (state === "EXPIRED") g.expired += num(l.remaining);
+      else g.inStock += num(l.remaining);
+      if (l.bestBefore) g.shelf.push(daysBetween(stocked, toIso(l.bestBefore)));
+      if (state === "DEPLETED" && l.releases.length) g.deplete.push(daysBetween(stocked, toIso(l.releases[0].releasedAt)));
+    }
+    for (const s of incoming) {
+      const g = group(s.productId, s.product, s.category, s.unit);
+      if (s.status === "AGREED") g.incomingAgreed += s.quantity;
+      else g.incomingPending += s.quantity;
+    }
+
+    const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+    return [...groups.values()]
+      .map(({ shelf, deplete, ...g }) => ({
+        ...g,
+        received: round3(g.received),
+        inStock: round3(g.inStock),
+        used: round3(g.used),
+        discarded: round3(g.discarded),
+        expired: round3(g.expired),
+        incomingPending: round3(g.incomingPending),
+        incomingAgreed: round3(g.incomingAgreed),
+        wastePct: g.received ? round1(((g.discarded + g.expired) / g.received) * 100) : 0,
+        avgShelfLifeDays: avg(shelf),
+        avgDaysToDeplete: avg(deplete),
+      }))
+      .sort((a, b) => a.product.localeCompare(b.product));
+  }
+}
