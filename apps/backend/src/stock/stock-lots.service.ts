@@ -6,12 +6,12 @@ import { toIso } from "../consumption/consumption.rollup.js";
 /** Crockford base32 without look-alikes (no I, L, O, U), so codes are easy to read off a label. */
 const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-/** A fresh lot code like LOT-261203-7KQ4MD (the stocked day + 6 random characters). */
-export function newLotCode(stockedAt: Date): string {
-  const day = toIso(stockedAt).slice(2).replaceAll("-", "");
+/** A fresh code like LOT-261203-7KQ4MD: a prefix, the day (YYMMDD) and 6 random characters. */
+export function newCode(prefix: "LOT" | "REL", day: Date): string {
+  const ymd = toIso(day).slice(2).replaceAll("-", "");
   let suffix = "";
   for (let i = 0; i < 6; i++) suffix += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
-  return `LOT-${day}-${suffix}`;
+  return `${prefix}-${ymd}-${suffix}`;
 }
 
 type SupplyForLot = {
@@ -37,7 +37,7 @@ export class StockLotsService {
       ? await tx.product.findUnique({ where: { id: supply.demand.productId }, select: { category: { select: { name: true } } } })
       : null;
     for (let attempt = 0; ; attempt++) {
-      const code = newLotCode(stockedAt);
+      const code = newCode("LOT", stockedAt);
       if (attempt < 5 && (await tx.stockLot.findUnique({ where: { code }, select: { id: true } }))) continue;
       await tx.stockLot.create({
         data: {

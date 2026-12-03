@@ -563,6 +563,38 @@ export interface AllocationPlan {
   lines: AllocationLine[];
   skipped: { expiredLots: number; expiredQuantity: number; awaitingInspectionLots: number; awaitingInspectionQuantity: number };
   released: boolean;
+  /** The saved release; null for a preview. */
+  allocationId: string | null;
+  code: string | null;
+}
+
+/** One line of a release plan, as it was when released. */
+export interface StockAllocationLine {
+  releaseId: string;
+  lotId: string;
+  lotCode: string;
+  supplierName: string;
+  stockedAt: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  take: number;
+  remainingAfter: number | null;
+}
+
+/** A release from stock and its release plan (lines in the order the lots were used). */
+export interface StockAllocation {
+  id: string;
+  code: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  requested: number;
+  covered: number;
+  shortfall: number;
+  reason: string | null;
+  releasedAt: string;
+  lines: StockAllocationLine[];
 }
 
 /** An accepted supply on its way: PENDING may come, AGREED is confirmed. */

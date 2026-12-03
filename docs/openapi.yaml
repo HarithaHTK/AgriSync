@@ -2513,6 +2513,31 @@ paths:
       summary: Release stock for a need
       tags:
         - stock
+  /api/stock/allocations:
+    get:
+      description: >-
+        Every release (POST /stock/allocate) with its release plan: the lots used, in order, as they
+        were then. Newest first.
+      operationId: allocations
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockAllocation'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Your releases from stock
+      tags:
+        - stock
   /api/stock/incoming:
     get:
       description: >-
@@ -5630,6 +5655,16 @@ components:
         released:
           type: boolean
           description: True when the stock was released (POST /stock/allocate), false for a preview.
+        allocationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The saved release (see /stock/allocations); null for a preview.
+        code:
+          type: string
+          nullable: true
+          example: REL-261203-4T9KQB
+          description: The release's code; null for a preview.
       description: Which lots cover the need, in release order.
       required:
         - product
@@ -5641,6 +5676,111 @@ components:
         - lines
         - skipped
         - released
+        - allocationId
+        - code
+    StockAllocationLine:
+      type: object
+      properties:
+        releaseId:
+          type: string
+          format: uuid
+        lotId:
+          type: string
+          format: uuid
+        lotCode:
+          type: string
+          example: LOT-261203-7KQ4MD
+        supplierName:
+          type: string
+        stockedAt:
+          type: string
+          format: date
+        quality:
+          type: string
+          enum:
+            - EXCELLENT
+            - GOOD
+            - FAIR
+            - POOR
+          nullable: true
+          description: Quality when released.
+        bestBefore:
+          type: string
+          format: date
+          nullable: true
+          description: Best-before when released.
+        take:
+          type: number
+          example: 30
+        remainingAfter:
+          type: number
+          nullable: true
+          example: 0
+          description: Left in the lot right after.
+      description: One line of a release plan, as it was when released.
+      required:
+        - releaseId
+        - lotId
+        - lotCode
+        - supplierName
+        - stockedAt
+        - quality
+        - bestBefore
+        - take
+        - remainingAfter
+    StockAllocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: REL-261203-4T9KQB
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          example: kg
+        requested:
+          type: number
+        covered:
+          type: number
+        shortfall:
+          type: number
+        reason:
+          type: string
+          nullable: true
+        releasedAt:
+          type: string
+          format: date-time
+        lines:
+          description: In the order the lots were used (smallest batch first).
+          type: array
+          items:
+            $ref: '#/components/schemas/StockAllocationLine'
+      description: A release from stock and its release plan.
+      required:
+        - id
+        - code
+        - productId
+        - product
+        - category
+        - unit
+        - requested
+        - covered
+        - shortfall
+        - reason
+        - releasedAt
+        - lines
     IncomingSupply:
       type: object
       properties:

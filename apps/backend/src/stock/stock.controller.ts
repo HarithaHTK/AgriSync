@@ -21,6 +21,7 @@ import {
   IncomingSupplyDto,
   InspectStockLotDto,
   ListStockLotsQueryDto,
+  StockAllocationDto,
   StockInsightDto,
   StockLotDto,
 } from "./dto/stock.dto.js";
@@ -112,6 +113,16 @@ export class StockController {
   @ApiConflictResponse({ description: "Stock changed meanwhile." })
   allocate(@CurrentUser() user: User, @Body() dto: AllocateStockDto): Promise<AllocationPlanDto> {
     return this.service.allocate(user, dto);
+  }
+
+  @Get("allocations")
+  @ApiOperation({
+    summary: "Your releases from stock",
+    description: "Every release (POST /stock/allocate) with its release plan: the lots used, in order, as they were then. Newest first.",
+  })
+  @ApiOkResponse({ type: [StockAllocationDto] })
+  allocations(@CurrentUser() user: User): Promise<StockAllocationDto[]> {
+    return this.service.listAllocations(user);
   }
 
   @Get("incoming")

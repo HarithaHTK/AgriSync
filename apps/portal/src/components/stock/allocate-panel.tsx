@@ -36,7 +36,8 @@ export function AllocatePanel({
   categories: ProductCategory[];
   /** In-stock lots, to show how much of each product there is. */
   lots: StockLot[];
-  onReleased: (detail: string) => void;
+  /** After a release: what happened, and the saved release to show. */
+  onReleased: (detail: string, allocationId: string | null) => void;
 }) {
   const [category, setCategory] = useState<string>(ALL);
   const [product, setProduct] = useState<string | null>(null);
@@ -122,8 +123,9 @@ export function AllocatePanel({
     setQuantity(null);
     setReason("");
     onReleased(
-      `Released ${formatQty(p.covered)} ${p.unit ?? ""} of ${p.product} from ${p.lines.length} lot${p.lines.length === 1 ? "" : "s"}` +
+      `${p.code ? `${p.code}: released` : "Released"} ${formatQty(p.covered)} ${p.unit ?? ""} of ${p.product} from ${p.lines.length} lot${p.lines.length === 1 ? "" : "s"}` +
         (p.shortfall > 0 ? `; ${formatQty(p.shortfall)} ${p.unit ?? ""} still short.` : "."),
+      p.allocationId,
     );
   }
 

@@ -9,14 +9,46 @@ import type {
   IncomingSupplyDto,
   InspectStockLotDto,
   ListStockLotsQueryDto,
+  StockAllocationDto,
   StockInsightDto,
   StockLotDto,
   StockLotStateName,
 } from "./dto/stock.dto.js";
 import { planAllocation } from "./stock-allocation.js";
+import { newCode } from "./stock-lots.service.js";
 
 const LOT_INCLUDE = { releases: { orderBy: { releasedAt: "desc" } } } as const satisfies Prisma.StockLotInclude;
 type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
+
+const ALLOCATION_INCLUDE = {
+  releases: { orderBy: { position: "asc" }, include: { lot: { select: { code: true, supplierName: true, stockedAt: true } } } },
+} as const satisfies Prisma.StockAllocationInclude;
+type AllocationRow = Prisma.StockAllocationGetPayload<{ include: typeof ALLOCATION_INCLUDE }>;
+
+const toAllocationDto = (a: AllocationRow): StockAllocationDto => ({
+  id: a.id,
+  code: a.code,
+  productId: a.productId,
+  product: a.productName,
+  category: a.categoryName,
+  unit: a.unit,
+  requested: a.requested.toNumber(),
+  covered: a.covered.toNumber(),
+  shortfall: a.shortfall.toNumber(),
+  reason: a.reason,
+  releasedAt: a.createdAt.toISOString(),
+  lines: a.releases.map((r) => ({
+    releaseId: r.id,
+    lotId: r.lotId,
+    lotCode: r.lot.code,
+    supplierName: r.lot.supplierName,
+    stockedAt: toIso(r.lot.stockedAt),
+    quality: r.quality,
+    bestBefore: r.bestBefore ? toIso(r.bestBefore) : null,
+    take: r.quantity.toNumber(),
+    remainingAfter: r.remainingAfter?.toNumber() ?? null,
+  })),
+});
 
 const DAY_MS = 86_400_000;
 /** Lots this many days (or fewer) from best-before are flagged EXPIRING. */
@@ -184,6 +216,8 @@ export class StockService {
         awaitingInspectionQuantity: sum(plan.awaitingInspection),
       },
       released,
+      allocationId: null,
+      code: null,
     };
     return { plan, dto: result };
   }
@@ -198,16 +232,56 @@ export class StockService {
     return this.prisma.$transaction(async (tx) => {
       const { plan, dto: result } = await this.plan(tx, user, dto, true);
       if (plan.lines.length === 0) throw new BadRequestException("There's no usable stock of this product to release.");
-      for (const { lot, take } of plan.lines) {
+      const first = plan.lines[0].lot;
+      const now = new Date();
+      let code = newCode("REL", now);
+      for (let i = 0; i < 5 && (await tx.stockAllocation.findUnique({ where: { code }, select: { id: true } })); i++) code = newCode("REL", now);
+      const allocation = await tx.stockAllocation.create({
+        data: {
+          code,
+          userId: user.id,
+          productId: dto.productId ?? first.productId,
+          productName: result.product || first.productName,
+          categoryName: first.categoryName,
+          unit: result.unit ?? first.unit,
+          requested: dto.quantity,
+          covered: plan.covered,
+          shortfall: plan.shortfall,
+          reason: dto.reason || null,
+        },
+      });
+      for (const [i, { lot, take }] of plan.lines.entries()) {
         const { count } = await tx.stockLot.updateMany({
           where: { id: lot.id, remaining: { gte: take } },
           data: { remaining: { decrement: take } },
         });
         if (count === 0) throw new ConflictException("Stock changed meanwhile. Check stock again.");
-        await tx.stockRelease.create({ data: { lotId: lot.id, kind: "USED", quantity: take, reason: dto.reason || null } });
+        await tx.stockRelease.create({
+          data: {
+            lotId: lot.id,
+            allocationId: allocation.id,
+            position: i + 1,
+            kind: "USED",
+            quantity: take,
+            remainingAfter: lot.remaining.sub(take),
+            quality: lot.quality,
+            bestBefore: lot.bestBefore,
+            reason: dto.reason || null,
+          },
+        });
       }
-      return result;
+      return { ...result, allocationId: allocation.id, code: allocation.code };
     });
+  }
+
+  /** Every release from stock with its release plan, newest first. */
+  async listAllocations(user: User): Promise<StockAllocationDto[]> {
+    const rows = await this.prisma.stockAllocation.findMany({
+      where: { userId: user.id },
+      include: ALLOCATION_INCLUDE,
+      orderBy: { createdAt: "desc" },
+    });
+    return rows.map(toAllocationDto);
   }
 
   /** Accepted supplies still on their way: PENDING (may come) and AGREED (confirmed to come soon). */

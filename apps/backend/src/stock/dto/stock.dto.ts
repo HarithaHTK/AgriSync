@@ -182,6 +182,10 @@ export class AllocationPlanDto {
   @ApiProperty({ type: [AllocationLineDto] }) lines: AllocationLineDto[];
   @ApiProperty({ type: AllocationSkippedDto }) skipped: AllocationSkippedDto;
   @ApiProperty({ description: "True when the stock was released (POST /stock/allocate), false for a preview." }) released: boolean;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The saved release (see /stock/allocations); null for a preview." })
+  allocationId: string | null;
+  @ApiProperty({ type: String, nullable: true, example: "REL-261203-4T9KQB", description: "The release's code; null for a preview." })
+  code: string | null;
 }
 
 @ApiSchema({ name: "DiscardStockRequest", description: "Throw away (part of) a lot, e.g. spoiled stock." })
@@ -239,4 +243,34 @@ export class StockInsightDto {
   @ApiProperty({ description: "Accepted supplies that may still come (PENDING)." }) incomingPending: number;
   @ApiProperty({ description: "Supplies agreed to come soon (AGREED)." }) incomingAgreed: number;
   @ApiProperty({ format: "date", type: String, nullable: true }) lastStockedAt: string | null;
+}
+
+@ApiSchema({ name: "StockAllocationLine", description: "One line of a release plan, as it was when released." })
+export class StockAllocationLineDto {
+  @ApiProperty({ format: "uuid" }) releaseId: string;
+  @ApiProperty({ format: "uuid" }) lotId: string;
+  @ApiProperty({ example: "LOT-261203-7KQ4MD" }) lotCode: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ format: "date" }) stockedAt: string;
+  @ApiProperty({ enum: STOCK_QUALITIES, nullable: true, description: "Quality when released." }) quality: StockQualityName | null;
+  @ApiProperty({ format: "date", type: String, nullable: true, description: "Best-before when released." }) bestBefore: string | null;
+  @ApiProperty({ example: 30 }) take: number;
+  @ApiProperty({ type: Number, nullable: true, example: 0, description: "Left in the lot right after." }) remainingAfter: number | null;
+}
+
+@ApiSchema({ name: "StockAllocation", description: "A release from stock and its release plan." })
+export class StockAllocationDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "REL-261203-4T9KQB" }) code: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty() requested: number;
+  @ApiProperty() covered: number;
+  @ApiProperty() shortfall: number;
+  @ApiProperty({ type: String, nullable: true }) reason: string | null;
+  @ApiProperty({ format: "date-time" }) releasedAt: string;
+  @ApiProperty({ type: [StockAllocationLineDto], description: "In the order the lots were used (smallest batch first)." })
+  lines: StockAllocationLineDto[];
 }

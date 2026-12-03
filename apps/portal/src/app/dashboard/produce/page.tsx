@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { StockTabs } from "@/components/stock/stock-tabs";
 import { stockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockInsight, StockLot } from "@/lib/types";
+import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockInsight, StockLot } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync" };
 
@@ -21,9 +21,10 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function BuyerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [lots, history, incoming, insights, products, categories, offers] = await Promise.all([
+  const [lots, history, releases, incoming, insights, products, categories, offers] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<StockLot>("/api/stock/lots?view=HISTORY"),
+    load<StockAllocation>("/api/stock/allocations"),
     load<IncomingSupply>("/api/stock/incoming"),
     load<StockInsight>("/api/stock/insights"),
     load<Product>("/api/products"),
@@ -34,6 +35,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
     [
       [lots, "stock"],
       [history, "stock history"],
+      [releases, "releases"],
       [incoming, "incoming supplies"],
       [insights, "stock insights"],
       [products, "products"],
@@ -48,7 +50,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title="My stocks"
-        subtitle="Allocate stock you need, track lots and their quality, and see what's on its way"
+        subtitle="Allocate stock you need, see what was released, track lots and their quality, and what's on its way"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "My stocks" }]}
       />
       {failed.length > 0 && (
@@ -58,6 +60,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
         initialTab={stockTabOf(raw)}
         lots={lots.data}
         history={history.data}
+        releases={releases.data}
         incoming={incoming.data}
         insights={insights.data}
         products={products.data}
