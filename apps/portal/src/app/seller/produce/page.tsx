@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { ProduceOffer } from "@/lib/types";
 
-export const metadata: Metadata = { title: "My produce · AgriSync Seller" };
+export const metadata: Metadata = { title: "My stocks · AgriSync Seller" };
 
 /** The seller's produce offers in the market, and the requests on them. */
 export default async function SellerProducePage() {
@@ -16,9 +16,9 @@ export default async function SellerProducePage() {
   return (
     <>
       <PageHeader
-        title="My produce"
+        title="My stocks"
         subtitle="Stock you have ready to sell, and buyers' requests for it"
-        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "My produce" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "My stocks" }]}
       />
       {!res?.ok && (
         <Message

@@ -68,7 +68,7 @@ const PURPOSE_OPTIONS: { label: string; value: Purpose; icon: string }[] = [
 /**
  * A buyer requests part of an offer for one of their demands; a seller for one of their orders or for their own
  * stock. The poster reviews it; accepting adds it to the buyer's supplies (or the seller's order) at the offer's
- * price, or (stock) it's the seller's to list under My produce.
+ * price, or (stock) it's the seller's to list under My stocks.
  */
 export function OfferRequestDialog({
   offer,
@@ -170,7 +170,7 @@ export function OfferRequestDialog({
             {viewer === "BUYER"
               ? "The poster reviews your request. If they accept, it's added to your supplies for that demand at their price."
               : forStock
-                ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price; list it under My produce to sell it on.`
+                ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price; list it under My stocks to sell it on.`
                 : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, they're added to your order as a confirmed supplier at their price.`}
           </small>
         </div>

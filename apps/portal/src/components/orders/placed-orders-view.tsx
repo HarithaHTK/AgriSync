@@ -33,7 +33,7 @@ export const isPlacedOpen = (r: OfferRequest) =>
 
 /**
  * Orders a seller or supplier placed: their accepted requests on sellers' stock and suppliers' produce. For an order,
- * the purchase is a supplier piece on that order (tracked there); for their stock, it's theirs to list under My produce.
+ * the purchase is a supplier piece on that order (tracked there); for their stock, it's theirs to list under My stocks.
  */
 export function PlacedOrdersView({
   placed,
@@ -77,7 +77,7 @@ export function PlacedOrdersView({
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
           Stock you bought from sellers and suppliers in the Market. Bought for an order, it&apos;s a supplier on that order: track it
-          there. Bought for your own stock, list it under My produce to sell it on.
+          there. Bought for your own stock, list it under My stocks to sell it on.
         </p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
@@ -150,7 +150,7 @@ export function PlacedOrdersView({
             body={(r: OfferRequest) =>
               r.purpose === "STOCK" ? (
                 r.stockOfferId ? (
-                  <Tag value="Listed in My produce" icon="pi pi-megaphone" severity="success" className="white-space-nowrap" />
+                  <Tag value="Listed in My stocks" icon="pi pi-megaphone" severity="success" className="white-space-nowrap" />
                 ) : (
                   <Tag value="Bought for stock" icon="pi pi-warehouse" severity="info" className="white-space-nowrap" />
                 )
@@ -168,7 +168,7 @@ export function PlacedOrdersView({
               r.purpose === "STOCK" ? (
                 r.stockOfferId ? (
                   <Link href={`${basePath}/produce`}>
-                    <Button type="button" label="My produce" icon="pi pi-angle-right" iconPos="right" size="small" text />
+                    <Button type="button" label="My stocks" icon="pi pi-angle-right" iconPos="right" size="small" text />
                   </Link>
                 ) : (
                   <Button type="button" label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} />
@@ -189,7 +189,7 @@ export function PlacedOrdersView({
           onClose={() => setListing(null)}
           onSaved={(o) => {
             setListing(null);
-            toast.current?.show({ severity: "success", summary: "Listed", detail: `Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My produce. Add it to the market from there when you're ready.`, life: 5000 });
+            toast.current?.show({ severity: "success", summary: "Listed", detail: `Listed ${qtyOf(o.unit)(o.quantity)} of ${o.product} in My stocks. Add it to the market from there when you're ready.`, life: 5000 });
             router.refresh();
           }}
         />

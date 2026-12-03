@@ -61,34 +61,34 @@ const COPY = {
     buyers: {
       title: "Buyers' stock",
       intro:
-        "Extra stock buyers want to sell. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or for your own stock to list under My produce.",
+        "Extra stock buyers want to sell. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
     },
     sellers: {
       title: "Other sellers' stock",
       intro:
-        "Stock other sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My produce.",
+        "Stock other sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
     suppliers: {
       title: "Supplier produce",
       intro:
-        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of an offer for one of your orders (the supplier is added to the order as a confirmed supplier), or for your own stock to list under My produce.",
+        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of an offer for one of your orders (the supplier is added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
     },
   },
   SUPPLIER: {
     buyers: {
       title: "Buyers' stock",
       intro:
-        "Extra stock buyers want to sell. Request part of it to cover a shortfall on one of your orders, or for your own stock to list under My produce.",
+        "Extra stock buyers want to sell. Request part of it to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
     },
     sellers: {
       title: "Sellers' stock",
       intro:
-        "Stock sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My produce.",
+        "Stock sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
     suppliers: {
       title: "Supplier produce",
       intro:
-        "Produce other suppliers have grown that no seller or buyer has taken yet. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My produce.",
+        "Produce other suppliers have grown that no seller or buyer has taken yet. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
     },
   },
 } as const;
