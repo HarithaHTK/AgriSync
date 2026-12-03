@@ -95,6 +95,10 @@ export function StockTabs({
           products={products}
           categories={categories}
           lots={lots}
+          onNotify={(r) => {
+            toast.current?.show({ severity: r.severity, summary: r.summary, detail: r.detail, life: 7000 });
+            router.refresh();
+          }}
           onReleased={(detail, allocationId) => {
             setOpenRelease(allocationId);
             choose("released");

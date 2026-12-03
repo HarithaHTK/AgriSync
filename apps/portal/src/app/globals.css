@@ -216,6 +216,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-tabs.p-tabview .p-tabview-nav li { display: flex; }
 .app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { flex: 1; }
 .app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
+/* The shortage row closing a release plan on My stocks → Allocate. */
+.app-table.p-datatable .p-datatable-tbody > tr.app-shortage-row { background: color-mix(in srgb, var(--red-500) 6%, transparent); }
 .app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }
 
 /* ---- Expandable period rows (components/consumption/consumption-view.tsx) ---- */

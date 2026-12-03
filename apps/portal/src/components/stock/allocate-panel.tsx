@@ -17,6 +17,7 @@ import { toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
+import { ShortageDemandDialog, type ShortageResult } from "./shortage-demand-dialog";
 import { QUALITY_LABELS, QUALITY_SEVERITY, spareLabel } from "./stock-utils";
 
 const ALL = "__all";
@@ -34,6 +35,7 @@ export function AllocatePanel({
   categories,
   lots,
   onReleased,
+  onNotify,
 }: {
   products: Product[];
   categories: ProductCategory[];
@@ -41,6 +43,8 @@ export function AllocatePanel({
   lots: StockLot[];
   /** After a release: what happened, and the saved release to show. */
   onReleased: (detail: string, allocationId: string | null) => void;
+  /** Other outcomes (e.g. a demand added for a shortage). */
+  onNotify: (result: ShortageResult) => void;
 }) {
   const [category, setCategory] = useState<string>(ALL);
   const [product, setProduct] = useState<string | null>(null);
@@ -51,6 +55,11 @@ export function AllocatePanel({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
+  const [shortageOpen, setShortageOpen] = useState(false);
+  /** The plan a demand was already added for, so the same shortage isn't added twice. */
+  const [demandFor, setDemandFor] = useState<AllocationPlan | null>(null);
+  /** Demands need one of the buyer's products; stock on demands without one is chosen by name. */
+  const demandProductId = product && !product.startsWith(NAME_PREFIX) ? product : null;
 
   /** Stock per product option (product id or lower-cased name) and unit. */
   const stockOf = useMemo(() => {
@@ -214,7 +223,27 @@ export function AllocatePanel({
         </form>
       </SectionCard>
 
-      {plan && <PlanView plan={plan} busy={busy} onRelease={() => setConfirming(true)} />}
+      {plan && (
+        <PlanView
+          plan={plan}
+          busy={busy}
+          onRelease={() => setConfirming(true)}
+          shortage={{ canAdd: !!demandProductId, added: demandFor === plan, onAdd: () => setShortageOpen(true) }}
+        />
+      )}
+
+      {shortageOpen && plan && demandProductId && (
+        <ShortageDemandDialog
+          plan={plan}
+          productId={demandProductId}
+          onClose={() => setShortageOpen(false)}
+          onDone={(result) => {
+            setShortageOpen(false);
+            setDemandFor(plan);
+            onNotify(result);
+          }}
+        />
+      )}
 
       {confirming && plan && (
         <Dialog
@@ -255,8 +284,29 @@ export function AllocatePanel({
   );
 }
 
-function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boolean; onRelease: () => void }) {
+/**
+ * The missing quantity, shown as the plan's last row. Its state lives in the row data: the table's cells are memoized
+ * on row data, so a change kept only in a cell renderer's closure wouldn't re-render them.
+ */
+type ShortageRow = { shortage: number; canAdd: boolean; added: boolean };
+type PlanRow = AllocationLine | ShortageRow;
+const isShortage = (r: PlanRow): r is ShortageRow => "shortage" in r;
+const NOT_IN_STOCK = <span className="text-color-secondary">Not in stock</span>;
+
+function PlanView({
+  plan,
+  busy,
+  onRelease,
+  shortage,
+}: {
+  plan: AllocationPlan;
+  busy: boolean;
+  onRelease: () => void;
+  shortage: { canAdd: boolean; added: boolean; onAdd: () => void };
+}) {
   const u = plan.unit ?? "";
+  const rows: PlanRow[] =
+    plan.shortfall > 0 ? [...plan.lines, { shortage: plan.shortfall, canAdd: shortage.canAdd, added: shortage.added }] : plan.lines;
   const { skipped, incoming } = plan;
   const by = formatDue(plan.neededOn, true);
   return (
@@ -310,24 +360,70 @@ function PlanView({ plan, busy, onRelease }: { plan: AllocationPlan; busy: boole
           />
         )}
       </div>
-      <DataTable value={plan.lines} dataKey="lot.id" className="app-table mt-2" emptyMessage="No usable stock of this product.">
-        <Column header="#" body={(_: AllocationLine, o) => o.rowIndex + 1} style={{ width: "3rem" }} />
-        <Column header="Code" body={(l: AllocationLine) => <span className="font-semibold" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>{l.lot.code}</span>} />
-        <Column header="Stocked" body={(l: AllocationLine) => formatDue(l.lot.stockedAt, true)} />
-        <Column header="Quality" body={(l: AllocationLine) => l.lot.quality && <Tag value={QUALITY_LABELS[l.lot.quality]} severity={QUALITY_SEVERITY[l.lot.quality]} />} />
+      <DataTable
+        value={rows}
+        dataKey={(r: PlanRow) => (isShortage(r) ? "shortage" : r.lot.id)}
+        className="app-table mt-2"
+        rowClassName={(r: PlanRow) => (isShortage(r) ? "app-shortage-row" : "")}
+        emptyMessage="No usable stock of this product."
+      >
+        <Column header="#" body={(r: PlanRow, o) => (isShortage(r) ? <i className="pi pi-exclamation-triangle text-red-500" /> : o.rowIndex + 1)} style={{ width: "3rem" }} />
+        <Column
+          header="Code"
+          body={(r: PlanRow) =>
+            isShortage(r) ? (
+              <Tag value="Shortage" severity="danger" icon="pi pi-minus-circle" />
+            ) : (
+              <span className="font-semibold" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>{r.lot.code}</span>
+            )
+          }
+        />
+        <Column header="Stocked" body={(r: PlanRow) => (isShortage(r) ? NOT_IN_STOCK : formatDue(r.lot.stockedAt, true))} />
+        <Column header="Quality" body={(r: PlanRow) => (isShortage(r) ? null : r.lot.quality && <Tag value={QUALITY_LABELS[r.lot.quality]} severity={QUALITY_SEVERITY[r.lot.quality]} />)} />
         <Column
           header="Best before"
-          body={(l: AllocationLine) => (
-            <div className="flex flex-column">
-              <span>{formatDue(l.lot.bestBefore!, true)}</span>
-              <small className="text-color-secondary">{spareLabel(l.lot.daysLeft)}</small>
-            </div>
-          )}
+          body={(r: PlanRow) =>
+            isShortage(r) ? null : (
+              <div className="flex flex-column">
+                <span>{formatDue(r.lot.bestBefore!, true)}</span>
+                <small className="text-color-secondary">{spareLabel(r.lot.daysLeft)}</small>
+              </div>
+            )
+          }
         />
-        <Column header="In lot" body={(l: AllocationLine) => `${formatQty(l.lot.remaining)} ${u}`} />
-        <Column header="Take" body={(l: AllocationLine) => <span className="font-semibold">{formatQty(l.take)} {u}</span>} />
-        <Column header="Left after" body={(l: AllocationLine) => `${formatQty(l.remainingAfter)} ${u}`} />
+        <Column header="In lot" body={(r: PlanRow) => (isShortage(r) ? `0 ${u}` : `${formatQty(r.lot.remaining)} ${u}`)} />
+        <Column
+          header="Take"
+          body={(r: PlanRow) =>
+            isShortage(r) ? (
+              <span className="font-semibold text-red-500 white-space-nowrap">
+                {formatQty(r.shortage)} {u} short
+              </span>
+            ) : (
+              <span className="font-semibold">
+                {formatQty(r.take)} {u}
+              </span>
+            )
+          }
+        />
+        <Column
+          header="Left after"
+          body={(r: PlanRow) => {
+            if (!isShortage(r)) return `${formatQty(r.remainingAfter)} ${u}`;
+            if (r.added) return <Tag value="Demand added" severity="success" icon="pi pi-check" />;
+            return (
+              <span title={r.canAdd ? undefined : "Add this product to your Products list to create a demand for it."}>
+                <Button type="button" label="Add demand" icon="pi pi-plus-circle" size="small" severity="danger" outlined disabled={!r.canAdd} onClick={shortage.onAdd} />
+              </span>
+            );
+          }}
+        />
       </DataTable>
+      {plan.shortfall > 0 && !shortage.canAdd && (
+        <p className="px-4 m-0 pb-3 text-color-secondary">
+          To add a demand for the shortage, add {plan.product} to your Products list first.
+        </p>
+      )}
     </SectionCard>
   );
 }
