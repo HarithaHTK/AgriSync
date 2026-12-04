@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Supplier produce moved into a tab on the seller Market page. */
+/** Produced (supplier produce) moved into a tab on the seller Market page. */
 export default function SellerMarketPage() {
-  redirect("/seller/feed?tab=suppliers");
+  redirect("/seller/feed?tab=produced");
 }

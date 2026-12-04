@@ -41,57 +41,46 @@ const REQUESTABLE: Record<Viewer, OfferPosterRole[]> = {
 /** Tab labels and intros per viewer. */
 const COPY = {
   BUYER: {
-    buyers: {
-      title: "Buyers' stock",
+    stocks: {
+      title: "Stocks",
       intro:
-        "Extra stock other buyers want to sell. Request part of it for one of your demands; if the buyer accepts, it's added to your supplies at their price.",
+        "Stock buyers and sellers have ready that no one has taken yet. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price.",
     },
-    sellers: {
-      title: "Sellers' stock",
-      intro:
-        "Stock sellers have ready that no buyer has taken yet. Found something you need? Request part of it for one of your demands; if the seller accepts, it's added to your supplies at their price.",
-    },
-    suppliers: {
-      title: "Supplier produce",
+    produced: {
+      title: "Produced",
       intro:
         "Produce suppliers have grown that no seller or buyer has taken yet. Request part of it for one of your demands; if the supplier accepts, it's added to your supplies at their price.",
     },
   },
   SELLER: {
-    buyers: {
-      title: "Buyers' stock",
+    stocks: {
+      title: "Stocks",
       intro:
-        "Extra stock buyers want to sell. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
+        "Stock buyers and other sellers have ready that no one has taken yet. Request part of it to fill one of your orders (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
-    sellers: {
-      title: "Other sellers' stock",
-      intro:
-        "Stock other sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
-    },
-    suppliers: {
-      title: "Supplier produce",
+    produced: {
+      title: "Produced",
       intro:
         "Produce suppliers have grown that no seller or buyer has taken yet. Request part of an offer for one of your orders (the supplier is added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
     },
   },
   SUPPLIER: {
-    buyers: {
-      title: "Buyers' stock",
+    stocks: {
+      title: "Stocks",
       intro:
-        "Extra stock buyers want to sell. Request part of it to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
+        "Stock buyers and sellers have ready that no one has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
-    sellers: {
-      title: "Sellers' stock",
-      intro:
-        "Stock sellers have ready that no buyer has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (they're added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
-    },
-    suppliers: {
-      title: "Supplier produce",
+    produced: {
+      title: "Produced",
       intro:
         "Produce other suppliers have grown that no seller or buyer has taken yet. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
     },
   },
 } as const;
+
+/** Poster roles listed on each offer tab. */
+const STOCK_ROLES: OfferPosterRole[] = ["BUYER", "SELLER"];
+const PRODUCED_ROLES: OfferPosterRole[] = ["SUPPLIER"];
 
 /**
  * The Market for every role, in one place: what buyers need (for suppliers, also sellers' orders passed on from
@@ -133,18 +122,17 @@ export function MarketTabs({
   const mineIds = useMemo(() => new Set([...myPosts.map((p) => p.id), ...ownOffers.map((o) => o.id)]), [myPosts, ownOffers]);
   const shownPosts = showMine ? [...myPosts, ...posts] : posts;
   const shownOffers = showMine ? [...ownOffers, ...offers] : offers;
-  const buyerOffers = shownOffers.filter((o) => o.posterRole === "BUYER");
-  const sellerOffers = shownOffers.filter((o) => o.posterRole === "SELLER");
-  const supplierOffers = shownOffers.filter((o) => o.posterRole === "SUPPLIER");
+  const stockOffers = shownOffers.filter((o) => STOCK_ROLES.includes(o.posterRole));
+  const producedOffers = shownOffers.filter((o) => PRODUCED_ROLES.includes(o.posterRole));
   const copy = COPY[viewer];
 
-  /** One poster role's offers: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
-  function offerTab(role: OfferPosterRole, list: ProduceOffer[], c: { title: string; intro: string }) {
+  /** Offers from some poster roles: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
+  function offerTab(roles: OfferPosterRole[], list: ProduceOffer[], c: { title: string; intro: string }) {
     const requester = viewer === "SUPPLIER" ? "SELLER" : viewer;
-    return REQUESTABLE[viewer].includes(role) ? (
+    return roles.every((role) => REQUESTABLE[viewer].includes(role)) ? (
       <MarketView
         offers={list}
-        myRequests={offerRequests.filter((r) => r.posterRole === role)}
+        myRequests={offerRequests.filter((r) => roles.includes(r.posterRole))}
         viewer={requester}
         requestsHref={viewer === "BUYER" ? "/dashboard/requests?tab=buying" : `/${viewer.toLowerCase()}/requests?tab=buying`}
         demands={demands}
@@ -178,9 +166,8 @@ export function MarketTabs({
       </div>
       <TabView activeIndex={MARKET_TABS.indexOf(tab)} onTabChange={(e) => choose(MARKET_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Demands & orders" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-building" label={copy.buyers.title} count={buyerOffers.filter(isOpen).length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-briefcase" label={copy.sellers.title} count={sellerOffers.filter(isOpen).length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.suppliers.title} count={supplierOffers.filter(isOpen).length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-box" label={copy.stocks.title} count={stockOffers.filter(isOpen).length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.produced.title} count={producedOffers.filter(isOpen).length} />} />
       </TabView>
 
       {tab === "demands" && (
@@ -192,9 +179,8 @@ export function MarketTabs({
           mineIds={mineIds}
         />
       )}
-      {tab === "buyers" && offerTab("BUYER", buyerOffers, copy.buyers)}
-      {tab === "sellers" && offerTab("SELLER", sellerOffers, copy.sellers)}
-      {tab === "suppliers" && offerTab("SUPPLIER", supplierOffers, copy.suppliers)}
+      {tab === "stocks" && offerTab(STOCK_ROLES, stockOffers, copy.stocks)}
+      {tab === "produced" && offerTab(PRODUCED_ROLES, producedOffers, copy.produced)}
     </>
   );
 }

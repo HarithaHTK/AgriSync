@@ -81,7 +81,7 @@ export function MyRequestsTabs({
             actions={
               <>
                 {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
-                <Link href={`${marketHrefOf(basePath)}?tab=${isBuyer ? "buyers" : "sellers"}`}>
+                <Link href={`${marketHrefOf(basePath)}?tab=stocks`}>
                   <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
                 </Link>
               </>

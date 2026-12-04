@@ -25,9 +25,14 @@ export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;
 export const marketHrefOf = (basePath: string) => (basePath === "/dashboard" ? "/dashboard/market" : `${basePath}/feed`);
 
 /** Tabs on the seller and supplier Market pages, kept in `?tab=`. Lives here (not in the client component) so the server pages can read it. */
-export const MARKET_TABS = ["demands", "buyers", "sellers", "suppliers"] as const;
+export const MARKET_TABS = ["demands", "stocks", "produced"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
+
+/** Old `?tab=` values (from before buyers' and sellers' stock were merged), so saved links still land on the right tab. */
+const LEGACY_MARKET_TABS: Record<string, MarketTab> = { buyers: "stocks", sellers: "stocks", suppliers: "produced" };
 
 /** The `?tab=` value as a market tab, or the first tab. */
 export const marketTabOf = (raw: string | string[] | undefined): MarketTab =>
-  (MARKET_TABS as readonly string[]).includes(raw as string) ? (raw as MarketTab) : "demands";
+  (MARKET_TABS as readonly string[]).includes(raw as string)
+    ? (raw as MarketTab)
+    : (LEGACY_MARKET_TABS[raw as string] ?? "demands");
