@@ -302,6 +302,12 @@ export class OfferRequestDto {
   createdAt: string;
 }
 
+@ApiSchema({ name: "OfferFromLot", description: "The stock lot an offer was posted from." })
+export class OfferFromLotDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "LOT-261203-7KQ4MD" }) code: string;
+}
+
 @ApiSchema({
   name: "ProduceOffer",
   description:
@@ -367,6 +373,15 @@ export class ProduceOfferDto {
 
   @ApiProperty({ type: [OfferRequestDto], description: "Poster view (/mine): every request on it, newest first. Empty in the market." })
   requests: OfferRequestDto[];
+
+  @ApiProperty({
+    type: () => OfferFromLotDto,
+    nullable: true,
+    description:
+      "Poster view (/mine): the stock lot it was posted from (its quantity was set aside from the lot; take back what " +
+      "doesn't sell with POST /stock/market/{id}/take-back). Null otherwise, and always in the market.",
+  })
+  fromLot: OfferFromLotDto | null;
 
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   closedAt: string | null;

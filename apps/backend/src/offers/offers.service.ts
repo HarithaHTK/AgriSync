@@ -22,6 +22,7 @@ import type {
   SendOfferRequestDto,
   UpdateProduceOfferDto,
 } from "./dto/offer.dto.js";
+import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
 
 const PARTY = { select: { firstName: true, lastName: true, role: true } } as const;
@@ -40,6 +41,7 @@ type OfferRow = Prisma.ProduceOfferGetPayload<{ include: typeof OFFER_INCLUDE }>
 const MINE_INCLUDE = {
   ...OFFER_INCLUDE,
   requests: { orderBy: { createdAt: "desc" }, include: OFFER_REQUEST_INCLUDE },
+  stockLot: { select: { id: true, code: true } },
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
 
@@ -117,6 +119,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     expired: isExpired(o),
     pendingRequests: requests.filter((r) => r.status === "PENDING").length,
     requests,
+    fromLot: "stockLot" in o && o.stockLot ? { id: o.stockLot.id, code: o.stockLot.code } : null,
     closedAt: o.closedAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
@@ -141,6 +144,7 @@ export class OffersService {
     private readonly prisma: PrismaService,
     private readonly supplyRequests: SupplyRequestsService,
     private readonly sync: OfferSyncService,
+    private readonly stockLots: StockLotsService,
   ) {}
 
   // ---- Offers ----
@@ -230,6 +234,17 @@ export class OffersService {
     if (milli(quantity) < milli(taken)) {
       throw new BadRequestException(`${taken} ${offer.unit} is already taken; the quantity can't go below that.`);
     }
+    // Posted from a stock lot: its quantity was set aside from the lot, so it changes only from My stocks.
+    if (
+      offer.stockLotId &&
+      ((dto.quantity !== undefined && milli(dto.quantity) !== milli(offer.quantity.toNumber())) ||
+        (dto.unit !== undefined && dto.unit !== offer.unit) ||
+        (dto.product !== undefined && dto.product !== offer.productName))
+    ) {
+      throw new BadRequestException(
+        "This was posted from My stocks, so its product, unit and quantity can't change here. Take it back there and post it again.",
+      );
+    }
     if (dto.unit && dto.unit !== offer.unit && offer.requests.length) {
       throw new BadRequestException("This offer already has requests, so its unit can't change. Close it and post a new one.");
     }
@@ -311,6 +326,8 @@ export class OffersService {
     }
     await this.prisma.$transaction(async (tx) => {
       await this.sync.cancelPending(tx, id);
+      // Posted from a stock lot: its set-aside quantity goes back into the lot.
+      await this.stockLots.returnFromOffer(tx, id, { deleteIfUnsold: false });
       await tx.produceOffer.delete({ where: { id } });
     });
   }

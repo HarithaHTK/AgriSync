@@ -498,7 +498,199 @@ export interface ProduceOffer {
   pendingRequests: number;
   /** Poster view only: every request on it, newest first. */
   requests: OfferRequest[];
+  /** Poster view: the stock lot it was posted from (its quantity was set aside from the lot). Null otherwise. */
+  fromLot: { id: string; code: string } | null;
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---- Stock (buyer's lots from delivered supplies) ----
+
+export type StockQuality = "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
+/** MARKET: set aside for a market post (what doesn't sell can be taken back). */
+export type StockReleaseKind = "USED" | "DISCARDED" | "MARKET";
+/** AWAITING_INSPECTION lots aren't allocated; EXPIRING is within 2 days of best-before. */
+/** EXTRA: its extra-from day is reached, so it can be sold on the market until best-before. */
+export type StockLotState = "AWAITING_INSPECTION" | "FRESH" | "EXPIRING" | "EXTRA" | "EXPIRED" | "DEPLETED";
+
+export interface StockRelease {
+  id: string;
+  kind: StockReleaseKind;
+  quantity: number;
+  reason: string | null;
+  releasedAt: string;
+}
+
+/** One delivered supply in stock. `code` is marked on the physical stock. */
+export interface StockLot {
+  id: string;
+  code: string;
+  supplyId: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  quantity: number;
+  remaining: number;
+  stockedAt: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  /** From this day it counts as extra stock to sell on the market. */
+  sellFrom: string | null;
+  /** Set aside for market posts and not sold yet (not part of remaining). */
+  onMarket: number;
+  daysLeft: number | null;
+  state: StockLotState;
+  inspectedBy: string | null;
+  inspectedAt: string | null;
+  storageLocation: string | null;
+  temperatureC: number | null;
+  moisturePct: number | null;
+  notes: string | null;
+  /** Newest first. */
+  releases: StockRelease[];
+  createdAt: string;
+}
+
+export interface AllocationLine {
+  lot: StockLot;
+  take: number;
+  remainingAfter: number;
+}
+
+/** An open demand for a product, as listed with a release plan. */
+export interface AllocationDemand {
+  id: string;
+  period: ConsumptionPeriod;
+  periodStart: string;
+  periodEnd: string;
+  quantity: number;
+  supplied: number;
+  agreed: number;
+  pending: number;
+  /** Not matched by any supply yet. */
+  open: number;
+  notes: string | null;
+  /** Its market post; null when never published. */
+  post: { status: FeedPostStatus; visibleTo: MarketRole[] } | null;
+}
+
+/** Which lots cover a need, smallest batch first. */
+export interface AllocationPlan {
+  product: string;
+  unit: string | null;
+  /** The day it's needed; lots are checked against this day. */
+  neededOn: string;
+  requested: number;
+  covered: number;
+  shortfall: number;
+  available: number;
+  /** Supplies of this product expected by the needed day (not in stock yet, so not in the plan). */
+  incoming: {
+    agreedSupplies: number;
+    agreedQuantity: number;
+    pendingSupplies: number;
+    pendingQuantity: number;
+    /** Soonest first. */
+    supplies: { id: string; demandId: string; supplierName: string; date: string; quantity: number; status: "PENDING" | "AGREED" }[];
+  };
+  /** Open demands for the product due by the needed day (started by then, not over, not fully committed). */
+  demands: AllocationDemand[];
+  /** How much of the shortfall is already handled. */
+  shortage: { expected: number; askedFor: number; uncovered: number };
+  lines: AllocationLine[];
+  skipped: { expiredLots: number; expiredQuantity: number; awaitingInspectionLots: number; awaitingInspectionQuantity: number };
+  released: boolean;
+  /** The saved release; null for a preview. */
+  allocationId: string | null;
+  code: string | null;
+}
+
+/** One line of a release plan, as it was when released. */
+export interface StockAllocationLine {
+  releaseId: string;
+  lotId: string | null;
+  lotCode: string;
+  supplierName: string;
+  stockedAt: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  take: number;
+  remainingAfter: number | null;
+}
+
+/** A release from stock and its release plan (lines in the order the lots were used). */
+export interface StockAllocation {
+  id: string;
+  code: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  requested: number;
+  covered: number;
+  shortfall: number;
+  reason: string | null;
+  /** The day it was needed for. */
+  neededOn: string;
+  /** Set once cancelled: its quantities went back into the lots. */
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  releasedAt: string;
+  lines: StockAllocationLine[];
+}
+
+/** An accepted supply on its way: PENDING may come, AGREED is confirmed. */
+export interface IncomingSupply {
+  id: string;
+  demandId: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  date: string;
+  quantity: number;
+  unitPrice: number | null;
+  status: "PENDING" | "AGREED";
+  notes: string | null;
+}
+
+/** How a product's stock behaved, from its lot history. */
+export interface StockInsight {
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  lots: number;
+  received: number;
+  inStock: number;
+  used: number;
+  discarded: number;
+  expired: number;
+  wastePct: number;
+  avgShelfLifeDays: number | null;
+  avgDaysToDeplete: number | null;
+  incomingPending: number;
+  incomingAgreed: number;
+  lastStockedAt: string | null;
+}
+
+/** Stock moved to waste (discarded) from a lot. */
+export interface WasteRecord {
+  id: string;
+  wastedAt: string;
+  quantity: number;
+  reason: string | null;
+  lotId: string | null;
+  lotCode: string;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  stockedAt: string | null;
+  quality: StockQuality | null;
+  bestBefore: string | null;
 }

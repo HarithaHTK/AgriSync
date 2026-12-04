@@ -5,6 +5,7 @@ import { FeedService } from "../feed/feed.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { type PriceKey, PricesService } from "../prices/prices.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { StockLotsService } from "../stock/stock-lots.service.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "./demand.mapper.js";
 import type {
   CreateDemandDto,
@@ -100,6 +101,7 @@ export class SupplyDemandService {
     private readonly prices: PricesService,
     private readonly feed: FeedService,
     private readonly offers: OfferSyncService,
+    private readonly stockLots: StockLotsService,
   ) {}
 
   // ---- Demands ----
@@ -183,6 +185,7 @@ export class SupplyDemandService {
     const existing = await this.prisma.demand.findFirst({ where: { id, userId: user.id }, select: { id: true } });
     if (!existing) throw new NotFoundException("Demand not found.");
     await this.prisma.$transaction(async (tx) => {
+      await this.stockLots.assertDemandUntouched(tx, id);
       // The feed post (if any) closes as withdrawn and stays; its demand link is cleared by the FK.
       await this.feed.withdrawForDemand(tx, id);
       // Offers with deals on it get that quantity back once its supplies are gone.
@@ -302,6 +305,7 @@ export class SupplyDemandService {
         });
         await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [existing.date, row.date]));
       }
+      if (delivered) await this.stockLots.syncFromSupply(tx, row);
       await this.feed.syncDemand(tx, existing.demandId);
       return row;
     });
@@ -363,7 +367,10 @@ export class SupplyDemandService {
       });
       consumptionRecordId = record.id;
       await this.prices.syncFromConsumption(tx, userId, priceKeys(record.productId, [date]));
-    } else if (wasSupplied && existing.consumptionRecordId) {
+    } else if (wasSupplied) {
+      await this.stockLots.removeForSupply(tx, existing.id);
+    }
+    if (!toSupplied && wasSupplied && existing.consumptionRecordId) {
       const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });
       consumptionRecordId = null;
       if (record) await this.prices.syncFromConsumption(tx, userId, priceKeys(record.productId, [record.periodStart]));
@@ -373,6 +380,7 @@ export class SupplyDemandService {
       data: { status: dto.status, date, unitPrice, consumptionRecordId },
       include: SUPPLY_INCLUDE,
     });
+    if (toSupplied) await this.stockLots.createForSupply(tx, { ...existing, quantity: row.quantity }, date);
     await this.feed.syncDemand(tx, existing.demandId);
     await this.offers.syncForDemand(tx, existing.demandId);
     return row;
@@ -387,6 +395,7 @@ export class SupplyDemandService {
     const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { consumptionRecordId: true, demandId: true } });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.prisma.$transaction(async (tx) => {
+      await this.stockLots.assertUntouched(tx, id); // The lot itself goes with the supply (cascade).
       await tx.supply.delete({ where: { id } });
       if (existing.consumptionRecordId) {
         const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });

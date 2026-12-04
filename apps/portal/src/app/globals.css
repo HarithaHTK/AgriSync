@@ -212,7 +212,19 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 /* ---- Tabs inside a flush section card (e.g. consumption) ---- */
 .app-tabs.p-tabview .p-tabview-nav { background: transparent; border-color: var(--ds-border); padding: 0 1rem; }
 .app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { background: transparent; }
+/* Every tab link fills the bar's height, so tabs without a count badge keep their bottom border on the bar's line. */
+.app-tabs.p-tabview .p-tabview-nav li { display: flex; }
+.app-tabs.p-tabview .p-tabview-nav li .p-tabview-nav-link { flex: 1; }
 .app-tabs.p-tabview .p-tabview-panels { background: transparent; padding: 0; }
+/* Wide tables with many columns (My stocks → lots): tighter side padding so row actions stay in view. */
+.app-table.app-table-compact.p-datatable .p-datatable-thead > tr > th,
+.app-table.app-table-compact.p-datatable .p-datatable-tbody > tr > td { padding-left: 1rem; padding-right: 1rem; }
+/* "Handling this shortage" on My stocks → Allocate. */
+.app-shortage-handling { border: 1px solid var(--ds-border); background: var(--ds-muted); }
+/* A cancelled release on My stocks → Released. */
+.app-table.p-datatable .p-datatable-tbody > tr.app-cancelled-row > td { color: var(--text-color-secondary); }
+/* The shortage row closing a release plan on My stocks → Allocate. */
+.app-table.p-datatable .p-datatable-tbody > tr.app-shortage-row { background: color-mix(in srgb, var(--red-500) 6%, transparent); }
 .app-tabs .p-datatable-footer { background: transparent; border-color: var(--ds-border); }
 
 /* ---- Expandable period rows (components/consumption/consumption-view.tsx) ---- */

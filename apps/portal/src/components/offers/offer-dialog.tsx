@@ -44,7 +44,9 @@ export function OfferDialog({
   const formId = "offer-form";
   const taken = offer?.taken ?? 0;
   /** The unit is fixed once anyone has requested the offer, so requests keep matching it (and stock keeps its bought unit). */
-  const unitLocked = !!offer?.requests.length || !!fromRequest;
+  /** Posted from a stock lot: product, unit and quantity were set aside from the lot and change only from My stocks. */
+  const fromLot = offer?.fromLot ?? null;
+  const unitLocked = !!offer?.requests.length || !!fromRequest || !!fromLot;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,11 +63,11 @@ export function OfferDialog({
     setBusy(true);
     setErrors([]);
     const body = {
-      product: product.trim(),
+      ...(fromLot ? {} : { product: product.trim() }),
       category: category.trim(),
       ...(unitLocked && offer ? {} : { unit }),
       ...(fromRequest ? { fromRequestId: fromRequest.id } : {}),
-      quantity,
+      ...(fromLot ? {} : { quantity }),
       unitPrice,
       availableFrom: toIsoDate(from!),
       availableUntil: until ? toIsoDate(until) : offer ? null : undefined,
@@ -122,7 +124,7 @@ export function OfferDialog({
         <div className="grid">
           <div className="col-12 sm:col-7 flex flex-column gap-2">
             <label htmlFor="offer-product">Product</label>
-            <InputText id="offer-product" value={product} maxLength={100} placeholder="e.g. Tomatoes" onChange={(e) => setProduct(e.target.value)} />
+            <InputText id="offer-product" value={product} maxLength={100} placeholder="e.g. Tomatoes" onChange={(e) => setProduct(e.target.value)} disabled={!!fromLot} />
           </div>
           <div className="col-12 sm:col-5 flex flex-column gap-2">
             <label htmlFor="offer-category">Category (optional)</label>
@@ -138,8 +140,13 @@ export function OfferDialog({
               min={0}
               placeholder="0"
               onValueChange={(e) => setQuantity(e.value ?? null)}
+              disabled={!!fromLot}
             />
-            {taken > 0 && <small className="text-color-secondary">{formatQty(taken)} {unit} already taken</small>}
+            {fromLot ? (
+              <small className="text-color-secondary">Set aside from {fromLot.code}. To change it, take it back and post again.</small>
+            ) : (
+              taken > 0 && <small className="text-color-secondary">{formatQty(taken)} {unit} already taken</small>
+            )}
           </div>
           <div className="col-12 sm:col-3 flex flex-column gap-2">
             <label htmlFor="offer-unit">Unit</label>
