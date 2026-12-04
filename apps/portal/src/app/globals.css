@@ -76,6 +76,15 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-nav-link-active:hover { background: var(--ds-muted); color: var(--primary-color); }
 .app-nav-link-active .app-nav-icon { color: var(--primary-color); }
 .app-topbar { height: 4.5rem; flex-shrink: 0; background: var(--surface-ground); }
+/* Quick links in the top bar (Dashboard, Market, Insights), styled like the side menu's links. */
+.app-quicknav-link { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 0.875rem; border: 0; border-radius: 999px; background: none; color: var(--text-color-secondary); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.app-quicknav-link:hover { background: var(--ds-muted); color: var(--text-color); }
+.app-quicknav-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-quicknav-active,
+.app-quicknav-active:hover { background: var(--ds-muted); color: var(--primary-color); }
+.app-quicknav-menu-active .p-menuitem-content,
+.app-quicknav-menu-active .p-menuitem-icon,
+.app-quicknav-menu-active .p-menuitem-text { color: var(--primary-color) !important; }
 .app-avatar-button { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
 .app-avatar-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .app-avatar.p-avatar {
