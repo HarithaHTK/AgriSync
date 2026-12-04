@@ -2760,6 +2760,30 @@ paths:
       summary: How each product's stock behaved
       tags:
         - stock
+  /api/stock/finance:
+    get:
+      description: >-
+        What you paid for each lot and where it went (in stock, used, on market, sold, wasted), what
+        market sales earned, and what incoming supplies will cost. Money is quantity × the supply's
+        unit price.
+      operationId: finance
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockFinance'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: How money moves through your stock
+      tags:
+        - stock
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -6494,3 +6518,307 @@ components:
         - incomingPending
         - incomingAgreed
         - lastStockedAt
+    StockFinanceTotals:
+      type: object
+      properties:
+        paid:
+          type: number
+        inStockValue:
+          type: number
+        usedCost:
+          type: number
+        onMarketCost:
+          type: number
+        soldCost:
+          type: number
+        revenue:
+          type: number
+        marketProfit:
+          type: number
+        wasteCost:
+          type: number
+        toPayAgreed:
+          type: number
+          description: To pay for AGREED supplies.
+        toPayPending:
+          type: number
+          description: To pay for PENDING supplies.
+        unpricedIncoming:
+          type: number
+          description: Incoming supplies with no price set yet (not in the to-pay totals).
+      description: Money totals across all lots and incoming supplies.
+      required:
+        - paid
+        - inStockValue
+        - usedCost
+        - onMarketCost
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasteCost
+        - toPayAgreed
+        - toPayPending
+        - unpricedIncoming
+    StockFinanceProduct:
+      type: object
+      properties:
+        received:
+          type: number
+          description: Quantity received.
+        paid:
+          type: number
+          description: Paid for what was received (received × unit price).
+        inStock:
+          type: number
+          description: Still in stock and within best-before (or not yet inspected).
+        inStockValue:
+          type: number
+        used:
+          type: number
+          description: Released for orders.
+        usedCost:
+          type: number
+        onMarket:
+          type: number
+          description: Posted to the market and not sold yet.
+        onMarketCost:
+          type: number
+        sold:
+          type: number
+          description: Sold on the market.
+        soldCost:
+          type: number
+          description: What the sold quantity cost.
+        revenue:
+          type: number
+          description: Earned from market sales (accepted requests × their price).
+        marketProfit:
+          type: number
+          description: revenue − soldCost.
+        wasted:
+          type: number
+          description: Discarded, plus what's left in lots past best-before.
+        wasteCost:
+          type: number
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        lots:
+          type: number
+        toPay:
+          type: number
+          description: Paid on supplies still on their way (priced ones only).
+      description: Money flow of all lots of one product.
+      required:
+        - received
+        - paid
+        - inStock
+        - inStockValue
+        - used
+        - usedCost
+        - onMarket
+        - onMarketCost
+        - sold
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasted
+        - wasteCost
+        - productId
+        - product
+        - category
+        - unit
+        - lots
+        - toPay
+    StockFinanceLot:
+      type: object
+      properties:
+        received:
+          type: number
+          description: Quantity received.
+        paid:
+          type: number
+          description: Paid for what was received (received × unit price).
+        inStock:
+          type: number
+          description: Still in stock and within best-before (or not yet inspected).
+        inStockValue:
+          type: number
+        used:
+          type: number
+          description: Released for orders.
+        usedCost:
+          type: number
+        onMarket:
+          type: number
+          description: Posted to the market and not sold yet.
+        onMarketCost:
+          type: number
+        sold:
+          type: number
+          description: Sold on the market.
+        soldCost:
+          type: number
+          description: What the sold quantity cost.
+        revenue:
+          type: number
+          description: Earned from market sales (accepted requests × their price).
+        marketProfit:
+          type: number
+          description: revenue − soldCost.
+        wasted:
+          type: number
+          description: Discarded, plus what's left in lots past best-before.
+        wasteCost:
+          type: number
+        lotId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        supplierName:
+          type: string
+        stockedAt:
+          type: string
+          format: date
+        state:
+          type: string
+          enum:
+            - AWAITING_INSPECTION
+            - FRESH
+            - EXPIRING
+            - EXTRA
+            - EXPIRED
+            - DEPLETED
+        unitPrice:
+          type: number
+          description: What was paid per unit (the supply's price).
+      description: Money flow of one stock lot.
+      required:
+        - received
+        - paid
+        - inStock
+        - inStockValue
+        - used
+        - usedCost
+        - onMarket
+        - onMarketCost
+        - sold
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasted
+        - wasteCost
+        - lotId
+        - code
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - stockedAt
+        - state
+        - unitPrice
+    StockFinanceIncoming:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          example: kg
+        supplierName:
+          type: string
+        date:
+          type: string
+          format: date
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+        notes:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          nullable: true
+          description: quantity × unit price; null when no price is set.
+      description: A supply on its way and what it will cost.
+      required:
+        - id
+        - demandId
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - date
+        - quantity
+        - unitPrice
+        - status
+        - notes
+        - amount
+    StockFinance:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/StockFinanceTotals'
+        byProduct:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceProduct'
+        lots:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceLot'
+        incoming:
+          description: Soonest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceIncoming'
+      description: 'How money moves through your stock: paid, to pay, wasted and earned.'
+      required:
+        - totals
+        - byProduct
+        - lots
+        - incoming

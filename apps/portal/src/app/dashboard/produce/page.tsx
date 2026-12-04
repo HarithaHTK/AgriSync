@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { StockTabs } from "@/components/stock/stock-tabs";
 import { stockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
+import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockFinance, StockLot, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync" };
 
@@ -14,14 +14,19 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
   return res?.ok ? { data: (await res.json()) as T[], ok: true, status: null } : { data: [], ok: false, status: res?.status ?? null };
 }
 
+async function loadOne<T>(path: string): Promise<{ data: T | null; ok: boolean; status: number | null }> {
+  const res = await backendFetch(path).catch(() => null);
+  return res?.ok ? { data: (await res.json()) as T, ok: true, status: null } : { data: null, ok: false, status: res?.status ?? null };
+}
+
 /**
  * The buyer's stock from the supply & demand chain: allocate what's needed (smallest batch first), lots in stock with
- * their quality records, supplies on their way, and how stock has behaved. Extra produce for sale is the last tab.
+ * their quality records, supplies on their way, produce for sale, and Insights: how money moves through the stock.
  */
 export default async function BuyerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [lots, releases, incoming, waste, products, categories, offers] = await Promise.all([
+  const [lots, releases, incoming, waste, products, categories, offers, finance] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<StockAllocation>("/api/stock/allocations"),
     load<IncomingSupply>("/api/stock/incoming"),
@@ -29,6 +34,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
     load<Product>("/api/products"),
     load<ProductCategory>("/api/product-categories"),
     load<ProduceOffer>("/api/offers/mine"),
+    loadOne<StockFinance>("/api/stock/finance"),
   ]);
   const failed = (
     [
@@ -39,6 +45,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
       [products, "products"],
       [categories, "categories"],
       [offers, "produce on the market"],
+      [finance, "stock insights"],
     ] as const
   )
     .filter(([r]) => !r.ok)
@@ -48,7 +55,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title="My stocks"
-        subtitle="Allocate stock you need, see what was released, track lots and their quality, and what's on its way"
+        subtitle="Allocate stock you need, see what was released, track lots and their quality, what's on its way, and where the money goes"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "My stocks" }]}
       />
       {failed.length > 0 && (
@@ -63,6 +70,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
         products={products.data}
         categories={categories.data}
         offerCount={offers.data.length}
+        finance={finance.data}
         pendingOfferRequests={offers.data.reduce((n, o) => n + o.pendingRequests, 0)}
         market={
           <MyOffersView offers={offers.data} viewer="BUYER" title="Produce for sale" ordersHref="/dashboard/orders" posterName={`${user.firstName} ${user.lastName}`} />

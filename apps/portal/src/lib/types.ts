@@ -678,6 +678,76 @@ export interface StockInsight {
   lastStockedAt: string | null;
 }
 
+/**
+ * Where the money paid for stock went, by quantity and LKR at the lot's supply price.
+ * received = inStock + used + onMarket + sold + wasted.
+ */
+export interface StockMoneySplit {
+  received: number;
+  paid: number;
+  inStock: number;
+  inStockValue: number;
+  used: number;
+  usedCost: number;
+  onMarket: number;
+  onMarketCost: number;
+  sold: number;
+  soldCost: number;
+  revenue: number;
+  marketProfit: number;
+  wasted: number;
+  wasteCost: number;
+}
+
+/** Money flow of one stock lot. */
+export interface StockFinanceLot extends StockMoneySplit {
+  lotId: string;
+  code: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  supplierName: string;
+  stockedAt: string;
+  state: StockLotState;
+  unitPrice: number;
+}
+
+/** Money flow of all lots of one product, plus what its incoming supplies will cost. */
+export interface StockFinanceProduct extends StockMoneySplit {
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  lots: number;
+  toPay: number;
+}
+
+/** A supply on its way and what it will cost (null when no price is set). */
+export interface StockFinanceIncoming extends IncomingSupply {
+  amount: number | null;
+}
+
+/** How money moves through the buyer's stock: paid, to pay, wasted and earned. */
+export interface StockFinance {
+  totals: {
+    paid: number;
+    inStockValue: number;
+    usedCost: number;
+    onMarketCost: number;
+    soldCost: number;
+    revenue: number;
+    marketProfit: number;
+    wasteCost: number;
+    toPayAgreed: number;
+    toPayPending: number;
+    unpricedIncoming: number;
+  };
+  byProduct: StockFinanceProduct[];
+  lots: StockFinanceLot[];
+  incoming: StockFinanceIncoming[];
+}
+
 /** Stock moved to waste (discarded) from a lot. */
 export interface WasteRecord {
   id: string;

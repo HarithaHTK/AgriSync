@@ -27,6 +27,7 @@ import {
   InspectStockLotDto,
   ListStockLotsQueryDto,
   StockAllocationDto,
+  StockFinanceDto,
   StockInsightDto,
   StockLotDto,
 } from "./dto/stock.dto.js";
@@ -213,5 +214,17 @@ export class StockController {
   @ApiOkResponse({ type: [StockInsightDto] })
   insights(@CurrentUser() user: User): Promise<StockInsightDto[]> {
     return this.service.insights(user);
+  }
+
+  @Get("finance")
+  @ApiOperation({
+    summary: "How money moves through your stock",
+    description:
+      "What you paid for each lot and where it went (in stock, used, on market, sold, wasted), what market sales earned, " +
+      "and what incoming supplies will cost. Money is quantity × the supply's unit price.",
+  })
+  @ApiOkResponse({ type: StockFinanceDto })
+  finance(@CurrentUser() user: User): Promise<StockFinanceDto> {
+    return this.service.finance(user);
   }
 }
