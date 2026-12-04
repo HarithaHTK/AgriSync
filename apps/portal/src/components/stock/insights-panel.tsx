@@ -100,7 +100,7 @@ export function InsightsPanel({ finance }: { finance: StockFinance | null }) {
           {BUCKETS.map((b) => (
             <div key={b.key} className="col-12 sm:col-6 lg:col">
               <div className="flex align-items-center gap-2">
-                <span className="money-swatch" style={{ background: b.color }} />
+                <span className="split-swatch" style={{ background: b.color }} />
                 <span className="font-medium">{b.label}</span>
               </div>
               <div className="text-xl font-semibold mt-1">{formatLkr(totals[b.cost])}</div>
@@ -150,9 +150,9 @@ function Kpi({ icon, label, value, note, tone }: { icon: string; label: string; 
 /** A stacked bar of where the money paid went. */
 function MoneyBar({ split }: { split: Pick<StockMoneySplit, (typeof BUCKETS)[number]["cost"]> }) {
   const total = BUCKETS.reduce((n, b) => n + split[b.cost], 0);
-  if (total <= 0) return <div className="money-bar" aria-hidden />;
+  if (total <= 0) return <div className="split-bar" aria-hidden />;
   return (
-    <div className="money-bar" role="img" aria-label={BUCKETS.map((b) => `${b.label} ${pct(split[b.cost], total)}%`).join(", ")}>
+    <div className="split-bar" role="img" aria-label={BUCKETS.map((b) => `${b.label} ${pct(split[b.cost], total)}%`).join(", ")}>
       {BUCKETS.filter((b) => split[b.cost] > 0).map((b) => (
         <span
           key={b.key}
@@ -288,7 +288,7 @@ function LotSplit({ lot }: { lot: StockFinanceLot }) {
         {BUCKETS.map((b) => (
           <div key={b.key} className="col-6 md:col">
             <div className="flex align-items-center gap-2">
-              <span className="money-swatch" style={{ background: b.color }} />
+              <span className="split-swatch" style={{ background: b.color }} />
               <small className="text-color-secondary">{b.label}</small>
             </div>
             <div className="font-medium">{formatLkr(lot[b.cost])}</div>

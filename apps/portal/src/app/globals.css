@@ -273,8 +273,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-export-option-active { border-color: var(--primary-color); background: var(--ds-muted); }
 .app-export-radio { accent-color: var(--primary-color); width: 1rem; height: 1rem; margin: 0; }
 
-/* Stock insights: where the money paid for stock went. */
-.money-bar { display: flex; height: .75rem; border-radius: 999px; overflow: hidden; background: var(--ds-muted); }
-.money-bar > span { display: block; height: 100%; min-width: 2px; }
-.money-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex-shrink: 0; }
+/* Insights: stacked split bars (where money or stock went) and their legend swatches. */
+.split-bar { display: flex; height: .75rem; border-radius: 999px; overflow: hidden; background: var(--ds-muted); }
+.split-bar > span { display: block; height: 100%; min-width: 2px; }
+.split-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex-shrink: 0; }
 .money-compare { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; }
