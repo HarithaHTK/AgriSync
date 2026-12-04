@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { DetailList } from "@/components/detail-list";
 import { BusinessCharts } from "@/components/dashboard/business-charts";
 import { MarketCharts } from "@/components/dashboard/market-charts";
 import { StockCharts } from "@/components/dashboard/stock-charts";
 import { PageHeader } from "@/components/page-header";
-import { SectionCard } from "@/components/section-card";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import { type MarketInsights, ROLE_LABELS, type StockFinance, type StockInsight } from "@/lib/types";
+import type { MarketInsights, StockFinance, StockInsight } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard · AgriSync" };
 
@@ -31,16 +29,6 @@ export default async function DashboardPage() {
       <BusinessCharts finance={finance} />
       <StockCharts insights={stock} />
       <MarketCharts insights={market} href="/dashboard/insights/market" />
-      <SectionCard title="Your account" className="max-w-30rem">
-        <DetailList
-          items={[
-            { label: "Name", value: `${user.firstName} ${user.lastName}` },
-            { label: "Account type", value: ROLE_LABELS[user.role] },
-            { label: "Email", value: user.email },
-            { label: "Member since", value: new Date(user.createdAt).toLocaleDateString() },
-          ]}
-        />
-      </SectionCard>
     </>
   );
 }
