@@ -269,7 +269,7 @@ export function SupplyDemandView({
             </span>
           }
           actions={
-            <Link href="/dashboard/market?tab=buyers">
+            <Link href="/dashboard/market?tab=stocks">
               <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
             </Link>
           }

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "primereact/avatar";
 import { Button } from "primereact/button";
 import { InputSwitch } from "primereact/inputswitch";
+import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -104,6 +105,7 @@ export function AppShell({
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
           />
+          <QuickNav sections={sections} isActive={isActive} />
           <div className="ml-auto">
             <UserMenu user={user} />
           </div>
@@ -167,6 +169,76 @@ function NavMenu({
           </ul>
         </div>
       ))}
+    </nav>
+  );
+}
+
+/**
+ * Quick links on the left of the top bar: Dashboard, Market and Insights (a menu of the insight pages), taken from the portal's
+ * own nav sections, so a portal without a section simply doesn't get that link. Icons only on small screens.
+ */
+function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (item: NavItem) => boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const menu = useRef<Menu>(null);
+  const [open, setOpen] = useState(false);
+  const section = (label: string) => sections.find((s) => s.label === label)?.items ?? [];
+  const dashboard = section("Main").find((i) => i.label === "Dashboard");
+  const market = section("Marketplace")[0];
+  const insights = section("Insights");
+  if (!dashboard && !market && !insights.length) return null;
+
+  const onInsights = insights.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const link = (item: NavItem, label: string) => {
+    const on = isActive(item);
+    return (
+      <Link
+        href={item.href}
+        className={`app-quicknav-link ${on ? "app-quicknav-active" : ""}`}
+        aria-current={on ? "page" : undefined}
+        aria-label={label}
+        title={label}
+      >
+        <i className={item.icon} aria-hidden />
+        <span className="hidden sm:inline">{label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <nav className="flex align-items-center gap-1" aria-label="Quick links">
+      {dashboard && link(dashboard, "Dashboard")}
+      {market && link(market, "Market")}
+      {insights.length > 0 && (
+        <>
+          <button
+            type="button"
+            className={`app-quicknav-link ${onInsights ? "app-quicknav-active" : ""}`}
+            onClick={(e) => menu.current?.toggle(e)}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-label="Insights"
+            title="Insights"
+          >
+            <i className="pi pi-chart-line" aria-hidden />
+            <span className="hidden sm:inline">Insights</span>
+            <i className="pi pi-chevron-down text-xs" aria-hidden />
+          </button>
+          <Menu
+            ref={menu}
+            popup
+            popupAlignment="left"
+            onShow={() => setOpen(true)}
+            onHide={() => setOpen(false)}
+            model={insights.map((i) => ({
+              label: i.label,
+              icon: i.icon,
+              className: pathname === i.href || pathname.startsWith(`${i.href}/`) ? "app-quicknav-menu-active" : undefined,
+              command: () => router.push(i.href),
+            }))}
+          />
+        </>
+      )}
     </nav>
   );
 }

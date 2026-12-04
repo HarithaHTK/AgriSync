@@ -69,7 +69,7 @@ export function PlacedOrdersView({
       <SectionCard
         title={<span>Orders placed by me {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
         actions={
-          <Link href={`${basePath}/feed?tab=sellers`}>
+          <Link href={`${basePath}/feed?tab=stocks`}>
             <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
           </Link>
         }

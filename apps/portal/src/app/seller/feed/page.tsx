@@ -4,13 +4,19 @@ import { PageHeader } from "@/components/page-header";
 import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { FeedPost, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { FeedPost, MarketInsights, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync Seller" };
 
 async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: number | null }> {
   const res = await backendFetch(path).catch(() => null);
   return res?.ok ? { data: (await res.json()) as T[], ok: true, status: null } : { data: [], ok: false, status: res?.status ?? null };
+}
+
+/** Every product's demand, stock and what's coming, for the Products tab; null if it couldn't be loaded. */
+async function loadInsights(): Promise<MarketInsights | null> {
+  const res = await backendFetch("/api/market/insights").catch(() => null);
+  return res?.ok ? ((await res.json()) as MarketInsights) : null;
 }
 
 /**
@@ -21,7 +27,7 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
   await requireSeller();
   const { tab: raw } = await searchParams;
   const initialTab = marketTabOf(raw);
-  const [posts, supplyRequests, offers, offerRequests, orders, myPosts, myOffers] = await Promise.all([
+  const [posts, supplyRequests, offers, offerRequests, orders, myPosts, myOffers, insights] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<ProduceOffer>("/api/offers"),
@@ -29,6 +35,7 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
     load<SellerOrder>("/api/orders"),
     load<FeedPost>("/api/feed/mine"),
     load<ProduceOffer>("/api/offers/mine"),
+    loadInsights(),
   ]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
@@ -46,6 +53,7 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
         <Message severity="error" text={`Could not load ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
       <MarketTabs
+        insights={insights}
         viewer="SELLER"
         initialTab={initialTab}
         posts={posts.data}
