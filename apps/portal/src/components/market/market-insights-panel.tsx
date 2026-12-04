@@ -7,6 +7,7 @@ import { Column } from "primereact/column";
 import { DataTable } from "primereact/datatable";
 import { Message } from "primereact/message";
 import { SelectButton } from "primereact/selectbutton";
+import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { type ReactNode, useState } from "react";
 import { formatLkr, type MarketBalance, type MarketInsights, type MarketProductInsight, type MarketWeekLine } from "@/lib/types";
@@ -40,6 +41,14 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 
+/** Tabs under the cards, kept in `?tab=`; the first one is the default (no param). */
+const TABS = [
+  { value: "products", label: "By product", icon: "pi pi-list" },
+  { value: "weeks", label: "Week by week", icon: "pi pi-calendar" },
+  { value: "suppliers", label: "Who supplies", icon: "pi pi-users" },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
 const q = (n: number, unit: string) => `${formatQty(n)} ${unit}`;
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 const priceRange = (p: MarketProductInsight["price"]) =>
@@ -60,9 +69,9 @@ function verdict(p: MarketProductInsight): string {
 }
 
 /**
- * Insights → Market: the whole market the buyer can see, by product. Tiles, cards for what the market needs most,
- * the demand-vs-supply balance of every product (filter kept in `?view=`), a week-by-week look at what's coming
- * against what's needed, and who supplies the market.
+ * Insights → Market: the whole market the buyer can see, by product. Tiles and cards for what the market needs most,
+ * then tabs (kept in `?tab=`) so the long sections never bury each other: the demand-vs-supply balance of every product
+ * (filter kept in `?view=`), a week-by-week look at what's coming against what's needed, and who supplies the market.
  */
 export function MarketInsightsPanel({ insights }: { insights: MarketInsights }) {
   const { totals, products, weeks } = insights;
@@ -127,9 +136,54 @@ export function MarketInsightsPanel({ insights }: { insights: MarketInsights }) 
         )}
       </SectionCard>
 
-      <BalanceTable products={products} />
-      <Timeline weeks={weeks} />
-      <WhoSupplies products={products} />
+      <MarketTabs products={products} weeks={weeks} />
+    </div>
+  );
+}
+
+function MarketTabs({ products, weeks }: { products: MarketProductInsight[]; weeks: MarketInsights["weeks"] }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.value === params.get("tab"))?.value ?? "products");
+  const counts: Partial<Record<Tab, number>> = {
+    products: products.length,
+    weeks: weeks.filter((w) => w.coming.length || w.needed.length).length,
+  };
+
+  function choose(next: Tab) {
+    setTab(next);
+    const query = new URLSearchParams(params.toString());
+    if (next === "products") query.delete("tab");
+    else query.set("tab", next);
+    const qs = query.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  return (
+    <div>
+      <TabView
+        activeIndex={TABS.findIndex((t) => t.value === tab)}
+        onTabChange={(e) => choose(TABS[e.index].value)}
+        className="app-tabs mb-3"
+        renderActiveOnly
+      >
+        {TABS.map((t) => (
+          <TabPanel
+            key={t.value}
+            header={
+              <span className="flex align-items-center gap-2">
+                <i className={t.icon} />
+                {t.label}
+                {counts[t.value] !== undefined && <Tag value={String(counts[t.value])} severity={counts[t.value] ? "info" : "secondary"} rounded />}
+              </span>
+            }
+          />
+        ))}
+      </TabView>
+      {tab === "products" && <BalanceTable products={products} />}
+      {tab === "weeks" && <Timeline weeks={weeks} />}
+      {tab === "suppliers" && <WhoSupplies products={products} />}
     </div>
   );
 }
@@ -375,7 +429,7 @@ function WhoSupplies({ products }: { products: MarketProductInsight[] }) {
     units.set(p.unit, u);
   }
   const rows = [...units].filter(([, u]) => u.producers + u.sellers + u.buyers + u.comingProducers + u.comingOthers > 0);
-  if (!rows.length) return null;
+  if (!rows.length) return <Message severity="info" text="Nothing is for sale or coming to market yet." className="w-full justify-content-start" />;
   const roles = [
     { key: "producers", label: "Producers", color: COLORS.producers },
     { key: "sellers", label: "Sellers", color: COLORS.sellers },
