@@ -17,15 +17,16 @@ import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
 import { BALANCE, COLORS, CoverBar, Legend, priceRange, q, verdict } from "./market-balance";
 
-/** Which products to list, kept in `?view=`; the first one is the default (no param). */
+/** Which products to list, kept in `?view=`. "All" comes first in the list, but the default (no param) is DEFAULT_VIEW. */
 const VIEWS: { value: string; label: string; hint: string; match: (s: MarketBalance) => boolean }[] = [
+  { value: "all", label: "All products", hint: "Every product on the market", match: () => true },
   { value: "needs", label: "Short or coming", hint: "Not enough now: short, or covered only by what's coming", match: (s) => s === "SHORT" || s === "COVERED_LATER" },
   { value: "short", label: "Short", hint: "Not enough, even with what's coming", match: (s) => s === "SHORT" },
   { value: "coming", label: "Covered by coming", hint: "Enough once coming supply arrives", match: (s) => s === "COVERED_LATER" },
   { value: "met", label: "Demand met, stock left", hint: "Enough for sale right now, with some to spare", match: (s) => s === "COVERED" },
   { value: "supply", label: "Stock, no demand", hint: "For sale or coming, but nobody is asking", match: (s) => s === "NO_DEMAND" },
-  { value: "all", label: "All products", hint: "Every product on the market", match: () => true },
 ];
+const DEFAULT_VIEW = "needs";
 
 /** Most pressing first: short, then covered later, covered, supply only. */
 const ORDER: Record<MarketBalance, number> = { SHORT: 0, COVERED_LATER: 1, COVERED: 2, NO_DEMAND: 3 };
@@ -55,7 +56,7 @@ export function MarketProductsView({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [view, setView] = useState(() => VIEWS.find((v) => v.value === params.get("view"))?.value ?? VIEWS[0].value);
+  const [view, setView] = useState(() => VIEWS.find((v) => v.value === params.get("view"))?.value ?? DEFAULT_VIEW);
   const [search, setSearch] = useState("");
   const products = useMemo(
     () => [...(insights?.products ?? [])].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.product.localeCompare(b.product)),
@@ -68,14 +69,14 @@ export function MarketProductsView({
 
   const term = search.trim().toLowerCase();
   const searched = term ? products.filter((p) => `${p.product} ${p.category ?? ""}`.toLowerCase().includes(term)) : products;
-  const current = VIEWS.find((v) => v.value === view) ?? VIEWS[0];
+  const current = VIEWS.find((v) => v.value === view) ?? VIEWS.find((v) => v.value === DEFAULT_VIEW)!;
   const rows = searched.filter((p) => current.match(p.status));
   const hidden = searched.length - rows.length;
 
   function choose(next: string) {
     setView(next);
     const query = new URLSearchParams(params.toString());
-    if (next === VIEWS[0].value) query.delete("view");
+    if (next === DEFAULT_VIEW) query.delete("view");
     else query.set("view", next);
     const qs = query.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
