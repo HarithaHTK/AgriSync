@@ -5,8 +5,9 @@ import { InputSwitch } from "primereact/inputswitch";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { useEffect, useMemo, useState } from "react";
-import type { Demand, FeedPost, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { Demand, FeedPost, MarketInsights, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 import { FeedView } from "../feed/feed-view";
+import { MarketProductsView } from "../market/market-products-view";
 import { MarketView } from "./market-view";
 import { MARKET_TABS, type MarketTab } from "./offer-utils";
 
@@ -83,7 +84,8 @@ const STOCK_ROLES: OfferPosterRole[] = ["BUYER", "SELLER"];
 const PRODUCED_ROLES: OfferPosterRole[] = ["SUPPLIER"];
 
 /**
- * The Market for every role, in one place: what buyers need (for suppliers, also sellers' orders passed on from
+ * The Market for every role, in one place: every product's demand against the stock and produce on offer (Products,
+ * the default tab), what buyers need (for suppliers, also sellers' orders passed on from
  * buyers; for buyers, other buyers' demands, view only), what sellers have in stock and what suppliers have grown.
  * Buyers request sellers' and suppliers' offers for a demand; sellers and suppliers for an order or their own stock. The tab is kept in `?tab=`.
  */
@@ -98,8 +100,11 @@ export function MarketTabs({
   demands = [],
   myPosts = [],
   myOffers = [],
+  insights = null,
 }: {
   viewer: Viewer;
+  /** Every product's demand, stock and what's coming, for the Products tab. Null when it couldn't be loaded. */
+  insights?: MarketInsights | null;
   /** The viewer's own market posts and produce, shown when they turn on "Show my posts". */
   myPosts?: FeedPost[];
   myOffers?: ProduceOffer[];
@@ -125,6 +130,7 @@ export function MarketTabs({
   const stockOffers = shownOffers.filter((o) => STOCK_ROLES.includes(o.posterRole));
   const producedOffers = shownOffers.filter((o) => PRODUCED_ROLES.includes(o.posterRole));
   const copy = COPY[viewer];
+  const needSupply = (insights?.products ?? []).filter((p) => p.status === "SHORT" || p.status === "COVERED_LATER").length;
 
   /** Offers from some poster roles: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
   function offerTab(roles: OfferPosterRole[], list: ProduceOffer[], c: { title: string; intro: string }) {
@@ -148,7 +154,7 @@ export function MarketTabs({
 
   function choose(next: MarketTab) {
     setTab(next);
-    router.replace(next === "demands" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
+    router.replace(next === MARKET_TABS[0] ? pathname : `${pathname}?tab=${next}`, { scroll: false });
   }
 
   function toggleMine(on: boolean) {
@@ -158,18 +164,23 @@ export function MarketTabs({
 
   return (
     <>
-      <div className="flex align-items-center justify-content-end gap-2 mb-2">
-        <label htmlFor="market-show-mine" className="cursor-pointer">
-          Show my posts
-        </label>
-        <InputSwitch inputId="market-show-mine" checked={showMine} onChange={(e) => toggleMine(!!e.value)} />
-      </div>
+      {/* Products are market totals, so "Show my posts" doesn't apply there. */}
+      {tab !== "products" && (
+        <div className="flex align-items-center justify-content-end gap-2 mb-2">
+          <label htmlFor="market-show-mine" className="cursor-pointer">
+            Show my posts
+          </label>
+          <InputSwitch inputId="market-show-mine" checked={showMine} onChange={(e) => toggleMine(!!e.value)} />
+        </div>
+      )}
       <TabView activeIndex={MARKET_TABS.indexOf(tab)} onTabChange={(e) => choose(MARKET_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel header={<TabHeader icon="pi pi-chart-bar" label="Products" count={needSupply} />} />
         <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Demands & orders" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
         <TabPanel header={<TabHeader icon="pi pi-box" label={copy.stocks.title} count={stockOffers.filter(isOpen).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.produced.title} count={producedOffers.filter(isOpen).length} />} />
       </TabView>
 
+      {tab === "products" && <MarketProductsView insights={insights} viewer={viewer} onOpenTab={choose} />}
       {tab === "demands" && (
         <FeedView
           posts={shownPosts}

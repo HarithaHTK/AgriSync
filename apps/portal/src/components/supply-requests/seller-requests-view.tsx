@@ -102,7 +102,7 @@ export function SellerRequestsView({
             {title} {pendingCount > 0 && <Tag value={`${pendingCount} awaiting review`} severity="warning" rounded className="ml-2" />}
           </span>
         }
-        actions={<Link href={marketHrefOf(basePath)}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
+        actions={<Link href={`${marketHrefOf(basePath)}?tab=demands`}><Button type="button" label="Browse market" icon="pi pi-megaphone" outlined size="small" /></Link>}
         flush
       >
         <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
