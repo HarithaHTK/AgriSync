@@ -5,7 +5,7 @@ import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
-const ACCEPTED_INCLUDE = {
+export const ACCEPTED_INCLUDE = {
   supplyRequest: {
     select: {
       targetOrderId: true,
@@ -15,14 +15,14 @@ const ACCEPTED_INCLUDE = {
     },
   },
 } as const satisfies Prisma.OfferRequestInclude;
-type AcceptedRow = Prisma.OfferRequestGetPayload<{ include: typeof ACCEPTED_INCLUDE }>;
+export type AcceptedRow = Prisma.OfferRequestGetPayload<{ include: typeof ACCEPTED_INCLUDE }>;
 
 /**
  * Whether an accepted request still holds its quantity: a seller's deal while its piece exists and isn't cancelled;
  * a buyer's deal while their supply exists and isn't cancelled and the poster's order isn't cancelled; a seller's
  * stock purchase always.
  */
-function stillTaken(r: AcceptedRow): boolean {
+export function stillTaken(r: AcceptedRow): boolean {
   const sr = r.supplyRequest;
   // A seller's stock purchase: no order or demand to follow, so it holds its quantity for good.
   if (r.forStock) return true;

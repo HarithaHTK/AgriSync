@@ -17,12 +17,17 @@ import type {
   InspectStockLotDto,
   ListStockLotsQueryDto,
   StockAllocationDto,
+  StockFinanceDto,
+  StockFinanceLotDto,
+  StockFinanceProductDto,
   StockInsightDto,
   StockLotDto,
+  StockMoneySplitDto,
   StockLotStateName,
 } from "./dto/stock.dto.js";
 import { planAllocation } from "./stock-allocation.js";
 import { newCode, StockLotsService } from "./stock-lots.service.js";
+import { ACCEPTED_INCLUDE, stillTaken } from "../offers/offer-sync.service.js";
 
 /** A lot with the releases that still count (cancelled ones gave their quantity back). */
 const LOT_INCLUDE = {
@@ -30,6 +35,31 @@ const LOT_INCLUDE = {
   offers: { select: { available: true } },
 } as const satisfies Prisma.StockLotInclude;
 type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
+
+/** A lot with what it cost and every way its quantity left: releases, and market offers with their accepted deals. */
+const FINANCE_LOT_INCLUDE = {
+  supply: { select: { unitPrice: true } },
+  releases: { where: { cancelledAt: null }, select: { kind: true, quantity: true } },
+  offers: {
+    select: {
+      available: true,
+      taken: true,
+      requests: { where: { status: "ACCEPTED" }, include: ACCEPTED_INCLUDE },
+    },
+  },
+} as const satisfies Prisma.StockLotInclude;
+
+const emptySplit = (): StockMoneySplitDto => ({
+  received: 0, paid: 0, inStock: 0, inStockValue: 0, used: 0, usedCost: 0, onMarket: 0, onMarketCost: 0,
+  sold: 0, soldCost: 0, revenue: 0, marketProfit: 0, wasted: 0, wasteCost: 0,
+});
+const SPLIT_KEYS = Object.keys(emptySplit()) as (keyof StockMoneySplitDto)[];
+/** Quantities to 3 decimals, money to cents. */
+const roundSplit = <T extends StockMoneySplitDto>(s: T): T => {
+  const out = { ...s };
+  for (const k of SPLIT_KEYS) out[k] = ["received", "inStock", "used", "onMarket", "sold", "wasted"].includes(k) ? round3(s[k]) : money(s[k]);
+  return out;
+};
 
 const ALLOCATION_INCLUDE = {
   releases: { orderBy: { position: "asc" }, include: { lot: { select: { code: true, supplierName: true, stockedAt: true } } } },
@@ -102,6 +132,8 @@ const num = (d: Prisma.Decimal) => d.toNumber();
 const round1 = (n: number) => Math.round(n * 10) / 10;
 /** Float sums of 3-decimal quantities, back to 3 decimals. */
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+/** LKR to 2 decimals. */
+const money = (n: number) => Math.round(n * 100) / 100;
 
 function lotState(lot: { remaining: Prisma.Decimal; bestBefore: Date | null; sellFrom?: Date | null }, day: string): StockLotStateName {
   if (lot.remaining.lte(0)) return "DEPLETED";
@@ -639,5 +671,97 @@ export class StockService {
         avgDaysToDeplete: avg(deplete),
       }))
       .sort((a, b) => a.product.localeCompare(b.product));
+  }
+
+  /**
+   * How money moved through the stock: what was paid for each lot and where that went (still in stock, used for
+   * orders, on the market, sold, wasted), what selling on the market earned, and what incoming supplies will cost.
+   * There's no payment record, so money is quantity × the supply's unit price.
+   */
+  async finance(user: User): Promise<StockFinanceDto> {
+    const day = today();
+    const [rows, incoming] = await Promise.all([
+      this.prisma.stockLot.findMany({ where: { userId: user.id }, include: FINANCE_LOT_INCLUDE, orderBy: [{ stockedAt: "desc" }, { createdAt: "desc" }] }),
+      this.incoming(user),
+    ]);
+
+    const lots: StockFinanceLotDto[] = rows.map((l) => {
+      const price = l.supply.unitPrice ? num(l.supply.unitPrice) : 0;
+      const state = lotState(l, day);
+      const s = emptySplit();
+      s.received = num(l.quantity);
+      const remaining = num(l.remaining);
+      if (state === "EXPIRED") s.wasted += remaining;
+      else s.inStock += remaining;
+      for (const r of l.releases) {
+        if (r.kind === "USED") s.used += num(r.quantity);
+        else if (r.kind === "DISCARDED") s.wasted += num(r.quantity);
+      }
+      for (const o of l.offers) {
+        s.onMarket += num(o.available);
+        s.sold += num(o.taken);
+        for (const r of o.requests) if (stillTaken(r)) s.revenue += num(r.quantity) * num(r.unitPrice);
+      }
+      s.paid = s.received * price;
+      s.inStockValue = s.inStock * price;
+      s.usedCost = s.used * price;
+      s.onMarketCost = s.onMarket * price;
+      s.soldCost = s.sold * price;
+      s.wasteCost = s.wasted * price;
+      s.marketProfit = s.revenue - s.soldCost;
+      return roundSplit({
+        ...s,
+        lotId: l.id,
+        code: l.code,
+        productId: l.productId,
+        product: l.productName,
+        category: l.categoryName,
+        unit: l.unit,
+        supplierName: l.supplierName,
+        stockedAt: toIso(l.stockedAt),
+        state,
+        unitPrice: price,
+      });
+    });
+
+    const keyOf = (productId: string | null, name: string, unit: string) => `${productId ?? name.toLowerCase()}|${unit}`;
+    const products = new Map<string, StockFinanceProductDto>();
+    const product = (productId: string | null, name: string, category: string | null, unit: string) => {
+      const key = keyOf(productId, name, unit);
+      let p = products.get(key);
+      if (!p) products.set(key, (p = { ...emptySplit(), productId, product: name, category, unit, lots: 0, toPay: 0 }));
+      return p;
+    };
+    for (const l of lots) {
+      const p = product(l.productId, l.product, l.category, l.unit);
+      p.lots++;
+      for (const k of SPLIT_KEYS) p[k] += l[k];
+    }
+
+    const totals = {
+      paid: 0, inStockValue: 0, usedCost: 0, onMarketCost: 0, soldCost: 0, revenue: 0, marketProfit: 0, wasteCost: 0,
+      toPayAgreed: 0, toPayPending: 0, unpricedIncoming: 0,
+    };
+    const priced = incoming.map((s) => {
+      const amount = s.unitPrice === null ? null : money(s.quantity * s.unitPrice);
+      if (amount === null) totals.unpricedIncoming++;
+      else {
+        if (s.status === "AGREED") totals.toPayAgreed += amount;
+        else totals.toPayPending += amount;
+        product(s.productId, s.product, s.category, s.unit).toPay += amount;
+      }
+      return { ...s, amount };
+    });
+    for (const l of lots) for (const k of ["paid", "inStockValue", "usedCost", "onMarketCost", "soldCost", "revenue", "marketProfit", "wasteCost"] as const) totals[k] += l[k];
+    for (const k of Object.keys(totals) as (keyof typeof totals)[]) if (k !== "unpricedIncoming") totals[k] = money(totals[k]);
+
+    return {
+      totals,
+      byProduct: [...products.values()]
+        .map((p) => ({ ...roundSplit(p), toPay: money(p.toPay) }))
+        .sort((a, b) => b.paid + b.toPay - (a.paid + a.toPay) || a.product.localeCompare(b.product)),
+      lots,
+      incoming: priced,
+    };
   }
 }

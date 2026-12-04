@@ -20,6 +20,14 @@ export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
   { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
+    label: "Insights",
+    items: [
+      { label: "Business", href: "/dashboard/insights/business", icon: "pi pi-chart-line" },
+      { label: "Stocks", href: "/dashboard/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Market", href: "/dashboard/insights/market", icon: "pi pi-globe" },
+    ],
+  },
+  {
     label: "Selling",
     items: [
       { label: "My stocks", href: "/dashboard/produce", icon: "pi pi-tags" },

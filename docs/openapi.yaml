@@ -1332,6 +1332,31 @@ paths:
       summary: Remove one of your posts from the market
       tags:
         - feed
+  /api/market/insights:
+    get:
+      description: >-
+        Per product (grouped by name and unit across users): what open demand posts still need, what
+        open offers have for sale now, what's coming to market (offers available from a later day),
+        and whether that covers the need. Plus a week-by-week timeline. From the posts and offers
+        you can see on the market, yours included; only totals, never who posted.
+      operationId: insights
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketInsights'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Market demand vs supply
+      tags:
+        - market
   /api/supply-requests:
     post:
       description: >-
@@ -2758,6 +2783,30 @@ paths:
       security:
         - agrisync_session: []
       summary: How each product's stock behaved
+      tags:
+        - stock
+  /api/stock/finance:
+    get:
+      description: >-
+        What you paid for each lot and where it went (in stock, used, on market, sold, wasted), what
+        market sales earned, and what incoming supplies will cost. Money is quantity × the supply's
+        unit price.
+      operationId: finance
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockFinance'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer.
+      security:
+        - agrisync_session: []
+      summary: How money moves through your stock
       tags:
         - stock
 info:
@@ -4262,6 +4311,238 @@ components:
             $ref: '#/components/schemas/MarketRole'
       required:
         - visibleTo
+    MarketUnitTotal:
+      type: object
+      properties:
+        unit:
+          type: string
+        needed:
+          type: number
+        forSale:
+          type: number
+        coming:
+          type: number
+      description: A quantity summed per unit.
+      required:
+        - unit
+        - needed
+        - forSale
+        - coming
+    MarketTotals:
+      type: object
+      properties:
+        productsInDemand:
+          type: number
+        productsShort:
+          type: number
+        productsForSale:
+          type: number
+        demandPosts:
+          type: number
+        offersForSale:
+          type: number
+        offersComing:
+          type: number
+        nextFrom:
+          type: string
+          format: date
+          nullable: true
+        byUnit:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketUnitTotal'
+      description: Market-wide counts and quantities.
+      required:
+        - productsInDemand
+        - productsShort
+        - productsForSale
+        - demandPosts
+        - offersForSale
+        - offersComing
+        - nextFrom
+        - byUnit
+    MarketPriceRange:
+      type: object
+      properties:
+        min:
+          type: number
+        max:
+          type: number
+        avg:
+          type: number
+          description: Average weighted by available quantity.
+      description: LKR per unit across the offers for sale now.
+      required:
+        - min
+        - max
+        - avg
+    MarketSupplyByRole:
+      type: object
+      properties:
+        producers:
+          type: number
+          description: Posted by suppliers (producers and growers).
+        sellers:
+          type: number
+          description: Posted by sellers.
+        buyers:
+          type: number
+          description: Buyers' extra stock.
+      description: Quantity for sale, by who posted it.
+      required:
+        - producers
+        - sellers
+        - buyers
+    MarketProductInsight:
+      type: object
+      properties:
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        needed:
+          type: number
+          description: 'Still needed: remaining on open demand posts.'
+        arranged:
+          type: number
+          description: Already agreed or supplied on those posts.
+        posts:
+          type: number
+          description: Open demand posts.
+        requesters:
+          type: number
+          description: Distinct users asking.
+        neededBy:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest day something is still needed.
+        forSale:
+          type: number
+          description: For sale now (open offers available from today or earlier).
+        offers:
+          type: number
+          description: Open offers for sale now.
+        sellers:
+          type: number
+          description: Distinct users selling now.
+        price:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/MarketPriceRange'
+        forSaleBy:
+          $ref: '#/components/schemas/MarketSupplyByRole'
+        coming:
+          type: number
+          description: Coming to market (open offers available from a later day).
+        comingFromProducers:
+          type: number
+          description: Of what's coming, posted by producers (suppliers).
+        nextFrom:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest day more comes to market.
+        balance:
+          type: number
+          description: forSale + coming − needed. Negative means the market is short.
+        status:
+          type: string
+          enum:
+            - SHORT
+            - COVERED_LATER
+            - COVERED
+            - NO_DEMAND
+          description: >-
+            SHORT: not enough even with what's coming. COVERED_LATER: enough once coming supply
+            arrives. COVERED: enough for sale now. NO_DEMAND: supply only.
+      description: >-
+        Demand vs supply for one product on the market (grouped by product name and unit across
+        users).
+      required:
+        - product
+        - category
+        - unit
+        - needed
+        - arranged
+        - posts
+        - requesters
+        - neededBy
+        - forSale
+        - offers
+        - sellers
+        - price
+        - forSaleBy
+        - coming
+        - comingFromProducers
+        - nextFrom
+        - balance
+        - status
+    MarketWeekLine:
+      type: object
+      properties:
+        product:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        fromProducers:
+          type: number
+          description: 'Coming lines only: of the quantity, posted by producers.'
+      description: One product's quantity in a week.
+      required:
+        - product
+        - unit
+        - quantity
+        - fromProducers
+    MarketWeek:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+        coming:
+          description: Supply that becomes available that week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeekLine'
+        needed:
+          description: Demand still needed by a day that week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeekLine'
+      description: What comes to market and what's needed in one week (Monday start).
+      required:
+        - weekStart
+        - coming
+        - needed
+    MarketInsights:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/MarketTotals'
+        products:
+          description: Short first, then by most needed.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketProductInsight'
+        weeks:
+          description: This week and the next 7, oldest first; earlier needs fall in this week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeek'
+      description: >-
+        What the market needs, what's for sale now, and what's coming, from the posts and offers you
+        can see (yours included).
+      required:
+        - totals
+        - products
+        - weeks
     SendSupplyRequestRequest:
       type: object
       properties:
@@ -6494,3 +6775,307 @@ components:
         - incomingPending
         - incomingAgreed
         - lastStockedAt
+    StockFinanceTotals:
+      type: object
+      properties:
+        paid:
+          type: number
+        inStockValue:
+          type: number
+        usedCost:
+          type: number
+        onMarketCost:
+          type: number
+        soldCost:
+          type: number
+        revenue:
+          type: number
+        marketProfit:
+          type: number
+        wasteCost:
+          type: number
+        toPayAgreed:
+          type: number
+          description: To pay for AGREED supplies.
+        toPayPending:
+          type: number
+          description: To pay for PENDING supplies.
+        unpricedIncoming:
+          type: number
+          description: Incoming supplies with no price set yet (not in the to-pay totals).
+      description: Money totals across all lots and incoming supplies.
+      required:
+        - paid
+        - inStockValue
+        - usedCost
+        - onMarketCost
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasteCost
+        - toPayAgreed
+        - toPayPending
+        - unpricedIncoming
+    StockFinanceProduct:
+      type: object
+      properties:
+        received:
+          type: number
+          description: Quantity received.
+        paid:
+          type: number
+          description: Paid for what was received (received × unit price).
+        inStock:
+          type: number
+          description: Still in stock and within best-before (or not yet inspected).
+        inStockValue:
+          type: number
+        used:
+          type: number
+          description: Released for orders.
+        usedCost:
+          type: number
+        onMarket:
+          type: number
+          description: Posted to the market and not sold yet.
+        onMarketCost:
+          type: number
+        sold:
+          type: number
+          description: Sold on the market.
+        soldCost:
+          type: number
+          description: What the sold quantity cost.
+        revenue:
+          type: number
+          description: Earned from market sales (accepted requests × their price).
+        marketProfit:
+          type: number
+          description: revenue − soldCost.
+        wasted:
+          type: number
+          description: Discarded, plus what's left in lots past best-before.
+        wasteCost:
+          type: number
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        lots:
+          type: number
+        toPay:
+          type: number
+          description: Paid on supplies still on their way (priced ones only).
+      description: Money flow of all lots of one product.
+      required:
+        - received
+        - paid
+        - inStock
+        - inStockValue
+        - used
+        - usedCost
+        - onMarket
+        - onMarketCost
+        - sold
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasted
+        - wasteCost
+        - productId
+        - product
+        - category
+        - unit
+        - lots
+        - toPay
+    StockFinanceLot:
+      type: object
+      properties:
+        received:
+          type: number
+          description: Quantity received.
+        paid:
+          type: number
+          description: Paid for what was received (received × unit price).
+        inStock:
+          type: number
+          description: Still in stock and within best-before (or not yet inspected).
+        inStockValue:
+          type: number
+        used:
+          type: number
+          description: Released for orders.
+        usedCost:
+          type: number
+        onMarket:
+          type: number
+          description: Posted to the market and not sold yet.
+        onMarketCost:
+          type: number
+        sold:
+          type: number
+          description: Sold on the market.
+        soldCost:
+          type: number
+          description: What the sold quantity cost.
+        revenue:
+          type: number
+          description: Earned from market sales (accepted requests × their price).
+        marketProfit:
+          type: number
+          description: revenue − soldCost.
+        wasted:
+          type: number
+          description: Discarded, plus what's left in lots past best-before.
+        wasteCost:
+          type: number
+        lotId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        supplierName:
+          type: string
+        stockedAt:
+          type: string
+          format: date
+        state:
+          type: string
+          enum:
+            - AWAITING_INSPECTION
+            - FRESH
+            - EXPIRING
+            - EXTRA
+            - EXPIRED
+            - DEPLETED
+        unitPrice:
+          type: number
+          description: What was paid per unit (the supply's price).
+      description: Money flow of one stock lot.
+      required:
+        - received
+        - paid
+        - inStock
+        - inStockValue
+        - used
+        - usedCost
+        - onMarket
+        - onMarketCost
+        - sold
+        - soldCost
+        - revenue
+        - marketProfit
+        - wasted
+        - wasteCost
+        - lotId
+        - code
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - stockedAt
+        - state
+        - unitPrice
+    StockFinanceIncoming:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          example: kg
+        supplierName:
+          type: string
+        date:
+          type: string
+          format: date
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+        notes:
+          type: string
+          nullable: true
+        amount:
+          type: number
+          nullable: true
+          description: quantity × unit price; null when no price is set.
+      description: A supply on its way and what it will cost.
+      required:
+        - id
+        - demandId
+        - productId
+        - product
+        - category
+        - unit
+        - supplierName
+        - date
+        - quantity
+        - unitPrice
+        - status
+        - notes
+        - amount
+    StockFinance:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/StockFinanceTotals'
+        byProduct:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceProduct'
+        lots:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceLot'
+        incoming:
+          description: Soonest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/StockFinanceIncoming'
+      description: 'How money moves through your stock: paid, to pay, wasted and earned.'
+      required:
+        - totals
+        - byProduct
+        - lots
+        - incoming

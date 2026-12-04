@@ -462,3 +462,78 @@ export class WasteRecordDto {
   @ApiProperty({ enum: STOCK_QUALITIES, nullable: true }) quality: StockQualityName | null;
   @ApiProperty({ format: "date", type: String, nullable: true }) bestBefore: string | null;
 }
+
+@ApiSchema({
+  name: "StockMoneySplit",
+  description:
+    "Where the money paid for stock went, by quantity and LKR at the lot's supply price. received = inStock + used + onMarket + sold + wasted.",
+})
+export class StockMoneySplitDto {
+  @ApiProperty({ description: "Quantity received." }) received: number;
+  @ApiProperty({ description: "Paid for what was received (received × unit price)." }) paid: number;
+  @ApiProperty({ description: "Still in stock and within best-before (or not yet inspected)." }) inStock: number;
+  @ApiProperty() inStockValue: number;
+  @ApiProperty({ description: "Released for orders." }) used: number;
+  @ApiProperty() usedCost: number;
+  @ApiProperty({ description: "Posted to the market and not sold yet." }) onMarket: number;
+  @ApiProperty() onMarketCost: number;
+  @ApiProperty({ description: "Sold on the market." }) sold: number;
+  @ApiProperty({ description: "What the sold quantity cost." }) soldCost: number;
+  @ApiProperty({ description: "Earned from market sales (accepted requests × their price)." }) revenue: number;
+  @ApiProperty({ description: "revenue − soldCost." }) marketProfit: number;
+  @ApiProperty({ description: "Discarded, plus what's left in lots past best-before." }) wasted: number;
+  @ApiProperty() wasteCost: number;
+}
+
+@ApiSchema({ name: "StockFinanceLot", description: "Money flow of one stock lot." })
+export class StockFinanceLotDto extends StockMoneySplitDto {
+  @ApiProperty({ format: "uuid" }) lotId: string;
+  @ApiProperty() code: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty() product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty() unit: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ format: "date" }) stockedAt: string;
+  @ApiProperty({ enum: STOCK_LOT_STATES }) state: StockLotStateName;
+  @ApiProperty({ description: "What was paid per unit (the supply's price)." }) unitPrice: number;
+}
+
+@ApiSchema({ name: "StockFinanceProduct", description: "Money flow of all lots of one product." })
+export class StockFinanceProductDto extends StockMoneySplitDto {
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
+  @ApiProperty() product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty() unit: string;
+  @ApiProperty() lots: number;
+  @ApiProperty({ description: "Paid on supplies still on their way (priced ones only)." }) toPay: number;
+}
+
+@ApiSchema({ name: "StockFinanceIncoming", description: "A supply on its way and what it will cost." })
+export class StockFinanceIncomingDto extends IncomingSupplyDto {
+  @ApiProperty({ type: Number, nullable: true, description: "quantity × unit price; null when no price is set." })
+  amount: number | null;
+}
+
+@ApiSchema({ name: "StockFinanceTotals", description: "Money totals across all lots and incoming supplies." })
+export class StockFinanceTotalsDto {
+  @ApiProperty() paid: number;
+  @ApiProperty() inStockValue: number;
+  @ApiProperty() usedCost: number;
+  @ApiProperty() onMarketCost: number;
+  @ApiProperty() soldCost: number;
+  @ApiProperty() revenue: number;
+  @ApiProperty() marketProfit: number;
+  @ApiProperty() wasteCost: number;
+  @ApiProperty({ description: "To pay for AGREED supplies." }) toPayAgreed: number;
+  @ApiProperty({ description: "To pay for PENDING supplies." }) toPayPending: number;
+  @ApiProperty({ description: "Incoming supplies with no price set yet (not in the to-pay totals)." }) unpricedIncoming: number;
+}
+
+@ApiSchema({ name: "StockFinance", description: "How money moves through your stock: paid, to pay, wasted and earned." })
+export class StockFinanceDto {
+  @ApiProperty({ type: StockFinanceTotalsDto }) totals: StockFinanceTotalsDto;
+  @ApiProperty({ type: [StockFinanceProductDto] }) byProduct: StockFinanceProductDto[];
+  @ApiProperty({ type: [StockFinanceLotDto], description: "Newest first." }) lots: StockFinanceLotDto[];
+  @ApiProperty({ type: [StockFinanceIncomingDto], description: "Soonest first." }) incoming: StockFinanceIncomingDto[];
+}
