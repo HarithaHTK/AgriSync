@@ -2,7 +2,7 @@ import type { StockLot, StockLotState, StockQuality } from "@/lib/types";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 
 /** Tabs on My stocks, kept in `?tab=`. Lives here (not in the client component) so the server page can read it. */
-export const STOCK_TABS = ["allocate", "released", "in-stock", "extra", "incoming", "waste", "market", "insights"] as const;
+export const STOCK_TABS = ["allocate", "released", "in-stock", "extra", "incoming", "waste", "market"] as const;
 export type StockTab = (typeof STOCK_TABS)[number];
 
 /** The `?tab=` value as a tab, or the first tab (Allocate). */

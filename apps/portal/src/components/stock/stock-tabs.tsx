@@ -5,11 +5,10 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
-import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockFinance, StockLot, WasteRecord } from "@/lib/types";
+import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
 import { AllocatePanel } from "./allocate-panel";
 import { ExtraPanel } from "./extra-panel";
 import { IncomingPanel } from "./incoming-panel";
-import { InsightsPanel } from "./insights-panel";
 import { DiscardDialog, InspectionDialog, SellLotDialog, WasteDialog } from "./lot-dialogs";
 import { LotsTable } from "./lots-table";
 import { ReleasedPanel } from "./released-panel";
@@ -25,8 +24,6 @@ const HINTS: Record<StockTab, string> = {
   incoming: "",
   waste: "",
   market: "",
-  insights:
-    "Where your money goes: what you paid for stock you received and where it ended up, what incoming supplies will cost, what was lost to waste, and what selling on the market earned. Amounts are quantity × the supply's unit price.",
 };
 
 type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | null;
@@ -34,8 +31,8 @@ type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } |
 /**
  * The buyer's My stocks: Allocate (cover a need from stock, smallest batch first), Released (every release and its
  * release plan), In stock (lots and their quality records), Extra (sell extra stock, move what's past best-before to
- * waste), Incoming (pending and agreed supplies), Waste (waste records), On market
- * (everything for sale, including what was posted from stock: requests, edits, take back) and Insights (money flow).
+ * waste), Incoming (pending and agreed supplies), Waste (waste records) and On market
+ * (everything for sale, including what was posted from stock: requests, edits, take back).
  */
 export function StockTabs({
   initialTab,
@@ -46,7 +43,6 @@ export function StockTabs({
   products,
   categories,
   market,
-  finance,
   offerCount,
   pendingOfferRequests,
 }: {
@@ -59,8 +55,6 @@ export function StockTabs({
   categories: ProductCategory[];
   /** The existing offers view, rendered on the server page. */
   market: ReactNode;
-  /** Money flow, or null when it couldn't be loaded. */
-  finance: StockFinance | null;
   offerCount: number;
   pendingOfferRequests: number;
 }) {
@@ -96,7 +90,6 @@ export function StockTabs({
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-trash" label="Waste" count={waste.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-tags" label="On market" count={offerCount} attention={pendingOfferRequests} attentionHint="requests awaiting you" />} />
-        <TabPanel header={<TabHeader icon="pi pi-chart-line" label="Insights" />} />
       </TabView>
 
       {HINTS[tab] && <p className="text-color-secondary mt-0 mb-3 line-height-3">{HINTS[tab]}</p>}
@@ -139,7 +132,6 @@ export function StockTabs({
       {tab === "incoming" && <IncomingPanel incoming={incoming} />}
       {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
-      {tab === "insights" && <InsightsPanel finance={finance} />}
 
       {modal?.kind === "inspect" && (
         <InspectionDialog

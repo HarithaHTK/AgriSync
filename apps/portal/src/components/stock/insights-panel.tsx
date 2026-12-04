@@ -32,11 +32,11 @@ type LotView = (typeof LOT_VIEWS)[number]["value"];
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 
 /**
- * Insights on My stocks: how money moves through the stock. Totals up top (paid, to pay, wasted, earned), a bar of
+ * The buyer's Insights page: how money moves through the stock. Totals up top (paid, to pay, wasted, earned), a bar of
  * where the money paid went, then the breakdown by product, by lot (filter kept in `?view=`) and for incoming supplies.
  */
 export function InsightsPanel({ finance }: { finance: StockFinance | null }) {
-  if (!finance) return <Message severity="error" text="Could not load stock insights." className="w-full justify-content-start" />;
+  if (!finance) return <Message severity="error" text="Could not load your insights." className="w-full justify-content-start" />;
   if (finance.lots.length === 0 && finance.incoming.length === 0) {
     return (
       <Message
