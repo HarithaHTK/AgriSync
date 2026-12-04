@@ -19,7 +19,7 @@ export const ADMIN_NAV: NavSection[] = [
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
   { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
-  { label: "Business", items: [{ label: "Insights", href: "/dashboard/insights", icon: "pi pi-chart-line" }] },
+  { label: "Insights", items: [{ label: "Business", href: "/dashboard/insights", icon: "pi pi-chart-line" }] },
   {
     label: "Selling",
     items: [

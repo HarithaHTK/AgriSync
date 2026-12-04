@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
 import type { StockFinance } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Insights · AgriSync" };
+export const metadata: Metadata = { title: "Business · AgriSync" };
 
 /**
  * How money moves through the buyer's stock: what was paid for stock received and where it went, what incoming
@@ -18,9 +18,9 @@ export default async function BuyerInsightsPage() {
   return (
     <>
       <PageHeader
-        title="Insights"
+        title="Business"
         subtitle="Where your money goes: stock paid for, still to pay, lost to waste, and earned on the market. Amounts are quantity × the supply's unit price."
-        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Insights" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Business" }]}
       />
       <InsightsPanel finance={finance} />
     </>
