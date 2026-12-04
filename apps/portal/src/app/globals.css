@@ -278,3 +278,4 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .split-bar > span { display: block; height: 100%; min-width: 2px; }
 .split-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex-shrink: 0; }
 .money-compare { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; }
+.week-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--ds-border); border-radius: 999px; font-size: .875rem; white-space: nowrap; }

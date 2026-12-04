@@ -24,6 +24,7 @@ export const PORTAL_NAV: NavSection[] = [
     items: [
       { label: "Business", href: "/dashboard/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/dashboard/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Market", href: "/dashboard/insights/market", icon: "pi pi-globe" },
     ],
   },
   {

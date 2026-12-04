@@ -748,6 +748,61 @@ export interface StockFinance {
   incoming: StockFinanceIncoming[];
 }
 
+/** SHORT: not enough even with what's coming. COVERED_LATER: enough once it arrives. COVERED: enough for sale now. NO_DEMAND: supply only. */
+export type MarketBalance = "SHORT" | "COVERED_LATER" | "COVERED" | "NO_DEMAND";
+
+/** Demand vs supply for one product on the market (grouped by name and unit across users). */
+export interface MarketProductInsight {
+  product: string;
+  category: string | null;
+  unit: string;
+  needed: number;
+  arranged: number;
+  posts: number;
+  requesters: number;
+  neededBy: string | null;
+  forSale: number;
+  offers: number;
+  sellers: number;
+  price: { min: number; max: number; avg: number } | null;
+  forSaleBy: { producers: number; sellers: number; buyers: number };
+  coming: number;
+  comingFromProducers: number;
+  nextFrom: string | null;
+  balance: number;
+  status: MarketBalance;
+}
+
+export interface MarketWeekLine {
+  product: string;
+  unit: string;
+  quantity: number;
+  fromProducers: number;
+}
+
+/** What comes to market and what's needed in one week (Monday start). */
+export interface MarketWeek {
+  weekStart: string;
+  coming: MarketWeekLine[];
+  needed: MarketWeekLine[];
+}
+
+/** What the market needs, what's for sale now, and what's coming. */
+export interface MarketInsights {
+  totals: {
+    productsInDemand: number;
+    productsShort: number;
+    productsForSale: number;
+    demandPosts: number;
+    offersForSale: number;
+    offersComing: number;
+    nextFrom: string | null;
+    byUnit: { unit: string; needed: number; forSale: number; coming: number }[];
+  };
+  products: MarketProductInsight[];
+  weeks: MarketWeek[];
+}
+
 /** Stock moved to waste (discarded) from a lot. */
 export interface WasteRecord {
   id: string;
