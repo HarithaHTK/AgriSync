@@ -105,8 +105,8 @@ export function AppShell({
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
           />
-          <div className="ml-auto flex align-items-center gap-2">
-            <QuickNav sections={sections} isActive={isActive} />
+          <QuickNav sections={sections} isActive={isActive} />
+          <div className="ml-auto">
             <UserMenu user={user} />
           </div>
         </header>
@@ -174,7 +174,7 @@ function NavMenu({
 }
 
 /**
- * Quick links beside the avatar: Dashboard, Market and Insights (a menu of the insight pages), taken from the portal's
+ * Quick links on the left of the top bar: Dashboard, Market and Insights (a menu of the insight pages), taken from the portal's
  * own nav sections, so a portal without a section simply doesn't get that link. Icons only on small screens.
  */
 function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (item: NavItem) => boolean }) {
@@ -206,7 +206,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
   };
 
   return (
-    <nav className="flex align-items-center gap-1 mr-2" aria-label="Quick links">
+    <nav className="flex align-items-center gap-1" aria-label="Quick links">
       {dashboard && link(dashboard, "Dashboard")}
       {market && link(market, "Market")}
       {insights.length > 0 && (
@@ -227,7 +227,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
           <Menu
             ref={menu}
             popup
-            popupAlignment="right"
+            popupAlignment="left"
             onShow={() => setOpen(true)}
             onHide={() => setOpen(false)}
             model={insights.map((i) => ({
