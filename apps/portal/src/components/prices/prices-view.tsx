@@ -15,7 +15,7 @@ import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
-import { CONSUMPTION_UNITS, formatLkr, type ImportResult, type Product, type ProductPrice } from "@/lib/types";
+import { CONSUMPTION_UNITS, formatLkr, type ImportResult, type Product, type ProductPrice, type Viewer } from "@/lib/types";
 import { formatPeriod, toIsoDate } from "../consumption/period-dates";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { CsvImportDialog } from "../csv-import-dialog";
@@ -92,10 +92,10 @@ export function PricesView({
 }: {
   prices: ProductPrice[];
   products: Product[];
-  /** Sellers don't record consumption, so prices are only what they log here or upload. */
-  viewer?: "BUYER" | "SELLER";
+  /** Sellers and suppliers don't record consumption, so prices are only what they log here or upload. */
+  viewer?: Viewer;
 }) {
-  const seller = viewer === "SELLER";
+  const seller = viewer !== "BUYER";
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [modal, setModal] = useState<Modal>(null);

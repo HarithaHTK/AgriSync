@@ -177,6 +177,7 @@ export function MyRequestsTabs({
           products={offMarket.products}
           orders={offMarket.orders}
           demands={offMarket.demands}
+          basePath={basePath === "/supplier" ? "/supplier" : "/seller"}
           onChanged={notify}
           onError={fail}
         />

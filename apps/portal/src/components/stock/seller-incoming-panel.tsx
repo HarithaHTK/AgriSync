@@ -10,7 +10,7 @@ import { RadioButton } from "primereact/radiobutton";
 import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { formatLkr, type ReceiveStockResult, type SellerIncoming } from "@/lib/types";
+import { formatLkr, type ReceiveStockResult, type SellerIncoming, type TraderPortalPath } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
@@ -30,8 +30,11 @@ const STATUS_SEVERITY: Record<SellerIncoming["status"], "info" | "warning" | "su
 export function SellerIncomingPanel({
   incoming,
   onReceived,
+  basePath = "/seller",
 }: {
   incoming: SellerIncoming[];
+  /** The portal the links point into. */
+  basePath?: TraderPortalPath;
   /** After receiving: the result, and the item it was for. */
   onReceived: (result: ReceiveStockResult, item: SellerIncoming) => void;
 }) {
@@ -67,12 +70,12 @@ export function SellerIncomingPanel({
             <div className="flex flex-column gap-1">
               <span className="font-medium">{r.product}</span>
               {r.kind === "PIECE" ? (
-                <Link href={`/seller/orders/${r.orderId}`} className="text-sm no-underline">
+                <Link href={`${basePath}/orders/${r.orderId}`} className="text-sm no-underline">
                   <i className="pi pi-shopping-cart text-xs mr-1" />
                   For {r.orderBuyer}&apos;s order
                 </Link>
               ) : r.kind === "SUPPLY" ? (
-                <Link href="/seller/supply-demand?tab=supply" className="text-sm no-underline">
+                <Link href={`${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">
                   <i className="pi pi-arrow-right-arrow-left text-xs mr-1" />
                   For your stock demand · {r.demandLabel}
                 </Link>

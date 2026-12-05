@@ -4,7 +4,7 @@ import { orderTabOf } from "@/components/orders/order-utils";
 import { OrdersTabs } from "@/components/orders/orders-tabs";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSupplier } from "@/lib/session";
-import type { OfferRequest, SellerOrder } from "@/lib/types";
+import type { OfferRequest, Product, SellerOrder, Trader } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Orders · AgriSync Supplier" };
 
@@ -14,13 +14,18 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The supplier's orders, in two tabs: orders to fill (requests buyers accepted, filled from their own produce or other
- * suppliers) and orders they placed (stock bought from sellers and other suppliers, for an order or their own stock).
+ * The supplier's orders, in two tabs: orders to fill (requests buyers accepted, filled from their own produce and stock or
+ * other suppliers) and orders they placed (stock bought from sellers and other suppliers, for an order or their own stock).
  */
 export default async function SupplierOrdersPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSupplier();
   const { tab: raw } = await searchParams;
-  const [orders, requests] = await Promise.all([load<SellerOrder>("/api/orders"), load<OfferRequest>("/api/offer-requests/mine")]);
+  const [orders, requests, traders, products] = await Promise.all([
+    load<SellerOrder>("/api/orders"),
+    load<OfferRequest>("/api/offer-requests/mine"),
+    load<Trader>("/api/traders"),
+    load<Product>("/api/products"),
+  ]);
   const failed = [
     !orders.ok && `orders to fill${orders.status ? ` (HTTP ${orders.status})` : ""}`,
     !requests.ok && `orders you placed${requests.status ? ` (HTTP ${requests.status})` : ""}`,
@@ -36,7 +41,14 @@ export default async function SupplierOrdersPage({ searchParams }: { searchParam
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <OrdersTabs basePath="/supplier" initialTab={orderTabOf(raw)} orders={orders.data} placed={requests.data.filter((r) => r.status === "ACCEPTED")} />
+      <OrdersTabs
+        basePath="/supplier"
+        initialTab={orderTabOf(raw)}
+        orders={orders.data}
+        placed={requests.data.filter((r) => r.status === "ACCEPTED")}
+        traders={traders.data}
+        products={products.data}
+      />
     </>
   );
 }

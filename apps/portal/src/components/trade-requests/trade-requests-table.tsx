@@ -10,7 +10,7 @@ import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
-import { type Demand, formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus } from "@/lib/types";
+import { type Demand, formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus, type TraderPortalPath } from "@/lib/types";
 import { LinkDemandDialog } from "./link-demand-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
@@ -38,6 +38,7 @@ export function TradeRequestsTable({
   demands = [],
   onChanged,
   onError,
+  basePath = "/seller",
 }: {
   direction: TradeDirection;
   requests: TradeRequest[];
@@ -48,6 +49,8 @@ export function TradeRequestsTable({
   demands?: Demand[];
   onChanged: (detail: string) => void;
   onError: (detail: string) => void;
+  /** The portal the links point into. */
+  basePath?: TraderPortalPath;
 }) {
   const sell = direction === "SELL";
   const rows = requests.filter((r) => r.direction === direction);
@@ -77,11 +80,11 @@ export function TradeRequestsTable({
   }
 
   function outcome(r: TradeRequest) {
-    if (r.orderId) return <Link href={`/seller/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
-    if (r.pieceId && r.targetOrderId) return <Link href={`/seller/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
+    if (r.orderId) return <Link href={`${basePath}/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
+    if (r.pieceId && r.targetOrderId) return <Link href={`${basePath}/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
     if (r.lotCode) return <small className="text-color-secondary">In stock as {r.lotCode}</small>;
-    if (r.supplyId) return <Link href="/seller/supply-demand?tab=supply" className="text-sm no-underline">View supply</Link>;
-    if (r.status === "ACCEPTED" && r.forStock) return <Link href="/seller/produce?tab=incoming" className="text-sm no-underline">Receive under Incoming</Link>;
+    if (r.supplyId) return <Link href={`${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">View supply</Link>;
+    if (r.status === "ACCEPTED" && r.forStock) return <Link href={`${basePath}/produce?tab=incoming`} className="text-sm no-underline">Receive under Incoming</Link>;
     if (r.status === "REJECTED" && r.rejectReason) return <small className="text-color-secondary">{r.rejectReason}</small>;
     return null;
   }

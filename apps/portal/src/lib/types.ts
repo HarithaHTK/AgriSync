@@ -180,6 +180,12 @@ export type FeedPostStatus = "OPEN" | "CLOSED";
 /** Who can see something on the market: posters tick any mix of buyers, sellers and suppliers. */
 export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type MarketRole = (typeof MARKET_ROLES)[number];
+
+/** Who a shared view is for: buyers (/dashboard), sellers (/seller) or suppliers (/supplier). */
+export type Viewer = MarketRole;
+
+/** Where a seller or supplier portal lives; shared seller/supplier views build their links from it. */
+export type TraderPortalPath = "/seller" | "/supplier";
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
 export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";

@@ -81,7 +81,7 @@ export const SELLER_NAV: NavSection[] = [
   },
 ];
 
-/** Supplier portal (/supplier): producers and growers. */
+/** Supplier portal (/supplier): producers and growers. Same sections as the seller portal. */
 export const SUPPLIER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/supplier", icon: "pi pi-home" }] },
   {
@@ -89,11 +89,28 @@ export const SUPPLIER_NAV: NavSection[] = [
     items: [{ label: "Market", href: "/supplier/feed", icon: "pi pi-shop" }],
   },
   {
+    label: "Insights",
+    items: [
+      { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
+      { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Market", href: "/supplier/insights/market", icon: "pi pi-globe" },
+    ],
+  },
+  {
     label: "Selling",
     items: [
       { label: "My stocks", href: "/supplier/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
       { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },
+    ],
+  },
+  {
+    label: "Records",
+    items: [
+      { label: "Supply & demand", href: "/supplier/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
+      { label: "Traders", href: "/supplier/traders", icon: "pi pi-users" },
+      { label: "Prices", href: "/supplier/prices", icon: "pi pi-tag" },
+      { label: "Products", href: "/supplier/products", icon: "pi pi-box" },
     ],
   },
 ];
