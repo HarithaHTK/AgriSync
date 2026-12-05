@@ -44,6 +44,10 @@ the running app as demo users.
   for the remaining 80 kg; two people can't be given the same stock.
 - **Cancellation unwinds.** If a seller backs out, the buyer's need is open again and the upstream farmers are released.
 - **Excess resale.** A hotel overstocked on tomatoes sells them to another buyer before best-before.
+- **Waste is accounted, never hidden.** Spoiled or expired stock is written off with a reason and cost, can't be used
+  or sold, and a spoiled batch comes off the market entirely (what was already sold is settled with those buyers).
+- **Demands close the loop.** A demand is done only when what was needed has actually been delivered (in full, in
+  portions, from several sources, or topped up after a short delivery), not when it was agreed.
 
 ## Differences found (main) and status
 
@@ -65,6 +69,9 @@ the running app as demo users.
 | 14 | Batch release was smallest-batch-first, not FEFO | S4.2 | Fixed (BUG-015, business decision) |
 | 15 | A farmer supplying part of a seller's order had no order of its own → its stock never went down | S2 traceability, S7.3 | Fixed (BUG-016) |
 | 16 | Batch cost read two different ways; unknown cost silently valued at 0 | audit, S4.6 | Fixed (BUG-017) |
+| 17 | Expired market stock reported as "on the market", not waste | S8.4 | Fixed (BUG-018) |
+| 18 | Wasting a spoiled lot left part of it on sale | S8.6 | Fixed (BUG-019) |
+| 19 | A buyer's excess-stock sale couldn't be delivered, so the receiving buyer's demand stayed unfulfilled; its margin ignored cost | S2 step 9, S9 M1 | Fixed (BUG-020) |
 
 ## Missing business capabilities (not built in this pass)
 

@@ -7,7 +7,7 @@ import { normalizeVisibleTo } from "../common/visible-to.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
-import { assignedMilli, countsTowardOrder, fromStockMilli } from "../common/order-fill.js";
+import { assignedMilli, countsTowardOrder, fromMarketPostMilli, fromStockMilli } from "../common/order-fill.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import { lockRow } from "../common/lock.js";
@@ -22,7 +22,15 @@ const ORDER_INCLUDE = {
     include: {
       ...ORDER_TERMS_INCLUDE.request.include,
       offerRequest: {
-        select: { offer: { select: { producePlan: { select: { status: true, harvestedQuantity: true, offers: { select: { taken: true } } } } } } },
+        select: {
+          offer: {
+            select: {
+              stockLotId: true,
+              stockLot: { select: { code: true, ...LOT_COST_SELECT } },
+              producePlan: { select: { status: true, harvestedQuantity: true, offers: { select: { taken: true } } } },
+            },
+          },
+        },
       },
     },
   },
@@ -82,11 +90,14 @@ function toOrderDto(o: OrderRow): OrderDto {
   // Pieces received into stock count through the stock assigned from their lots, not as pieces (no double count).
   const active = o.pieces.filter(countsTowardOrder);
   const stockLines = o.stockAllocations.flatMap((a) => a.releases);
-  const fromStock = fromStockMilli(o);
+  // Stock from the owner's lots: assigned to the order, or set aside on the market post the deal came from.
+  const fromStock = fromStockMilli(o) + fromMarketPostMilli(o);
   const assigned = assignedMilli(o);
   const received = active.filter((p) => p.status === "RECEIVED").reduce((n, p) => n + milli(p.quantity.toNumber()), 0) + fromStock;
   const pieceCost = active.reduce((n, p) => n + (p.unitPrice ? p.quantity.toNumber() * p.unitPrice.toNumber() : 0), 0);
-  const stockCost = stockLines.reduce((n, r) => n + r.quantity.toNumber() * (lotPrice(r.lot)?.toNumber() ?? 0), 0);
+  const postLot = o.request?.offerRequest?.offer?.stockLot ?? null;
+  const postCost = postLot ? quantity * (lotPrice(postLot)?.toNumber() ?? 0) : 0;
+  const stockCost = stockLines.reduce((n, r) => n + r.quantity.toNumber() * (lotPrice(r.lot)?.toNumber() ?? 0), 0) + postCost;
   const cost = money(pieceCost + stockCost);
   const revenue = money(quantity * unitPrice);
   const start = toIso(r.periodStart);
@@ -137,7 +148,8 @@ function toOrderDto(o: OrderRow): OrderDto {
     revenue,
     cost,
     margin: money(revenue - cost),
-    costIncomplete: active.some((p) => p.unitPrice === null) || stockLines.some((r) => lotPrice(r.lot) === null),
+    costIncomplete:
+      active.some((p) => p.unitPrice === null) || stockLines.some((r) => lotPrice(r.lot) === null) || (!!postLot && lotPrice(postLot) === null),
     post: o.feedPost ? { id: o.feedPost.id, status: o.feedPost.status, visibleTo: normalizeVisibleTo(o.feedPost.visibleTo) } : null,
     pendingRequests: o._count.supplierRequests,
     deliveredAt: o.deliveredAt?.toISOString() ?? null,
@@ -349,8 +361,12 @@ export class OrdersService {
       status: "SUPPLIED",
       date: agreed > today ? today : agreed,
     });
-    // Traceability: the buyer's new lot notes which of the seller's lots the stock came from.
-    const codes = [...new Set(order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)).filter(Boolean))];
+    // Traceability: the buyer's new lot notes which of the seller's lots the stock came from (assigned, or the lot the
+    // market post was made from).
+    const postLot = order.request.offerRequest?.offer?.stockLot?.code;
+    const codes = [
+      ...new Set([...order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)), postLot].filter(Boolean)),
+    ];
     if (codes.length) {
       await tx.stockLot.updateMany({ where: { supplyId: supply.id, notes: null }, data: { notes: `From seller lots: ${codes.join(", ")}` } });
     }

@@ -143,6 +143,34 @@ Paths are relative to `apps/backend/src` unless noted.
   unpriced lots (e.g. own harvest) at 0 with no flag, overstating profit.
 - **Fix:** `stock/lot-cost.ts` used by both; finance `costKnown` and `totals.unpricedLots`; portal note. **Tests:** S4.6, S2 step 6.
 
+### BUG-018 — Unsold stock on an expired market post was reported as "on the market", not waste
+- **Stakeholder:** buyer, seller (finance). **Severity:** Medium. **Type:** financial integrity (found by S8.4).
+- **Steps:** list 20 kg of a 30 kg lot on the market; the lot passes best-before (the post ends with it).
+- **Expected:** finance shows 30 kg wasted, 0 on the market.
+- **Actual:** 20 kg still "on the market" (`onMarket`/`onMarketCost`), understating waste.
+- **Fix:** finance counts an expired post's unsold quantity as wasted. **Files:** `stock/stock.service.ts` (finance). **Tests:** S8.4.
+
+### BUG-019 — Wasting a spoiled lot left its market portion on sale
+- **Stakeholder:** buyers. **Severity:** High. **Type:** business logic (found by S8.6).
+- **Steps:** list 30 kg of a 50 kg lot; 10 kg sells, 5 kg is requested; mould is found and the lot is wasted.
+- **Expected:** the unsold 20 kg comes off the market and is wasted with the rest; the pending request is cancelled;
+  the 10 kg already sold stays sold.
+- **Actual:** only the 20 kg in the lot was wasted; the post stayed OPEN selling 20 kg of the mouldy batch.
+- **Fix (D16):** `StockService.waste` takes back unsold market stock (cancelling pending requests) before wasting.
+  **Tests:** S8.6.
+
+### BUG-020 — A buyer's excess-stock sale couldn't be delivered (regression of BUG-012's fix), and its margin ignored cost
+- **Stakeholder:** buyer selling excess, buyer receiving it. **Severity:** High. **Type:** regression + financial integrity
+  (found by the market-clearing run M1 and S2 step 9).
+- **Steps:** hotel lists 80 kg excess from a lot; supermarket buys 50 kg; hotel marks its order delivered.
+- **Expected:** delivered (the 50 kg was set aside from the lot when listed); cost = what the hotel paid for the lot.
+- **Actual:** after BUG-012's "deliver only when sourced" rule, delivery was refused (0 of 50 kg sourced), so the
+  supermarket's demand could never be fulfilled. Before it, delivery worked but the order showed cost 0 (margin = full
+  revenue, when the hotel actually sold below cost).
+- **Fix (D18):** stock set aside on the market post a deal came from counts as sourced (`common/order-fill.ts
+  fromMarketPostMilli`, used everywhere an order's fill is computed); order cost uses that lot's purchase price; the
+  receiving buyer's lot notes the seller's lot code. **Tests:** S2 step 9, S9 M1.
+
 ---
 
 ## Outstanding (not fixed in this pass)
@@ -161,3 +189,5 @@ Paths are relative to `apps/backend/src` unless noted.
 | OUT-10 | Removed demand portions orphan their supplies | Low | Portions are hard-deleted; their supplies keep counting toward the total but no portion. |
 | OUT-11 | Cross-module deadlocks possible on rare simultaneous actions | Low | Postgres breaks them; the user gets 409 "try again" (no partial writes). |
 | OUT-12 | Shortfall resolution is manual | — (design) | By decision D3. A guided "allocate shortfall" flow is a future feature. |
+| OUT-13 | A discard can't be undone | Medium | A mistaken discard/waste entry can't be corrected (no undo, unlike releases). Needs a reverse-waste action with an audit trail. |
+| OUT-14 | Residue of pre-fix bugs in the dev database | — (data) | 7 demo demands are over-supplied (supplied > needed): duplicate orders created by BUG-006/010/013 during the baseline run on `main` were delivered by the clearing run. All were created before the fixes; none since. Reset the dev database for clean demo data. |

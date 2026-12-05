@@ -46,6 +46,7 @@ const FINANCE_LOT_INCLUDE = {
   offers: {
     select: {
       available: true,
+      availableUntil: true,
       taken: true,
       requests: { where: { status: "ACCEPTED" }, include: ACCEPTED_INCLUDE },
     },
@@ -311,11 +312,21 @@ export class StockService {
     });
   }
 
-  /** Moves everything left in a lot to waste (e.g. past best-before). */
+  /**
+   * Moves everything left in a lot to waste (e.g. past best-before, or spoiled). Stock set aside for the lot's market
+   * posts but not sold yet is the same spoiled batch, so it comes off the market (pending requests cancelled) and is
+   * wasted too; what was already sold stays sold, for the poster to settle with those buyers.
+   */
   async waste(user: User, id: string, dto: WasteStockDto): Promise<StockLotDto> {
     return this.prisma.$transaction(async (tx) => {
-      const lot = await tx.stockLot.findFirst({ where: { id, userId: user.id } });
-      if (!lot) throw new NotFoundException("Stock lot not found.");
+      const owned = await tx.stockLot.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+      if (!owned) throw new NotFoundException("Stock lot not found.");
+      const posts = await tx.produceOffer.findMany({ where: { stockLotId: id, available: { gt: 0 } }, select: { id: true } });
+      for (const o of posts) {
+        await tx.offerRequest.updateMany({ where: { offerId: o.id, status: "PENDING" }, data: { status: "CANCELLED", decidedAt: new Date() } });
+        await this.stockLots.returnFromOffer(tx, o.id);
+      }
+      const lot = await tx.stockLot.findFirstOrThrow({ where: { id } });
       if (lot.remaining.lte(0)) throw new BadRequestException("Nothing is left in this lot.");
       const { count } = await tx.stockLot.updateMany({ where: { id, remaining: lot.remaining }, data: { remaining: 0 } });
       if (count === 0) throw new ConflictException("This lot changed meanwhile. Reload and try again.");
@@ -764,7 +775,9 @@ export class StockService {
         else if (r.kind === "DISCARDED") s.wasted += num(r.quantity);
       }
       for (const o of l.offers) {
-        s.onMarket += num(o.available);
+        // A post past its end date (the lot's best-before) can't sell any more: what's left on it has gone off.
+        if (o.availableUntil && toIso(o.availableUntil) < day) s.wasted += num(o.available);
+        else s.onMarket += num(o.available);
         s.sold += num(o.taken);
         for (const r of o.requests) if (stillTaken(r)) s.revenue += num(r.quantity) * num(r.unitPrice);
       }

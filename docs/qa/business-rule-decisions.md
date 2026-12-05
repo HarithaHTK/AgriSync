@@ -106,3 +106,22 @@ paths is rolled back by Postgres and returned as 409 "try again" (`common/concur
 One helper (`stock/lot-cost.ts`) reads a lot's unit cost from its supply, market purchase, off-market purchase or
 order piece. A lot with no price (e.g. own harvest) is flagged `costKnown: false` and counted in
 `totals.unpricedLots`; order margins mark `costIncomplete`.
+
+## D16. Wasting a lot wastes its unsold market stock too
+
+"Move everything left to waste" now includes stock set aside for the lot's market posts but not sold: it's the same
+physical (spoiled) batch. Pending requests on those posts are cancelled and the posts close. Stock already sold stays
+sold — the poster settles with those buyers (replace, refund or deliver if still fine). A *partial* discard doesn't
+touch market posts (the bruised part is assumed to be what's in hand).
+
+## D17. Expired market stock is waste
+
+A market post ends at its lot's best-before. Whatever hasn't sold by then is reported as wasted (and its cost as waste
+cost), not as "on the market". It can still be taken back into the lot and formally wasted (it shows in the waste list
+once wasted).
+
+## D18. A deal on a market post made from a stock lot is already sourced
+
+When a buyer (or seller) posts excess stock from a lot, the quantity is set aside from the lot (a MARKET release). An
+order created by accepting a request on that post is therefore fully sourced: it can be delivered without assigning
+stock again, its cost is that lot's purchase price, and the receiving buyer's lot notes the source lot's code.

@@ -6,11 +6,12 @@ Branch `qa-and-bug-fixes`, from `main` at `293dc86`.
 
 | | |
 |---|---|
-| Scenarios executed against the live app | 7 suites, 49 checks |
-| Before (main) | 20 pass, **27 fail** |
-| After (branch) | **49 pass**, 0 fail |
+| Scenarios executed against the live app | 9 suites, 66 checks |
+| Before (main), first 47 checks | 20 pass, **27 fail** |
+| After (branch) | **66 pass**, 0 fail |
 | Unit tests | 11 pass (FEFO allocation, plan capacity/risk) |
-| Issues found | 17 fixed (2 Critical, 13 High, 2 Medium) + 12 outstanding (Medium/Low/design) |
+| Issues found | 20 fixed (2 Critical, 15 High, 3 Medium) + 14 outstanding (Medium/Low/design/data) |
+| Market state after the run | Every demo buyer demand supplied (196 FULFILLED, 7 OVER from pre-fix bugs), no open demand post or order |
 | Builds | backend `tsc`/`nest build` and portal `next build` succeed; `docs/openapi.yaml` regenerated |
 | Demo users | 9 created (3 per role) of the 15 allowed |
 
@@ -25,6 +26,10 @@ Branch `qa-and-bug-fixes`, from `main` at `293dc86`.
 4. **Cancellations didn't unwind**, and orders could be delivered with nothing sourced.
 5. **Inventory drifted** — farmers supplying part of a wholesaler's order never had their stock drawn down, and batches
    were released smallest-first instead of first-expiry-first.
+6. **Waste leaked** — wasting a mouldy lot left part of it on sale, and stock that expired on a market post was reported
+   as still for sale instead of wasted.
+7. **Demands could get stuck** — a buyer's excess-stock sale couldn't be delivered under the new sourcing rule, so the
+   receiving buyer's demand could never be fulfilled (found by fulfilling every open demand end to end).
 
 All five are fixed and covered by scenarios. See `bug-report.md` for each issue and `business-rule-decisions.md` for
 the rules chosen (D1–D4 confirmed by the product owner).
@@ -43,7 +48,7 @@ the rules chosen (D1–D4 confirmed by the product owner).
 
 - **Automated:** every fixed bug has a regression scenario (end-to-end, against the real API and database) and the pure
   rules have unit tests. Suites: future planning, interconnected chain, demand/orders, inventory, freshness,
-  concurrency, cross-role.
+  concurrency, cross-role, waste, and demand fulfilment (incl. a market-clearing run that fulfils every open demand).
 - **Not automated:** portal interactions (no browser tool was available; server-rendered pages were checked instead —
   see `qa-scenarios.md` UI checks), CSV import/export, prices/consumption modules, admin, auth edge cases.
 - The e2e suite needs the app running and writes test data into the dev database (unique product names per run).
@@ -73,3 +78,4 @@ close OUT-01/02/05/07, and add notifications for at-risk and cancelled deals.
 4. `fix(backend)`: one batch-cost rule, at-risk supplier orders, unit tests.
 5. `feat(portal)`: upcoming supply on the market, at-risk tags, shortfall confirmation.
 6. `docs(qa)`: this record.
+7. `fix`: waste and demand fulfilment (BUG-018–020) with scenarios S8 and S9.

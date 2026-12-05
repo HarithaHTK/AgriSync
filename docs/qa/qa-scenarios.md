@@ -30,9 +30,11 @@ Registered via `POST /api/auth/register`, password `Demo@12345`. 9 of the 15 all
 
 | Run | Checks | Pass | Fail |
 |---|---|---|---|
-| Before (main) | 47 | 20 | 27 |
-| After (branch) | 49 (+2 regression checks) | 49 | 0 |
-| Unit tests (after) | 11 | 11 | 0 |
+| Before (main), first pass | 47 | 20 | 27 |
+| After (branch), first pass | 49 (+2 regression checks) | 49 | 0 |
+| Waste + fulfilment pass, before its fixes | S8: 8, S9: 9 | S8: 6, S9: 7 | 4 (BUG-018, BUG-019, BUG-020 ×2) |
+| **Final (branch)** | **66** | **66** | **0** |
+| Unit tests (final) | 11 | 11 | 0 |
 
 ---
 
@@ -69,7 +71,7 @@ Stakeholders: hotel (buyer+1), supermarket (buyer+2), wholesaler (seller+1), far
 | 6 | Wholesaler receives the piece and delivers | Revenue 44 000; cost 100×150 + 100×160; margin 13 000; wholesaler lot used up | PASS | PASS |
 | 7 | Hotel gets a 200 kg traceable lot, inspects it | Lot of 200 kg | PASS | PASS |
 | 8 | Hotel uses 120 kg (FEFO release), lists 80 kg excess | Lot remaining 0, offer of 80 kg | PASS | PASS |
-| 9 | Supermarket buys 50 kg of the excess for its demand | Accepted; 30 kg left on offer | PASS | PASS |
+| 9 | Supermarket buys 50 kg of the excess for its demand; **hotel delivers** | Accepted; 30 kg left on offer; order sourced from the lot, cost 50×220, margin −1 000 (sold below cost); supermarket's demand FULFILLED; its lot notes the hotel's lot code | PASS (stopped at accept) | PASS (delivery part failed before BUG-020 fix) |
 | trace | Farmer A's tomato stock after supplying 100 kg; wholesaler's piece notes | 0 kg; piece notes list farmer A's lot codes | FAIL (100 kg left) | PASS |
 
 ## S3 — Demand and order management (`s3-demand-orders.e2e.test.ts`)
@@ -125,6 +127,40 @@ Stakeholders: seller+2, supplier+2, supplier+3.
 | S7.1 | Seller 1 buys 30 kg from seller 3, receives into stock | Lot created | PASS | PASS |
 | S7.2 | Restaurant buys 25 kg straight from a farmer's harvested lot; farmer assigns and delivers | Farmer lot 75 kg; restaurant lot notes carry the farmer's lot code | PASS | PASS |
 | S7.3 | Farmer supplies 30 kg to a seller's off-market order post | Farmer gets its own order (tracking the seller's piece), fills it from stock (50 → 20 kg) | FAIL (no farmer order) | PASS |
+
+## S8 — Waste (`s8-waste.e2e.test.ts`)
+
+Stakeholders: supermarket (buyer+2), restaurant (buyer+3), seller+3, supplier+3. Every check also asserts the lot
+balances: quantity = remaining + all releases not undone.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| S8.1 | 50 kg lot @120; discard 8 kg "bruised in transit" | Lot 42 kg; waste list shows 8 kg with reason, lot code, quality; waste cost 960; insights discarded 8, waste 16 % | PASS |
+| S8.2 | Discard 0, −1, 11 kg of a 10 kg lot; discard with no reason | All refused (400) | PASS |
+| S8.3 | Discard 5 kg, then the lot passes best-before; try to allocate and to list it; then waste it | Not released, not listable; finance 40 kg wasted (5 + 35 expired); after waste still 40 (no double count), waste cost 4 000; waste list 35 "Past best-before" + 5 "split skins" | PASS |
+| S8.4 | List 20 of 30 kg on the market; lot passes best-before | 0 on market, 30 kg wasted | FAIL → fixed (BUG-018) → PASS |
+| S8.5 | Same, then take the expired post back and waste the lot | Lot back to 30 kg, then 30 kg wasted | PASS |
+| S8.6 | 30 of 50 kg on market; 10 kg sold, 5 kg pending; mould found → waste lot | Post CLOSED, available 0, taken 10; pending request CANCELLED; 40 kg wasted | FAIL → fixed (BUG-019) → PASS |
+| S8.7 | Seller buys 40 kg, discards 15 kg overripe, assigns 30 kg to an order | Refused (25 kg left); 25 kg assigns; waste cost 15×300 | PASS |
+| S8.8 | A full waste and two 15 kg discards race on a 20 kg lot | Remaining + wasted = 20 kg, never more | PASS |
+
+## S9 — Demand fulfilment to FULFILLED (`s9-fulfilment.e2e.test.ts`)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| F1 | Hotel 100 kg demand → seller 1 agrees, sources from a local farm, delivers | Demand FULFILLED (100/100); post CLOSED; supply SUPPLIED with consumption record; hotel lot 100 kg | PASS |
+| F2 | Hotel 200 kg: seller 1 agrees 120 kg, farmer 1 agrees 80 kg from its harvest; both deliver | Post needs 0 once both agreed; PARTIAL (120) after the first delivery; FULFILLED (200) after the second; farmer's harvest used up | PASS |
+| F3 | Restaurant weekly demand in 3 portions (30/30/40, Mon/Wed/Fri): seller 1 takes portions 1–2, seller 2 portion 3 (45 kg refused) | Per-portion supplied [30,0,0] → [30,30,40]; FULFILLED | PASS |
+| F4 | Supermarket 60 kg demand bought on the market: 40 kg from a farmer's offer, 20 kg from a seller's offer; both deliver | Further request refused once 60 kg agreed; FULFILLED | PASS (test corrected) |
+| F5 | Hotel 100 kg delivered but 90 kg counted on arrival (supply corrected) | PARTIAL 90/100; post reopens for 10 kg; another seller fills it → FULFILLED | PASS |
+| F6 | Seller 1 agrees 70 kg then cancels; seller 2 picks it up and delivers | Post back to 70 kg; FULFILLED; supplies CANCELLED + SUPPLIED | PASS |
+| F7 | Restaurant holds 30 kg rice, needs 50 kg: preview shortfall 20 → demand for 20 → fulfilled → allocate 50 | Shortfall 20; FULFILLED; allocation covers 50 | PASS |
+| F8 | Product needed on market insights before / after agreement / after delivery | 25 → 0 → 0 | PASS |
+| M1 | **Market clearing:** every open order of all 9 demo users is sourced and delivered (or cancelled if its buyer cancelled); buyers record hand-noted deliveries; pending offers on demands are reviewed; every remaining need is published and fulfilled by a seller | No failed flow; every demo buyer demand FULFILLED; no OPEN demand post; no open order | FAIL (buyers' excess-sale orders undeliverable — BUG-020; test didn't review pending offers) → fixed → PASS |
+
+After the final run the dev database holds 203 demo demands: **196 FULFILLED, 7 OVER**, 0 pending or partial; all 117
+demand posts CLOSED; 271 orders delivered and 16 cancelled, none open. The 7 over-supplied demands were created during
+the baseline run on `main` by BUG-006/010/013 (duplicate orders) before the fixes; see OUT-14.
 
 ---
 

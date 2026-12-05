@@ -144,6 +144,16 @@ describe("S2 interconnected supply chain", () => {
     assert.equal(acc.status, "ACCEPTED");
     const offer = (await hotel.get("/offers/mine")).find((o: any) => o.id === offerId);
     assert.equal(offer.available, 30);
+    // The hotel delivers: the 50 kg was already set aside from its lot, so the order is sourced as it stands.
+    const sale = (await hotel.get("/orders")).find((o: any) => o.product === TOMATO);
+    assert.equal(sale.unassigned, 0, "excess-stock sale is sourced from the lot it was posted from");
+    assert.equal(sale.cost, 50 * 220, "its cost is what the hotel paid for that lot");
+    assert.equal(sale.margin, 50 * (200 - 220), "selling excess below cost shows as a loss (better than waste)");
+    await hotel.patch(`/orders/${sale.id}`, { status: "DELIVERED" });
+    const fulfilled = (await market2.get("/demands")).find((x: any) => x.id === d.id);
+    assert.equal(fulfilled.status, "FULFILLED", "the supermarket's demand is fulfilled");
+    const lot = (await market2.get("/stock/lots")).find((l: any) => l.product === TOMATO);
+    assert.ok(String(lot.notes).includes(ctx.hotelLot.code), "the supermarket's lot traces back to the hotel's lot");
   });
 
   it("traceability: farmer A's stock is drawn down for the 100 kg it supplied, and its lot codes reach the wholesaler's piece", async () => {

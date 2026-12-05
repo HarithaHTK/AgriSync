@@ -10,6 +10,8 @@ export const ORDER_TERMS_INCLUDE = {
       buyer: { select: { id: true, firstName: true, lastName: true } },
       supply: { select: { id: true, status: true } },
       piece: { select: { id: true, status: true } },
+      // Deals on a market post made from a stock lot: the stock was set aside from that lot when it was posted.
+      offerRequest: { select: { offer: { select: { stockLotId: true, stockLot: { select: { code: true } } } } } },
       demand: { select: { product: { select: { category: { select: { name: true } } } } } },
     },
   },
