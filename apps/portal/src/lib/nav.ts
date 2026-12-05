@@ -99,6 +99,7 @@ export const SUPPLIER_NAV: NavSection[] = [
   {
     label: "Selling",
     items: [
+      { label: "My produce", href: "/supplier/my-produce", icon: "pi pi-sun" },
       { label: "My stocks", href: "/supplier/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
       { label: "My requests", href: "/supplier/requests", icon: "pi pi-send" },

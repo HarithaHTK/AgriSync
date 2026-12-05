@@ -16,6 +16,8 @@ import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 
 const STATUS_LABELS: Record<SellerIncoming["status"], string> = { ACCEPTED: "Accepted", PENDING: "Pending", CONFIRMED: "Confirmed", AGREED: "Agreed" };
+const CROP_LABELS = { PLANNED: "Planned", PLANTED: "Planted", GROWING: "Growing" } as const;
+const CROP_SEVERITY = { PLANNED: "secondary", PLANTED: "info", GROWING: "warning" } as const;
 const STATUS_SEVERITY: Record<SellerIncoming["status"], "info" | "warning" | "success"> = {
   ACCEPTED: "info",
   PENDING: "warning",
@@ -74,6 +76,11 @@ export function SellerIncomingPanel({
                   <i className="pi pi-shopping-cart text-xs mr-1" />
                   For {r.orderBuyer}&apos;s order
                 </Link>
+              ) : r.kind === "PRODUCE" ? (
+                <Link href={`${basePath}/my-produce`} className="text-sm no-underline">
+                  <i className="pi pi-sun text-xs mr-1" />
+                  Your own produce{r.notes ? ` · ${r.notes}` : ""}
+                </Link>
               ) : r.kind === "SUPPLY" ? (
                 <Link href={`${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">
                   <i className="pi pi-arrow-right-arrow-left text-xs mr-1" />
@@ -88,15 +95,33 @@ export function SellerIncomingPanel({
             </div>
           )}
         />
-        <Column header="Supplier" field="supplierName" />
+        <Column header="Supplier" body={(r: SellerIncoming) => (r.kind === "PRODUCE" ? <span>You (own produce)</span> : r.supplierName)} />
         <Column header="Due" body={(r: SellerIncoming) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
         <Column header="Quantity" body={(r: SellerIncoming) => <span className="white-space-nowrap">{`${formatQty(r.quantity)} ${r.unit}`}</span>} />
         <Column header="Unit price" body={(r: SellerIncoming) => (r.unitPrice !== null ? formatLkr(r.unitPrice) : "—")} />
-        <Column header="Status" body={(r: SellerIncoming) => <Tag value={STATUS_LABELS[r.status]} severity={STATUS_SEVERITY[r.status]} />} />
+        <Column
+          header="Status"
+          body={(r: SellerIncoming) =>
+            r.kind === "PRODUCE" && r.cropStatus ? (
+              <Tag value={CROP_LABELS[r.cropStatus]} severity={CROP_SEVERITY[r.cropStatus]} />
+            ) : (
+              <Tag value={STATUS_LABELS[r.status]} severity={STATUS_SEVERITY[r.status]} />
+            )
+          }
+        />
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
-          body={(r: SellerIncoming) => <Button type="button" label="Receive" icon="pi pi-download" size="small" outlined onClick={() => setReceiving(r)} />}
+          body={(r: SellerIncoming) => (
+            <Button
+              type="button"
+              label={r.kind === "PRODUCE" ? "Harvest" : "Receive"}
+              icon={r.kind === "PRODUCE" ? "pi pi-sun" : "pi pi-download"}
+              size="small"
+              outlined
+              onClick={() => setReceiving(r)}
+            />
+          )}
         />
       </DataTable>
       {receiving && (
@@ -128,12 +153,14 @@ export function ReceiveDialog({
   const [quantity, setQuantity] = useState<number | null>(item.quantity);
   /** A supply on a stock demand needs a price to be marked supplied. */
   const needsPrice = item.kind === "SUPPLY" && (item.unitPrice ?? null) === null;
+  /** The supplier's own crop: how much was harvested, which can be more than expected. */
+  const produce = item.kind === "PRODUCE";
   const [unitPrice, setUnitPrice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   async function save() {
-    if (mode === "STOCK" && (!quantity || quantity <= 0)) return setErrors(["Enter how much arrived."]);
+    if (mode === "STOCK" && (!quantity || quantity <= 0)) return setErrors([produce ? "Enter how much you harvested." : "Enter how much arrived."]);
     if (needsPrice && unitPrice === null) return setErrors(["Enter the unit price you pay."]);
     setBusy(true);
     const result = await apiRequest<ReceiveStockResult>("POST", "/api/stock/seller/receive", {
@@ -155,20 +182,33 @@ export function ReceiveDialog({
       draggable={false}
       style={{ width: "32rem" }}
       breakpoints={{ "640px": "95vw" }}
-      header={`Receive ${item.product}`}
+      header={`${produce ? "Harvest" : "Receive"} ${item.product}`}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
           <Button type="button" label="Cancel" severity="secondary" outlined onClick={onClose} disabled={busy} />
-          <Button type="button" label={mode === "STOCK" ? "Receive into stock" : "Received, deliver directly"} icon="pi pi-check" onClick={save} loading={busy} />
+          <Button
+            type="button"
+            label={produce ? "Harvest into stock" : mode === "STOCK" ? "Receive into stock" : "Received, deliver directly"}
+            icon="pi pi-check"
+            onClick={save}
+            loading={busy}
+          />
         </div>
       }
     >
       <FormErrors errors={errors} />
-      <p className="mt-0 line-height-3">
-        {formatQty(item.quantity)} {item.unit} from {item.supplierName}
-        {item.kind === "PIECE" && item.orderBuyer ? `, for ${item.orderBuyer}'s order` : ""}.
-      </p>
+      {produce ? (
+        <p className="mt-0 line-height-3">
+          You expected {formatQty(item.quantity)} {item.unit} from your own crop. Harvesting marks the crop harvested under My produce and
+          puts what came in into your stock as a new lot.
+        </p>
+      ) : (
+        <p className="mt-0 line-height-3">
+          {formatQty(item.quantity)} {item.unit} from {item.supplierName}
+          {item.kind === "PIECE" && item.orderBuyer ? `, for ${item.orderBuyer}'s order` : ""}.
+        </p>
+      )}
       {item.kind === "PIECE" && (
         <div className="flex flex-column gap-3 mb-3">
           <label className="flex align-items-start gap-2 cursor-pointer">
@@ -194,14 +234,14 @@ export function ReceiveDialog({
       {mode === "STOCK" && (
         <div className="flex flex-column gap-2">
           <label htmlFor="received-qty" className="font-medium">
-            How much arrived ({item.unit})
+            {produce ? "How much you harvested" : "How much arrived"} ({item.unit})
           </label>
           <InputNumber
             inputId="received-qty"
             value={quantity}
             onValueChange={(e) => setQuantity(e.value ?? null)}
             min={0}
-            max={item.quantity}
+            max={produce ? undefined : item.quantity}
             maxFractionDigits={3}
           />
           {needsPrice && (

@@ -267,6 +267,7 @@ function OfferCard({
             <Tag value={state.label} icon={state.icon} severity={state.severity} />
             {o.pendingRequests > 0 && <Tag value={`${o.pendingRequests} pending`} severity="warning" rounded />}
             {o.fromLot && <Tag value={`from ${o.fromLot.code}`} icon="pi pi-box" severity="secondary" title="Posted from this stock lot" />}
+            {o.producePlanId && <Tag value="before harvest" icon="pi pi-sun" severity="secondary" title="Sold from one of your produce plans (My produce)" />}
           </span>
           <small className="text-color-secondary">
             {formatLkr(o.unitPrice)} / {o.unit} · {availabilityText(o)}

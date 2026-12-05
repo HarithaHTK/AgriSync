@@ -107,7 +107,11 @@ export function SellerStockTabs({
           onReceived={async (result, item) => {
             if (!result.lotCode) return done(`Received ${item.product} from ${item.supplierName}. It goes to the buyer with the order.`);
             const assigned = result.assigned > 0 ? ` ${formatQty(result.assigned)} ${item.unit} of it is assigned to the order (Outgoing).` : "";
-            done(`Received ${item.product} into stock as ${result.lotCode}.${assigned} Record its quality check now.`);
+            done(
+              item.kind === "PRODUCE"
+                ? `Harvested ${item.product} into stock as ${result.lotCode}. Record its quality check now.`
+                : `Received ${item.product} into stock as ${result.lotCode}.${assigned} Record its quality check now.`,
+            );
             // Straight to the quality check of the new lot.
             const lot = await apiRequest<StockLot>("GET", `/api/stock/lots/by-code/${encodeURIComponent(result.lotCode)}`);
             if (lot.ok) setModal({ kind: "inspect", lot: lot.data });
