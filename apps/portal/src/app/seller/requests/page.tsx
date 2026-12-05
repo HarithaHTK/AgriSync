@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { PageHeader } from "@/components/page-header";
-import { myRequestTabOf } from "@/components/supply-requests/request-utils";
+import { myRequestTabOf, requestPlaceOf } from "@/components/supply-requests/request-utils";
 import { MyRequestsTabs } from "@/components/supply-requests/my-requests-tabs";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
@@ -14,12 +14,12 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The seller's requests, in two tabs: Selling (offers to supply buyers, sent from the feed) and Buying (requests on
- * other sellers' stock and suppliers' produce, for an order or their own stock).
+ * The seller's requests, in two tabs: On market (offers to supply buyers from the feed, and requests on other sellers'
+ * and suppliers' stock) and Off market (requests with their traders), each with Selling and Buying.
  */
 export default async function SellerRequestsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
-  const { tab: raw } = await searchParams;
+  const { tab: raw, place } = await searchParams;
   const [supplyRequests, offerRequests, trades, traders, products, orders] = await Promise.all([
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<OfferRequest>("/api/offer-requests/mine"),
@@ -47,6 +47,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
       <MyRequestsTabs
         basePath="/seller"
         initialTab={myRequestTabOf(raw)}
+        initialPlace={requestPlaceOf(place)}
         supplyRequests={supplyRequests.data}
         offerRequests={offerRequests.data}
         offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data }}

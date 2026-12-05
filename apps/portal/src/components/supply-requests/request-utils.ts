@@ -36,3 +36,11 @@ export type MyRequestTab = (typeof MY_REQUEST_TABS)[number];
 /** The `?tab=` value as a tab, or the first tab. */
 export const myRequestTabOf = (raw: string | string[] | undefined): MyRequestTab =>
   (MY_REQUEST_TABS as readonly string[]).includes(raw as string) ? (raw as MyRequestTab) : "selling";
+
+/** Sellers: whether My requests shows requests on the market or off it, kept in `?place=` (Selling / Buying stays in `?tab=`). */
+export const REQUEST_PLACES = ["market", "off-market"] as const;
+export type RequestPlace = (typeof REQUEST_PLACES)[number];
+
+/** The `?place=` value as a place, or On market. */
+export const requestPlaceOf = (raw: string | string[] | undefined): RequestPlace =>
+  (REQUEST_PLACES as readonly string[]).includes(raw as string) ? (raw as RequestPlace) : "market";
