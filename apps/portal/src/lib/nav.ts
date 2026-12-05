@@ -62,6 +62,14 @@ export const SELLER_NAV: NavSection[] = [
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
     ],
   },
+  {
+    label: "Records",
+    items: [
+      { label: "Traders", href: "/seller/traders", icon: "pi pi-users" },
+      { label: "Prices", href: "/seller/prices", icon: "pi pi-tag" },
+      { label: "Products", href: "/seller/products", icon: "pi pi-box" },
+    ],
+  },
 ];
 
 /** Supplier portal (/supplier): producers and growers. */

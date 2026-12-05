@@ -908,3 +908,34 @@ export interface OrderStockPlan {
   awaitingInspectionLots: number;
   expiredLots: number;
 }
+
+// ---- Traders (sellers) ----
+
+export type TraderRelation = "SUPPLIER" | "BUYER" | "BOTH" | "NONE";
+
+/** Deals one way with a trader: how many, and LKR over the ones with a known price. */
+export interface TraderDeals {
+  deals: number;
+  amount: number;
+  amountIncomplete: boolean;
+}
+
+/** Someone a seller buys stock from or sells stock to. */
+export interface Trader {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  location: string | null;
+  notes: string | null;
+  /** The AgriSync user, when it is one (added automatically from deals). */
+  userId: string | null;
+  role: Role | null;
+  relation: TraderRelation;
+  /** Stock bought from them. */
+  bought: TraderDeals;
+  /** Stock sold to them. */
+  sold: TraderDeals;
+  lastDealOn: string | null;
+  createdAt: string;
+}
