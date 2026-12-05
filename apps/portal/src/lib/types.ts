@@ -888,22 +888,6 @@ export interface ReceiveStockResult {
   assigned: number;
 }
 
-/** Stock from the seller's lots assigned to an order: OUTGOING until delivered, then RELEASED. */
-export interface SellerOutgoing {
-  id: string;
-  code: string;
-  state: "OUTGOING" | "RELEASED";
-  orderId: string;
-  buyer: string;
-  orderDate: string;
-  deliveredAt: string | null;
-  product: string;
-  unit: string;
-  quantity: number;
-  lines: OrderStockLine[];
-  assignedAt: string;
-}
-
 /** Which of the seller's lots would cover (part of) an order. */
 export interface OrderStockPlan {
   requested: number;

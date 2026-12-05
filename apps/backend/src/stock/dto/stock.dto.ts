@@ -550,8 +550,6 @@ export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE", "TRADE"] as const;
 export type SellerIncomingKindName = (typeof SELLER_INCOMING_KINDS)[number];
 export const RECEIVE_MODES = ["STOCK", "DIRECT"] as const;
 export type ReceiveModeName = (typeof RECEIVE_MODES)[number];
-export const SELLER_OUTGOING_STATES = ["OUTGOING", "RELEASED"] as const;
-export type SellerOutgoingStateName = (typeof SELLER_OUTGOING_STATES)[number];
 
 @ApiSchema({
   name: "SellerIncoming",
@@ -608,35 +606,6 @@ export class ReceiveStockResultDto {
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The new lot (STOCK)." }) lotId: string | null;
   @ApiProperty({ type: String, nullable: true, example: "LOT-261205-7KQ4MD" }) lotCode: string | null;
   @ApiProperty({ type: Number, description: "PIECE into STOCK: how much of the lot went to the piece's order." }) assigned: number;
-}
-
-@ApiSchema({ name: "SellerOutgoingLine", description: "Stock taken from one lot for an order." })
-export class SellerOutgoingLineDto {
-  @ApiProperty({ format: "uuid", type: String, nullable: true }) lotId: string | null;
-  @ApiProperty() lotCode: string;
-  @ApiProperty() supplierName: string;
-  @ApiProperty({ enum: STOCK_QUALITIES, nullable: true }) quality: StockQualityName | null;
-  @ApiProperty({ format: "date", type: String, nullable: true }) bestBefore: string | null;
-  @ApiProperty() quantity: number;
-}
-
-@ApiSchema({
-  name: "SellerOutgoing",
-  description: "Stock from your lots assigned to one of your orders: OUTGOING until the order is delivered, then RELEASED.",
-})
-export class SellerOutgoingDto {
-  @ApiProperty({ format: "uuid", description: "The assignment (stock allocation)." }) id: string;
-  @ApiProperty({ example: "REL-261205-Q4MD7K" }) code: string;
-  @ApiProperty({ enum: SELLER_OUTGOING_STATES }) state: SellerOutgoingStateName;
-  @ApiProperty({ format: "uuid" }) orderId: string;
-  @ApiProperty({ example: "Nimal Perera" }) buyer: string;
-  @ApiProperty({ format: "date", description: "The order's agreed delivery day." }) orderDate: string;
-  @ApiProperty({ format: "date-time", type: String, nullable: true }) deliveredAt: string | null;
-  @ApiProperty() product: string;
-  @ApiProperty() unit: string;
-  @ApiProperty() quantity: number;
-  @ApiProperty({ type: [SellerOutgoingLineDto] }) lines: SellerOutgoingLineDto[];
-  @ApiProperty({ format: "date-time" }) assignedAt: string;
 }
 
 @ApiSchema({

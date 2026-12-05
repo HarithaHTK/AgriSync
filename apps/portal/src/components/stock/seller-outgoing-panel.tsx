@@ -7,7 +7,11 @@ import { DataTable, type DataTableExpandedRows } from "primereact/datatable";
 import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { OrderStockLine, SellerOutgoing } from "@/lib/types";
+import { usePagination } from "@/lib/pagination";
+import type { OrderStock, OrderStockLine, SellerOrder } from "@/lib/types";
+import { AssignProgress } from "../orders/assign-progress";
+import { AssignStockDialog } from "../orders/assign-stock-dialog";
+import { isOrderEditable, PIECE_STATUS_LABELS, PIECE_STATUS_SEVERITY } from "../orders/order-utils";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { QUALITY_LABELS, QUALITY_SEVERITY } from "./stock-utils";
@@ -19,118 +23,227 @@ const localDay = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+export type OutgoingState = "OUTGOING" | "RELEASED";
+export const isOutgoing = (o: SellerOrder) => o.status === "IN_PROGRESS" || o.status === "READY";
+export const isReleased = (o: SellerOrder) => o.status === "DELIVERED";
+
 /**
- * Stock from the seller's lots assigned to their orders. OUTGOING: the order isn't delivered yet (stock can still be
- * taken back into its lots). RELEASED: the order was delivered with it. Expand a row for the batches it came from.
+ * Everything the seller has agreed to send out, order by order (market and off-market). OUTGOING: orders not delivered
+ * yet, with what covers them (stock from lots, suppliers' pieces) and what isn't covered yet; assign stock or take it
+ * back here. RELEASED: delivered orders and the batches they went out with.
  */
 export function SellerOutgoingPanel({
-  rows,
+  orders,
   state,
   onChanged,
   onError,
 }: {
-  rows: SellerOutgoing[];
-  state: SellerOutgoing["state"];
+  orders: SellerOrder[];
+  state: OutgoingState;
   onChanged: (detail: string) => void;
   onError: (detail: string) => void;
 }) {
+  const outgoing = state === "OUTGOING";
+  const rows = orders
+    .filter(outgoing ? isOutgoing : isReleased)
+    .sort((a, b) => (outgoing ? a.date.localeCompare(b.date) : (b.deliveredAt ?? "").localeCompare(a.deliveredAt ?? "")));
   const [expanded, setExpanded] = useState<DataTableExpandedRows>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const shown = rows.filter((r) => r.state === state);
-  const outgoing = state === "OUTGOING";
-  const totals = new Map<string, number>();
-  for (const r of shown) totals.set(r.unit, (totals.get(r.unit) ?? 0) + r.quantity);
+  const [assigning, setAssigning] = useState<SellerOrder | null>(null);
+  const paging = usePagination(rows.length, state);
+  const totals = new Map<string, { total: number; open: number }>();
+  for (const o of rows) {
+    const t = totals.get(o.unit) ?? { total: 0, open: 0 };
+    totals.set(o.unit, { total: t.total + o.quantity, open: t.open + o.unassigned });
+  }
 
-  async function takeBack(r: SellerOutgoing) {
-    setBusy(r.id);
-    const result = await apiRequest("POST", `/api/orders/${r.orderId}/stock/${r.id}/cancel`, {});
+  async function takeBack(o: SellerOrder, a: OrderStock) {
+    setBusy(a.id);
+    const result = await apiRequest("POST", `/api/orders/${o.id}/stock/${a.id}/cancel`, {});
     setBusy(null);
     if (!result.ok) return onError(result.errors.join(" "));
-    onChanged(`${formatQty(r.quantity)} ${r.unit} of ${r.product} went back into ${r.lines.map((l) => l.lotCode).join(", ")}.`);
+    onChanged(`${formatQty(a.quantity)} ${o.unit} of ${o.product} went back into ${a.lines.map((l) => l.lotCode).join(", ")}.`);
   }
+
+  const lotCodes = (o: SellerOrder) => [...new Set(o.stock.flatMap((a) => a.lines.map((l) => l.lotCode)))];
 
   return (
     <SectionCard
       flush
-      title={outgoing ? "Assigned to orders, not delivered yet" : "Delivered to buyers"}
+      title={outgoing ? "To deliver" : "Delivered"}
       actions={
         totals.size > 0 && (
           <span className="font-medium">
-            {[...totals].map(([unit, qty]) => `${formatQty(qty)} ${unit}`).join(" + ")} in total
+            {[...totals].map(([unit, t]) => `${formatQty(t.total)} ${unit}`).join(" + ")}
+            {outgoing && [...totals.values()].some((t) => t.open > 0) && (
+              <span className="text-orange-500">
+                {" · "}
+                {[...totals].filter(([, t]) => t.open > 0).map(([unit, t]) => `${formatQty(t.open)} ${unit}`).join(" + ")} not covered
+              </span>
+            )}
           </span>
         )
       }
     >
       <p className="px-4 pt-3 m-0 text-color-secondary line-height-3">
         {outgoing
-          ? "Stock from your lots set aside for orders. It moves to Released when you mark the order delivered. Take it back if plans change."
-          : "Stock from your lots that went to buyers with delivered orders, and the batches it came from."}
+          ? "Every order you've agreed to deliver and haven't delivered yet, from the market and off it, even with no stock set aside. Assign stock from your lots here, or open the order to add suppliers. It moves to Released when you mark the order delivered."
+          : "Orders you delivered, with the batches from your stock and the suppliers that filled them."}
       </p>
       <DataTable
-        value={shown}
+        value={rows}
         dataKey="id"
         className="app-table mt-2"
         expandedRows={expanded}
         onRowToggle={(e) => setExpanded(e.data as DataTableExpandedRows)}
-        rowExpansionTemplate={(r: SellerOutgoing) => <Lines lines={r.lines} unit={r.unit} />}
-        emptyMessage={
-          outgoing ? "No stock assigned to open orders. Open an order and use Assign from stock." : "Nothing released yet. Stock shows here once its order is delivered."
-        }
+        rowExpansionTemplate={(o: SellerOrder) => <Details order={o} outgoing={outgoing} busy={busy} onTakeBack={(a) => takeBack(o, a)} />}
+        emptyMessage={outgoing ? "No open orders. Orders you accept on the market or add off-market show here." : "No delivered orders yet."}
+        {...paging}
       >
         <Column expander style={{ width: "3rem" }} />
         <Column
           header="Order"
-          body={(r: SellerOutgoing) => (
-            <div className="flex flex-column gap-1">
-              <Link href={`/seller/orders/${r.orderId}`} className="font-medium no-underline">
-                {r.product} for {r.buyer}
+          body={(o: SellerOrder) => (
+            <div className="flex flex-column gap-1 align-items-start">
+              <Link href={`/seller/orders/${o.id}`} className="font-medium no-underline">
+                {o.product} for {o.buyerName}
               </Link>
-              <small className="text-color-secondary" style={MONO}>
-                {r.code}
-              </small>
+              {o.source === "MANUAL" && <Tag value="Off-market" icon="pi pi-user" severity="secondary" rounded className="text-xs" />}
             </div>
           )}
         />
-        <Column header="Quantity" body={(r: SellerOutgoing) => <strong className="white-space-nowrap">{`${formatQty(r.quantity)} ${r.unit}`}</strong>} />
+        <Column header="Quantity" body={(o: SellerOrder) => <strong className="white-space-nowrap">{`${formatQty(o.quantity)} ${o.unit}`}</strong>} />
         <Column
-          header="Batches"
-          body={(r: SellerOutgoing) => (
-            <span className="flex flex-wrap gap-1">
-              {r.lines.map((l) => (
-                <Tag key={`${l.lotCode}-${l.quantity}`} value={l.lotCode} severity="secondary" style={MONO} />
-              ))}
+          header="Covered"
+          body={(o: SellerOrder) => (
+            <span className="flex flex-column gap-1">
+              <AssignProgress o={o} />
+              {outgoing && o.unassigned > 0 && (
+                <small className="text-orange-500 font-medium">
+                  {formatQty(o.unassigned)} {o.unit} not covered
+                </small>
+              )}
             </span>
           )}
         />
         <Column
+          header="Batches"
+          body={(o: SellerOrder) => {
+            const codes = lotCodes(o);
+            return codes.length ? (
+              <span className="flex flex-wrap gap-1">
+                {codes.map((c) => (
+                  <Tag key={c} value={c} severity="secondary" style={MONO} />
+                ))}
+              </span>
+            ) : (
+              <span className="text-color-secondary text-sm">No stock assigned</span>
+            );
+          }}
+        />
+        <Column
           header={outgoing ? "Deliver by" : "Delivered"}
-          body={(r: SellerOutgoing) => (
-            <span className="white-space-nowrap">{formatDue(outgoing || !r.deliveredAt ? r.orderDate : localDay(r.deliveredAt), true)}</span>
+          body={(o: SellerOrder) => (
+            <span className="white-space-nowrap">{formatDue(outgoing || !o.deliveredAt ? o.date : localDay(o.deliveredAt), true)}</span>
           )}
         />
         {outgoing && (
           <Column
             header={<span className="p-hidden-accessible">Actions</span>}
             align="right"
-            body={(r: SellerOutgoing) => (
-              <Button
-                type="button"
-                label="Take back"
-                icon="pi pi-undo"
-                size="small"
-                text
-                severity="secondary"
-                onClick={() => takeBack(r)}
-                loading={busy === r.id}
-                disabled={busy !== null}
-                tooltip="Put this stock back into its lots"
-                tooltipOptions={{ position: "top" }}
-              />
-            )}
+            body={(o: SellerOrder) =>
+              o.unassigned > 0 && isOrderEditable(o) ? (
+                <Button type="button" label="Assign from stock" icon="pi pi-box" size="small" outlined onClick={() => setAssigning(o)} disabled={busy !== null} />
+              ) : null
+            }
           />
         )}
       </DataTable>
+      {assigning && (
+        <AssignStockDialog
+          order={assigning}
+          onClose={() => setAssigning(null)}
+          onAssigned={(detail) => {
+            setAssigning(null);
+            onChanged(detail);
+          }}
+        />
+      )}
     </SectionCard>
+  );
+}
+
+/** What fills one order: stock assigned from lots (with take back while it's outgoing) and suppliers' pieces. */
+function Details({
+  order: o,
+  outgoing,
+  busy,
+  onTakeBack,
+}: {
+  order: SellerOrder;
+  outgoing: boolean;
+  busy: string | null;
+  onTakeBack: (a: OrderStock) => void;
+}) {
+  const pieces = o.pieces.filter((p) => p.status !== "CANCELLED");
+  return (
+    <div className="flex flex-column gap-3 py-2">
+      <div>
+        <div className="font-medium mb-2">From your stock</div>
+        {o.stock.length === 0 ? (
+          <span className="text-color-secondary text-sm">Nothing assigned from your lots.</span>
+        ) : (
+          o.stock.map((a) => (
+            <div key={a.id} className="mb-2">
+              <div className="flex align-items-center gap-2 mb-1">
+                <strong>
+                  {formatQty(a.quantity)} {o.unit}
+                </strong>
+                <small className="text-color-secondary" style={MONO}>
+                  {a.code}
+                </small>
+                {outgoing && (
+                  <Button
+                    type="button"
+                    label="Take back"
+                    icon="pi pi-undo"
+                    size="small"
+                    text
+                    severity="secondary"
+                    onClick={() => onTakeBack(a)}
+                    loading={busy === a.id}
+                    disabled={busy !== null}
+                    tooltip="Put this stock back into its lots"
+                    tooltipOptions={{ position: "top" }}
+                  />
+                )}
+              </div>
+              <Lines lines={a.lines} unit={o.unit} />
+            </div>
+          ))
+        )}
+      </div>
+      <div>
+        <div className="font-medium mb-2">From suppliers</div>
+        {pieces.length === 0 ? (
+          <span className="text-color-secondary text-sm">No suppliers on this order.</span>
+        ) : (
+          <DataTable value={pieces} size="small" className="app-table">
+            <Column header="Supplier" field="supplierName" />
+            <Column header="Quantity" body={(p: SellerOrder["pieces"][number]) => `${formatQty(p.quantity)} ${o.unit}`} />
+            <Column
+              header="Status"
+              body={(p: SellerOrder["pieces"][number]) => (
+                <span className="flex align-items-center gap-2 flex-wrap">
+                  <Tag value={PIECE_STATUS_LABELS[p.status]} severity={PIECE_STATUS_SEVERITY[p.status]} />
+                  {p.lotCode && <small className="text-color-secondary">In stock as {p.lotCode}</small>}
+                </span>
+              )}
+            />
+          </DataTable>
+        )}
+      </div>
+    </div>
   );
 }
 

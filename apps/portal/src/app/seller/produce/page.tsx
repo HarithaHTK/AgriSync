@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { SellerStockTabs } from "@/components/stock/seller-stock-tabs";
 import { sellerStockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { ProduceOffer, SellerIncoming, SellerOutgoing, StockLot, WasteRecord } from "@/lib/types";
+import type { ProduceOffer, SellerIncoming, SellerOrder, StockLot, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync Seller" };
 
@@ -15,16 +15,16 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The seller's stock, batch by batch: lots in stock with their quality checks, supply on its way, stock assigned to
- * orders (outgoing until delivered, then released), waste, and what's on the market.
+ * The seller's stock, batch by batch: lots in stock with their quality checks, supply on its way, orders to deliver
+ * (outgoing) and delivered (released) with what covers them, waste, and what's on the market.
  */
 export default async function SellerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireSeller();
   const { tab: raw } = await searchParams;
-  const [lots, incoming, outgoing, waste, offers] = await Promise.all([
+  const [lots, incoming, orders, waste, offers] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<SellerIncoming>("/api/stock/seller/incoming"),
-    load<SellerOutgoing>("/api/stock/seller/outgoing"),
+    load<SellerOrder>("/api/orders"),
     load<WasteRecord>("/api/stock/waste"),
     load<ProduceOffer>("/api/offers/mine"),
   ]);
@@ -32,7 +32,7 @@ export default async function SellerProducePage({ searchParams }: { searchParams
     [
       [lots, "stock"],
       [incoming, "incoming supply"],
-      [outgoing, "outgoing stock"],
+      [orders, "orders"],
       [waste, "waste records"],
       [offers, "offers"],
     ] as const
@@ -54,7 +54,7 @@ export default async function SellerProducePage({ searchParams }: { searchParams
         initialTab={sellerStockTabOf(raw)}
         lots={lots.data}
         incoming={incoming.data}
-        outgoing={outgoing.data}
+        orders={orders.data}
         waste={waste.data}
         offerCount={offers.data.length}
         pendingOfferRequests={offers.data.reduce((n, o) => n + o.pendingRequests, 0)}

@@ -13,7 +13,6 @@ import type {
   ReceiveStockDto,
   ReceiveStockResultDto,
   SellerIncomingDto,
-  SellerOutgoingDto,
 } from "./dto/stock.dto.js";
 import { planAllocation, type PlannedLine } from "./stock-allocation.js";
 import { newCode, StockLotsService } from "./stock-lots.service.js";
@@ -31,7 +30,7 @@ const num = (d: Prisma.Decimal) => d.toNumber();
 
 /**
  * A seller's stock: what they asked suppliers for and are still waiting on (incoming), receiving it into lots
- * (batches) or straight to the buyer, assigning lots to their orders (outgoing until delivered, then released).
+ * (batches) or straight to the buyer, and assigning lots to their orders.
  * Lots, quality checks, waste and market posts work as for buyers (StockService). Every query is scoped to the seller.
  */
 @Injectable()
@@ -213,50 +212,6 @@ export class SellerStockService {
       await this.offers.syncForOrder(tx, order.id);
       return result;
     });
-  }
-
-  /** Stock assigned to orders: OUTGOING until the order is delivered, then RELEASED. Newest first. */
-  async outgoing(seller: User): Promise<SellerOutgoingDto[]> {
-    const rows = await this.prisma.stockAllocation.findMany({
-      where: { userId: seller.id, orderId: { not: null }, cancelledAt: null, order: { status: { not: "CANCELLED" } } },
-      include: {
-        releases: { where: { cancelledAt: null }, orderBy: { position: "asc" }, include: { lot: { select: { code: true, supplierName: true } } } },
-        order: {
-          select: {
-            status: true,
-            deliveredAt: true,
-            ...ORDER_TERMS_INCLUDE,
-            productName: true,
-            unit: true,
-            quantity: true,
-            unitPrice: true,
-            date: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    return rows.map((a) => ({
-      id: a.id,
-      code: a.code,
-      state: a.order!.status === "DELIVERED" ? "RELEASED" : "OUTGOING",
-      orderId: a.orderId!,
-      buyer: orderTerms(a.order!).buyerName,
-      orderDate: toIso(orderTerms(a.order!).date),
-      deliveredAt: a.order!.deliveredAt?.toISOString() ?? null,
-      product: a.productName,
-      unit: a.unit,
-      quantity: num(a.covered),
-      lines: a.releases.map((r) => ({
-        lotId: r.lotId,
-        lotCode: r.lotCode ?? r.lot?.code ?? "",
-        supplierName: r.supplierName ?? r.lot?.supplierName ?? "",
-        quality: r.quality,
-        bestBefore: r.bestBefore ? toIso(r.bestBefore) : null,
-        quantity: num(r.quantity),
-      })),
-      assignedAt: a.createdAt.toISOString(),
-    }));
   }
 
   /** Which lots would cover (part of) an order, without changing anything. */

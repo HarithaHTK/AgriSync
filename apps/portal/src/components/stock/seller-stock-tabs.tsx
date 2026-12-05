@@ -6,12 +6,12 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { SellerIncoming, SellerOutgoing, StockLot, WasteRecord } from "@/lib/types";
+import type { SellerIncoming, SellerOrder, StockLot, WasteRecord } from "@/lib/types";
 import { formatQty } from "../supply-demand/demand-utils";
 import { DiscardDialog, InspectionDialog, SellLotDialog, WasteDialog } from "./lot-dialogs";
 import { LotsTable } from "./lots-table";
 import { SellerIncomingPanel } from "./seller-incoming-panel";
-import { SellerOutgoingPanel } from "./seller-outgoing-panel";
+import { isOutgoing, isReleased, SellerOutgoingPanel } from "./seller-outgoing-panel";
 import { SELLER_STOCK_TABS, type SellerStockTab } from "./stock-utils";
 import { WastePanel } from "./waste-panel";
 
@@ -19,14 +19,14 @@ type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } |
 
 /**
  * A seller's My stocks: In stock (lots, i.e. batches, with their quality checks), Incoming (purchases and order pieces
- * not received yet), Outgoing (stock assigned to orders not delivered yet), Released (stock that went out with
- * delivered orders), Waste and On market.
+ * not received yet), Outgoing (every order not delivered yet, and what covers it), Released (delivered orders and the
+ * batches they went out with), Waste and On market.
  */
 export function SellerStockTabs({
   initialTab,
   lots,
   incoming,
-  outgoing,
+  orders,
   waste,
   market,
   offerCount,
@@ -35,7 +35,8 @@ export function SellerStockTabs({
   initialTab: SellerStockTab;
   lots: StockLot[];
   incoming: SellerIncoming[];
-  outgoing: SellerOutgoing[];
+  /** All the seller's orders: open ones are Outgoing, delivered ones Released. */
+  orders: SellerOrder[];
   waste: WasteRecord[];
   /** The existing offers view, rendered on the server page. */
   market: ReactNode;
@@ -48,8 +49,9 @@ export function SellerStockTabs({
   const [tab, setTab] = useState<SellerStockTab>(initialTab);
   const [modal, setModal] = useState<Modal>(null);
   const needsAttention = lots.filter((l) => l.state === "AWAITING_INSPECTION" || l.state === "EXPIRED").length;
-  const outgoingCount = outgoing.filter((o) => o.state === "OUTGOING").length;
-  const releasedCount = outgoing.length - outgoingCount;
+  const outgoingCount = orders.filter(isOutgoing).length;
+  const uncovered = orders.filter((o) => isOutgoing(o) && o.unassigned > 0).length;
+  const releasedCount = orders.filter(isReleased).length;
 
   function choose(next: SellerStockTab) {
     setTab(next);
@@ -71,7 +73,7 @@ export function SellerStockTabs({
       <TabView activeIndex={SELLER_STOCK_TABS.indexOf(tab)} onTabChange={(e) => choose(SELLER_STOCK_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-box" label="In stock" count={lots.length} attention={needsAttention} attentionHint="awaiting a check or past best-before" />} />
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
-        <TabPanel header={<TabHeader icon="pi pi-send" label="Outgoing" count={outgoingCount} />} />
+        <TabPanel header={<TabHeader icon="pi pi-send" label="Outgoing" count={outgoingCount} attention={uncovered} attentionHint="not fully covered yet" />} />
         <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releasedCount} />} />
         <TabPanel header={<TabHeader icon="pi pi-trash" label="Waste" count={waste.length} />} />
         <TabPanel header={<TabHeader icon="pi pi-tags" label="On market" count={offerCount} attention={pendingOfferRequests} attentionHint="requests awaiting you" />} />
@@ -108,8 +110,8 @@ export function SellerStockTabs({
           }}
         />
       )}
-      {tab === "outgoing" && <SellerOutgoingPanel rows={outgoing} state="OUTGOING" onChanged={done} onError={failed} />}
-      {tab === "released" && <SellerOutgoingPanel rows={outgoing} state="RELEASED" onChanged={done} onError={failed} />}
+      {tab === "outgoing" && <SellerOutgoingPanel orders={orders} state="OUTGOING" onChanged={done} onError={failed} />}
+      {tab === "released" && <SellerOutgoingPanel orders={orders} state="RELEASED" onChanged={done} onError={failed} />}
       {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
 

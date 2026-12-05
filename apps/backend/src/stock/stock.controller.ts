@@ -33,7 +33,6 @@ import {
   ReceiveStockDto,
   ReceiveStockResultDto,
   SellerIncomingDto,
-  SellerOutgoingDto,
 } from "./dto/stock.dto.js";
 import { SellerStockService } from "./seller-stock.service.js";
 import { StockService } from "./stock.service.js";
@@ -273,14 +272,4 @@ export class StockController {
     return this.seller.receive(user, dto);
   }
 
-  @Get("seller/outgoing")
-  @Roles("SELLER")
-  @ApiOperation({
-    summary: "Stock assigned to your orders",
-    description: "OUTGOING while the order isn't delivered yet, RELEASED once it is. Cancelled orders' stock went back to its lots. Newest first.",
-  })
-  @ApiOkResponse({ type: [SellerOutgoingDto] })
-  sellerOutgoing(@CurrentUser() user: User): Promise<SellerOutgoingDto[]> {
-    return this.seller.outgoing(user);
-  }
 }
