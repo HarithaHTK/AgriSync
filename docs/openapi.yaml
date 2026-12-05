@@ -415,7 +415,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: List your daily unit prices
@@ -442,7 +442,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '409':
           description: This product already has a price on that day.
       security:
@@ -477,7 +477,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Check a price CSV (nothing is saved)
@@ -508,7 +508,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a price CSV
@@ -544,7 +544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such price of yours.
         '409':
@@ -568,7 +568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such price of yours.
       security:
@@ -592,7 +592,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: List your products
@@ -619,7 +619,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '409':
           description: You already have a product with this name.
       security:
@@ -653,7 +653,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Check a products CSV (nothing is saved)
@@ -684,7 +684,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a products CSV
@@ -717,7 +717,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such product of yours.
         '409':
@@ -742,7 +742,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such product of yours.
       security:
@@ -766,7 +766,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: List your product categories (with product counts)
@@ -793,7 +793,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '409':
           description: You already have a category with this name.
       security:
@@ -828,7 +828,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such category of yours.
         '409':
@@ -853,7 +853,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such category of yours.
       security:
@@ -861,6 +861,185 @@ paths:
       summary: Delete one of your categories
       tags:
         - products
+  /api/traders:
+    get:
+      description: >-
+        Everyone you buy stock from or sell stock to, with deals and amounts each way. AgriSync
+        users you dealt with (stock purchases, suppliers' pieces, orders, sales from your offers)
+        are added automatically; suppliers' pieces entered by name match a trader by name. Most
+        recent deal first.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trader'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Your traders
+      tags:
+        - traders
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTraderRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trader'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '409':
+          description: You already have a trader with this name.
+      security:
+        - agrisync_session: []
+      summary: Add a trader
+      tags:
+        - traders
+  /api/traders/import/preview:
+    post:
+      description: >-
+        Columns: name*, phone, email, location, notes. Each row comes back ACCEPTED (with notes,
+        e.g. linked to an AgriSync user by email) or REJECTED (with reasons, e.g. you already have a
+        trader with that name).
+      operationId: previewImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportPreview'
+        '400':
+          description: Empty file, missing columns, or more than 1,000 rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Check a traders CSV (nothing is saved)
+      tags:
+        - traders
+  /api/traders/import:
+    post:
+      description: Re-checks the same CSV and saves only accepted rows.
+      operationId: importCsv
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvImportRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvImportResult'
+        '400':
+          description: Empty file, missing columns, too many rows, or no valid rows.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Import the accepted rows of a traders CSV
+      tags:
+        - traders
+  /api/traders/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTraderRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trader'
+        '400':
+          description: Validation failed, or a name used by suppliers' pieces can't be renamed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such trader of yours.
+        '409':
+          description: You already have a trader with this name.
+      security:
+        - agrisync_session: []
+      summary: Edit a trader's details
+      tags:
+        - traders
+    delete:
+      description: Only traders you have no deals with; ones you traded with stay.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: You have deals with this trader.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: No such trader of yours.
+      security:
+        - agrisync_session: []
+      summary: Remove a trader
+      tags:
+        - traders
   /api/demands:
     get:
       description: Newest period first, each with its portions and how much has been supplied so far.
@@ -3767,6 +3946,155 @@ components:
           maxLength: 60
       required:
         - name
+    TraderDeals:
+      type: object
+      properties:
+        deals:
+          type: number
+          example: 3
+        amount:
+          type: number
+          example: 42000
+          description: 'LKR: quantity × unit price, over deals with a known price.'
+        amountIncomplete:
+          type: boolean
+          description: Some deals have no price, so amount is incomplete.
+      description: Deals one way with a trader.
+      required:
+        - deals
+        - amount
+        - amountIncomplete
+    Trader:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Green Farm
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The AgriSync user, when it is one.
+        role:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+            - SUPPLIER
+            - ADMIN
+          nullable: true
+          description: The AgriSync user's account type.
+        relation:
+          type: string
+          enum:
+            - SUPPLIER
+            - BUYER
+            - BOTH
+            - NONE
+          description: 'SUPPLIER: you bought from them. BUYER: you sold to them. BOTH, or NONE yet.'
+        bought:
+          description: Stock you bought from them.
+          allOf:
+            - $ref: '#/components/schemas/TraderDeals'
+        sold:
+          description: Stock you sold to them.
+          allOf:
+            - $ref: '#/components/schemas/TraderDeals'
+        lastDealOn:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        Someone you trade with. AgriSync users you bought stock from or sold to are added
+        automatically; add others by hand or by CSV.
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - location
+        - notes
+        - userId
+        - role
+        - relation
+        - bought
+        - sold
+        - lastDealOn
+        - createdAt
+    CreateTraderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Green Farm
+          maxLength: 100
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          example: greenfarm@example.com
+          maxLength: 254
+          nullable: true
+        location:
+          type: string
+          example: Dambulla
+          maxLength: 100
+          nullable: true
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: Someone you buy stock from or sell stock to.
+      required:
+        - name
+    UpdateTraderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Green Farm
+          maxLength: 100
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          example: greenfarm@example.com
+          maxLength: 254
+          nullable: true
+        location:
+          type: string
+          example: Dambulla
+          maxLength: 100
+          nullable: true
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: Fields to change; omitted fields stay as they are.
     DemandFulfillment:
       type: string
       enum:

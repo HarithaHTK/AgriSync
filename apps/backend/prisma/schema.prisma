@@ -57,6 +57,8 @@ model User {
   offerRequests      OfferRequest[]      @relation("OfferPoster")
   stockLots          StockLot[]
   stockAllocations   StockAllocation[]
+  ownTraders         Trader[]            @relation("OwnTraders")
+  traderOf           Trader[]            @relation("TraderOf")
 
   @@map("users")
 }
@@ -744,4 +746,27 @@ model StockAllocation {
   @@index([userId, createdAt])
   @@index([orderId])
   @@map("stock_allocations")
+}
+
+/// Someone a seller trades with: a supplier they bought stock from, a buyer they sold to, or both. Kept in the seller's
+/// Traders list. AgriSync users they dealt with are added automatically (userId); others are added by hand or by CSV,
+/// and suppliers' pieces entered by name match a trader by name.
+model Trader {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  owner     User     @relation("OwnTraders", fields: [ownerId], references: [id], onDelete: Cascade)
+  /// The AgriSync user this trader is, when it is one.
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation("TraderOf", fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  phone     String?
+  email     String?
+  location  String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([ownerId, userId])
+  @@index([ownerId, name])
+  @@map("traders")
 }
