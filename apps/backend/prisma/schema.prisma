@@ -199,6 +199,7 @@ model Demand {
   feedPost      FeedPost?
   requests      SupplyRequest[]
   offerRequests OfferRequest[]
+  tradeRequests TradeRequest[]
 
   @@index([userId, period, periodStart])
   @@index([productId])
@@ -216,6 +217,7 @@ model DemandPortion {
   supplies      Supply[]
   requests      SupplyRequest[]
   offerRequests OfferRequest[]
+  tradeRequests TradeRequest[]
 
   @@unique([demandId, dueDate])
   @@map("demand_portions")
@@ -256,6 +258,11 @@ model Supply {
   request             SupplyRequest?
   /// The stock lot created when this supply was delivered (SUPPLIED).
   stockLot            StockLot?
+  /// Sellers' stock demands: the trader it comes from (an off-market buying request).
+  traderId            String?            @map("trader_id") @db.Uuid
+  trader              Trader?            @relation(fields: [traderId], references: [id], onDelete: SetNull)
+  /// The off-market buying request it came from.
+  fromTrade           TradeRequest?      @relation("SupplyFromTrade")
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -789,6 +796,7 @@ model Trader {
   orders        SellerOrder[]
   pieces        OrderPiece[]
   tradeRequests TradeRequest[]
+  supplies      Supply[]
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -798,7 +806,7 @@ model Trader {
 }
 
 /// SELL: the seller offers to supply a trader (a buyer off the market). BUY: the seller asks a trader (a supplier off
-/// the market) for stock, for one of their orders or for their own stock.
+/// the market) for stock, for one of their orders, one of their stock demands, or their own stock.
 enum TradeDirection {
   SELL
   BUY
@@ -837,6 +845,14 @@ model TradeRequest {
   forStock      Boolean            @default(false) @map("for_stock")
   targetOrderId String?            @map("target_order_id") @db.Uuid
   targetOrder   SellerOrder?       @relation("TradeTargetOrder", fields: [targetOrderId], references: [id], onDelete: SetNull)
+  /// BUY for one of the seller's own (stock) demands.
+  demandId      String?            @map("demand_id") @db.Uuid
+  demand        Demand?            @relation(fields: [demandId], references: [id], onDelete: SetNull)
+  portionId     String?            @map("portion_id") @db.Uuid
+  portion       DemandPortion?     @relation(fields: [portionId], references: [id], onDelete: SetNull)
+  /// BUY for a demand, accepted (or linked later): the supply it became.
+  supplyId      String?            @unique @map("supply_id") @db.Uuid
+  supply        Supply?            @relation("SupplyFromTrade", fields: [supplyId], references: [id], onDelete: SetNull)
   /// SELL, accepted: the off-market order it became.
   orderId       String?            @unique @map("order_id") @db.Uuid
   order         SellerOrder?       @relation("OrderFromTrade", fields: [orderId], references: [id], onDelete: SetNull)

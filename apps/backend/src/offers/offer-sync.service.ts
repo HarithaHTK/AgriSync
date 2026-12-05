@@ -20,13 +20,14 @@ export type AcceptedRow = Prisma.OfferRequestGetPayload<{ include: typeof ACCEPT
 /**
  * Whether an accepted request still holds its quantity: a seller's deal while its piece exists and isn't cancelled;
  * a buyer's deal while their supply exists and isn't cancelled and the poster's order isn't cancelled; a seller's
- * stock purchase always.
+ * stock purchase always (also once it's linked to one of their orders or stock demands).
  */
 export function stillTaken(r: AcceptedRow): boolean {
   const sr = r.supplyRequest;
   // A seller's stock purchase: no order or demand to follow, so it holds its quantity for good.
   if (r.forStock) return true;
-  if (!sr) return false;
+  // A stock purchase the seller later linked to one of their orders or stock demands: still theirs for good.
+  if (!sr) return !!(r.orderId || r.demandId);
   if (sr.targetOrderId) return !!sr.piece && sr.piece.status !== "CANCELLED";
   return !!sr.supply && sr.supply.status !== "CANCELLED" && sr.order?.status !== "CANCELLED";
 }

@@ -229,11 +229,75 @@ export class SupplyDemandService {
     if (!portion) throw new BadRequestException("Choose one of the demand's portions.");
   }
 
-  /** A chosen supplier must be in the buyer's own list. `undefined` on an edit keeps the current one. */
+  /** A chosen supplier must be in the buyer's own list (sellers have traders instead). `undefined` on an edit keeps the current one. */
   private async checkSupplier(userId: string, supplierId: string | null | undefined) {
     if (!supplierId) return;
     const found = await this.prisma.supplier.findFirst({ where: { id: supplierId, buyerId: userId }, select: { id: true } });
     if (!found) throw new BadRequestException("Choose one of your suppliers.");
+  }
+
+  /**
+   * Checks that a supply for `demandId` (and portion) fits one of the user's own demands: same unit, the right portion,
+   * and no more than it still needs. Used before linking a buying request to a seller's stock demand.
+   */
+  async checkDemandTarget(
+    db: Prisma.TransactionClient,
+    userId: string,
+    v: { demandId: string; portionId: string | null; unit: string; quantity: number },
+  ): Promise<void> {
+    const row = await db.demand.findFirst({ where: { id: v.demandId, userId }, include: DEMAND_INCLUDE });
+    if (!row) throw new BadRequestException("Choose one of your demands.");
+    if (row.unit !== v.unit) throw new BadRequestException(`That demand is in ${row.unit}. Use the same unit.`);
+    const demand = toDemandDto(row);
+    if (demand.fulfillment === "PORTIONS") {
+      if (!v.portionId) throw new BadRequestException("Choose which portion of the demand this is for.");
+      if (!demand.portions.some((p) => p.id === v.portionId)) throw new BadRequestException("Choose one of the demand's portions.");
+    } else if (v.portionId) {
+      throw new BadRequestException("This demand isn't split into portions.");
+    }
+    const portion = v.portionId ? demand.portions.find((p) => p.id === v.portionId)! : null;
+    const needed = fromMilli(Math.max(0, milli(portion ? portion.quantity : demand.quantity) - milli(portion ? portion.committed : demand.committed)));
+    if (milli(v.quantity) > milli(needed)) {
+      throw new BadRequestException(`${portion ? "That portion" : "That demand"} still needs ${needed} ${row.unit}; use that much or less.`);
+    }
+  }
+
+  /**
+   * Adds a PENDING supply to one of the user's demands from a deal made elsewhere (an off-market buying request, or a
+   * stock purchase linked to the demand later), inside `tx`, and keeps the demand's market post in step.
+   */
+  async createLinkedSupply(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    v: {
+      demandId: string;
+      portionId: string | null;
+      supplierName: string;
+      traderId: string | null;
+      date: Date;
+      quantity: Prisma.Decimal | number;
+      unitPrice: Prisma.Decimal | number | null;
+      notes: string | null;
+    },
+  ): Promise<string> {
+    await this.checkDemandTarget(tx, userId, { demandId: v.demandId, portionId: v.portionId, unit: (await tx.demand.findUniqueOrThrow({ where: { id: v.demandId }, select: { unit: true } })).unit, quantity: Number(v.quantity) });
+    const row = await tx.supply.create({
+      data: {
+        userId,
+        demandId: v.demandId,
+        portionId: v.portionId,
+        supplierName: v.supplierName,
+        traderId: v.traderId,
+        date: v.date,
+        quantity: v.quantity,
+        unitPrice: v.unitPrice,
+        notes: v.notes,
+      },
+      select: { id: true },
+    });
+    await this.feed.syncDemand(tx, v.demandId);
+    await this.offers.syncForDemand(tx, v.demandId);
+    return row.id;
   }
 
   /** New supplies are expected deliveries: they start PENDING and may be dated in the future. */
@@ -352,7 +416,9 @@ export class SupplyDemandService {
     const date = toSupplied ? this.supplyDay(dto.date ?? toIso(existing.date), true) : existing.date;
 
     let consumptionRecordId: string | null = existing.consumptionRecordId;
-    if (toSupplied) {
+    // Buyers consume what's supplied (consumption record and that day's price); a seller's stock demand just gets a lot.
+    const owner = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (toSupplied && owner?.role === "BUYER") {
       const record = await tx.consumptionRecord.create({
         data: {
           userId,
