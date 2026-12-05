@@ -1,0 +1,383 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma, type User } from "../generated/prisma/client.js";
+import { toDate, toIso } from "../consumption/consumption.rollup.js";
+import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
+import { FeedService } from "../feed/feed.service.js";
+import { OfferSyncService } from "../offers/offer-sync.service.js";
+import { PrismaService } from "../prisma/prisma.service.js";
+import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
+import type {
+  AssignOrderStockDto,
+  OrderStockPlanDto,
+  ReceiveStockDto,
+  ReceiveStockResultDto,
+  SellerIncomingDto,
+  SellerOutgoingDto,
+} from "./dto/stock.dto.js";
+import { planAllocation, type PlannedLine } from "./stock-allocation.js";
+import { newCode, StockLotsService } from "./stock-lots.service.js";
+import { LOT_INCLUDE, lotCopy, type LotRow, toLotDto, today } from "./stock.service.js";
+
+const ORDER_INCLUDE = {
+  request: {
+    select: {
+      productName: true,
+      unit: true,
+      quantity: true,
+      date: true,
+      supply: { select: { status: true } },
+    },
+  },
+  pieces: { select: { id: true, ...PIECE_FILL_SELECT } },
+  ...ORDER_STOCK_INCLUDE,
+} as const satisfies Prisma.SellerOrderInclude;
+type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
+
+const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`.trim();
+const num = (d: Prisma.Decimal) => d.toNumber();
+
+/**
+ * A seller's stock: what they asked suppliers for and are still waiting on (incoming), receiving it into lots
+ * (batches) or straight to the buyer, assigning lots to their orders (outgoing until delivered, then released).
+ * Lots, quality checks, waste and market posts work as for buyers (StockService). Every query is scoped to the seller.
+ */
+@Injectable()
+export class SellerStockService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly stockLots: StockLotsService,
+    private readonly feed: FeedService,
+    private readonly offers: OfferSyncService,
+  ) {}
+
+  /** Accepted purchases for stock not received yet, and order pieces not received yet, soonest first. */
+  async incoming(seller: User): Promise<SellerIncomingDto[]> {
+    const [purchases, pieces] = await Promise.all([
+      this.prisma.offerRequest.findMany({
+        where: { requesterId: seller.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
+        include: { poster: { select: { firstName: true, lastName: true } } },
+      }),
+      this.prisma.orderPiece.findMany({
+        where: {
+          status: { in: ["PENDING", "CONFIRMED"] },
+          order: { sellerId: seller.id, status: { in: ["IN_PROGRESS", "READY"] } },
+        },
+        include: {
+          order: { select: { id: true, request: { select: { productName: true, unit: true, buyer: { select: { firstName: true, lastName: true } } } } } },
+        },
+      }),
+    ]);
+    const rows: SellerIncomingDto[] = [
+      ...purchases.map((r) => ({
+        kind: "PURCHASE" as const,
+        id: r.id,
+        product: r.productName,
+        unit: r.unit,
+        quantity: num(r.quantity),
+        unitPrice: num(r.unitPrice),
+        supplierName: fullName(r.poster),
+        date: toIso(r.date),
+        status: "ACCEPTED" as const,
+        orderId: null,
+        orderBuyer: null,
+        notes: r.notes,
+      })),
+      ...pieces.map((p) => ({
+        kind: "PIECE" as const,
+        id: p.id,
+        product: p.order.request.productName,
+        unit: p.order.request.unit,
+        quantity: num(p.quantity),
+        unitPrice: p.unitPrice ? num(p.unitPrice) : null,
+        supplierName: p.supplierName,
+        date: toIso(p.date),
+        status: p.status as "PENDING" | "CONFIRMED",
+        orderId: p.order.id,
+        orderBuyer: fullName(p.order.request.buyer),
+        notes: p.notes,
+      })),
+    ];
+    return rows.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /**
+   * Marks incoming supply received. STOCK: it becomes a lot awaiting its quality check; a piece's lot is assigned to
+   * its order right away (up to what the order still needs), so the order stays covered. DIRECT (pieces only): the
+   * piece is RECEIVED and goes to the buyer with the order, as before.
+   */
+  async receive(seller: User, dto: ReceiveStockDto): Promise<ReceiveStockResultDto> {
+    const day = toDate(today());
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.kind === "PURCHASE") {
+        if (dto.mode !== "STOCK") throw new BadRequestException("Stock you bought has no order to go to, so it goes into your stock.");
+        const req = await tx.offerRequest.findFirst({
+          where: { id: dto.id, requesterId: seller.id, forStock: true, status: "ACCEPTED" },
+          include: { poster: { select: { firstName: true, lastName: true } } },
+        });
+        if (!req) throw new NotFoundException("Purchase not found.");
+        if (req.stockOfferId) throw new BadRequestException("You already listed this purchase as your stock on the market.");
+        const quantity = this.receivedQuantity(dto.quantity, req.quantity, req.unit);
+        const { count } = await tx.offerRequest.updateMany({ where: { id: req.id, receivedAt: null }, data: { receivedAt: new Date() } });
+        if (count === 0) throw new ConflictException("This purchase was already received.");
+        const lot = await this.stockLots.createLot(tx, {
+          userId: seller.id,
+          source: { offerRequestId: req.id },
+          productId: null,
+          productName: req.productName,
+          unit: req.unit,
+          supplierName: fullName(req.poster),
+          quantity,
+          stockedAt: day,
+          notes: null,
+        });
+        return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
+      }
+
+      const piece = await tx.orderPiece.findFirst({
+        where: { id: dto.id, order: { sellerId: seller.id } },
+        select: { id: true, orderId: true, quantity: true, status: true, supplierName: true },
+      });
+      if (!piece) throw new NotFoundException("Order piece not found.");
+      const order = await this.loadOrder(tx, seller, piece.orderId);
+      this.checkEditable(order);
+      if (piece.status !== "PENDING" && piece.status !== "CONFIRMED") {
+        throw new ConflictException("This piece was already received or is cancelled.");
+      }
+      const { count } = await tx.orderPiece.updateMany({
+        where: { id: piece.id, status: { in: ["PENDING", "CONFIRMED"] } },
+        data: { status: "RECEIVED" },
+      });
+      if (count === 0) throw new ConflictException("This piece changed meanwhile. Reload and try again.");
+
+      let result: ReceiveStockResultDto = { lotId: null, lotCode: null, assigned: 0 };
+      if (dto.mode === "STOCK") {
+        const quantity = this.receivedQuantity(dto.quantity, piece.quantity, order.request.unit);
+        const lot = await this.stockLots.createLot(tx, {
+          userId: seller.id,
+          source: { pieceId: piece.id },
+          productId: null,
+          productName: order.request.productName,
+          unit: order.request.unit,
+          supplierName: piece.supplierName,
+          quantity,
+          stockedAt: day,
+          notes: null,
+        });
+        // The piece now counts through its lot: assign what the order still needs (without this piece) from it.
+        const open = Math.max(0, milli(num(order.request.quantity)) - assignedMilli(order, piece.id));
+        const take = new Prisma.Decimal(fromMilli(Math.min(open, milli(num(quantity)))));
+        if (take.gt(0)) {
+          const row = await tx.stockLot.findUniqueOrThrow({ where: { id: lot.id }, include: LOT_INCLUDE });
+          await this.writeAssignment(tx, seller, order, [{ lot: row, take }], take, "Received into stock for this order");
+        }
+        result = { lotId: lot.id, lotCode: lot.code, assigned: num(take) };
+      }
+      await this.feed.syncOrder(tx, order.id);
+      await this.offers.syncForOrder(tx, order.id);
+      return result;
+    });
+  }
+
+  /** Stock assigned to orders: OUTGOING until the order is delivered, then RELEASED. Newest first. */
+  async outgoing(seller: User): Promise<SellerOutgoingDto[]> {
+    const rows = await this.prisma.stockAllocation.findMany({
+      where: { userId: seller.id, orderId: { not: null }, cancelledAt: null, order: { status: { not: "CANCELLED" } } },
+      include: {
+        releases: { where: { cancelledAt: null }, orderBy: { position: "asc" }, include: { lot: { select: { code: true, supplierName: true } } } },
+        order: {
+          select: {
+            status: true,
+            deliveredAt: true,
+            request: { select: { date: true, buyer: { select: { firstName: true, lastName: true } } } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return rows.map((a) => ({
+      id: a.id,
+      code: a.code,
+      state: a.order!.status === "DELIVERED" ? "RELEASED" : "OUTGOING",
+      orderId: a.orderId!,
+      buyer: fullName(a.order!.request.buyer),
+      orderDate: toIso(a.order!.request.date),
+      deliveredAt: a.order!.deliveredAt?.toISOString() ?? null,
+      product: a.productName,
+      unit: a.unit,
+      quantity: num(a.covered),
+      lines: a.releases.map((r) => ({
+        lotId: r.lotId,
+        lotCode: r.lotCode ?? r.lot?.code ?? "",
+        supplierName: r.supplierName ?? r.lot?.supplierName ?? "",
+        quality: r.quality,
+        bestBefore: r.bestBefore ? toIso(r.bestBefore) : null,
+        quantity: num(r.quantity),
+      })),
+      assignedAt: a.createdAt.toISOString(),
+    }));
+  }
+
+  /** Which lots would cover (part of) an order, without changing anything. */
+  async previewForOrder(seller: User, orderId: string, dto: AssignOrderStockDto): Promise<OrderStockPlanDto> {
+    const order = await this.loadOrder(this.prisma, seller, orderId);
+    return (await this.plan(this.prisma, seller, order, dto)).result;
+  }
+
+  /** Assigns stock from lots to an order (plan recomputed and re-checked inside the transaction). */
+  async assignToOrder(seller: User, orderId: string, dto: AssignOrderStockDto): Promise<OrderStockPlanDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await this.loadOrder(tx, seller, orderId);
+      this.checkEditable(order);
+      const { lines, result } = await this.plan(tx, seller, order, dto);
+      if (milli(dto.quantity) > milli(result.open)) {
+        throw new BadRequestException(`Only ${result.open} ${order.request.unit} of this order is left to assign; use that much or less.`);
+      }
+      if (lines.length === 0) throw new BadRequestException("There's no usable stock of this product for this order.");
+      if (result.shortfall > 0) {
+        const u = order.request.unit;
+        throw new ConflictException(`Your stock covers only ${result.covered} ${u} of the ${result.requested} ${u}. Assign ${result.covered} ${u} instead.`);
+      }
+      const covered = lines.reduce((s, l) => s.add(l.take), new Prisma.Decimal(0));
+      await this.writeAssignment(tx, seller, order, lines, covered, null);
+      await this.feed.syncOrder(tx, orderId);
+      await this.offers.syncForOrder(tx, orderId);
+      return result;
+    });
+  }
+
+  /** Takes stock assigned to an order back into its lots (only while the order is open). */
+  async cancelOrderAssignment(seller: User, orderId: string, allocationId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const order = await this.loadOrder(tx, seller, orderId);
+      if (order.status === "DELIVERED") throw new BadRequestException("This order is delivered; its stock was released to the buyer.");
+      if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled.");
+      const allocation = await tx.stockAllocation.findFirst({ where: { id: allocationId, orderId, userId: seller.id }, select: { id: true } });
+      if (!allocation) throw new NotFoundException("Assigned stock not found.");
+      if (!(await this.stockLots.cancelAllocation(tx, allocationId, "Taken back from the order"))) {
+        throw new ConflictException("This stock was already taken back.");
+      }
+      await this.feed.syncOrder(tx, orderId);
+      await this.offers.syncForOrder(tx, orderId);
+    });
+  }
+
+  // ---- Helpers ----
+
+  private async loadOrder(db: Prisma.TransactionClient, seller: User, orderId: string): Promise<OrderRow> {
+    const order = await db.sellerOrder.findFirst({ where: { id: orderId, sellerId: seller.id }, include: ORDER_INCLUDE });
+    if (!order) throw new NotFoundException("Order not found.");
+    return order;
+  }
+
+  /** Stock can be assigned only while the order is open and the buyer still expects it. */
+  private checkEditable(order: OrderRow) {
+    if (order.status === "DELIVERED") throw new BadRequestException("This order is delivered; its stock can't change.");
+    if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled; its stock can't change.");
+    const supply = order.request.supply;
+    if (!supply || supply.status === "CANCELLED") {
+      throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before assigning stock.");
+    }
+  }
+
+  private receivedQuantity(given: number | undefined, ordered: Prisma.Decimal, unit: string): Prisma.Decimal {
+    if (given === undefined) return ordered;
+    if (milli(given) > milli(num(ordered))) throw new BadRequestException(`Only ${num(ordered)} ${unit} was ordered; enter that much or less.`);
+    return new Prisma.Decimal(given);
+  }
+
+  /**
+   * The plan for an order: lots of the order's product and unit, good on the order's day (or today if that has passed).
+   * Without lotIds, smallest batch first; with lotIds, those lots in the given order.
+   */
+  private async plan(db: Prisma.TransactionClient, seller: User, order: OrderRow, dto: AssignOrderStockDto) {
+    const r = order.request;
+    const now = today();
+    const day = toIso(r.date) > now ? toIso(r.date) : now;
+    const lots = await db.stockLot.findMany({
+      where: { userId: seller.id, remaining: { gt: 0 }, unit: r.unit, productName: { equals: r.productName, mode: "insensitive" } },
+      include: LOT_INCLUDE,
+    });
+    const requested = new Prisma.Decimal(dto.quantity);
+    const auto = planAllocation(lots, requested, day);
+    let lines: PlannedLine<LotRow>[] = auto.lines;
+    if (dto.lotIds?.length) {
+      const usable = new Map(lots.filter((l) => !auto.expired.includes(l) && !auto.awaitingInspection.includes(l)).map((l) => [l.id, l]));
+      lines = [];
+      let left = requested;
+      for (const id of dto.lotIds) {
+        const lot = usable.get(id);
+        if (!lot) throw new BadRequestException("Choose inspected lots of this product that are still within best-before.");
+        if (left.lte(0)) break;
+        const take = Prisma.Decimal.min(lot.remaining, left);
+        lines.push({ lot, take });
+        left = left.sub(take);
+      }
+    }
+    const covered = lines.reduce((s, l) => s.add(l.take), new Prisma.Decimal(0));
+    const open = fromMilli(Math.max(0, milli(num(r.quantity)) - assignedMilli(order)));
+    const usableLots = lots
+      .filter((l) => !auto.expired.includes(l) && !auto.awaitingInspection.includes(l))
+      .sort((a, b) => a.remaining.comparedTo(b.remaining));
+    const result: OrderStockPlanDto = {
+      requested: num(requested),
+      covered: num(covered),
+      shortfall: num(requested.sub(covered)),
+      available: num(auto.available),
+      open,
+      lines: lines.map(({ lot, take }) => ({ lot: toLotDto(lot, day), take: num(take) })),
+      usable: usableLots.map((l) => toLotDto(l, day)),
+      awaitingInspectionLots: auto.awaitingInspection.length,
+      expiredLots: auto.expired.length,
+    };
+    return { lines, result };
+  }
+
+  /** Writes an order assignment: a stock allocation (REL code) with one USED release per lot, taking from each lot. */
+  private async writeAssignment(
+    tx: Prisma.TransactionClient,
+    seller: User,
+    order: OrderRow,
+    lines: PlannedLine<LotRow>[],
+    covered: Prisma.Decimal,
+    reason: string | null,
+  ): Promise<void> {
+    const first = lines[0].lot;
+    const now = new Date();
+    let code = newCode("REL", now);
+    for (let i = 0; i < 5 && (await tx.stockAllocation.findUnique({ where: { code }, select: { id: true } })); i++) code = newCode("REL", now);
+    const allocation = await tx.stockAllocation.create({
+      data: {
+        code,
+        userId: seller.id,
+        orderId: order.id,
+        productId: first.productId,
+        productName: order.request.productName,
+        categoryName: first.categoryName,
+        unit: order.request.unit,
+        neededOn: order.request.date,
+        requested: covered,
+        covered,
+        shortfall: 0,
+        reason,
+      },
+    });
+    for (const [i, { lot, take }] of lines.entries()) {
+      const { count } = await tx.stockLot.updateMany({ where: { id: lot.id, remaining: { gte: take } }, data: { remaining: { decrement: take } } });
+      if (count === 0) throw new ConflictException("Stock changed meanwhile. Check stock again.");
+      await tx.stockRelease.create({
+        data: {
+          lotId: lot.id,
+          ...lotCopy(lot),
+          allocationId: allocation.id,
+          position: i + 1,
+          kind: "USED",
+          quantity: take,
+          remainingAfter: lot.remaining.sub(take),
+          quality: lot.quality,
+          bestBefore: lot.bestBefore,
+          reason,
+        },
+      });
+    }
+  }
+}

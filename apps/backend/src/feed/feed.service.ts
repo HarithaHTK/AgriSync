@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { assignedMilli, countsTowardOrder, fromStockMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -25,7 +26,8 @@ type PostRow = Prisma.FeedPostGetPayload<{ include: typeof POST_INCLUDE }>;
 /** What an order post mirrors: the order, its request (product, period, quantity) and its pieces. */
 const ORDER_INCLUDE = {
   request: { include: { demand: { select: { product: { select: { category: { select: { name: true } } } } } } } },
-  pieces: { select: { quantity: true, status: true } },
+  pieces: { select: PIECE_FILL_SELECT },
+  ...ORDER_STOCK_INCLUDE,
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
@@ -90,15 +92,17 @@ function snapshotOf(row: DemandRow) {
 const orderTakesSuppliers = (o: Pick<OrderRow, "status">) => o.status === "IN_PROGRESS" || o.status === "READY";
 
 /**
- * An order post mirrors the order: still needed is what no piece covers yet (pieces that aren't cancelled count,
- * the same rule that caps them at the order quantity). It closes when that reaches 0 or the order is delivered or cancelled.
+ * An order post mirrors the order: still needed is what no piece or stock from the seller's lots covers yet (pieces
+ * that aren't cancelled count, the same rule that caps them at the order quantity). It closes when that reaches 0 or the order is delivered or cancelled.
  */
 function orderSnapshotOf(o: OrderRow) {
   const r = o.request;
-  const active = o.pieces.filter((p) => p.status !== "CANCELLED");
+  const active = o.pieces.filter(countsTowardOrder);
   const sum = (ps: typeof active) => fromMilli(ps.reduce((n, p) => n + milli(p.quantity.toNumber()), 0));
   const quantity = r.quantity.toNumber();
-  const arranged = sum(active);
+  // Stock from the seller's own lots is in hand, so it counts as arranged and supplied.
+  const fromStock = fromMilli(fromStockMilli(o));
+  const arranged = fromMilli(assignedMilli(o));
   const remaining = remainingOf(quantity, arranged);
   const status: FeedPostStatusName = milli(remaining) > 0 && orderTakesSuppliers(o) ? "OPEN" : "CLOSED";
   return {
@@ -112,7 +116,7 @@ function orderSnapshotOf(o: OrderRow) {
       fulfillment: "AT_ONCE" as const,
       notes: o.notes,
       quantity,
-      supplied: sum(active.filter((p) => p.status === "RECEIVED")),
+      supplied: fromMilli(milli(sum(active.filter((p) => p.status === "RECEIVED"))) + milli(fromStock)),
       arranged,
       remaining,
       portions: [] as unknown as Prisma.InputJsonValue,

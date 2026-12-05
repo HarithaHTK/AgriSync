@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { canRequestOn, FeedService } from "../feed/feed.service.js";
@@ -65,15 +66,19 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
   };
 }
 
-/** What an order still has no piece for (pieces that aren't cancelled count). */
-export function unassignedOf(order: { request: { quantity: Prisma.Decimal }; pieces: { quantity: Prisma.Decimal; status: string }[] }): number {
-  const assigned = order.pieces.filter((p) => p.status !== "CANCELLED").reduce((n, p) => n + milli(p.quantity.toNumber()), 0);
-  return fromMilli(Math.max(0, milli(order.request.quantity.toNumber()) - assigned));
+/** What an order still has nothing assigned for (pieces that aren't cancelled and stock from the seller's lots count). */
+export function unassignedOf(order: {
+  request: { quantity: Prisma.Decimal };
+  pieces: { quantity: Prisma.Decimal; status: string }[];
+  stockAllocations?: { covered: Prisma.Decimal }[];
+}): number {
+  return fromMilli(Math.max(0, milli(order.request.quantity.toNumber()) - assignedMilli(order)));
 }
 
 export const TARGET_ORDER_INCLUDE = {
   request: { select: { quantity: true, unit: true, supply: { select: { status: true } } } },
-  pieces: { select: { quantity: true, status: true } },
+  pieces: { select: PIECE_FILL_SELECT },
+  ...ORDER_STOCK_INCLUDE,
 } as const satisfies Prisma.SellerOrderInclude;
 
 /**

@@ -124,8 +124,58 @@ export class OrderPieceDto {
   })
   supplierUserId: string | null;
 
+  @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "Set when you received this piece into your stock; it then counts toward the order through its lot.",
+  })
+  lotId: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: "LOT-261205-7KQ4MD" })
+  lotCode: string | null;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
+}
+
+@ApiSchema({ name: "SellerOrderStockLine", description: "Stock taken from one of your lots for an order." })
+export class OrderStockLineDto {
+  @ApiProperty({ format: "uuid", nullable: true, type: String })
+  lotId: string | null;
+
+  @ApiProperty({ example: "LOT-261205-7KQ4MD" })
+  lotCode: string;
+
+  @ApiProperty()
+  supplierName: string;
+
+  @ApiProperty({ enum: ["EXCELLENT", "GOOD", "FAIR", "POOR"], nullable: true })
+  quality: "EXCELLENT" | "GOOD" | "FAIR" | "POOR" | null;
+
+  @ApiProperty({ format: "date", nullable: true, type: String })
+  bestBefore: string | null;
+
+  @ApiProperty()
+  quantity: number;
+}
+
+@ApiSchema({ name: "SellerOrderStock", description: "Stock from your lots assigned to the order (not taken back)." })
+export class OrderStockDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "REL-261205-Q4MD7K" })
+  code: string;
+
+  @ApiProperty()
+  quantity: number;
+
+  @ApiProperty({ type: [OrderStockLineDto] })
+  lines: OrderStockLineDto[];
+
+  @ApiProperty({ format: "date-time" })
+  assignedAt: string;
 }
 
 @ApiSchema({ name: "SellerOrderPost" })
@@ -200,10 +250,16 @@ export class OrderDto {
   @ApiProperty({ type: [OrderPieceDto] })
   pieces: OrderPieceDto[];
 
-  @ApiProperty({ description: "Quantity in pieces that aren't cancelled." })
+  @ApiProperty({ type: [OrderStockDto], description: "Stock from your lots assigned to this order." })
+  stock: OrderStockDto[];
+
+  @ApiProperty({ description: "Quantity from your own stock (assigned lots)." })
+  fromStock: number;
+
+  @ApiProperty({ description: "Quantity in pieces that aren't cancelled (and weren't received into stock) plus stock from your lots." })
   assigned: number;
 
-  @ApiProperty({ description: "Quantity in RECEIVED pieces." })
+  @ApiProperty({ description: "Quantity in RECEIVED pieces plus stock from your lots (already in hand)." })
   received: number;
 
   @ApiProperty({ description: "quantity − assigned, never below 0." })
@@ -212,7 +268,9 @@ export class OrderDto {
   @ApiProperty({ description: "quantity × unitPrice, LKR." })
   revenue: number;
 
-  @ApiProperty({ description: "Sum of quantity × unit price over pieces that aren't cancelled and have a price, LKR." })
+  @ApiProperty({
+    description: "Sum of quantity × unit price over pieces that aren't cancelled and have a price, plus stock from your lots at what you paid for it, LKR.",
+  })
   cost: number;
 
   @ApiProperty({ description: "revenue − cost, LKR." })

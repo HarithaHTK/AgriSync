@@ -22,43 +22,95 @@ type SupplyForLot = {
   demand: { productId: string | null; productName: string; unit: string };
 };
 
+/** A new lot: where it came from and what it holds. */
+export type NewLot = {
+  userId: string;
+  source: { supplyId: string } | { offerRequestId: string } | { pieceId: string };
+  productId: string | null;
+  productName: string;
+  unit: string;
+  supplierName: string;
+  quantity: Prisma.Decimal | number;
+  stockedAt: Date;
+  notes: string | null;
+};
+
 /** Releases that still count: a cancelled release gave its quantity back, so it doesn't lock the lot. */
 const ACTIVE = { where: { cancelledAt: null } } as const;
 
 const USED_MESSAGE = "Stock from this delivery was already released from My stocks, so it can't be changed or un-delivered.";
 
 /**
- * Keeps a buyer's stock lots in step with their supplies: a supply becomes a lot when it is delivered (SUPPLIED),
- * and the lot goes away again when the delivery is undone, as long as nothing was released from it yet.
+ * Keeps stock lots in step with where they came from: a buyer's supply becomes a lot when it is delivered (SUPPLIED),
+ * a seller's purchase or order piece when they receive it into stock. The lot goes away again when that is undone,
+ * as long as nothing was released from it yet.
  * Every method runs inside the caller's transaction.
  */
 @Injectable()
 export class StockLotsService {
   /** Creates the lot for a supply that was just marked SUPPLIED on `stockedAt`. */
   async createForSupply(tx: Prisma.TransactionClient, supply: SupplyForLot, stockedAt: Date): Promise<void> {
-    const product = supply.demand.productId
-      ? await tx.product.findUnique({ where: { id: supply.demand.productId }, select: { category: { select: { name: true } } } })
-      : null;
+    await this.createLot(tx, {
+      userId: supply.userId,
+      source: { supplyId: supply.id },
+      productId: supply.demand.productId,
+      productName: supply.demand.productName,
+      unit: supply.demand.unit,
+      supplierName: supply.supplierName,
+      quantity: supply.quantity,
+      stockedAt,
+      notes: null,
+    });
+  }
+
+  /**
+   * Creates a lot with a fresh LOT code. The product links by id when given, else to the owner's product of the same
+   * name (so a seller's stock still groups by product), and the category is copied from it.
+   */
+  async createLot(tx: Prisma.TransactionClient, lot: NewLot): Promise<{ id: string; code: string }> {
+    const product = lot.productId
+      ? await tx.product.findUnique({ where: { id: lot.productId }, select: { id: true, category: { select: { name: true } } } })
+      : "supplyId" in lot.source
+        ? null
+        : await tx.product.findFirst({
+            where: { userId: lot.userId, name: { equals: lot.productName, mode: "insensitive" } },
+            select: { id: true, category: { select: { name: true } } },
+          });
     for (let attempt = 0; ; attempt++) {
-      const code = newCode("LOT", stockedAt);
+      const code = newCode("LOT", lot.stockedAt);
       if (attempt < 5 && (await tx.stockLot.findUnique({ where: { code }, select: { id: true } }))) continue;
-      await tx.stockLot.create({
+      return tx.stockLot.create({
         data: {
           code,
-          userId: supply.userId,
-          supplyId: supply.id,
-          productId: supply.demand.productId,
-          productName: supply.demand.productName,
+          userId: lot.userId,
+          ...lot.source,
+          productId: product?.id ?? null,
+          productName: lot.productName,
           categoryName: product?.category?.name ?? null,
-          unit: supply.demand.unit,
-          supplierName: supply.supplierName,
-          quantity: supply.quantity,
-          remaining: supply.quantity,
-          stockedAt,
+          unit: lot.unit,
+          supplierName: lot.supplierName,
+          quantity: lot.quantity,
+          remaining: lot.quantity,
+          stockedAt: lot.stockedAt,
+          notes: lot.notes,
         },
+        select: { id: true, code: true },
       });
-      return;
     }
+  }
+
+  /** Throws when stock was already released from the lot of a seller's purchase or order piece. */
+  async assertSourceUntouched(tx: Prisma.TransactionClient, where: { offerRequestId: string } | { pieceId: string }): Promise<void> {
+    const lot = await tx.stockLot.findFirst({ where, select: { _count: { select: { releases: ACTIVE } } } });
+    if (lot && lot._count.releases > 0) {
+      throw new BadRequestException("Stock from this delivery was already used from your stock (assigned, sold or wasted), so it can't be undone.");
+    }
+  }
+
+  /** Removes the lot of a seller's purchase or order piece when receiving it is undone. Refuses once stock was used. */
+  async removeForSource(tx: Prisma.TransactionClient, where: { offerRequestId: string } | { pieceId: string }): Promise<void> {
+    await this.assertSourceUntouched(tx, where);
+    await tx.stockLot.deleteMany({ where });
   }
 
   /** Throws when stock was already released from the supply's lot (so the delivery can't be undone). */
@@ -106,6 +158,31 @@ export class StockLotsService {
         data: { quantity: sold, available: 0, status: "CLOSED", autoClosed: false, closedAt: new Date() },
       });
     }
+  }
+
+  /**
+   * Cancels a release from stock: claims it (so two cancels can't both put stock back), then every lot gets its quantity
+   * back. Returns false when it was already cancelled. Used for buyers' releases and sellers' order assignments.
+   */
+  async cancelAllocation(tx: Prisma.TransactionClient, allocationId: string, reason: string | null): Promise<boolean> {
+    const now = new Date();
+    const { count } = await tx.stockAllocation.updateMany({
+      where: { id: allocationId, cancelledAt: null },
+      data: { cancelledAt: now, cancelReason: reason },
+    });
+    if (count === 0) return false;
+    const releases = await tx.stockRelease.findMany({ where: { allocationId, cancelledAt: null } });
+    for (const r of releases) {
+      if (r.lotId) await tx.stockLot.update({ where: { id: r.lotId }, data: { remaining: { increment: r.quantity } } });
+      await tx.stockRelease.update({ where: { id: r.id }, data: { cancelledAt: now } });
+    }
+    return true;
+  }
+
+  /** Cancels every open stock assignment of an order (when the order is cancelled), so the lots get their stock back. */
+  async cancelForOrder(tx: Prisma.TransactionClient, orderId: string, reason: string): Promise<void> {
+    const open = await tx.stockAllocation.findMany({ where: { orderId, cancelledAt: null }, select: { id: true } });
+    for (const a of open) await this.cancelAllocation(tx, a.id, reason);
   }
 
   /** Copies edits of a delivered supply (quantity, day, supplier) onto its lot. */

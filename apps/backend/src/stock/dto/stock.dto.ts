@@ -33,12 +33,18 @@ export class StockReleaseDto {
 
 @ApiSchema({
   name: "StockLot",
-  description: "A batch of your stock: one delivered supply. Mark the physical stock with its code.",
+  description:
+    "A batch of your stock: a buyer's delivered supply, or a seller's received purchase or order piece. Mark the physical stock with its code.",
 })
 export class StockLotDto {
   @ApiProperty({ format: "uuid" }) id: string;
   @ApiProperty({ example: "LOT-261203-7KQ4MD", description: "Unique code to mark the physical stock with." }) code: string;
-  @ApiProperty({ format: "uuid", description: "The delivered supply this lot came from." }) supplyId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Buyers: the delivered supply this lot came from." })
+  supplyId: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Sellers: the stock purchase (offer request) this lot came from." })
+  offerRequestId: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Sellers: the order piece received into stock as this lot." })
+  pieceId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ type: String, nullable: true, example: "Vegetables" }) category: string | null;
@@ -536,4 +542,137 @@ export class StockFinanceDto {
   @ApiProperty({ type: [StockFinanceProductDto] }) byProduct: StockFinanceProductDto[];
   @ApiProperty({ type: [StockFinanceLotDto], description: "Newest first." }) lots: StockFinanceLotDto[];
   @ApiProperty({ type: [StockFinanceIncomingDto], description: "Soonest first." }) incoming: StockFinanceIncomingDto[];
+}
+
+// ---- Seller stock ----
+
+export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE"] as const;
+export type SellerIncomingKindName = (typeof SELLER_INCOMING_KINDS)[number];
+export const RECEIVE_MODES = ["STOCK", "DIRECT"] as const;
+export type ReceiveModeName = (typeof RECEIVE_MODES)[number];
+export const SELLER_OUTGOING_STATES = ["OUTGOING", "RELEASED"] as const;
+export type SellerOutgoingStateName = (typeof SELLER_OUTGOING_STATES)[number];
+
+@ApiSchema({
+  name: "SellerIncoming",
+  description:
+    "Supply a seller asked for that was accepted but hasn't been received yet: a purchase for their stock (PURCHASE) or " +
+    "a supplier's piece of one of their orders (PIECE).",
+})
+export class SellerIncomingDto {
+  @ApiProperty({ enum: SELLER_INCOMING_KINDS }) kind: SellerIncomingKindName;
+  @ApiProperty({ format: "uuid", description: "The offer request (PURCHASE) or order piece (PIECE)." }) id: string;
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty({ example: 50 }) quantity: number;
+  @ApiProperty({ type: Number, nullable: true, description: "LKR per unit you pay, when known." }) unitPrice: number | null;
+  @ApiProperty({ example: "Green Farm" }) supplierName: string;
+  @ApiProperty({ format: "date", description: "Day it's due (to collect or be delivered)." }) date: string;
+  @ApiProperty({ enum: ["ACCEPTED", "PENDING", "CONFIRMED"], description: "PURCHASE: ACCEPTED. PIECE: the piece's status." })
+  status: "ACCEPTED" | "PENDING" | "CONFIRMED";
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "PIECE: the order it's for." }) orderId: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "PIECE: who the order is for." }) orderBuyer: string | null;
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+}
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "ReceiveStockRequest",
+  description:
+    "Mark incoming supply received. STOCK: it becomes a lot (batch) in your stock, awaiting its quality check; a piece's " +
+    "lot is assigned straight to its order. DIRECT (pieces only): it goes straight to the buyer with the order, no lot.",
+})
+export class ReceiveStockDto {
+  @ApiProperty({ enum: SELLER_INCOMING_KINDS })
+  @IsIn(SELLER_INCOMING_KINDS, { message: "Choose what you received." })
+  kind: SellerIncomingKindName;
+
+  @ApiProperty({ format: "uuid" })
+  @IsUUID("all", { message: "Choose what you received." })
+  id: string;
+
+  @ApiProperty({ enum: RECEIVE_MODES, default: "STOCK" })
+  @IsIn(RECEIVE_MODES, { message: "Choose to store it in stock or deliver it directly." })
+  mode: ReceiveModeName;
+
+  @ApiPropertyOptional({ example: 48, description: "STOCK: how much actually arrived (default: all of it). Can't be more than was ordered." })
+  @IsOptional()
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much arrived (up to 3 decimals)." })
+  quantity?: number;
+}
+
+@ApiSchema({ name: "ReceiveStockResult" })
+export class ReceiveStockResultDto {
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The new lot (STOCK)." }) lotId: string | null;
+  @ApiProperty({ type: String, nullable: true, example: "LOT-261205-7KQ4MD" }) lotCode: string | null;
+  @ApiProperty({ type: Number, description: "PIECE into STOCK: how much of the lot went to the piece's order." }) assigned: number;
+}
+
+@ApiSchema({ name: "SellerOutgoingLine", description: "Stock taken from one lot for an order." })
+export class SellerOutgoingLineDto {
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) lotId: string | null;
+  @ApiProperty() lotCode: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ enum: STOCK_QUALITIES, nullable: true }) quality: StockQualityName | null;
+  @ApiProperty({ format: "date", type: String, nullable: true }) bestBefore: string | null;
+  @ApiProperty() quantity: number;
+}
+
+@ApiSchema({
+  name: "SellerOutgoing",
+  description: "Stock from your lots assigned to one of your orders: OUTGOING until the order is delivered, then RELEASED.",
+})
+export class SellerOutgoingDto {
+  @ApiProperty({ format: "uuid", description: "The assignment (stock allocation)." }) id: string;
+  @ApiProperty({ example: "REL-261205-Q4MD7K" }) code: string;
+  @ApiProperty({ enum: SELLER_OUTGOING_STATES }) state: SellerOutgoingStateName;
+  @ApiProperty({ format: "uuid" }) orderId: string;
+  @ApiProperty({ example: "Nimal Perera" }) buyer: string;
+  @ApiProperty({ format: "date", description: "The order's agreed delivery day." }) orderDate: string;
+  @ApiProperty({ format: "date-time", type: String, nullable: true }) deliveredAt: string | null;
+  @ApiProperty() product: string;
+  @ApiProperty() unit: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ type: [SellerOutgoingLineDto] }) lines: SellerOutgoingLineDto[];
+  @ApiProperty({ format: "date-time" }) assignedAt: string;
+}
+
+@ApiSchema({
+  name: "AssignOrderStockRequest",
+  description:
+    "Assign stock from your lots to an order. Without lotIds, lots are chosen like a release: inspected, within " +
+    "best-before on the order's day, smallest batch first. With lotIds, only those lots are used, in that order.",
+})
+export class AssignOrderStockDto {
+  @ApiProperty({ example: 40 })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much to assign (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiPropertyOptional({ type: [String], format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { each: true, message: "Choose lots from your stock." })
+  lotIds?: string[];
+}
+
+@ApiSchema({ name: "OrderStockPlanLine" })
+export class OrderStockPlanLineDto {
+  @ApiProperty({ type: StockLotDto }) lot: StockLotDto;
+  @ApiProperty() take: number;
+}
+
+@ApiSchema({ name: "OrderStockPlan", description: "Which lots would cover (part of) an order. Changes nothing." })
+export class OrderStockPlanDto {
+  @ApiProperty() requested: number;
+  @ApiProperty() covered: number;
+  @ApiProperty() shortfall: number;
+  @ApiProperty({ description: "Usable stock of the product on the order's day." }) available: number;
+  @ApiProperty({ description: "What the order still has nothing assigned for." }) open: number;
+  @ApiProperty({ type: [OrderStockPlanLineDto] }) lines: OrderStockPlanLineDto[];
+  @ApiProperty({ type: [StockLotDto], description: "Every usable lot of the product, to pick from." }) usable: StockLotDto[];
+  @ApiProperty({ description: "Lots of the product still awaiting their quality check (not used)." }) awaitingInspectionLots: number;
+  @ApiProperty({ description: "Lots of the product past best-before on the order's day (not used)." }) expiredLots: number;
 }
