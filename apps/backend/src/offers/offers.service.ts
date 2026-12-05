@@ -125,6 +125,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     pendingRequests: requests.filter((r) => r.status === "PENDING").length,
     requests,
     fromLot: "stockLot" in o && o.stockLot ? { id: o.stockLot.id, code: o.stockLot.code } : null,
+    producePlanId: o.producePlanId,
     closedAt: o.closedAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
@@ -189,6 +190,18 @@ export class OffersService {
 
   async create(user: User, dto: CreateProduceOfferDto): Promise<ProduceOfferDto> {
     checkDates(dto.availableFrom, dto.availableUntil);
+    if (dto.fromRequestId && dto.producePlanId) throw new BadRequestException("Choose a stock purchase or a produce plan, not both.");
+    if (dto.producePlanId) {
+      const plan = await this.prisma.producePlan.findFirst({ where: { id: dto.producePlanId, userId: user.id } });
+      if (!plan) throw new BadRequestException("Choose one of your produce plans.");
+      if (plan.status === "HARVESTED" || plan.status === "FAILED") {
+        throw new BadRequestException(`This plan is ${plan.status.toLowerCase()}; sell its stock from My stocks instead.`);
+      }
+      if (dto.unit !== plan.unit) throw new BadRequestException(`This plan is in ${plan.unit}; sell it in ${plan.unit}.`);
+      if (milli(dto.quantity) > milli(plan.expectedQuantity.toNumber())) {
+        throw new BadRequestException(`You expect ${plan.expectedQuantity.toNumber()} ${plan.unit}; sell that much or less.`);
+      }
+    }
     if (!dto.fromRequestId) return toOfferDto(await this.insert(this.prisma, user, dto));
     const created = await this.prisma.$transaction(async (tx) => {
       const req = await tx.offerRequest.findFirst({ where: { id: dto.fromRequestId, requesterId: user.id } });
@@ -221,6 +234,7 @@ export class OffersService {
         availableUntil: dto.availableUntil ? toDate(dto.availableUntil) : null,
         location: dto.location || null,
         notes: dto.notes || null,
+        producePlanId: dto.producePlanId ?? null,
         available: dto.quantity,
         // Saved to My produce first; the poster adds it to the market (PATCH status OPEN) when ready.
         status: "DRAFT",

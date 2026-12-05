@@ -7,6 +7,7 @@ import { FeedService } from "../feed/feed.service.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { GROWING_STATUSES, ProducePlansService } from "../produce-plans/produce-plans.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import type {
   AssignOrderStockDto,
@@ -42,14 +43,15 @@ export class SellerStockService {
     private readonly feed: FeedService,
     private readonly offers: OfferSyncService,
     private readonly supplyDemand: SupplyDemandService,
+    private readonly producePlans: ProducePlansService,
   ) {}
 
   /**
-   * Accepted purchases for stock not received yet (from the market, and off-market from traders), and order pieces not
-   * received yet, soonest first.
+   * Accepted purchases for stock not received yet (from the market, and off-market from traders), order pieces not
+   * received yet, and (suppliers) their own crops not harvested yet, soonest first.
    */
   async incoming(seller: User): Promise<SellerIncomingDto[]> {
-    const [purchases, pieces, trades, supplies] = await Promise.all([
+    const [purchases, pieces, trades, supplies, plans] = await Promise.all([
       this.prisma.offerRequest.findMany({
         where: { requesterId: seller.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
         include: { poster: { select: { firstName: true, lastName: true } } },
@@ -69,6 +71,7 @@ export class SellerStockService {
         where: { userId: seller.id, status: { in: ["PENDING", "AGREED"] } },
         include: { demand: { select: { productName: true, unit: true, period: true, periodStart: true } } },
       }),
+      this.prisma.producePlan.findMany({ where: { userId: seller.id, status: { in: [...GROWING_STATUSES] } } }),
     ]);
     const rows: SellerIncomingDto[] = [
       ...purchases.map((r) => ({
@@ -85,6 +88,7 @@ export class SellerStockService {
         orderBuyer: null,
         demandId: null,
         demandLabel: null,
+        cropStatus: null,
         notes: r.notes,
       })),
       ...pieces.map((p) => ({
@@ -101,6 +105,7 @@ export class SellerStockService {
         orderBuyer: orderTerms(p.order).buyerName,
         demandId: null,
         demandLabel: null,
+        cropStatus: null,
         notes: p.notes,
       })),
       ...trades.map((t) => ({
@@ -117,6 +122,7 @@ export class SellerStockService {
         orderBuyer: null,
         demandId: null,
         demandLabel: null,
+        cropStatus: null,
         notes: t.notes,
       })),
       ...supplies.map((s) => ({
@@ -133,7 +139,25 @@ export class SellerStockService {
         orderBuyer: null,
         demandId: s.demandId,
         demandLabel: `${s.demand.period.toLowerCase()} from ${toIso(s.demand.periodStart)}`,
+        cropStatus: null,
         notes: s.notes,
+      })),
+      ...plans.map((p) => ({
+        kind: "PRODUCE" as const,
+        id: p.id,
+        product: p.productName,
+        unit: p.unit,
+        quantity: num(p.expectedQuantity),
+        unitPrice: null,
+        supplierName: fullName(seller),
+        date: toIso(p.harvestFrom),
+        status: p.status === "PLANNED" ? ("PENDING" as const) : ("AGREED" as const),
+        orderId: null,
+        orderBuyer: null,
+        demandId: null,
+        demandLabel: null,
+        cropStatus: p.status as "PLANNED" | "PLANTED" | "GROWING",
+        notes: p.statusNote ?? p.notes,
       })),
     ];
     return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -147,6 +171,12 @@ export class SellerStockService {
   async receive(seller: User, dto: ReceiveStockDto): Promise<ReceiveStockResultDto> {
     const day = toDate(today());
     return this.prisma.$transaction(async (tx) => {
+      if (dto.kind === "PRODUCE") {
+        if (dto.mode !== "STOCK") throw new BadRequestException("Your own produce goes into your stock when it's harvested.");
+        const lot = await this.producePlans.harvest(tx, seller, dto.id, dto.quantity, today());
+        return { lotId: lot.lotId, lotCode: lot.lotCode, assigned: 0 };
+      }
+
       if (dto.kind === "PURCHASE") {
         if (dto.mode !== "STOCK") throw new BadRequestException("Stock you bought has no order to go to, so it goes into your stock.");
         const req = await tx.offerRequest.findFirst({

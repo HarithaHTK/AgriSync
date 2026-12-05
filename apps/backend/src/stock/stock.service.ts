@@ -611,7 +611,7 @@ export class StockService {
   /**
    * Everything on its way into the user's stock, for insights and finance. Buyers (and sellers' stock demands): supplies
    * PENDING or AGREED. Sellers and suppliers also: accepted purchases for stock not received yet (market and off-market, AGREED) and
-   * order pieces not received yet (PENDING, or AGREED once confirmed).
+   * order pieces not received yet (PENDING, or AGREED once confirmed). Suppliers also: their crops not harvested yet.
    */
   private async incomingFor(user: User): Promise<IncomingSupplyDto[]> {
     const supplies = await this.incoming(user);
@@ -630,6 +630,11 @@ export class StockService {
         include: { order: { include: ORDER_TERMS_INCLUDE } },
       }),
     ]);
+    // Suppliers' own crops not harvested yet (sellers have none).
+    const plans = await this.prisma.producePlan.findMany({
+      where: { userId: user.id, status: { in: ["PLANNED", "PLANTED", "GROWING"] } },
+      include: { user: { select: { firstName: true, lastName: true } } },
+    });
     const row = (v: Omit<IncomingSupplyDto, "productId" | "category" | "demandId">): IncomingSupplyDto => ({ ...v, productId: null, category: null, demandId: null });
     return [
       ...supplies,
@@ -653,6 +658,21 @@ export class StockService {
           notes: p.notes,
         });
       }),
+      ...plans.map((p) => ({
+        ...row({
+          id: p.id,
+          product: p.productName,
+          unit: p.unit,
+          supplierName: `${p.user.firstName} ${p.user.lastName}`.trim(),
+          date: toIso(p.harvestFrom),
+          quantity: num(p.expectedQuantity),
+          unitPrice: null,
+          status: p.status === "PLANNED" ? ("PENDING" as const) : ("AGREED" as const),
+          notes: p.statusNote ?? p.notes,
+        }),
+        productId: p.productId,
+        category: p.categoryName,
+      })),
     ].sort((a, b) => a.date.localeCompare(b.date));
   }
 
