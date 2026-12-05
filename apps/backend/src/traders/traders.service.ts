@@ -76,7 +76,7 @@ export class TradersService {
     const names = new Map<string, string>();
     for (const d of deals) {
       if (d.party) parties.set(d.party.id, d.party);
-      else if (d.name.trim()) names.set(d.name.trim().toLowerCase(), d.name.trim());
+      else if (d.name.trim() && !names.has(d.name.trim().toLowerCase())) names.set(d.name.trim().toLowerCase(), d.name.trim());
     }
     if (!parties.size && !names.size) return;
     const existing = await this.prisma.trader.findMany({ where: { ownerId: seller.id }, select: { userId: true, name: true } });
