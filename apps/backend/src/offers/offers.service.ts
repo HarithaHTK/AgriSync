@@ -385,12 +385,12 @@ export class OffersService {
   }
 
   /**
-   * What a request is for. Buyers: one of their demands. Sellers: one of their orders, one of their stock demands, or
-   * their own stock. Suppliers: an order or stock.
+   * What a request is for. Buyers: one of their demands. Sellers and suppliers: one of their orders, one of their stock
+   * demands, or their own stock.
    */
   private async targetFor(user: User, offer: OfferRow, dto: { orderId?: string; demandId?: string; portionId?: string; quantity: number }) {
     const d = dto as SendOfferRequestDto;
-    if (user.role === "BUYER" || (user.role === "SELLER" && dto.demandId)) return this.demandTarget(user, offer, d);
+    if (user.role === "BUYER" || dto.demandId) return this.demandTarget(user, offer, d);
     return dto.orderId ? this.orderTarget(user, offer, d) : this.stockTarget(d);
   }
 

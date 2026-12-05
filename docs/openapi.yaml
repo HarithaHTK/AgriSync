@@ -415,7 +415,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your daily unit prices
@@ -442,7 +442,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: This product already has a price on that day.
       security:
@@ -477,7 +477,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Check a price CSV (nothing is saved)
@@ -508,7 +508,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a price CSV
@@ -544,7 +544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such price of yours.
         '409':
@@ -568,7 +568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such price of yours.
       security:
@@ -592,7 +592,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your products
@@ -619,7 +619,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: You already have a product with this name.
       security:
@@ -653,7 +653,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Check a products CSV (nothing is saved)
@@ -684,7 +684,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a products CSV
@@ -717,7 +717,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such product of yours.
         '409':
@@ -742,7 +742,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such product of yours.
       security:
@@ -766,7 +766,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your product categories (with product counts)
@@ -793,7 +793,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: You already have a category with this name.
       security:
@@ -828,7 +828,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such category of yours.
         '409':
@@ -853,7 +853,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such category of yours.
       security:
@@ -882,7 +882,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Your traders
@@ -909,7 +909,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '409':
           description: You already have a trader with this name.
       security:
@@ -943,7 +943,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Check a traders CSV (nothing is saved)
@@ -972,7 +972,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a traders CSV
@@ -1005,7 +1005,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: No such trader of yours.
         '409':
@@ -1032,7 +1032,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: No such trader of yours.
       security:
@@ -1065,7 +1065,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Your off-market requests
@@ -1093,7 +1093,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
       security:
         - agrisync_session: []
       summary: Add an off-market request
@@ -1126,7 +1126,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: Request not found.
       security:
@@ -1159,7 +1159,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: Request not found.
         '409':
@@ -1202,7 +1202,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: Request not found.
       security:
@@ -1235,7 +1235,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: Request not found.
         '409':
@@ -1264,7 +1264,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in, but not a seller or supplier.
         '404':
           description: Request not found.
         '409':
@@ -1648,7 +1648,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your demands
@@ -1679,7 +1679,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Add a daily, weekly or monthly demand
@@ -1712,7 +1712,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such demand of yours.
       security:
@@ -1735,7 +1735,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such demand of yours.
       security:
@@ -1769,7 +1769,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List supplies recorded against your demands
@@ -1802,7 +1802,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Record an expected supply against a demand
@@ -1837,7 +1837,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1860,7 +1860,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1899,7 +1899,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1967,7 +1967,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '409':
           description: The demand is already on the market.
       security:
@@ -2127,7 +2127,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Your stock lots
@@ -2153,7 +2153,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: None of your lots has that code.
       security:
@@ -2189,7 +2189,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
       security:
@@ -2225,7 +2225,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2266,7 +2266,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2304,7 +2304,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2331,7 +2331,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Waste records
@@ -2361,7 +2361,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Market post from stock not found.
       security:
@@ -2395,7 +2395,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Product not found.
       security:
@@ -2429,7 +2429,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Product not found.
         '409':
@@ -2458,7 +2458,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Your releases from stock
@@ -2492,7 +2492,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Release not found.
         '409':
@@ -2521,7 +2521,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Stock on its way
@@ -2544,7 +2544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: How each product's stock behaved
@@ -2568,7 +2568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: How money moves through your stock
@@ -2593,7 +2593,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Supply on its way to you
@@ -2625,7 +2625,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Purchase or piece not found.
         '409':

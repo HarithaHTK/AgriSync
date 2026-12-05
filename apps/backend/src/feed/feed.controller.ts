@@ -52,7 +52,7 @@ export class FeedController {
   }
 
   @Post()
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Add one of your demands to the market",
     description:
@@ -63,7 +63,7 @@ export class FeedController {
   @ApiCreatedResponse({ type: FeedPostDto })
   @ApiBadRequestResponse({ description: "Not one of your demands, or it's already fulfilled." })
   @ApiConflictResponse({ description: "The demand is already on the market." })
-  @ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+  @ApiForbiddenResponse({ description: "Signed in as an admin." })
   publish(@CurrentUser() user: User, @Body() dto: PublishFeedPostDto): Promise<FeedPostDto> {
     return this.service.publish(user, dto.demandId, dto.visibleTo);
   }

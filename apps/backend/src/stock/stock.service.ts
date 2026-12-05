@@ -610,12 +610,12 @@ export class StockService {
 
   /**
    * Everything on its way into the user's stock, for insights and finance. Buyers (and sellers' stock demands): supplies
-   * PENDING or AGREED. Sellers also: accepted purchases for stock not received yet (market and off-market, AGREED) and
+   * PENDING or AGREED. Sellers and suppliers also: accepted purchases for stock not received yet (market and off-market, AGREED) and
    * order pieces not received yet (PENDING, or AGREED once confirmed).
    */
   private async incomingFor(user: User): Promise<IncomingSupplyDto[]> {
     const supplies = await this.incoming(user);
-    if (user.role !== "SELLER") return supplies;
+    if (user.role !== "SELLER" && user.role !== "SUPPLIER") return supplies;
     const [purchases, trades, pieces] = await Promise.all([
       this.prisma.offerRequest.findMany({
         where: { requesterId: user.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
