@@ -34,9 +34,9 @@ import { ProductsService } from "./products.service.js";
 @ApiTags("products")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
 @UseGuards(AuthGuard)
-@Roles("BUYER")
+@Roles("BUYER", "SELLER")
 @Controller("products")
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
