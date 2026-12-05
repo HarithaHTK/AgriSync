@@ -1,0 +1,144 @@
+# QA scenarios
+
+Every scenario was **executed** against the running app (backend :3001, Postgres) by signing in as demo users through
+the real API. The automated versions live in `apps/backend/test/scenarios/` and are re-runnable:
+
+```bash
+pnpm --filter @agrisync/backend test:e2e   # needs the app running (pnpm dev)
+```
+
+"Before" is the result on `main` (`293dc86`); "After" is on `qa-and-bug-fixes`. Expiry scenarios simulate time
+passing by moving dates into the past in the database (the API rightly won't let a user do that).
+
+## Demo users
+
+Registered via `POST /api/auth/register`, password `Demo@12345`. 9 of the 15 allowed; none existed before.
+
+| Account | Role | Plays |
+|---|---|---|
+| buyer+1@demo.com | Buyer | Grand Hotel |
+| buyer+2@demo.com | Buyer | Fresh Supermarket |
+| buyer+3@demo.com | Buyer | Spice Restaurant |
+| seller+1@demo.com | Seller | Lanka Wholesale |
+| seller+2@demo.com | Seller | Central Distributors |
+| seller+3@demo.com | Seller | Hill Traders |
+| supplier+1@demo.com | Supplier | Nuwara Farm |
+| supplier+2@demo.com | Supplier | Dambulla Growers |
+| supplier+3@demo.com | Supplier | Jaffna Fields |
+
+## Totals
+
+| Run | Checks | Pass | Fail |
+|---|---|---|---|
+| Before (main) | 47 | 20 | 27 |
+| After (branch) | 49 (+2 regression checks) | 49 | 0 |
+| Unit tests (after) | 11 | 11 | 0 |
+
+---
+
+## S1 — Future produce planning (`s1-future-planning.e2e.test.ts`)
+
+Stakeholders: supplier+1 (farmer), supplier+2, buyer+1 (hotel), seller+1 (wholesaler).
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S1.1 | Farmer plans 500 kg tomato (30 d), 300 kg carrot (45 d), 200 kg cabbage (60 d), puts each on the market; hotel and wholesaler browse | Both see them, flagged upcoming with crop status; `availability=upcoming` lists them, `now` doesn't | FAIL (no `upcoming`/`plan`) | PASS |
+| S1.2 | 500 kg plan: offer 400 kg, then a 2nd offer of 400 kg | 2nd refused | FAIL (201) | PASS |
+| S1.3 | 300 kg plan offer PATCHed to 900 kg | Refused | FAIL (200) | PASS |
+| S1.4 | 250 + 200 kg offered on a 500 kg plan; lower plan to 300 kg | Refused | FAIL (200) | PASS |
+| S1.5 | Harvest delayed day 60 → 75 | Offer available from day 75 | FAIL (stayed day 60) | PASS |
+| S1.6 | Wholesaler buys 200 kg of a future 500 kg harvest for stock | Offer taken 200 / available 300; nothing in farmer's stock | PASS | PASS |
+| S1.7 | 400 kg sold; harvest 300 kg | 409 without confirmation; with it, buyer sees `SHORTFALL` | FAIL (200, no flag) | PASS |
+| S1.8 | Harvest a plan whose offer is open; hotel requests it | Offer CLOSED; request refused | FAIL (OPEN) | PASS |
+| S1.9 | 50 kg sold; crop FAILED; reopen its offer | Reopen refused; buyer sees `FAILED` | FAIL (reopened) | PASS |
+| S1.10 | Offer of a 40-day crop available tomorrow | Refused | FAIL (201) | PASS |
+| S1.11 | Supplier+2 buys supplier+1's future pumpkins | Accepted | PASS | PASS |
+| S1.12 | Hotel buys 60 kg of a crop for a demand; crop fails | Farmer's order shows `planRisk FAILED`; plan shows committed 60, risk FAILED | — (added) | PASS |
+
+## S2 — Interconnected chain from the brief (`s2-interconnected-chain.e2e.test.ts`)
+
+Stakeholders: hotel (buyer+1), supermarket (buyer+2), wholesaler (seller+1), farmers A/B/C (supplier+1/2/3).
+
+| Step | Action | Expected | Before | After |
+|---|---|---|---|---|
+| 0 | Wholesaler buys 100 kg from farmer C @150 into stock, inspects | Lot of 100 kg | PASS | PASS |
+| 1 | Hotel publishes a 200 kg demand to sellers + suppliers | Post needs 200 kg | PASS | PASS |
+| 2 | Wholesaler finds it, offers 200 kg @220; hotel accepts | Order created; post needs 0 kg | FAIL (post still 200) | PASS |
+| 3 | Wholesaler assigns its 100 kg | fromStock 100, unassigned 100 | PASS | PASS |
+| 4–5 | Farmer A harvests 60 kg, buys 40 kg from farmer B, supplies 100 kg to the wholesaler's order post; accepted; **farmer A fills its own order from both lots and delivers** | Order fully assigned; farmer A has an order using 2 lots | PASS (but no farmer order existed) | PASS |
+| 6 | Wholesaler receives the piece and delivers | Revenue 44 000; cost 100×150 + 100×160; margin 13 000; wholesaler lot used up | PASS | PASS |
+| 7 | Hotel gets a 200 kg traceable lot, inspects it | Lot of 200 kg | PASS | PASS |
+| 8 | Hotel uses 120 kg (FEFO release), lists 80 kg excess | Lot remaining 0, offer of 80 kg | PASS | PASS |
+| 9 | Supermarket buys 50 kg of the excess for its demand | Accepted; 30 kg left on offer | PASS | PASS |
+| trace | Farmer A's tomato stock after supplying 100 kg; wholesaler's piece notes | 0 kg; piece notes list farmer A's lot codes | FAIL (100 kg left) | PASS |
+
+## S3 — Demand and order management (`s3-demand-orders.e2e.test.ts`)
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S3.1 | Sellers 1 & 2 offer 120 kg each on a 200 kg demand; hotel accepts seller 1; seller 3 offers 150 kg; hotel accepts seller 2 | Post shows 80 kg; seller 3 refused (400); seller 2 needs force (409) | FAIL (post 200) | PASS |
+| S3.2 | Restaurant (buyer) requests to supply the hotel's demand | Refused | FAIL (201) | PASS |
+| S3.3 | 150 kg committed; reduce 200 → 100 kg; then raise to 260 kg | Reduce refused; raise reopens 110 kg | FAIL (200) | PASS |
+| S3.4 | Seller cancels an accepted 100 kg order | Buyer supply CANCELLED; post OPEN needing 100 kg; seller 2 can offer | FAIL | PASS |
+| S3.5 | Deliver a 70 kg order with nothing sourced | Refused | FAIL (200) | PASS |
+| S3.6 | Delete a demand a seller has an open order for | Refused | FAIL (204) | PASS |
+| S3.7 | Accept a request the seller withdrew | Refused | PASS | PASS |
+
+## S4 — Inventory and batches (`s4-inventory.e2e.test.ts`)
+
+Stakeholders: seller+2, supplier+2, supplier+3.
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S4.1 | Buy carrots from 2 farmers @100 (30 kg, 12 d) and @130 (80 kg, 3 d) | Two lots, each with its own cost | PASS | PASS |
+| S4.2 | Assign 20 kg to an order | Uses the 3-day lot (FEFO); cost 20×130 | FAIL (used 30 kg lot) | PASS |
+| S4.3 | Assign 500 kg with ~110 kg in stock | Refused | PASS (409) | PASS |
+| S4.4 | Pick an uninspected lot for an order | Refused | PASS | PASS |
+| S4.5 | Discard 999 kg from a 30 kg lot; then 5 kg | Refused; then 25 kg left | FAIL (follow-on of S4.2) | PASS |
+| S4.6 | Farmer's harvested lot in finance; seller's bought lot | `costKnown` false + `unpricedLots` ≥ 1; bought lot costKnown, 100 | — (added) | PASS |
+
+## S5 — Marketplace freshness (`s5-marketplace-expiry.e2e.test.ts`)
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S5.1 | Request a farmer's offer; offer's end date passes; accept | Refused | FAIL (201) | PASS |
+| S5.2 | Hotel lists excess from a lot (best-before day 3); extend end to day 30; remove end date | Both refused | FAIL (200) | PASS |
+| S5.3 | Supermarket requests the hotel's excess; lot passes best-before; accept | Refused | FAIL (201) | PASS |
+| S5.4 | Offer past its end date on the market; request it | Flagged expired; request refused | PASS | PASS |
+
+## S6 — Concurrency (`s6-concurrency.e2e.test.ts`)
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S6.1 | Accept one 40 kg demand request 3× at once | One success; 1 supply; taken 40 | FAIL (3×201; 3 supplies, 3 orders) | PASS |
+| S6.2 | Two 60 kg requests race for a 60 kg offer | One wins; loser gets a clean 400 | Partial (1 win, loser 500 deadlock) | PASS |
+| S6.3 | Accept two 150 kg requests on a 200 kg demand at once | One wins | FAIL (both 201) | PASS |
+| S6.4 | Accept and withdraw racing, ×5 | Always ACCEPTED+1 order or WITHDRAWN+0 | PASS | PASS |
+| S6.5 | Add two 60 kg pieces to a 100 kg order at once | One wins | FAIL (both 201) | PASS |
+| S6.6 | Deliver and cancel racing | Exactly one wins | FAIL (both 200) | PASS |
+| S6.7 | Take back a market post 3× at once | Lot back to 50 kg, never more | PASS | PASS |
+
+## S7 — Cross-role trading (`s7-cross-role.e2e.test.ts`)
+
+| ID | Steps | Expected | Before | After |
+|---|---|---|---|---|
+| S7.1 | Seller 1 buys 30 kg from seller 3, receives into stock | Lot created | PASS | PASS |
+| S7.2 | Restaurant buys 25 kg straight from a farmer's harvested lot; farmer assigns and delivers | Farmer lot 75 kg; restaurant lot notes carry the farmer's lot code | PASS | PASS |
+| S7.3 | Farmer supplies 30 kg to a seller's off-market order post | Farmer gets its own order (tracking the seller's piece), fills it from stock (50 → 20 kg) | FAIL (no farmer order) | PASS |
+
+---
+
+## UI checks (portal)
+
+The Claude-in-Chrome browser tools were **not available** in this session, so the portal was checked by fetching the
+server-rendered pages as each demo user (the pages server-render their client components). Interactive steps (clicking
+the filter, ticking the shortfall box) were **not** exercised in a browser.
+
+| ID | Page (user) | Expected | Result |
+|---|---|---|---|
+| UI-1 | `/dashboard/market?tab=produced` (buyer+1) | Pre-harvest tags with crop status and harvest date; availability filter present | PASS: 7 "Pre-harvest · Planned · harvest …" tags; "Now and upcoming" filter |
+| UI-2 | `/supplier/orders/<piece order>` (supplier+2) | "On the seller's order" piece status, not "Removed" | PASS |
+| UI-3 | `/supplier/orders/<at-risk order>` and `/supplier/orders` (supplier+1) | "Crop failed" tag | PASS |
+| UI-4 | `/supplier/my-produce` (supplier+1) | Plans carry risk / committed | PASS (data present: 9 FAILED, 7 SHORTFALL); tags render under the non-default "finished" filter, not in the first render |
+| UI-5 | Shortfall confirmation in the harvest dialog | Checkbox appears when harvest < sold | NOT RUN in a browser (typechecked; backend 409 path covered by S1.7) |
+| Build | `next build` of the portal | Compiles | PASS |

@@ -1,0 +1,108 @@
+# Business rule decisions
+
+Rules the QA pass made explicit or changed. Decisions D1–D4 were confirmed by the product owner before
+implementation; the rest are assumptions documented here so they can be challenged.
+
+## D1. Stock is released first-expiry-first-out (FEFO), then first-in-first-out — *confirmed*
+
+- **Before:** smallest batch first (to keep big batches whole for resale), ties by best-before.
+- **Now:** earliest best-before first; ties go to the lot stocked first. Expired and uninspected lots are never used;
+  best-before is checked against the day the stock is *needed*.
+- **Why:** for perishables, smallest-first passes over a batch that expires tomorrow in favour of a smaller one that
+  keeps for weeks, turning avoidable stock into waste (reproduced in S4.2).
+- **Alternatives:** keep smallest-first; pure FIFO by stocked day. Manual lot picking (`lotIds`) remains available.
+- **Code:** `apps/backend/src/stock/stock-allocation.ts`.
+
+## D2. A seller cancelling an order cascades and reopens the buyer's demand — *confirmed*
+
+- Stock assigned from the seller's lots returns to the lots (existing behaviour).
+- The buyer's supply for it becomes CANCELLED, so the demand and its feed post reopen for other sellers.
+- Pieces not yet received are cancelled, and each supplier's own order for its piece is cancelled (its stock returns);
+  quantities taken from offers are released through the offer sync.
+- A supplier cancelling its order for a piece cancels that piece on the seller's order, reopening it there.
+- Delivered orders can't be cancelled (unchanged).
+- **Alternative considered:** flag only and let people clean up by hand (rejected: the buyer's demand looked covered).
+- **Code:** `OrdersService.cancelCascade` in `apps/backend/src/orders/orders.service.ts`.
+
+## D3. Crop failure / harvest shortfall: flag at-risk and confirm, never auto-cancel — *confirmed*
+
+- Harvesting less than what was already sold before harvest returns 409 unless `confirmShortfall: true`
+  (the portal asks the farmer to tick a confirmation).
+- Deals on a FAILED crop, or a crop harvested short of what was sold, carry `planRisk: "FAILED" | "SHORTFALL"` on
+  both sides (requester's and poster's offer requests, the farmer's orders); plans show `committed` and `risk`.
+- Nothing is cancelled automatically: people decide who gets what, cancel, or source elsewhere.
+- **Alternative considered:** auto-cancel newest deals until commitments fit the harvest (rejected: real relationships
+  are negotiated; which customer is shorted is a business choice).
+- **Code:** `apps/backend/src/produce-plans/plan-capacity.ts` (`planRiskOf`), `ProducePlansService.harvest`.
+
+## D4. Scope: fix Critical/High defects; record Medium/Low as outstanding — *confirmed*
+
+See `bug-report.md` for what is fixed vs outstanding.
+
+## D5. A plan's offers together promise at most its expected harvest
+
+- An OPEN or DRAFT offer promises its whole quantity; a CLOSED offer promises only what was taken from it.
+- Enforced on offer create, quantity change, reopen, and when the expected harvest is lowered, under a row lock on
+  the plan. Plan offers can't be on sale before `harvestFrom`; a changed harvest window moves the dates of offers
+  still on sale.
+- Offers of FAILED or HARVESTED crops can't be reopened; at harvest the plan's offers close and the lot sells from then
+  on (accepted deals are filled from the lot like any order).
+- **Assumption:** the expected quantity is the farmer's sellable estimate. A farmer wanting a safety margin offers
+  less than expected (the app doesn't model yield ranges).
+
+## D6. Unharvested produce is a commitment, not stock
+
+Plans and their offers never create lots; accepted requests on a plan offer reserve quantity on the offer (`taken`)
+and become orders the farmer fills once harvested. Market listings flag them `upcoming` with the crop status and
+harvest window; `GET /offers?availability=now|upcoming` separates them.
+
+## D7. An accepted request is a commitment that shrinks the demand
+
+The feed post's `arranged` now counts AGREED and SUPPLIED supplies **and PENDING supplies created by accepting a
+seller's request (or an off-market deal)**. A PENDING supply the buyer noted down by hand still leaves the quantity
+open to the market. Effect: after accepting 120 of 200 kg, the post asks for 80 kg; sellers can't offer more.
+
+## D8. Buyers view, but don't supply, other buyers' demands
+
+The docs already said "BUYER (view only)"; the code let buyers request. Enforced in `canRequestOn`. Buyers reach other
+buyers through the market instead (excess stock offers), which is how excess resale is modelled.
+
+## D9. Everyone can request everyone's offers
+
+The comments said only sellers' and suppliers' offers could be requested, but the code allowed buyer-posted offers
+too. Kept as coded, because the business model needs buyers to sell excess stock to other buyers (S2 step 9);
+comments fixed.
+
+## D10. A supplier supplying part of a seller's order gets an order of its own
+
+Previously only a piece appeared on the seller's order; the farmer had nothing to fill from its stock, so its inventory
+never went down. Now accepting a supplier's request on an order post (or a seller's request on a supplier's offer for
+an order) also creates a `SellerOrder` for the supplier, linked to the piece (`buyerPieceStatus`). The farmer assigns
+stock and marks it delivered; its lot codes are written onto the seller's piece. The seller still confirms receipt on
+its side (into stock or straight through).
+
+## D11. Deliver only when fully sourced
+
+An order (market or off-market) can be DELIVERED only when pieces + stock cover its quantity.
+
+## D12. Demand changes after commitment
+
+A demand can't be reduced below what sellers are committed to (accepted, agreed or supplied); raising it reopens
+room for others. It can't be deleted while a seller has an open order for it: the buyer cancels that supply first.
+
+## D13. Expiry is enforced at every point of sale
+
+An offer past `availableUntil` can't be requested **or accepted** (a request sent while fresh can't be accepted
+after expiry). Stock offers end at the lot's best-before at the latest and the end date can't be removed.
+
+## D14. Concurrency: lock, re-read, then write
+
+Business rules that check then write (capacity, status) lock the row they're about (`common/lock.ts`) in one global
+order — plan → offer → request → demand/order — so concurrent users are serialized. A rare deadlock between unrelated
+paths is rolled back by Postgres and returned as 409 "try again" (`common/concurrency.filter.ts`), never half-written.
+
+## D15. Batch cost comes from the record the lot came from; unknown is reported, not zero
+
+One helper (`stock/lot-cost.ts`) reads a lot's unit cost from its supply, market purchase, off-market purchase or
+order piece. A lot with no price (e.g. own harvest) is flagged `costKnown: false` and counted in
+`totals.unpricedLots`; order margins mark `costIncomplete`.
