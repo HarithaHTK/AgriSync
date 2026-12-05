@@ -443,6 +443,8 @@ model SellerOrder {
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   pieces           OrderPiece[]
+  /// Batches from the seller's own stock assigned to this order (not cancelled ones count toward filling it).
+  stockAllocations StockAllocation[]
 
   @@index([sellerId, createdAt])
   @@map("seller_orders")
@@ -467,6 +469,8 @@ model OrderPiece {
   date           DateTime         @db.Date
   notes          String?
   status         OrderPieceStatus @default(PENDING)
+  /// Set when the seller received this piece into their stock instead of passing it straight to the buyer.
+  stockLot       StockLot?
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -602,6 +606,9 @@ model OfferRequest {
   /// Stock deals (a seller buying with no order): the offer the seller listed this stock in, once they did.
   stockOfferId    String?            @unique @map("stock_offer_id") @db.Uuid
   stockOffer      ProduceOffer?      @relation("StockFromRequest", fields: [stockOfferId], references: [id], onDelete: SetNull)
+  /// Stock deals: when the seller received the goods (it then becomes a lot in their stock).
+  receivedAt      DateTime?          @map("received_at") @db.Timestamptz(6)
+  stockLot        StockLot?
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -629,41 +636,46 @@ enum StockReleaseKind {
   MARKET
 }
 
-/// A batch of a buyer's stock: one delivered supply from the supply & demand chain. `code` is printed and stuck on
-/// the physical stock so it can be traced. Quality and best-before are filled in by the quality checker; until then
-/// the lot is awaiting inspection and is not allocated.
+/// A batch of stock. For a buyer: one delivered supply from the supply & demand chain (supplyId). For a seller: one
+/// received purchase for their stock (offerRequestId) or an order piece received into stock (pieceId). `code` is
+/// printed and stuck on the physical stock so it can be traced. Quality and best-before are filled in by the quality
+/// checker; until then the lot is awaiting inspection and is not allocated.
 model StockLot {
-  id              String           @id @default(uuid()) @db.Uuid
-  code            String           @unique
-  userId          String           @map("user_id") @db.Uuid
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  supplyId        String           @unique @map("supply_id") @db.Uuid
-  supply          Supply           @relation(fields: [supplyId], references: [id], onDelete: Cascade)
-  productId       String?          @map("product_id") @db.Uuid
-  product         Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
-  productName     String           @map("product_name")
-  categoryName    String?          @map("category_name")
+  id              String         @id @default(uuid()) @db.Uuid
+  code            String         @unique
+  userId          String         @map("user_id") @db.Uuid
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplyId        String?        @unique @map("supply_id") @db.Uuid
+  supply          Supply?        @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  offerRequestId  String?        @unique @map("offer_request_id") @db.Uuid
+  offerRequest    OfferRequest?  @relation(fields: [offerRequestId], references: [id], onDelete: Cascade)
+  pieceId         String?        @unique @map("piece_id") @db.Uuid
+  piece           OrderPiece?    @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+  productId       String?        @map("product_id") @db.Uuid
+  product         Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName     String         @map("product_name")
+  categoryName    String?        @map("category_name")
   unit            String
-  supplierName    String           @map("supplier_name")
-  quantity        Decimal          @db.Decimal(12, 3)
-  remaining       Decimal          @db.Decimal(12, 3)
-  stockedAt       DateTime         @map("stocked_at") @db.Date
+  supplierName    String         @map("supplier_name")
+  quantity        Decimal        @db.Decimal(12, 3)
+  remaining       Decimal        @db.Decimal(12, 3)
+  stockedAt       DateTime       @map("stocked_at") @db.Date
   quality         StockQuality?
   /// The last day the quality checker expects this lot to stay in good quality.
-  bestBefore      DateTime?        @map("best_before") @db.Date
+  bestBefore      DateTime?      @map("best_before") @db.Date
   /// From this day the lot counts as extra stock that can be sold on the market (until best-before).
-  sellFrom        DateTime?        @map("sell_from") @db.Date
-  inspectedBy     String?          @map("inspected_by")
-  inspectedAt     DateTime?        @map("inspected_at") @db.Timestamptz(6)
-  storageLocation String?          @map("storage_location")
-  temperatureC    Decimal?         @map("temperature_c") @db.Decimal(5, 1)
-  moisturePct     Decimal?         @map("moisture_pct") @db.Decimal(5, 1)
+  sellFrom        DateTime?      @map("sell_from") @db.Date
+  inspectedBy     String?        @map("inspected_by")
+  inspectedAt     DateTime?      @map("inspected_at") @db.Timestamptz(6)
+  storageLocation String?        @map("storage_location")
+  temperatureC    Decimal?       @map("temperature_c") @db.Decimal(5, 1)
+  moisturePct     Decimal?       @map("moisture_pct") @db.Decimal(5, 1)
   notes           String?
   releases        StockRelease[]
   /// Market posts made from this lot.
   offers          ProduceOffer[]
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId, productId])
   @@map("stock_lots")
@@ -724,8 +736,12 @@ model StockAllocation {
   cancelledAt  DateTime?      @map("cancelled_at") @db.Timestamptz(6)
   cancelReason String?        @map("cancel_reason")
   releases     StockRelease[]
+  /// Seller stock assigned to one of their orders: outgoing until the order is delivered, then released.
+  orderId      String?        @map("order_id") @db.Uuid
+  order        SellerOrder?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([userId, createdAt])
+  @@index([orderId])
   @@map("stock_allocations")
 }
