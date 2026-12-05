@@ -317,6 +317,14 @@ export class OrderDto {
   })
   buyerSupplyStatus: SupplyStatusName | null;
 
+  @ApiProperty({
+    enum: ["FAILED", "SHORTFALL"],
+    nullable: true,
+    type: String,
+    description: "Orders for a crop sold before harvest: the crop failed, or was harvested short of what was sold. Source elsewhere or cancel.",
+  })
+  planRisk: "FAILED" | "SHORTFALL" | null;
+
   @ApiProperty({ type: [OrderPieceDto] })
   pieces: OrderPieceDto[];
 

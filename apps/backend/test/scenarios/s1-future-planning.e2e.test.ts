@@ -149,4 +149,21 @@ describe("S1 future produce planning", () => {
     const acc = await farmer.post(`/offer-requests/${r.id}/accept`);
     assert.equal(acc.status, "ACCEPTED");
   });
+  it("S1.12 a farmer's order for a pre-sold crop shows the crop failed, so it can source elsewhere or cancel", async () => {
+    const name = uniq("Brinjal");
+    const { plan, offer } = await planOnMarket(name, 150, 25);
+    const p = await hotel.post("/products", { name, unit: "kg" });
+    const d = await hotel.post("/demands", { productId: p.id, period: "DAILY", date: day(26), quantity: 60, unit: "kg", fulfillment: "AT_ONCE" });
+    const req = await hotel.post("/offer-requests", { offerId: offer.id, demandId: d.id, quantity: 60, date: day(26) });
+    await farmer.post(`/offer-requests/${req.id}/accept`);
+    let order = (await farmer.get("/orders")).find((o: any) => o.product === name);
+    assert.equal(order.planRisk, null);
+    await farmer.post(`/produce-plans/${plan.id}/status`, { status: "FAILED", note: "flood" });
+    order = (await farmer.get("/orders")).find((o: any) => o.product === name);
+    assert.equal(order.planRisk, "FAILED");
+    const plans = await farmer.get("/produce-plans");
+    const pl = plans.find((x: any) => x.id === plan.id);
+    assert.equal(pl.committed, 60);
+    assert.equal(pl.risk, "FAILED");
+  });
 });

@@ -76,4 +76,16 @@ describe("S4 inventory & batches", () => {
     const lot = (await seller.get("/stock/lots")).find((l: any) => l.id === ctx.cheapLongLife);
     assert.equal(lot.remaining, 25);
   });
+  it("S4.6 stock with no known purchase price is flagged in finance, not valued as free", async () => {
+    const name = uniq("Radish");
+    const plan = await f2.post("/produce-plans", { product: name, unit: "kg", expectedQuantity: 40, harvestFrom: day(0) });
+    await f2.post(`/produce-plans/${plan.id}/status`, { status: "HARVESTED", harvestedQuantity: 40 });
+    const fin = await f2.get("/stock/finance");
+    const lot = fin.lots.find((l: any) => l.product === name);
+    assert.equal(lot.costKnown, false);
+    assert.ok(fin.totals.unpricedLots >= 1);
+    const bought = (await seller.get("/stock/finance")).lots.find((l: any) => l.lotId === ctx.cheapLongLife);
+    assert.equal(bought.costKnown, true);
+    assert.equal(bought.unitPrice, 100);
+  });
 });

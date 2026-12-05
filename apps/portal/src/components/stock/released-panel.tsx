@@ -258,7 +258,7 @@ export function ReleasedPanel({
   );
 }
 
-/** The release plan: lots in the order they were used (smallest batch first), as they were when released. */
+/** The release plan: lots in the order they were used (earliest best-before first), as they were when released. */
 function PlanDetail({ release: r, onDownload, onCancel }: { release: StockAllocation; onDownload: () => void; onCancel: () => void }) {
   return (
     <div className="p-3 flex flex-column gap-3">
@@ -279,7 +279,7 @@ function PlanDetail({ release: r, onDownload, onCancel }: { release: StockAlloca
             <Tag value={`Short by ${formatQty(r.shortfall)} ${r.unit}`} severity="warning" icon="pi pi-exclamation-triangle" />
           )}
           <span className="text-color-secondary">
-            Needed {formatQty(r.requested)} {r.unit} on {formatDue(r.neededOn, true)} · from {r.lines.length} lot{r.lines.length === 1 ? "" : "s"}, smallest batch first
+            Needed {formatQty(r.requested)} {r.unit} on {formatDue(r.neededOn, true)} · from {r.lines.length} lot{r.lines.length === 1 ? "" : "s"}, earliest best-before first
           </span>
         </div>
         <span className="flex gap-2">

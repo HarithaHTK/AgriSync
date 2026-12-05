@@ -11,10 +11,21 @@ import { assignedMilli, countsTowardOrder, fromStockMilli } from "../common/orde
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import { lockRow } from "../common/lock.js";
+import { planRiskOf } from "../produce-plans/plan-capacity.js";
+import { LOT_COST_SELECT, lotUnitCost } from "../stock/lot-cost.js";
 import type { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
 
 const ORDER_INCLUDE = {
   ...ORDER_TERMS_INCLUDE,
+  // Orders from a deal on a crop sold before harvest: the plan, to flag the order at risk (see plan-capacity.ts).
+  request: {
+    include: {
+      ...ORDER_TERMS_INCLUDE.request.include,
+      offerRequest: {
+        select: { offer: { select: { producePlan: { select: { status: true, harvestedQuantity: true, offers: { select: { taken: true } } } } } } },
+      },
+    },
+  },
   fromTrade: { select: { id: true } },
   pieces: { orderBy: [{ date: "asc" }, { createdAt: "asc" }], include: { stockLot: { select: { id: true, code: true } } } },
   stockAllocations: {
@@ -29,9 +40,7 @@ const ORDER_INCLUDE = {
             select: {
               code: true,
               supplierName: true,
-              offerRequest: { select: { unitPrice: true } },
-              piece: { select: { unitPrice: true } },
-              tradeRequest: { select: { unitPrice: true } },
+              ...LOT_COST_SELECT,
             },
           },
         },
@@ -63,13 +72,8 @@ const toPieceDto = (p: PieceRow): OrderPieceDto => ({
   createdAt: p.createdAt.toISOString(),
 });
 
-type PricedLot = {
-  offerRequest: { unitPrice: Prisma.Decimal } | null;
-  piece: { unitPrice: Prisma.Decimal | null } | null;
-  tradeRequest: { unitPrice: Prisma.Decimal | null } | null;
-} | null;
-/** What the seller paid per unit for a lot's stock, when known: the purchase's (market or off-market) or the piece's price. */
-const lotPrice = (lot: PricedLot) => lot?.offerRequest?.unitPrice ?? lot?.tradeRequest?.unitPrice ?? lot?.piece?.unitPrice ?? null;
+/** What the seller paid per unit for a lot's stock, when known (see lot-cost.ts). */
+const lotPrice = lotUnitCost;
 
 function toOrderDto(o: OrderRow): OrderDto {
   const r = orderTerms(o);
@@ -106,6 +110,10 @@ function toOrderDto(o: OrderRow): OrderDto {
     unitPrice,
     date: toIso(r.date),
     buyerSupplyStatus: r.supply?.status ?? null,
+    planRisk: (() => {
+      const plan = o.request?.offerRequest?.offer?.producePlan;
+      return plan && o.status !== "CANCELLED" && o.status !== "DELIVERED" ? planRiskOf(plan, plan.offers) : null;
+    })(),
     pieces: o.pieces.map(toPieceDto),
     stock: o.stockAllocations.map((a) => ({
       id: a.id,

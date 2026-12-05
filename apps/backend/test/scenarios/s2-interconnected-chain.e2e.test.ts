@@ -82,6 +82,8 @@ describe("S2 interconnected supply chain", () => {
     // Farmer A's own harvest: 60 kg.
     const plan = await farmerA.post("/produce-plans", { product: TOMATO, unit: "kg", expectedQuantity: 60, harvestFrom: day(0) });
     await farmerA.post(`/produce-plans/${plan.id}/status`, { status: "HARVESTED", harvestedQuantity: 60 });
+    const harvestLot = (await farmerA.get("/stock/lots")).find((l: any) => l.product === TOMATO);
+    await farmerA.patch(`/stock/lots/${harvestLot.id}/inspection`, { quality: "GOOD", bestBefore: day(6) });
     // Farmer A buys 40 kg from farmer B for stock.
     ctx.farmerABought = await buyIntoStock(farmerA, farmerB, 40, 140, 8);
     // The wholesaler publishes the unassigned 100 kg to suppliers.
@@ -92,6 +94,13 @@ describe("S2 interconnected supply chain", () => {
     const o = await wholesaler.get(`/orders/${ctx.order.id}`);
     assert.equal(o.unassigned, 0, "order fully assigned: 100 stock + 100 farmer A");
     ctx.piece = o.pieces[0];
+    // Farmer A fills its own order for the piece from its two lots (60 kg harvested + 40 kg bought) and ships it.
+    const mine = (await farmerA.get("/orders")).find((x: any) => x.requestId === sr.id);
+    assert.ok(mine, "farmer A has an order for the piece it agreed to supply");
+    await farmerA.post(`/orders/${mine.id}/stock`, { quantity: 100 });
+    await farmerA.patch(`/orders/${mine.id}`, { status: "DELIVERED" });
+    const lines = (await farmerA.get(`/orders/${mine.id}`)).stock.flatMap((a: any) => a.lines);
+    assert.equal(lines.length, 2, "both of farmer A's lots went into the delivery");
   });
 
   it("step 6: the wholesaler receives farmer A's piece and delivers; the order margin uses batch costs", async () => {
@@ -137,10 +146,12 @@ describe("S2 interconnected supply chain", () => {
     assert.equal(offer.available, 30);
   });
 
-  it("traceability: farmer A's stock is drawn down for the 100 kg it supplied", async () => {
+  it("traceability: farmer A's stock is drawn down for the 100 kg it supplied, and its lot codes reach the wholesaler's piece", async () => {
     // Farmer A had 60 kg harvested + 40 kg bought = 100 kg, and supplied 100 kg to the wholesaler's order.
     const lots = await farmerA.get("/stock/lots");
     const left = lots.filter((l: any) => l.product === TOMATO).reduce((n: number, l: any) => n + l.remaining, 0);
     assert.equal(left, 0, `farmer A's tomato stock should be used up after supplying 100 kg (has ${left} kg left)`);
+    const o = await wholesaler.get(`/orders/${ctx.order.id}`);
+    assert.match(o.pieces[0].notes ?? "", /From supplier lots: /);
   });
 });

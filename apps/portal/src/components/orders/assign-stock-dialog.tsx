@@ -16,7 +16,7 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 const MONO = { fontFamily: "ui-monospace, Menlo, monospace" };
 
 /**
- * Assign stock from the seller's lots to an order. The plan comes from the server (smallest batch first, inspected
+ * Assign stock from the seller's lots to an order. The plan comes from the server (earliest best-before first, inspected
  * lots within best-before on the order's day); untick or tick batches to choose them yourself, in the order listed.
  */
 export function AssignStockDialog({
@@ -29,7 +29,7 @@ export function AssignStockDialog({
   onAssigned: (detail: string) => void;
 }) {
   const [quantity, setQuantity] = useState<number | null>(order.unassigned);
-  /** Chosen lots; null = let the plan choose (smallest batch first). */
+  /** Chosen lots; null = let the plan choose (earliest best-before first). */
   const [picked, setPicked] = useState<string[] | null>(null);
   const [plan, setPlan] = useState<OrderStockPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -165,7 +165,7 @@ export function AssignStockDialog({
             })}
           </div>
           {picked && (
-            <Button type="button" label="Back to smallest batch first" icon="pi pi-replay" size="small" text className="mt-2" onClick={() => setPicked(null)} />
+            <Button type="button" label="Back to earliest best-before first" icon="pi pi-replay" size="small" text className="mt-2" onClick={() => setPicked(null)} />
           )}
         </>
       )}

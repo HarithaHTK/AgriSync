@@ -631,7 +631,7 @@ export interface AllocationDemand {
   post: { status: FeedPostStatus; visibleTo: MarketRole[] } | null;
 }
 
-/** Which lots cover a need, smallest batch first. */
+/** Which lots cover a need, earliest best-before first. */
 export interface AllocationPlan {
   product: string;
   unit: string | null;

@@ -1,3 +1,4 @@
+import { LOT_COST_SELECT, lotUnitCost } from "./lot-cost.js";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
@@ -39,11 +40,8 @@ export type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
 
 /** A lot with what it cost and every way its quantity left: releases, and market offers with their accepted deals. */
 const FINANCE_LOT_INCLUDE = {
-  supply: { select: { unitPrice: true } },
-  // Sellers' lots: what they paid for the purchase (market or off-market) or order piece it came from.
-  offerRequest: { select: { unitPrice: true } },
-  tradeRequest: { select: { unitPrice: true } },
-  piece: { select: { unitPrice: true } },
+  // What was paid for it: the supply, purchase (market or off-market) or order piece it came from.
+  ...LOT_COST_SELECT,
   releases: { where: { cancelledAt: null }, select: { kind: true, quantity: true } },
   offers: {
     select: {
@@ -752,7 +750,8 @@ export class StockService {
     ]);
 
     const lots: StockFinanceLotDto[] = rows.map((l) => {
-      const paidPer = l.supply?.unitPrice ?? l.offerRequest?.unitPrice ?? l.tradeRequest?.unitPrice ?? l.piece?.unitPrice ?? null;
+      const paidPer = lotUnitCost(l);
+      // Unknown cost is reported (costKnown false, totals.unpricedLots) rather than silently valued at 0.
       const price = paidPer ? num(paidPer) : 0;
       const state = lotState(l, day);
       const s = emptySplit();
@@ -788,6 +787,7 @@ export class StockService {
         stockedAt: toIso(l.stockedAt),
         state,
         unitPrice: price,
+        costKnown: paidPer !== null,
       });
     });
 
@@ -808,6 +808,7 @@ export class StockService {
     const totals = {
       paid: 0, inStockValue: 0, usedCost: 0, onMarketCost: 0, soldCost: 0, revenue: 0, marketProfit: 0, wasteCost: 0,
       toPayAgreed: 0, toPayPending: 0, unpricedIncoming: 0,
+      unpricedLots: lots.filter((l) => !l.costKnown).length,
     };
     const priced = incoming.map((s) => {
       const amount = s.unitPrice === null ? null : money(s.quantity * s.unitPrice);
@@ -820,7 +821,7 @@ export class StockService {
       return { ...s, amount };
     });
     for (const l of lots) for (const k of ["paid", "inStockValue", "usedCost", "onMarketCost", "soldCost", "revenue", "marketProfit", "wasteCost"] as const) totals[k] += l[k];
-    for (const k of Object.keys(totals) as (keyof typeof totals)[]) if (k !== "unpricedIncoming") totals[k] = money(totals[k]);
+    for (const k of Object.keys(totals) as (keyof typeof totals)[]) if (k !== "unpricedIncoming" && k !== "unpricedLots") totals[k] = money(totals[k]);
 
     return {
       totals,

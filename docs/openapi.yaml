@@ -1509,8 +1509,8 @@ paths:
     post:
       description: >-
         Lots of the order's product and unit that are inspected and within best-before on the
-        order's day. Without lotIds: smallest batch first. With lotIds: those lots, in that order.
-        Changes nothing.
+        order's day. Without lotIds: first-expiry-first-out (FEFO), then first-in-first-out. With
+        lotIds: those lots, in that order. Changes nothing.
       operationId: previewStock
       parameters:
         - name: id
@@ -2373,8 +2373,8 @@ paths:
     post:
       description: >-
         Uses lots that are inspected, still within best-before on the day it's needed (default
-        today; a later day plans ahead) and not empty, smallest batch first (ties: earliest
-        best-before). Also reports supplies expected by that day. Changes nothing.
+        today; a later day plans ahead) and not empty, earliest best-before first (FEFO; ties:
+        stocked first). Also reports supplies expected by that day. Changes nothing.
       operationId: preview
       parameters: []
       requestBody:
@@ -3245,6 +3245,17 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/MarketOfferStatus'
+        - name: availability
+          required: false
+          in: query
+          description: >-
+            now: produce on hand to buy today. upcoming: crops not harvested yet, or produce
+            available from a later day.
+          schema:
+            type: string
+            enum:
+              - now
+              - upcoming
       responses:
         '200':
           description: ''
@@ -5125,6 +5136,15 @@ components:
           description: The buyer's supply for this order; null when the buyer deleted it.
           allOf:
             - $ref: '#/components/schemas/SupplyStatus'
+        planRisk:
+          type: string
+          enum:
+            - FAILED
+            - SHORTFALL
+          nullable: true
+          description: >-
+            Orders for a crop sold before harvest: the crop failed, or was harvested short of what
+            was sold. Source elsewhere or cancel.
         pieces:
           type: array
           items:
@@ -5202,6 +5222,7 @@ components:
         - unitPrice
         - date
         - buyerSupplyStatus
+        - planRisk
         - pieces
         - stock
         - fromStock
@@ -5358,8 +5379,8 @@ components:
             format: uuid
       description: >-
         Assign stock from your lots to an order. Without lotIds, lots are chosen like a release:
-        inspected, within best-before on the order's day, smallest batch first. With lotIds, only
-        those lots are used, in that order.
+        inspected, within best-before on the order's day, earliest best-before first. With lotIds,
+        only those lots are used, in that order.
       required:
         - quantity
     StockRelease:
@@ -6592,8 +6613,8 @@ components:
       description: >-
         How much of a product you need. Choose it by productId (from /api/products) or by product
         name for supplies on demands without a product. Lots that are inspected, still within
-        best-before on the needed day and not empty are used, smallest batch first (ties: earliest
-        best-before), so big batches stay whole and easy to sell.
+        best-before on the needed day and not empty are used, earliest best-before first (ties:
+        stocked first), so less goes to waste.
       required:
         - quantity
     AllocationIncomingSupply:
@@ -6946,7 +6967,7 @@ components:
           type: string
           format: date-time
         lines:
-          description: In the order the lots were used (smallest batch first).
+          description: In the order the lots were used (earliest best-before first).
           type: array
           items:
             $ref: '#/components/schemas/StockAllocationLine'
@@ -7127,6 +7148,9 @@ components:
         unpricedIncoming:
           type: number
           description: Incoming supplies with no price set yet (not in the to-pay totals).
+        unpricedLots:
+          type: number
+          description: Lots with no known purchase price (valued at 0 in these totals).
       description: Money totals across all lots and incoming supplies.
       required:
         - paid
@@ -7140,6 +7164,7 @@ components:
         - toPayAgreed
         - toPayPending
         - unpricedIncoming
+        - unpricedLots
     StockFinanceProduct:
       type: object
       properties:
@@ -7292,7 +7317,12 @@ components:
             - DEPLETED
         unitPrice:
           type: number
-          description: What was paid per unit (the supply's price).
+          description: What was paid per unit (the supply's, purchase's or piece's price); 0 when unknown.
+        costKnown:
+          type: boolean
+          description: >-
+            False when no purchase price is recorded (e.g. own harvest): its money figures are
+            understated.
       description: Money flow of one stock lot.
       required:
         - received
@@ -7319,6 +7349,7 @@ components:
         - stockedAt
         - state
         - unitPrice
+        - costKnown
     StockFinanceIncoming:
       type: object
       properties:
@@ -7531,6 +7562,11 @@ components:
           description: >-
             STOCK: how much actually arrived (default: all of it). Can't be more than was ordered,
             except PRODUCE: how much you harvested.
+        confirmShortfall:
+          type: boolean
+          description: >-
+            PRODUCE: confirm a harvest smaller than what was already sold before harvest (otherwise
+            409).
       description: >-
         Mark incoming supply received. STOCK: it becomes a lot (batch) in your stock, awaiting its
         quality check; a piece's lot is assigned straight to its order. DIRECT (pieces only): it
@@ -7673,6 +7709,18 @@ components:
           type: object
           allOf:
             - $ref: '#/components/schemas/ProducePlanLot'
+        committed:
+          type: number
+          description: >-
+            How much of the harvest buyers and sellers already committed to (accepted requests on
+            its offers).
+        risk:
+          type: string
+          enum:
+            - FAILED
+            - SHORTFALL
+          nullable: true
+          description: 'Deals on this crop are at risk: it failed, or was harvested short of what was committed.'
         offers:
           type: array
           items:
@@ -7702,6 +7750,8 @@ components:
         - harvestedQuantity
         - harvestedAt
         - lot
+        - committed
+        - risk
         - offers
         - createdAt
         - updatedAt
@@ -7819,6 +7869,11 @@ components:
           type: number
           example: 480
           description: 'HARVESTED: how much you harvested (default: the expected quantity).'
+        confirmShortfall:
+          type: boolean
+          description: >-
+            HARVESTED: confirm a harvest smaller than what was already sold before harvest
+            (otherwise 409). Those deals are flagged SHORTFALL.
       description: >-
         Where the crop is now. PLANNED, PLANTED and GROWING can move back and forth; HARVESTED puts
         the harvest into your stock as a lot (awaiting its quality check) and is final; FAILED
@@ -8702,6 +8757,15 @@ components:
           description: >-
             Poster view, pending requests only: the offer no longer has this much available
             (accepting would fail). Always false for requesters.
+        planRisk:
+          type: string
+          enum:
+            - FAILED
+            - SHORTFALL
+          nullable: true
+          description: >-
+            Requests on a crop sold before harvest: FAILED when the crop failed, SHORTFALL when it
+            was harvested short of what was committed. Both sides should cancel or source elsewhere.
         decidedAt:
           type: string
           format: date-time
@@ -8742,6 +8806,7 @@ components:
         - dealOrderId
         - pieceStatus
         - exceedsAvailable
+        - planRisk
         - decidedAt
         - createdAt
     OfferFromLot:
@@ -8757,6 +8822,32 @@ components:
       required:
         - id
         - code
+    OfferPlan:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PLANNED
+            - PLANTED
+            - GROWING
+            - HARVESTED
+            - FAILED
+        harvestFrom:
+          type: string
+          format: date
+        harvestUntil:
+          type: string
+          format: date
+          nullable: true
+        expectedQuantity:
+          type: number
+      description: The crop an offer sells before it's harvested.
+      required:
+        - status
+        - harvestFrom
+        - harvestUntil
+        - expectedQuantity
     ProduceOffer:
       type: object
       properties:
@@ -8848,6 +8939,15 @@ components:
           format: uuid
           nullable: true
           description: The produce plan it's selling before harvest (suppliers), if any.
+        plan:
+          nullable: true
+          description: 'The crop it sells before harvest: its status and harvest window.'
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/OfferPlan'
+        upcoming:
+          type: boolean
+          description: 'Not on hand yet: a crop still in the ground, or produce available only from a later day.'
         closedAt:
           type: string
           format: date-time
@@ -8885,6 +8985,8 @@ components:
         - requests
         - fromLot
         - producePlanId
+        - plan
+        - upcoming
         - closedAt
         - createdAt
         - updatedAt

@@ -29,7 +29,7 @@ const HINTS: Record<StockTab, string> = {
 type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | null;
 
 /**
- * The buyer's My stocks: Allocate (cover a need from stock, smallest batch first), Released (every release and its
+ * The buyer's My stocks: Allocate (cover a need from stock, earliest best-before first), Released (every release and its
  * release plan), In stock (lots and their quality records), Extra (sell extra stock, move what's past best-before to
  * waste), Incoming (pending and agreed supplies), Waste (waste records) and On market
  * (everything for sale, including what was posted from stock: requests, edits, take back).

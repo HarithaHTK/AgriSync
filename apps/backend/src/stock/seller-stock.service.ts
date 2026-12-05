@@ -359,7 +359,7 @@ export class SellerStockService {
 
   /**
    * The plan for an order: lots of the order's product and unit, good on the order's day (or today if that has passed).
-   * Without lotIds, smallest batch first; with lotIds, those lots in the given order.
+   * Without lotIds, first expiry first (FEFO), then first in first out; with lotIds, those lots in the given order.
    */
   private async plan(db: Prisma.TransactionClient, seller: User, order: OrderRow, dto: AssignOrderStockDto) {
     const r = orderTerms(order);
