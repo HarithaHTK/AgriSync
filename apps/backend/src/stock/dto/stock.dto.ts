@@ -546,7 +546,7 @@ export class StockFinanceDto {
 
 // ---- Seller stock ----
 
-export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE"] as const;
+export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE", "TRADE"] as const;
 export type SellerIncomingKindName = (typeof SELLER_INCOMING_KINDS)[number];
 export const RECEIVE_MODES = ["STOCK", "DIRECT"] as const;
 export type ReceiveModeName = (typeof RECEIVE_MODES)[number];
@@ -556,19 +556,19 @@ export type SellerOutgoingStateName = (typeof SELLER_OUTGOING_STATES)[number];
 @ApiSchema({
   name: "SellerIncoming",
   description:
-    "Supply a seller asked for that was accepted but hasn't been received yet: a purchase for their stock (PURCHASE) or " +
-    "a supplier's piece of one of their orders (PIECE).",
+    "Supply a seller asked for that was accepted but hasn't been received yet: a purchase for their stock from the market " +
+    "(PURCHASE) or off-market from a trader (TRADE), or a supplier's piece of one of their orders (PIECE).",
 })
 export class SellerIncomingDto {
   @ApiProperty({ enum: SELLER_INCOMING_KINDS }) kind: SellerIncomingKindName;
-  @ApiProperty({ format: "uuid", description: "The offer request (PURCHASE) or order piece (PIECE)." }) id: string;
+  @ApiProperty({ format: "uuid", description: "The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE)." }) id: string;
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ example: "kg" }) unit: string;
   @ApiProperty({ example: 50 }) quantity: number;
   @ApiProperty({ type: Number, nullable: true, description: "LKR per unit you pay, when known." }) unitPrice: number | null;
   @ApiProperty({ example: "Green Farm" }) supplierName: string;
   @ApiProperty({ format: "date", description: "Day it's due (to collect or be delivered)." }) date: string;
-  @ApiProperty({ enum: ["ACCEPTED", "PENDING", "CONFIRMED"], description: "PURCHASE: ACCEPTED. PIECE: the piece's status." })
+  @ApiProperty({ enum: ["ACCEPTED", "PENDING", "CONFIRMED"], description: "PURCHASE / TRADE: ACCEPTED. PIECE: the piece's status." })
   status: "ACCEPTED" | "PENDING" | "CONFIRMED";
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "PIECE: the order it's for." }) orderId: string | null;
   @ApiProperty({ type: String, nullable: true, description: "PIECE: who the order is for." }) orderBuyer: string | null;

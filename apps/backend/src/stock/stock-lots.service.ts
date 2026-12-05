@@ -25,7 +25,7 @@ type SupplyForLot = {
 /** A new lot: where it came from and what it holds. */
 export type NewLot = {
   userId: string;
-  source: { supplyId: string } | { offerRequestId: string } | { pieceId: string };
+  source: { supplyId: string } | { offerRequestId: string } | { pieceId: string } | { tradeRequestId: string };
   productId: string | null;
   productName: string;
   unit: string;

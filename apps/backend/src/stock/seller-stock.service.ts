@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
+import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import { FeedService } from "../feed/feed.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -19,15 +20,7 @@ import { newCode, StockLotsService } from "./stock-lots.service.js";
 import { LOT_INCLUDE, lotCopy, type LotRow, toLotDto, today } from "./stock.service.js";
 
 const ORDER_INCLUDE = {
-  request: {
-    select: {
-      productName: true,
-      unit: true,
-      quantity: true,
-      date: true,
-      supply: { select: { status: true } },
-    },
-  },
+  ...ORDER_TERMS_INCLUDE,
   pieces: { select: { id: true, ...PIECE_FILL_SELECT } },
   ...ORDER_STOCK_INCLUDE,
 } as const satisfies Prisma.SellerOrderInclude;
@@ -50,9 +43,12 @@ export class SellerStockService {
     private readonly offers: OfferSyncService,
   ) {}
 
-  /** Accepted purchases for stock not received yet, and order pieces not received yet, soonest first. */
+  /**
+   * Accepted purchases for stock not received yet (from the market, and off-market from traders), and order pieces not
+   * received yet, soonest first.
+   */
   async incoming(seller: User): Promise<SellerIncomingDto[]> {
-    const [purchases, pieces] = await Promise.all([
+    const [purchases, pieces, trades] = await Promise.all([
       this.prisma.offerRequest.findMany({
         where: { requesterId: seller.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
         include: { poster: { select: { firstName: true, lastName: true } } },
@@ -62,9 +58,11 @@ export class SellerStockService {
           status: { in: ["PENDING", "CONFIRMED"] },
           order: { sellerId: seller.id, status: { in: ["IN_PROGRESS", "READY"] } },
         },
-        include: {
-          order: { select: { id: true, request: { select: { productName: true, unit: true, buyer: { select: { firstName: true, lastName: true } } } } } },
-        },
+        include: { order: { include: ORDER_TERMS_INCLUDE } },
+      }),
+      this.prisma.tradeRequest.findMany({
+        where: { sellerId: seller.id, direction: "BUY", forStock: true, status: "ACCEPTED", receivedAt: null },
+        include: { trader: { select: { name: true } } },
       }),
     ]);
     const rows: SellerIncomingDto[] = [
@@ -85,16 +83,30 @@ export class SellerStockService {
       ...pieces.map((p) => ({
         kind: "PIECE" as const,
         id: p.id,
-        product: p.order.request.productName,
-        unit: p.order.request.unit,
+        product: orderTerms(p.order).productName,
+        unit: orderTerms(p.order).unit,
         quantity: num(p.quantity),
         unitPrice: p.unitPrice ? num(p.unitPrice) : null,
         supplierName: p.supplierName,
         date: toIso(p.date),
         status: p.status as "PENDING" | "CONFIRMED",
         orderId: p.order.id,
-        orderBuyer: fullName(p.order.request.buyer),
+        orderBuyer: orderTerms(p.order).buyerName,
         notes: p.notes,
+      })),
+      ...trades.map((t) => ({
+        kind: "TRADE" as const,
+        id: t.id,
+        product: t.productName,
+        unit: t.unit,
+        quantity: num(t.quantity),
+        unitPrice: t.unitPrice ? num(t.unitPrice) : null,
+        supplierName: t.trader.name,
+        date: toIso(t.date),
+        status: "ACCEPTED" as const,
+        orderId: null,
+        orderBuyer: null,
+        notes: t.notes,
       })),
     ];
     return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -133,6 +145,30 @@ export class SellerStockService {
         return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
       }
 
+      if (dto.kind === "TRADE") {
+        if (dto.mode !== "STOCK") throw new BadRequestException("Stock you bought has no order to go to, so it goes into your stock.");
+        const trade = await tx.tradeRequest.findFirst({
+          where: { id: dto.id, sellerId: seller.id, direction: "BUY", forStock: true, status: "ACCEPTED" },
+          include: { trader: { select: { name: true } } },
+        });
+        if (!trade) throw new NotFoundException("Purchase not found.");
+        const quantity = this.receivedQuantity(dto.quantity, trade.quantity, trade.unit);
+        const { count } = await tx.tradeRequest.updateMany({ where: { id: trade.id, receivedAt: null }, data: { receivedAt: new Date() } });
+        if (count === 0) throw new ConflictException("This purchase was already received.");
+        const lot = await this.stockLots.createLot(tx, {
+          userId: seller.id,
+          source: { tradeRequestId: trade.id },
+          productId: null,
+          productName: trade.productName,
+          unit: trade.unit,
+          supplierName: trade.trader.name,
+          quantity,
+          stockedAt: day,
+          notes: null,
+        });
+        return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
+      }
+
       const piece = await tx.orderPiece.findFirst({
         where: { id: dto.id, order: { sellerId: seller.id } },
         select: { id: true, orderId: true, quantity: true, status: true, supplierName: true },
@@ -151,20 +187,21 @@ export class SellerStockService {
 
       let result: ReceiveStockResultDto = { lotId: null, lotCode: null, assigned: 0 };
       if (dto.mode === "STOCK") {
-        const quantity = this.receivedQuantity(dto.quantity, piece.quantity, order.request.unit);
+        const terms = orderTerms(order);
+        const quantity = this.receivedQuantity(dto.quantity, piece.quantity, terms.unit);
         const lot = await this.stockLots.createLot(tx, {
           userId: seller.id,
           source: { pieceId: piece.id },
           productId: null,
-          productName: order.request.productName,
-          unit: order.request.unit,
+          productName: terms.productName,
+          unit: terms.unit,
           supplierName: piece.supplierName,
           quantity,
           stockedAt: day,
           notes: null,
         });
         // The piece now counts through its lot: assign what the order still needs (without this piece) from it.
-        const open = Math.max(0, milli(num(order.request.quantity)) - assignedMilli(order, piece.id));
+        const open = Math.max(0, milli(num(terms.quantity)) - assignedMilli(order, piece.id));
         const take = new Prisma.Decimal(fromMilli(Math.min(open, milli(num(quantity)))));
         if (take.gt(0)) {
           const row = await tx.stockLot.findUniqueOrThrow({ where: { id: lot.id }, include: LOT_INCLUDE });
@@ -188,7 +225,12 @@ export class SellerStockService {
           select: {
             status: true,
             deliveredAt: true,
-            request: { select: { date: true, buyer: { select: { firstName: true, lastName: true } } } },
+            ...ORDER_TERMS_INCLUDE,
+            productName: true,
+            unit: true,
+            quantity: true,
+            unitPrice: true,
+            date: true,
           },
         },
       },
@@ -199,8 +241,8 @@ export class SellerStockService {
       code: a.code,
       state: a.order!.status === "DELIVERED" ? "RELEASED" : "OUTGOING",
       orderId: a.orderId!,
-      buyer: fullName(a.order!.request.buyer),
-      orderDate: toIso(a.order!.request.date),
+      buyer: orderTerms(a.order!).buyerName,
+      orderDate: toIso(orderTerms(a.order!).date),
       deliveredAt: a.order!.deliveredAt?.toISOString() ?? null,
       product: a.productName,
       unit: a.unit,
@@ -230,11 +272,11 @@ export class SellerStockService {
       this.checkEditable(order);
       const { lines, result } = await this.plan(tx, seller, order, dto);
       if (milli(dto.quantity) > milli(result.open)) {
-        throw new BadRequestException(`Only ${result.open} ${order.request.unit} of this order is left to assign; use that much or less.`);
+        throw new BadRequestException(`Only ${result.open} ${orderTerms(order).unit} of this order is left to assign; use that much or less.`);
       }
       if (lines.length === 0) throw new BadRequestException("There's no usable stock of this product for this order.");
       if (result.shortfall > 0) {
-        const u = order.request.unit;
+        const u = orderTerms(order).unit;
         throw new ConflictException(`Your stock covers only ${result.covered} ${u} of the ${result.requested} ${u}. Assign ${result.covered} ${u} instead.`);
       }
       const covered = lines.reduce((s, l) => s.add(l.take), new Prisma.Decimal(0));
@@ -273,8 +315,7 @@ export class SellerStockService {
   private checkEditable(order: OrderRow) {
     if (order.status === "DELIVERED") throw new BadRequestException("This order is delivered; its stock can't change.");
     if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled; its stock can't change.");
-    const supply = order.request.supply;
-    if (!supply || supply.status === "CANCELLED") {
+    if (buyerProblemOf(orderTerms(order))) {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before assigning stock.");
     }
   }
@@ -290,7 +331,7 @@ export class SellerStockService {
    * Without lotIds, smallest batch first; with lotIds, those lots in the given order.
    */
   private async plan(db: Prisma.TransactionClient, seller: User, order: OrderRow, dto: AssignOrderStockDto) {
-    const r = order.request;
+    const r = orderTerms(order);
     const now = today();
     const day = toIso(r.date) > now ? toIso(r.date) : now;
     const lots = await db.stockLot.findMany({
@@ -351,10 +392,10 @@ export class SellerStockService {
         userId: seller.id,
         orderId: order.id,
         productId: first.productId,
-        productName: order.request.productName,
+        productName: orderTerms(order).productName,
         categoryName: first.categoryName,
-        unit: order.request.unit,
-        neededOn: order.request.date,
+        unit: orderTerms(order).unit,
+        neededOn: orderTerms(order).date,
         requested: covered,
         covered,
         shortfall: 0,

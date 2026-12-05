@@ -1040,6 +1040,549 @@ paths:
       summary: Remove a trader
       tags:
         - traders
+  /api/trade-requests:
+    get:
+      description: Selling (SELL) and buying (BUY) requests with your traders, newest first.
+      operationId: list
+      parameters:
+        - name: direction
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - SELL
+              - BUY
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TradeRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Your off-market requests
+      tags:
+        - trade-requests
+    post:
+      description: With one of your traders. It stays pending until you record their answer.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTradeRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '400':
+          description: Validation failed, not your trader, or the order can't take it.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+      security:
+        - agrisync_session: []
+      summary: Add an off-market request
+      tags:
+        - trade-requests
+  /api/trade-requests/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTradeRequestRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '400':
+          description: Validation failed, or it's no longer pending.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: Request not found.
+      security:
+        - agrisync_session: []
+      summary: Edit a pending off-market request
+      tags:
+        - trade-requests
+  /api/trade-requests/{id}/accept:
+    post:
+      description: >-
+        SELL: an off-market order is created for them. BUY for an order: a confirmed piece from them
+        is added to it. BUY for your stock: it shows under My stocks → Incoming until you receive
+        it.
+      operationId: accept
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '400':
+          description: The order can't take it any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: Request not found.
+        '409':
+          description: Already decided.
+      security:
+        - agrisync_session: []
+      summary: Record that the trader agreed
+      tags:
+        - trade-requests
+  /api/trade-requests/{id}/reject:
+    post:
+      operationId: reject
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectTradeRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: Request not found.
+        '409':
+          description: Already decided.
+      security:
+        - agrisync_session: []
+      summary: Record that the trader declined
+      tags:
+        - trade-requests
+  /api/trade-requests/{id}/withdraw:
+    post:
+      operationId: withdraw
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: Request not found.
+        '409':
+          description: Already decided.
+      security:
+        - agrisync_session: []
+      summary: Withdraw a pending off-market request
+      tags:
+        - trade-requests
+  /api/orders:
+    get:
+      description: >-
+        Supply requests buyers accepted, newest first. Sellers and suppliers dealing directly with
+        buyers both have orders, and both can split them into supplier pieces.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerOrder'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Your orders
+      tags:
+        - orders
+    post:
+      description: >-
+        An order you agreed outside the market with one of your traders. It works like a market
+        order: fill it from your stock, supplier pieces or the suppliers' market, then mark it
+        delivered (nothing changes in anyone else's records).
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateManualOrderRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, or not one of your traders.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Add an off-market order
+      tags:
+        - orders
+  /api/orders/{id}:
+    get:
+      operationId: get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: One of your orders, with its supplier pieces
+      tags:
+        - orders
+    patch:
+      description: >-
+        DELIVERED also marks the buyer's supply SUPPLIED. Delivered and cancelled orders can't
+        change status.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, the order is closed, or the buyer cancelled or removed the supply.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: Change an order's status or notes
+      tags:
+        - orders
+  /api/orders/{id}/pieces:
+    post:
+      description: Pieces that aren't cancelled can add up to the order quantity. Returns the updated order.
+      operationId: addPiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderPieceRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, too much quantity, or the order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: Add a supplier piece
+      tags:
+        - orders
+  /api/orders/{id}/pieces/{pieceId}:
+    patch:
+      description: Returns the updated order.
+      operationId: updatePiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: pieceId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderPieceRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: Validation failed, too much quantity, or the order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order or piece.
+      security:
+        - agrisync_session: []
+      summary: Edit a piece or change its status
+      tags:
+        - orders
+    delete:
+      description: Returns the updated order.
+      operationId: removePiece
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: pieceId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: The order can't change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order or piece.
+      security:
+        - agrisync_session: []
+      summary: Remove a piece
+      tags:
+        - orders
+  /api/orders/{id}/stock/preview:
+    post:
+      description: >-
+        Lots of the order's product and unit that are inspected and within best-before on the
+        order's day. Without lotIds: smallest batch first. With lotIds: those lots, in that order.
+        Changes nothing.
+      operationId: previewStock
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignOrderStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderStockPlan'
+        '400':
+          description: Validation failed, or a chosen lot can't be used.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order of yours.
+      security:
+        - agrisync_session: []
+      summary: Check which of your lots would cover (part of) an order
+      tags:
+        - orders
+  /api/orders/{id}/stock:
+    post:
+      description: >-
+        Same plan as the preview, recomputed now. The stock leaves its lots and shows as outgoing in
+        My stocks until the order is delivered (then released). Counts toward the order like a
+        piece.
+      operationId: assignStock
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignOrderStockRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderStockPlan'
+        '400':
+          description: >-
+            Validation failed, more than the order still needs, no usable stock, or the order can't
+            change.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order of yours.
+        '409':
+          description: Stock covers only part of it, or stock changed meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Assign stock from your lots to an order
+      tags:
+        - orders
+  /api/orders/{id}/stock/{allocationId}/cancel:
+    post:
+      description: Only while the order isn't delivered or cancelled. Returns the updated order.
+      operationId: cancelStock
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: allocationId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          description: The order is delivered or cancelled.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such order or assigned stock.
+        '409':
+          description: Already taken back.
+      security:
+        - agrisync_session: []
+      summary: Take assigned stock back into your lots
+      tags:
+        - orders
   /api/demands:
     get:
       description: Newest period first, each with its portions and how much has been supplied so far.
@@ -1511,537 +2054,6 @@ paths:
       summary: Remove one of your posts from the market
       tags:
         - feed
-  /api/market/insights:
-    get:
-      description: >-
-        Per product (grouped by name and unit across users): what open demand posts still need, what
-        open offers have for sale now, what's coming to market (offers available from a later day),
-        and whether that covers the need. Plus a week-by-week timeline. From the posts and offers
-        you can see on the market, yours included; only totals, never who posted.
-      operationId: insights
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MarketInsights'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-      security:
-        - agrisync_session: []
-      summary: Market demand vs supply
-      tags:
-        - market
-  /api/supply-requests:
-    post:
-      description: >-
-        On a buyer's demand, the buyer reviews it in their Requests tab; nothing is added to their
-        supplies until they accept. On a seller's order post (suppliers), the seller reviews it on
-        the order. Quantity is capped at what the post (or portion) still needs.
-      operationId: send
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SendSupplyRequestRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplyRequest'
-        '400':
-          description: Validation failed, the post is closed or gone, or the quantity is more than needed.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a seller or supplier.
-        '409':
-          description: You already have a pending request for this post (and portion).
-      security:
-        - agrisync_session: []
-      summary: Request to supply part of a market post
-      tags:
-        - supply requests
-    get:
-      description: >-
-        Buyers: sellers' and suppliers' requests on your demands. Sellers and suppliers: suppliers'
-        requests on your orders. Newest first; decided ones stay listed.
-      operationId: list
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SupplyRequest'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-      security:
-        - agrisync_session: []
-      summary: Requests for you to decide on
-      tags:
-        - supply requests
-  /api/supply-requests/mine:
-    get:
-      description: Newest first, with where each one stands.
-      operationId: mine
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SupplyRequest'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a seller or supplier.
-      security:
-        - agrisync_session: []
-      summary: Your supply requests
-      tags:
-        - supply requests
-  /api/supply-requests/{id}/withdraw:
-    post:
-      operationId: withdraw
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplyRequest'
-        '400':
-          description: It isn't pending any more.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a seller or supplier.
-        '404':
-          description: No such request of yours.
-      security:
-        - agrisync_session: []
-      summary: Withdraw one of your pending requests
-      tags:
-        - supply requests
-  /api/supply-requests/{id}/accept:
-    post:
-      description: >-
-        Buyers: adds it to your supplies as a PENDING supply from the requester, against the demand
-        (and portion), and gives them an order to fill. Sellers and suppliers: adds it to your order
-        as a confirmed piece from that supplier.
-      operationId: accept
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AcceptSupplyRequestRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplyRequest'
-        '400':
-          description: It isn't pending any more, or its demand or portion no longer exists.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such request for you to decide on.
-        '409':
-          description: 'Buyers: it would go over what''s still not arranged; send force: true to accept anyway.'
-      security:
-        - agrisync_session: []
-      summary: Accept a request
-      tags:
-        - supply requests
-  /api/supply-requests/{id}/reject:
-    post:
-      description: The requester sees it as rejected, with your reason if you give one.
-      operationId: reject
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RejectSupplyRequestRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplyRequest'
-        '400':
-          description: It isn't pending any more.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such request for you to decide on.
-      security:
-        - agrisync_session: []
-      summary: Reject a request
-      tags:
-        - supply requests
-  /api/orders:
-    get:
-      description: >-
-        Supply requests buyers accepted, newest first. Sellers and suppliers dealing directly with
-        buyers both have orders, and both can split them into supplier pieces.
-      operationId: list
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SellerOrder'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-      security:
-        - agrisync_session: []
-      summary: Your orders
-      tags:
-        - orders
-  /api/orders/{id}:
-    get:
-      operationId: get
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order of yours.
-      security:
-        - agrisync_session: []
-      summary: One of your orders, with its supplier pieces
-      tags:
-        - orders
-    patch:
-      description: >-
-        DELIVERED also marks the buyer's supply SUPPLIED. Delivered and cancelled orders can't
-        change status.
-      operationId: update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateOrderRequest'
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '400':
-          description: Validation failed, the order is closed, or the buyer cancelled or removed the supply.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order of yours.
-      security:
-        - agrisync_session: []
-      summary: Change an order's status or notes
-      tags:
-        - orders
-  /api/orders/{id}/pieces:
-    post:
-      description: Pieces that aren't cancelled can add up to the order quantity. Returns the updated order.
-      operationId: addPiece
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateOrderPieceRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '400':
-          description: Validation failed, too much quantity, or the order can't change.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order of yours.
-      security:
-        - agrisync_session: []
-      summary: Add a supplier piece
-      tags:
-        - orders
-  /api/orders/{id}/pieces/{pieceId}:
-    patch:
-      description: Returns the updated order.
-      operationId: updatePiece
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: pieceId
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateOrderPieceRequest'
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '400':
-          description: Validation failed, too much quantity, or the order can't change.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order or piece.
-      security:
-        - agrisync_session: []
-      summary: Edit a piece or change its status
-      tags:
-        - orders
-    delete:
-      description: Returns the updated order.
-      operationId: removePiece
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: pieceId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '400':
-          description: The order can't change.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order or piece.
-      security:
-        - agrisync_session: []
-      summary: Remove a piece
-      tags:
-        - orders
-  /api/orders/{id}/stock/preview:
-    post:
-      description: >-
-        Lots of the order's product and unit that are inspected and within best-before on the
-        order's day. Without lotIds: smallest batch first. With lotIds: those lots, in that order.
-        Changes nothing.
-      operationId: previewStock
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AssignOrderStockRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderStockPlan'
-        '400':
-          description: Validation failed, or a chosen lot can't be used.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order of yours.
-      security:
-        - agrisync_session: []
-      summary: Check which of your lots would cover (part of) an order
-      tags:
-        - orders
-  /api/orders/{id}/stock:
-    post:
-      description: >-
-        Same plan as the preview, recomputed now. The stock leaves its lots and shows as outgoing in
-        My stocks until the order is delivered (then released). Counts toward the order like a
-        piece.
-      operationId: assignStock
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AssignOrderStockRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderStockPlan'
-        '400':
-          description: >-
-            Validation failed, more than the order still needs, no usable stock, or the order can't
-            change.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order of yours.
-        '409':
-          description: Stock covers only part of it, or stock changed meanwhile.
-      security:
-        - agrisync_session: []
-      summary: Assign stock from your lots to an order
-      tags:
-        - orders
-  /api/orders/{id}/stock/{allocationId}/cancel:
-    post:
-      description: Only while the order isn't delivered or cancelled. Returns the updated order.
-      operationId: cancelStock
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: allocationId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerOrder'
-        '400':
-          description: The order is delivered or cancelled.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer, seller or supplier.
-        '404':
-          description: No such order or assigned stock.
-        '409':
-          description: Already taken back.
-      security:
-        - agrisync_session: []
-      summary: Take assigned stock back into your lots
-      tags:
-        - orders
   /api/stock/lots:
     get:
       description: >-
@@ -2607,6 +2619,218 @@ paths:
       summary: Stock assigned to your orders
       tags:
         - stock
+  /api/market/insights:
+    get:
+      description: >-
+        Per product (grouped by name and unit across users): what open demand posts still need, what
+        open offers have for sale now, what's coming to market (offers available from a later day),
+        and whether that covers the need. Plus a week-by-week timeline. From the posts and offers
+        you can see on the market, yours included; only totals, never who posted.
+      operationId: insights
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketInsights'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Market demand vs supply
+      tags:
+        - market
+  /api/supply-requests:
+    post:
+      description: >-
+        On a buyer's demand, the buyer reviews it in their Requests tab; nothing is added to their
+        supplies until they accept. On a seller's order post (suppliers), the seller reviews it on
+        the order. Quantity is capped at what the post (or portion) still needs.
+      operationId: send
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: Validation failed, the post is closed or gone, or the quantity is more than needed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller or supplier.
+        '409':
+          description: You already have a pending request for this post (and portion).
+      security:
+        - agrisync_session: []
+      summary: Request to supply part of a market post
+      tags:
+        - supply requests
+    get:
+      description: >-
+        Buyers: sellers' and suppliers' requests on your demands. Sellers and suppliers: suppliers'
+        requests on your orders. Newest first; decided ones stay listed.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplyRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Requests for you to decide on
+      tags:
+        - supply requests
+  /api/supply-requests/mine:
+    get:
+      description: Newest first, with where each one stands.
+      operationId: mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplyRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Your supply requests
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/withdraw:
+    post:
+      operationId: withdraw
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller or supplier.
+        '404':
+          description: No such request of yours.
+      security:
+        - agrisync_session: []
+      summary: Withdraw one of your pending requests
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/accept:
+    post:
+      description: >-
+        Buyers: adds it to your supplies as a PENDING supply from the requester, against the demand
+        (and portion), and gives them an order to fill. Sellers and suppliers: adds it to your order
+        as a confirmed piece from that supplier.
+      operationId: accept
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more, or its demand or portion no longer exists.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such request for you to decide on.
+        '409':
+          description: 'Buyers: it would go over what''s still not arranged; send force: true to accept anyway.'
+      security:
+        - agrisync_session: []
+      summary: Accept a request
+      tags:
+        - supply requests
+  /api/supply-requests/{id}/reject:
+    post:
+      description: The requester sees it as rejected, with your reason if you give one.
+      operationId: reject
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectSupplyRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such request for you to decide on.
+      security:
+        - agrisync_session: []
+      summary: Reject a request
+      tags:
+        - supply requests
   /api/suppliers:
     get:
       description: Sorted by name, with how many supplies you've recorded from each.
@@ -4095,1032 +4319,257 @@ components:
           maxLength: 500
           nullable: true
       description: Fields to change; omitted fields stay as they are.
-    DemandFulfillment:
-      type: string
-      enum:
-        - AT_ONCE
-        - PORTIONS
-    DemandPortion:
+    TradeRequestTrader:
       type: object
       properties:
         id:
           type: string
           format: uuid
-        dueDate:
+        name:
           type: string
-          format: date
-          example: '2026-12-02'
-        quantity:
-          type: number
-          example: 25
-        supplied:
-          type: number
-          example: 10
-          description: Quantity marked SUPPLIED against this portion.
-        committed:
-          type: number
-          example: 25
-          description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
+        phone:
+          type: string
+          nullable: true
       required:
         - id
-        - dueDate
-        - quantity
-        - supplied
-        - committed
-    DemandStatus:
-      type: string
-      enum:
-        - PENDING
-        - PARTIAL
-        - FULFILLED
-        - OVER
-      description: >-
-        From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly
-        the quantity. OVER: more than needed.
-    Demand:
+        - name
+        - phone
+    TradeRequest:
       type: object
       properties:
         id:
           type: string
           format: uuid
-        productId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Null if the product was deleted.
-        product:
-          type: string
-          example: Urea fertilizer
-        category:
-          type: string
-          nullable: true
-          example: Fertilizer
-        period:
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        periodStart:
-          type: string
-          format: date
-          example: '2026-11-30'
-        periodEnd:
-          type: string
-          format: date
-          example: '2026-12-06'
-        quantity:
-          type: number
-          example: 100
-        unit:
-          type: string
-          example: kg
-        fulfillment:
-          allOf:
-            - $ref: '#/components/schemas/DemandFulfillment'
-        portions:
-          description: Empty for AT_ONCE demands; ordered by day.
-          type: array
-          items:
-            $ref: '#/components/schemas/DemandPortion'
-        notes:
-          type: string
-          nullable: true
-        supplied:
-          type: number
-          example: 40
-          description: Quantity marked SUPPLIED (delivered).
-        agreed:
-          type: number
-          example: 30
-          description: Quantity in AGREED supplies.
-        pending:
-          type: number
-          example: 10
-          description: Quantity in PENDING supplies.
-        committed:
-          type: number
-          example: 80
-          description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
-        status:
-          description: >-
-            From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
-            exactly the quantity. OVER: more than needed.
-          allOf:
-            - $ref: '#/components/schemas/DemandStatus'
-        createdAt:
-          type: string
-          format: date-time
-      description: >-
-        How much of a product you need over a day, week or month, and how much has been supplied so
-        far.
-      required:
-        - id
-        - productId
-        - product
-        - category
-        - period
-        - periodStart
-        - periodEnd
-        - quantity
-        - unit
-        - fulfillment
-        - portions
-        - notes
-        - supplied
-        - agreed
-        - pending
-        - committed
-        - status
-        - createdAt
-    DemandPortionRequest:
-      type: object
-      properties:
-        dueDate:
-          type: string
-          example: '2026-12-02'
-          description: Day this portion is needed by (YYYY-MM-DD), inside the demand's period.
-        quantity:
-          type: number
-          example: 25
-          description: Quantity in the demand's unit (up to 3 decimals).
-      description: How much is needed by one day inside the demand's period.
-      required:
-        - dueDate
-        - quantity
-    CreateDemandRequest:
-      type: object
-      properties:
-        productId:
-          type: string
-          format: uuid
-          description: One of your products (see /api/products).
-        period:
-          example: WEEKLY
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        date:
-          type: string
-          example: '2026-11-30'
-          description: >-
-            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
-            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
-        quantity:
-          type: number
-          example: 100
-          description: Total quantity needed over the period (up to 3 decimals).
-        unit:
+        direction:
           type: string
           enum:
-            - kg
-            - g
-            - L
-            - ml
-            - units
-            - packs
-          example: kg
-        fulfillment:
-          description: >-
-            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
-            portions you give.
-          allOf:
-            - $ref: '#/components/schemas/DemandFulfillment'
-        portions:
-          maxItems: 31
-          description: >-
-            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
-            Ignored for AT_ONCE.
-          type: array
-          items:
-            $ref: '#/components/schemas/DemandPortionRequest'
-        notes:
-          type: string
-          example: For the December planting
-          maxLength: 500
-      required:
-        - productId
-        - period
-        - date
-        - quantity
-        - unit
-        - fulfillment
-    UpdateDemandRequest:
-      type: object
-      properties:
-        period:
-          example: WEEKLY
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        date:
-          type: string
-          example: '2026-11-30'
-          description: >-
-            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
-            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
-        quantity:
-          type: number
-          example: 100
-          description: Total quantity needed over the period (up to 3 decimals).
-        unit:
-          type: string
-          enum:
-            - kg
-            - g
-            - L
-            - ml
-            - units
-            - packs
-          example: kg
-        fulfillment:
-          description: >-
-            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
-            portions you give.
-          allOf:
-            - $ref: '#/components/schemas/DemandFulfillment'
-        portions:
-          maxItems: 31
-          description: >-
-            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
-            Ignored for AT_ONCE.
-          type: array
-          items:
-            $ref: '#/components/schemas/DemandPortionRequest'
-        notes:
-          type: string
-          example: For the December planting
-          maxLength: 500
-      description: >-
-        Fields to change; omitted fields stay as they are. The product can't change. Sending
-        portions replaces them (supplies stay linked to portions whose day is kept).
-    SupplyStatus:
-      type: string
-      enum:
-        - PENDING
-        - AGREED
-        - SUPPLIED
-        - CANCELLED
-    Supply:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        demandId:
-          type: string
-          format: uuid
-        portionId:
-          type: string
-          format: uuid
-          nullable: true
-        portionDueDate:
-          type: string
-          nullable: true
-          format: date
-          description: Due day of the linked portion.
-        productId:
-          type: string
-          format: uuid
-          nullable: true
-          description: The demand's product; null if it was deleted.
+            - SELL
+            - BUY
+        trader:
+          $ref: '#/components/schemas/TradeRequestTrader'
         product:
           type: string
-          example: Urea fertilizer
-          description: The demand's product.
         unit:
           type: string
-          example: kg
-          description: The demand's unit.
-        demandPeriod:
-          description: The demand's period.
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        demandPeriodStart:
-          type: string
-          format: date
-          example: '2026-11-23'
-        demandPeriodEnd:
-          type: string
-          format: date
-          example: '2026-11-29'
-        supplierName:
-          type: string
-          example: Lanka Agro Suppliers
-        supplierId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Your supplier entry, when chosen from your list.
-        date:
-          type: string
-          format: date
-          example: '2026-11-29'
         quantity:
           type: number
-          example: 40
         unitPrice:
           type: number
           nullable: true
-          example: 150
+        date:
+          type: string
+          format: date
         notes:
           type: string
           nullable: true
         status:
-          allOf:
-            - $ref: '#/components/schemas/SupplyStatus'
-        consumptionRecordId:
+          type: string
+          enum:
+            - PENDING
+            - ACCEPTED
+            - REJECTED
+            - WITHDRAWN
+        rejectReason:
+          type: string
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        forStock:
+          type: boolean
+          description: 'BUY: for your own stock.'
+        targetOrderId:
           type: string
           format: uuid
           nullable: true
-          description: The daily consumption record created when this supply was marked SUPPLIED.
-        requestId:
+          description: 'BUY: the order it''s for.'
+        targetOrderBuyer:
+          type: string
+          nullable: true
+          description: 'BUY: who the target order is for.'
+        orderId:
           type: string
           format: uuid
           nullable: true
-          description: The seller's supply request this came from, when it was accepted from the feed.
+          description: 'SELL, accepted: the order it became.'
+        pieceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'BUY for an order, accepted: the piece it became.'
+        receivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'BUY for stock: when it was received.'
+        lotCode:
+          type: string
+          nullable: true
+          description: 'BUY for stock, received: the lot''s code.'
         createdAt:
           type: string
           format: date-time
-      description: An expected or completed delivery from a supplier against one of your demands.
+      description: An off-market request you track with one of your traders.
       required:
         - id
-        - demandId
-        - portionId
-        - portionDueDate
-        - productId
+        - direction
+        - trader
         - product
         - unit
-        - demandPeriod
-        - demandPeriodStart
-        - demandPeriodEnd
-        - supplierName
-        - supplierId
-        - date
         - quantity
         - unitPrice
-        - notes
-        - status
-        - consumptionRecordId
-        - requestId
-        - createdAt
-    CreateSupplyRequest:
-      type: object
-      properties:
-        demandId:
-          type: string
-          format: uuid
-          description: The demand this supply fills (see /api/demands).
-        portionId:
-          type: string
-          format: uuid
-          nullable: true
-          description: >-
-            Which of the demand's portions this fills. Required when the demand is filled in
-            portions (several suppliers can fill the same portion); leave out or null for demands
-            filled at once.
-        supplierId:
-          type: string
-          format: uuid
-          nullable: true
-          description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
-        supplierName:
-          type: string
-          example: Lanka Agro Suppliers
-          maxLength: 100
-        date:
-          type: string
-          example: '2026-12-02'
-          description: >-
-            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
-            SUPPLIED.
-        quantity:
-          type: number
-          example: 40
-          description: Quantity supplied, in the demand's unit (up to 3 decimals).
-        unitPrice:
-          type: number
-          example: 150
-          nullable: true
-          description: LKR per unit, if known (up to 2 decimals).
-        notes:
-          type: string
-          maxLength: 500
-      required:
-        - demandId
-        - supplierName
         - date
-        - quantity
-    UpdateSupplyRequest:
+        - notes
+        - status
+        - rejectReason
+        - decidedAt
+        - forStock
+        - targetOrderId
+        - targetOrderBuyer
+        - orderId
+        - pieceId
+        - receivedAt
+        - lotCode
+        - createdAt
+    CreateTradeRequestRequest:
       type: object
       properties:
-        portionId:
+        direction:
+          type: string
+          enum:
+            - SELL
+            - BUY
+        traderId:
           type: string
           format: uuid
-          nullable: true
-          description: >-
-            Which of the demand's portions this fills. Required when the demand is filled in
-            portions (several suppliers can fill the same portion); leave out or null for demands
-            filled at once.
-        supplierId:
+          description: One of your traders (GET /traders).
+        product:
           type: string
-          format: uuid
-          nullable: true
-          description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
-        supplierName:
-          type: string
-          example: Lanka Agro Suppliers
+          example: Tomatoes
           maxLength: 100
-        date:
+        unit:
           type: string
-          example: '2026-12-02'
-          description: >-
-            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
-            SUPPLIED.
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
         quantity:
           type: number
-          example: 40
-          description: Quantity supplied, in the demand's unit (up to 3 decimals).
+          example: 50
         unitPrice:
           type: number
-          example: 150
+          example: 180
           nullable: true
-          description: LKR per unit, if known (up to 2 decimals).
+          description: LKR per unit. Required for SELL; for BUY, when known.
+        date:
+          type: string
+          example: '2026-12-10'
+          description: Day to deliver (SELL) or to receive it (BUY), YYYY-MM-DD.
         notes:
           type: string
           maxLength: 500
-      description: Fields to change; omitted fields stay as they are. The demand can't change.
-    UpdateSupplyStatusRequest:
+          nullable: true
+        forStock:
+          type: boolean
+          default: false
+          description: 'BUY: for your own stock.'
+        targetOrderId:
+          type: string
+          format: uuid
+          description: 'BUY: one of your open orders, in the same unit.'
+      description: >-
+        An off-market request with one of your traders. SELL: you offer to supply them (needs
+        unitPrice); when they agree, mark it accepted and it becomes an order. BUY: you ask them for
+        stock, for one of your orders (targetOrderId) or for your stock (forStock); when they agree,
+        it becomes a piece of that order, or waits under Incoming.
+      required:
+        - direction
+        - traderId
+        - product
+        - unit
+        - quantity
+        - date
+    UpdateTradeRequestRequest:
       type: object
       properties:
-        status:
-          allOf:
-            - $ref: '#/components/schemas/SupplyStatus'
-        date:
+        traderId:
           type: string
-          example: '2026-11-29'
-          description: 'For SUPPLIED: the day it arrived (defaults to the supply''s day).'
+          format: uuid
+          description: One of your traders (GET /traders).
+        product:
+          type: string
+          example: Tomatoes
+          maxLength: 100
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        quantity:
+          type: number
+          example: 50
         unitPrice:
           type: number
-          example: 150
-          description: 'For SUPPLIED: LKR per unit, if not already on the supply.'
-      description: >-
-        SUPPLIED needs a unit price (sent here or already on the supply) and a day that isn't in the
-        future; it adds a daily consumption record (quantity × unit price) and logs that day's
-        price. Moving away from SUPPLIED removes that record.
-      required:
-        - status
-    FeedPostStatus:
-      type: string
-      enum:
-        - OPEN
-        - CLOSED
-    FeedPostSource:
-      type: string
-      enum:
-        - BUYER
-        - SELLER
-        - SUPPLIER
-      description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
-    MarketRole:
-      type: string
-      enum:
-        - BUYER
-        - SELLER
-        - SUPPLIER
-      description: 'Who sees it. Order posts: SUPPLIER only.'
-    FeedPostAuthor:
-      type: object
-      properties:
-        firstName:
-          type: string
-          example: Nimal
-        lastName:
-          type: string
-          example: Perera
-      required:
-        - firstName
-        - lastName
-    FeedPostPortion:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: The demand portion; sellers pass it when requesting to supply this portion.
-        dueDate:
-          type: string
-          format: date
-          example: '2026-12-02'
-        quantity:
-          type: number
-          example: 25
-        remaining:
-          type: number
-          example: 15
-          description: 'Still needed for this portion: quantity − agreed and supplied, never below 0.'
-      required:
-        - id
-        - dueDate
-        - quantity
-        - remaining
-    FeedPostEventType:
-      type: string
-      enum:
-        - PUBLISHED
-        - INCREASED
-        - REDUCED
-        - ARRANGED
-        - CLOSED
-        - REOPENED
-        - WITHDRAWN
-    FeedPostEvent:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          allOf:
-            - $ref: '#/components/schemas/FeedPostEventType'
-        quantity:
-          type: number
-          example: 150
-        remaining:
-          type: number
-          example: 120
-        previousQuantity:
-          type: number
+          example: 180
           nullable: true
-          example: 100
-        previousRemaining:
-          type: number
-          nullable: true
-          example: 70
-        createdAt:
+          description: LKR per unit. Required for SELL; for BUY, when known.
+        date:
           type: string
-          format: date-time
-      description: One change to a post. `previous*` are set when that value changed.
-      required:
-        - id
-        - type
-        - quantity
-        - remaining
-        - previousQuantity
-        - previousRemaining
-        - createdAt
-    FeedPost:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        source:
-          description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
-          allOf:
-            - $ref: '#/components/schemas/FeedPostSource'
-        visibleTo:
-          type: array
-          description: 'Who sees it. Order posts: SUPPLIER only.'
-          items:
-            $ref: '#/components/schemas/MarketRole'
-        demandId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Buyer posts; null once the buyer deleted the demand.
-        orderId:
-          type: string
-          format: uuid
-          nullable: true
-          description: 'Seller posts: the seller''s order.'
-        postedBy:
-          description: The buyer or seller who published it (name only).
-          allOf:
-            - $ref: '#/components/schemas/FeedPostAuthor'
-        dueDate:
-          type: string
-          format: date
-          nullable: true
-          description: 'Seller posts: the day the seller needs it by.'
-        product:
-          type: string
-          example: Urea fertilizer
-        category:
-          type: string
-          nullable: true
-          example: Fertilizer
-        period:
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        periodStart:
-          type: string
-          format: date
-          example: '2026-11-30'
-        periodEnd:
-          type: string
-          format: date
-          example: '2026-12-06'
-        unit:
-          type: string
-          example: kg
-        fulfillment:
-          allOf:
-            - $ref: '#/components/schemas/DemandFulfillment'
+          example: '2026-12-10'
+          description: Day to deliver (SELL) or to receive it (BUY), YYYY-MM-DD.
         notes:
           type: string
+          maxLength: 500
           nullable: true
-        quantity:
-          type: number
-          example: 100
-        supplied:
-          type: number
-          example: 30
-          description: Quantity delivered (SUPPLIED).
-        arranged:
-          type: number
-          example: 50
-          description: >-
-            Quantity suppliers have agreed to or delivered (AGREED + SUPPLIED). PENDING supplies
-            don't count.
-        remaining:
-          type: number
-          example: 50
-          description: 'Still needed: quantity − arranged, never below 0. The post closes when this reaches 0.'
-        portions:
-          description: Empty unless the demand is filled in portions.
-          type: array
-          items:
-            $ref: '#/components/schemas/FeedPostPortion'
-        status:
-          allOf:
-            - $ref: '#/components/schemas/FeedPostStatus'
-        closedAt:
-          type: string
-          format: date-time
-          nullable: true
-        publishedAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-        events:
-          description: Every change, newest first.
-          type: array
-          items:
-            $ref: '#/components/schemas/FeedPostEvent'
-      description: >-
-        A post on the market: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or
-        supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and
-        still-needed update as it changes, and it closes (but stays listed) once suppliers have
-        agreed to the whole quantity, or it is withdrawn.
-      required:
-        - id
-        - source
-        - visibleTo
-        - demandId
-        - orderId
-        - postedBy
-        - dueDate
-        - product
-        - category
-        - period
-        - periodStart
-        - periodEnd
-        - unit
-        - fulfillment
-        - notes
-        - quantity
-        - supplied
-        - arranged
-        - remaining
-        - portions
-        - status
-        - closedAt
-        - publishedAt
-        - updatedAt
-        - events
-    PublishFeedPostRequest:
-      type: object
-      properties:
-        demandId:
+        forStock:
+          type: boolean
+          default: false
+          description: 'BUY: for your own stock.'
+        targetOrderId:
           type: string
           format: uuid
-          description: One of your demands that isn't fulfilled yet.
-        visibleTo:
-          type: array
-          default:
-            - BUYER
-            - SELLER
-          description: >-
-            Who sees it, any mix. BUYER: other buyers, view only. SELLER: sellers take it and source
-            from smaller suppliers. SUPPLIER: suppliers can offer to supply you directly.
-          items:
-            $ref: '#/components/schemas/MarketRole'
-      required:
-        - demandId
-    PublishOrderPostRequest:
+          description: 'BUY: one of your open orders, in the same unit.'
+      description: Pending requests only. Direction can't change.
+    RejectTradeRequestRequest:
       type: object
       properties:
-        orderId:
-          type: string
-          format: uuid
-          description: One of your open orders with quantity not yet assigned to a supplier.
-        visibleTo:
-          type: array
-          default:
-            - SUPPLIER
-          description: 'Who sees it and can offer to supply part of it, any mix (default: suppliers).'
-          items:
-            $ref: '#/components/schemas/MarketRole'
-      required:
-        - orderId
-    UpdateFeedPostRequest:
-      type: object
-      properties:
-        visibleTo:
-          type: array
-          description: Who sees it, any mix.
-          items:
-            $ref: '#/components/schemas/MarketRole'
-      required:
-        - visibleTo
-    MarketUnitTotal:
-      type: object
-      properties:
-        unit:
-          type: string
-        needed:
-          type: number
-        forSale:
-          type: number
-        coming:
-          type: number
-      description: A quantity summed per unit.
-      required:
-        - unit
-        - needed
-        - forSale
-        - coming
-    MarketTotals:
-      type: object
-      properties:
-        productsInDemand:
-          type: number
-        productsShort:
-          type: number
-        productsForSale:
-          type: number
-        demandPosts:
-          type: number
-        offersForSale:
-          type: number
-        offersComing:
-          type: number
-        nextFrom:
-          type: string
-          format: date
-          nullable: true
-        byUnit:
-          type: array
-          items:
-            $ref: '#/components/schemas/MarketUnitTotal'
-      description: Market-wide counts and quantities.
-      required:
-        - productsInDemand
-        - productsShort
-        - productsForSale
-        - demandPosts
-        - offersForSale
-        - offersComing
-        - nextFrom
-        - byUnit
-    MarketPriceRange:
-      type: object
-      properties:
-        min:
-          type: number
-        max:
-          type: number
-        avg:
-          type: number
-          description: Average weighted by available quantity.
-      description: LKR per unit across the offers for sale now.
-      required:
-        - min
-        - max
-        - avg
-    MarketSupplyByRole:
-      type: object
-      properties:
-        producers:
-          type: number
-          description: Posted by suppliers (producers and growers).
-        sellers:
-          type: number
-          description: Posted by sellers.
-        buyers:
-          type: number
-          description: Buyers' extra stock.
-      description: Quantity for sale, by who posted it.
-      required:
-        - producers
-        - sellers
-        - buyers
-    MarketProductInsight:
-      type: object
-      properties:
-        product:
-          type: string
-        category:
-          type: string
-          nullable: true
-        unit:
-          type: string
-        needed:
-          type: number
-          description: 'Still needed: remaining on open demand posts.'
-        arranged:
-          type: number
-          description: Already agreed or supplied on those posts.
-        posts:
-          type: number
-          description: Open demand posts.
-        requesters:
-          type: number
-          description: Distinct users asking.
-        neededBy:
-          type: string
-          format: date
-          nullable: true
-          description: Earliest day something is still needed.
-        forSale:
-          type: number
-          description: For sale now (open offers available from today or earlier).
-        offers:
-          type: number
-          description: Open offers for sale now.
-        sellers:
-          type: number
-          description: Distinct users selling now.
-        price:
-          nullable: true
+        reason:
           type: object
-          allOf:
-            - $ref: '#/components/schemas/MarketPriceRange'
-        forSaleBy:
-          $ref: '#/components/schemas/MarketSupplyByRole'
-        coming:
-          type: number
-          description: Coming to market (open offers available from a later day).
-        comingFromProducers:
-          type: number
-          description: Of what's coming, posted by producers (suppliers).
-        nextFrom:
+          maxLength: 300
+          example: They found another supplier
+    SellerOrderTrader:
+      type: object
+      properties:
+        id:
           type: string
-          format: date
+          format: uuid
+        name:
+          type: string
+          example: City Grocers
+        phone:
+          type: string
           nullable: true
-          description: Earliest day more comes to market.
-        balance:
-          type: number
-          description: forSale + coming − needed. Negative means the market is short.
-        status:
-          type: string
-          enum:
-            - SHORT
-            - COVERED_LATER
-            - COVERED
-            - NO_DEMAND
-          description: >-
-            SHORT: not enough even with what's coming. COVERED_LATER: enough once coming supply
-            arrives. COVERED: enough for sale now. NO_DEMAND: supply only.
-      description: >-
-        Demand vs supply for one product on the market (grouped by product name and unit across
-        users).
+      description: The trader an off-market order is for.
       required:
-        - product
-        - category
-        - unit
-        - needed
-        - arranged
-        - posts
-        - requesters
-        - neededBy
-        - forSale
-        - offers
-        - sellers
-        - price
-        - forSaleBy
-        - coming
-        - comingFromProducers
-        - nextFrom
-        - balance
-        - status
-    MarketWeekLine:
-      type: object
-      properties:
-        product:
-          type: string
-        unit:
-          type: string
-        quantity:
-          type: number
-        fromProducers:
-          type: number
-          description: 'Coming lines only: of the quantity, posted by producers.'
-      description: One product's quantity in a week.
-      required:
-        - product
-        - unit
-        - quantity
-        - fromProducers
-    MarketWeek:
-      type: object
-      properties:
-        weekStart:
-          type: string
-          format: date
-        coming:
-          description: Supply that becomes available that week.
-          type: array
-          items:
-            $ref: '#/components/schemas/MarketWeekLine'
-        needed:
-          description: Demand still needed by a day that week.
-          type: array
-          items:
-            $ref: '#/components/schemas/MarketWeekLine'
-      description: What comes to market and what's needed in one week (Monday start).
-      required:
-        - weekStart
-        - coming
-        - needed
-    MarketInsights:
-      type: object
-      properties:
-        totals:
-          $ref: '#/components/schemas/MarketTotals'
-        products:
-          description: Short first, then by most needed.
-          type: array
-          items:
-            $ref: '#/components/schemas/MarketProductInsight'
-        weeks:
-          description: This week and the next 7, oldest first; earlier needs fall in this week.
-          type: array
-          items:
-            $ref: '#/components/schemas/MarketWeek'
-      description: >-
-        What the market needs, what's for sale now, and what's coming, from the posts and offers you
-        can see (yours included).
-      required:
-        - totals
-        - products
-        - weeks
-    SendSupplyRequestRequest:
-      type: object
-      properties:
-        postId:
-          type: string
-          format: uuid
-          description: An open post from the feed (see /api/feed).
-        portionId:
-          type: string
-          format: uuid
-          description: >-
-            Required when the demand is filled in portions: one of the post's portions
-            (portions[].id).
-        quantity:
-          type: number
-          example: 30
-          description: Quantity in the post's unit, up to what it (or the portion) still needs.
-        unitPrice:
-          type: number
-          example: 150
-          description: Your price in LKR per unit (up to 2 decimals).
-        date:
-          type: string
-          example: '2026-12-02'
-          description: >-
-            Day you'd deliver (YYYY-MM-DD). Defaults to the portion's day in the portal; any day is
-            allowed and the buyer decides.
-        notes:
-          type: string
-          example: Grade A, delivered to your store
-          maxLength: 500
-      description: A seller's or supplier's offer to supply part of what a feed post needs.
-      required:
-        - postId
-        - quantity
-        - unitPrice
-        - date
-    SupplyRequestStatus:
+        - id
+        - name
+        - phone
+    SellerOrderStatus:
       type: string
       enum:
-        - PENDING
-        - ACCEPTED
-        - REJECTED
-        - WITHDRAWN
+        - IN_PROGRESS
+        - READY
+        - DELIVERED
         - CANCELLED
     SupplyRequestParty:
       type: object
@@ -5134,213 +4583,20 @@ components:
       required:
         - firstName
         - lastName
-    SupplyRequesterRole:
+    SupplyStatus:
       type: string
       enum:
-        - BUYER
-        - SELLER
-        - SUPPLIER
-    SupplyRecipientRole:
-      type: string
-      enum:
-        - BUYER
-        - SELLER
-        - SUPPLIER
+        - PENDING
+        - AGREED
+        - SUPPLIED
+        - CANCELLED
+      description: The buyer's supply for this order; null when the buyer deleted it.
     OrderPieceStatus:
       type: string
       enum:
         - PENDING
         - CONFIRMED
         - RECEIVED
-        - CANCELLED
-      description: Where that piece stands.
-    SupplyRequest:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        status:
-          allOf:
-            - $ref: '#/components/schemas/SupplyRequestStatus'
-        sellerId:
-          type: string
-          format: uuid
-          description: The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
-        seller:
-          description: The requester.
-          allOf:
-            - $ref: '#/components/schemas/SupplyRequestParty'
-        requesterRole:
-          allOf:
-            - $ref: '#/components/schemas/SupplyRequesterRole'
-        buyer:
-          description: 'Who decides: the buyer, or the seller of the order.'
-          allOf:
-            - $ref: '#/components/schemas/SupplyRequestParty'
-        recipientRole:
-          allOf:
-            - $ref: '#/components/schemas/SupplyRecipientRole'
-        targetOrderId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Set when the request is on a seller's order post.
-        pieceId:
-          type: string
-          format: uuid
-          nullable: true
-          description: The order piece created when the seller accepted it.
-        pieceStatus:
-          nullable: true
-          description: Where that piece stands.
-          allOf:
-            - $ref: '#/components/schemas/OrderPieceStatus'
-        postId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Null once the post was removed.
-        postStatus:
-          nullable: true
-          allOf:
-            - $ref: '#/components/schemas/FeedPostStatus'
-        demandId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Null once the demand was deleted.
-        portionId:
-          type: string
-          format: uuid
-          nullable: true
-        portionDueDate:
-          type: string
-          format: date
-          nullable: true
-          description: Day the portion is needed by, for portioned demands.
-        product:
-          type: string
-          example: Carrots
-        unit:
-          type: string
-          example: kg
-        period:
-          allOf:
-            - $ref: '#/components/schemas/ConsumptionPeriod'
-        periodStart:
-          type: string
-          format: date
-        periodEnd:
-          type: string
-          format: date
-        quantity:
-          type: number
-          example: 30
-        unitPrice:
-          type: number
-          example: 150
-          description: LKR per unit.
-        date:
-          type: string
-          format: date
-          description: Proposed delivery day.
-        notes:
-          type: string
-          nullable: true
-        rejectReason:
-          type: string
-          nullable: true
-        supplyId:
-          type: string
-          format: uuid
-          nullable: true
-          description: The supply created on accept.
-        orderId:
-          type: string
-          format: uuid
-          nullable: true
-          description: The requester's order, created when a buyer accepts.
-        offerId:
-          type: string
-          format: uuid
-          nullable: true
-          description: >-
-            Set when this deal came from a request on a produce offer (see /api/offers); the offer's
-            poster is `seller`.
-        overCommits:
-          type: boolean
-          description: >-
-            Recipient view, pending requests only: accepting would take the demand (or portion) over
-            what's still not arranged with suppliers (counting pending supplies), or the order over
-            what's not assigned. Always false for requesters.
-        decidedAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-      description: >-
-        A request, made from a feed post, to supply part of what it needs. `seller` is the requester
-        (a seller or a supplier) and `buyer` is who decides: the buyer of a demand, or the seller of
-        an order (targetOrderId). A buyer accepting adds a PENDING supply to their records and an
-        order for the requester; a seller accepting adds a piece to their order.
-      required:
-        - id
-        - status
-        - sellerId
-        - seller
-        - requesterRole
-        - buyer
-        - recipientRole
-        - targetOrderId
-        - pieceId
-        - pieceStatus
-        - postId
-        - postStatus
-        - demandId
-        - portionId
-        - portionDueDate
-        - product
-        - unit
-        - period
-        - periodStart
-        - periodEnd
-        - quantity
-        - unitPrice
-        - date
-        - notes
-        - rejectReason
-        - supplyId
-        - orderId
-        - offerId
-        - overCommits
-        - decidedAt
-        - createdAt
-    AcceptSupplyRequestRequest:
-      type: object
-      properties:
-        force:
-          type: boolean
-          default: false
-          description: >-
-            Accept even if it takes the demand (or portion) over what's still not arranged with
-            suppliers.
-    RejectSupplyRequestRequest:
-      type: object
-      properties:
-        reason:
-          type: string
-          example: Price is too high
-          maxLength: 300
-          description: Shown to the seller.
-    SellerOrderStatus:
-      type: string
-      enum:
-        - IN_PROGRESS
-        - READY
-        - DELIVERED
         - CANCELLED
     OrderPiece:
       type: object
@@ -5461,6 +4717,18 @@ components:
         - quantity
         - lines
         - assignedAt
+    FeedPostStatus:
+      type: string
+      enum:
+        - OPEN
+        - CLOSED
+    MarketRole:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+        - SUPPLIER
+      description: Who sees it.
     SellerOrderPost:
       type: object
       properties:
@@ -5488,6 +4756,29 @@ components:
         requestId:
           type: string
           format: uuid
+          nullable: true
+          description: 'Market orders: the accepted supply request.'
+        source:
+          type: string
+          enum:
+            - MARKET
+            - MANUAL
+          description: 'MARKET: from an accepted request on the market. MANUAL: entered by you, off-market.'
+        trader:
+          nullable: true
+          description: 'Off-market orders: the trader it''s for.'
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/SellerOrderTrader'
+        fromTradeRequestId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Off-market orders made from an accepted selling request.
+        buyerName:
+          type: string
+          example: Nimal Perera
+          description: 'Who it''s for: the market buyer or the trader.'
         status:
           allOf:
             - $ref: '#/components/schemas/SellerOrderStatus'
@@ -5592,6 +4883,10 @@ components:
       required:
         - id
         - requestId
+        - source
+        - trader
+        - fromTradeRequestId
+        - buyerName
         - status
         - notes
         - buyer
@@ -5619,6 +4914,53 @@ components:
         - pendingRequests
         - deliveredAt
         - createdAt
+    CreateManualOrderRequest:
+      type: object
+      properties:
+        traderId:
+          type: string
+          format: uuid
+          description: 'One of your traders (GET /traders): who it''s for.'
+        product:
+          type: string
+          example: Tomatoes
+          maxLength: 100
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        quantity:
+          type: number
+          example: 100
+          description: What you agreed to deliver (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 200
+          description: LKR per unit they pay (up to 2 decimals).
+        date:
+          type: string
+          example: '2026-12-10'
+          description: Agreed delivery day (YYYY-MM-DD).
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: >-
+        An off-market order: something you agreed to deliver to one of your traders outside the
+        market.
+      required:
+        - traderId
+        - product
+        - unit
+        - quantity
+        - unitPrice
+        - date
     UpdateOrderRequest:
       type: object
       properties:
@@ -5946,6 +5288,737 @@ components:
         - usable
         - awaitingInspectionLots
         - expiredLots
+    DemandFulfillment:
+      type: string
+      enum:
+        - AT_ONCE
+        - PORTIONS
+    DemandPortion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        dueDate:
+          type: string
+          format: date
+          example: '2026-12-02'
+        quantity:
+          type: number
+          example: 25
+        supplied:
+          type: number
+          example: 10
+          description: Quantity marked SUPPLIED against this portion.
+        committed:
+          type: number
+          example: 25
+          description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
+      required:
+        - id
+        - dueDate
+        - quantity
+        - supplied
+        - committed
+    DemandStatus:
+      type: string
+      enum:
+        - PENDING
+        - PARTIAL
+        - FULFILLED
+        - OVER
+      description: >-
+        From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly
+        the quantity. OVER: more than needed.
+    Demand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null if the product was deleted.
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-30'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-12-06'
+        quantity:
+          type: number
+          example: 100
+        unit:
+          type: string
+          example: kg
+        fulfillment:
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          description: Empty for AT_ONCE demands; ordered by day.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortion'
+        notes:
+          type: string
+          nullable: true
+        supplied:
+          type: number
+          example: 40
+          description: Quantity marked SUPPLIED (delivered).
+        agreed:
+          type: number
+          example: 30
+          description: Quantity in AGREED supplies.
+        pending:
+          type: number
+          example: 10
+          description: Quantity in PENDING supplies.
+        committed:
+          type: number
+          example: 80
+          description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
+        status:
+          description: >-
+            From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
+            exactly the quantity. OVER: more than needed.
+          allOf:
+            - $ref: '#/components/schemas/DemandStatus'
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        How much of a product you need over a day, week or month, and how much has been supplied so
+        far.
+      required:
+        - id
+        - productId
+        - product
+        - category
+        - period
+        - periodStart
+        - periodEnd
+        - quantity
+        - unit
+        - fulfillment
+        - portions
+        - notes
+        - supplied
+        - agreed
+        - pending
+        - committed
+        - status
+        - createdAt
+    DemandPortionRequest:
+      type: object
+      properties:
+        dueDate:
+          type: string
+          example: '2026-12-02'
+          description: Day this portion is needed by (YYYY-MM-DD), inside the demand's period.
+        quantity:
+          type: number
+          example: 25
+          description: Quantity in the demand's unit (up to 3 decimals).
+      description: How much is needed by one day inside the demand's period.
+      required:
+        - dueDate
+        - quantity
+    CreateDemandRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: One of your products (see /api/products).
+        period:
+          example: WEEKLY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-30'
+          description: >-
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
+        quantity:
+          type: number
+          example: 100
+          description: Total quantity needed over the period (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        fulfillment:
+          description: >-
+            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
+            portions you give.
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          maxItems: 31
+          description: >-
+            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
+            Ignored for AT_ONCE.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortionRequest'
+        notes:
+          type: string
+          example: For the December planting
+          maxLength: 500
+      required:
+        - productId
+        - period
+        - date
+        - quantity
+        - unit
+        - fulfillment
+    UpdateDemandRequest:
+      type: object
+      properties:
+        period:
+          example: WEEKLY
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        date:
+          type: string
+          example: '2026-11-30'
+          description: >-
+            YYYY-MM-DD. Daily: the day. Weekly: the first of the 7 days it covers (any weekday).
+            Monthly: any day in the month (stored against the 1st). Future periods are allowed.
+        quantity:
+          type: number
+          example: 100
+          description: Total quantity needed over the period (up to 3 decimals).
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        fulfillment:
+          description: >-
+            AT_ONCE: the whole quantity in one go. PORTIONS (weekly/monthly only): split into the
+            portions you give.
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        portions:
+          maxItems: 31
+          description: >-
+            Required for PORTIONS: one per day, inside the period, adding up to the quantity.
+            Ignored for AT_ONCE.
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandPortionRequest'
+        notes:
+          type: string
+          example: For the December planting
+          maxLength: 500
+      description: >-
+        Fields to change; omitted fields stay as they are. The product can't change. Sending
+        portions replaces them (supplies stay linked to portions whose day is kept).
+    Supply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        portionDueDate:
+          type: string
+          nullable: true
+          format: date
+          description: Due day of the linked portion.
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The demand's product; null if it was deleted.
+        product:
+          type: string
+          example: Urea fertilizer
+          description: The demand's product.
+        unit:
+          type: string
+          example: kg
+          description: The demand's unit.
+        demandPeriod:
+          description: The demand's period.
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        demandPeriodStart:
+          type: string
+          format: date
+          example: '2026-11-23'
+        demandPeriodEnd:
+          type: string
+          format: date
+          example: '2026-11-29'
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your supplier entry, when chosen from your list.
+        date:
+          type: string
+          format: date
+          example: '2026-11-29'
+        quantity:
+          type: number
+          example: 40
+        unitPrice:
+          type: number
+          nullable: true
+          example: 150
+        notes:
+          type: string
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        consumptionRecordId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The daily consumption record created when this supply was marked SUPPLIED.
+        requestId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The seller's supply request this came from, when it was accepted from the feed.
+        createdAt:
+          type: string
+          format: date-time
+      description: An expected or completed delivery from a supplier against one of your demands.
+      required:
+        - id
+        - demandId
+        - portionId
+        - portionDueDate
+        - productId
+        - product
+        - unit
+        - demandPeriod
+        - demandPeriodStart
+        - demandPeriodEnd
+        - supplierName
+        - supplierId
+        - date
+        - quantity
+        - unitPrice
+        - notes
+        - status
+        - consumptionRecordId
+        - requestId
+        - createdAt
+    CreateSupplyRequest:
+      type: object
+      properties:
+        demandId:
+          type: string
+          format: uuid
+          description: The demand this supply fills (see /api/demands).
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
+            the supply.
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+          maxLength: 100
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
+        quantity:
+          type: number
+          example: 40
+          description: Quantity supplied, in the demand's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 150
+          nullable: true
+          description: LKR per unit, if known (up to 2 decimals).
+        notes:
+          type: string
+          maxLength: 500
+      required:
+        - demandId
+        - supplierName
+        - date
+        - quantity
+    UpdateSupplyRequest:
+      type: object
+      properties:
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Which of the demand's portions this fills. Required when the demand is filled in
+            portions (several suppliers can fill the same portion); leave out or null for demands
+            filled at once.
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
+            the supply.
+        supplierName:
+          type: string
+          example: Lanka Agro Suppliers
+          maxLength: 100
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked
+            SUPPLIED.
+        quantity:
+          type: number
+          example: 40
+          description: Quantity supplied, in the demand's unit (up to 3 decimals).
+        unitPrice:
+          type: number
+          example: 150
+          nullable: true
+          description: LKR per unit, if known (up to 2 decimals).
+        notes:
+          type: string
+          maxLength: 500
+      description: Fields to change; omitted fields stay as they are. The demand can't change.
+    UpdateSupplyStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+        date:
+          type: string
+          example: '2026-11-29'
+          description: 'For SUPPLIED: the day it arrived (defaults to the supply''s day).'
+        unitPrice:
+          type: number
+          example: 150
+          description: 'For SUPPLIED: LKR per unit, if not already on the supply.'
+      description: >-
+        SUPPLIED needs a unit price (sent here or already on the supply) and a day that isn't in the
+        future; it adds a daily consumption record (quantity × unit price) and logs that day's
+        price. Moving away from SUPPLIED removes that record.
+      required:
+        - status
+    FeedPostSource:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+        - SUPPLIER
+      description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
+    FeedPostAuthor:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Nimal
+        lastName:
+          type: string
+          example: Perera
+      required:
+        - firstName
+        - lastName
+    FeedPostPortion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The demand portion; sellers pass it when requesting to supply this portion.
+        dueDate:
+          type: string
+          format: date
+          example: '2026-12-02'
+        quantity:
+          type: number
+          example: 25
+        remaining:
+          type: number
+          example: 15
+          description: 'Still needed for this portion: quantity − agreed and supplied, never below 0.'
+      required:
+        - id
+        - dueDate
+        - quantity
+        - remaining
+    FeedPostEventType:
+      type: string
+      enum:
+        - PUBLISHED
+        - INCREASED
+        - REDUCED
+        - ARRANGED
+        - CLOSED
+        - REOPENED
+        - WITHDRAWN
+    FeedPostEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FeedPostEventType'
+        quantity:
+          type: number
+          example: 150
+        remaining:
+          type: number
+          example: 120
+        previousQuantity:
+          type: number
+          nullable: true
+          example: 100
+        previousRemaining:
+          type: number
+          nullable: true
+          example: 70
+        createdAt:
+          type: string
+          format: date-time
+      description: One change to a post. `previous*` are set when that value changed.
+      required:
+        - id
+        - type
+        - quantity
+        - remaining
+        - previousQuantity
+        - previousRemaining
+        - createdAt
+    FeedPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          description: 'BUYER: a buyer''s demand. SELLER / SUPPLIER: a seller''s or supplier''s order.'
+          allOf:
+            - $ref: '#/components/schemas/FeedPostSource'
+        visibleTo:
+          type: array
+          description: 'Who sees it. Order posts: SUPPLIER only.'
+          items:
+            $ref: '#/components/schemas/MarketRole'
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Buyer posts; null once the buyer deleted the demand.
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Seller posts: the seller''s order.'
+        postedBy:
+          description: The buyer or seller who published it (name only).
+          allOf:
+            - $ref: '#/components/schemas/FeedPostAuthor'
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: 'Seller posts: the day the seller needs it by.'
+        product:
+          type: string
+          example: Urea fertilizer
+        category:
+          type: string
+          nullable: true
+          example: Fertilizer
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+          example: '2026-11-30'
+        periodEnd:
+          type: string
+          format: date
+          example: '2026-12-06'
+        unit:
+          type: string
+          example: kg
+        fulfillment:
+          allOf:
+            - $ref: '#/components/schemas/DemandFulfillment'
+        notes:
+          type: string
+          nullable: true
+        quantity:
+          type: number
+          example: 100
+        supplied:
+          type: number
+          example: 30
+          description: Quantity delivered (SUPPLIED).
+        arranged:
+          type: number
+          example: 50
+          description: >-
+            Quantity suppliers have agreed to or delivered (AGREED + SUPPLIED). PENDING supplies
+            don't count.
+        remaining:
+          type: number
+          example: 50
+          description: 'Still needed: quantity − arranged, never below 0. The post closes when this reaches 0.'
+        portions:
+          description: Empty unless the demand is filled in portions.
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedPostPortion'
+        status:
+          allOf:
+            - $ref: '#/components/schemas/FeedPostStatus'
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        events:
+          description: Every change, newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedPostEvent'
+      description: >-
+        A post on the market: a buyer's demand (source BUYER) or the part of a seller's (SELLER) or
+        supplier's (SUPPLIER) order that has no supplier yet. It follows its source: quantity and
+        still-needed update as it changes, and it closes (but stays listed) once suppliers have
+        agreed to the whole quantity, or it is withdrawn.
+      required:
+        - id
+        - source
+        - visibleTo
+        - demandId
+        - orderId
+        - postedBy
+        - dueDate
+        - product
+        - category
+        - period
+        - periodStart
+        - periodEnd
+        - unit
+        - fulfillment
+        - notes
+        - quantity
+        - supplied
+        - arranged
+        - remaining
+        - portions
+        - status
+        - closedAt
+        - publishedAt
+        - updatedAt
+        - events
+    PublishFeedPostRequest:
+      type: object
+      properties:
+        demandId:
+          type: string
+          format: uuid
+          description: One of your demands that isn't fulfilled yet.
+        visibleTo:
+          type: array
+          default:
+            - BUYER
+            - SELLER
+          description: >-
+            Who sees it, any mix. BUYER: other buyers, view only. SELLER: sellers take it and source
+            from smaller suppliers. SUPPLIER: suppliers can offer to supply you directly.
+          items:
+            $ref: '#/components/schemas/MarketRole'
+      required:
+        - demandId
+    PublishOrderPostRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+          description: One of your open orders with quantity not yet assigned to a supplier.
+        visibleTo:
+          type: array
+          default:
+            - SUPPLIER
+          description: 'Who sees it and can offer to supply part of it, any mix (default: suppliers).'
+          items:
+            $ref: '#/components/schemas/MarketRole'
+      required:
+        - orderId
+    UpdateFeedPostRequest:
+      type: object
+      properties:
+        visibleTo:
+          type: array
+          description: Who sees it, any mix.
+          items:
+            $ref: '#/components/schemas/MarketRole'
+      required:
+        - visibleTo
     InspectStockLotRequest:
       type: object
       properties:
@@ -7034,10 +7107,11 @@ components:
           enum:
             - PURCHASE
             - PIECE
+            - TRADE
         id:
           type: string
           format: uuid
-          description: The offer request (PURCHASE) or order piece (PIECE).
+          description: The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE).
         product:
           type: string
           example: Tomatoes
@@ -7064,7 +7138,7 @@ components:
             - ACCEPTED
             - PENDING
             - CONFIRMED
-          description: 'PURCHASE: ACCEPTED. PIECE: the piece''s status.'
+          description: 'PURCHASE / TRADE: ACCEPTED. PIECE: the piece''s status.'
         orderId:
           type: string
           format: uuid
@@ -7079,7 +7153,8 @@ components:
           nullable: true
       description: >-
         Supply a seller asked for that was accepted but hasn't been received yet: a purchase for
-        their stock (PURCHASE) or a supplier's piece of one of their orders (PIECE).
+        their stock from the market (PURCHASE) or off-market from a trader (TRADE), or a supplier's
+        piece of one of their orders (PIECE).
       required:
         - kind
         - id
@@ -7101,6 +7176,7 @@ components:
           enum:
             - PURCHASE
             - PIECE
+            - TRADE
         id:
           type: string
           format: uuid
@@ -7232,6 +7308,476 @@ components:
         - quantity
         - lines
         - assignedAt
+    MarketUnitTotal:
+      type: object
+      properties:
+        unit:
+          type: string
+        needed:
+          type: number
+        forSale:
+          type: number
+        coming:
+          type: number
+      description: A quantity summed per unit.
+      required:
+        - unit
+        - needed
+        - forSale
+        - coming
+    MarketTotals:
+      type: object
+      properties:
+        productsInDemand:
+          type: number
+        productsShort:
+          type: number
+        productsForSale:
+          type: number
+        demandPosts:
+          type: number
+        offersForSale:
+          type: number
+        offersComing:
+          type: number
+        nextFrom:
+          type: string
+          format: date
+          nullable: true
+        byUnit:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketUnitTotal'
+      description: Market-wide counts and quantities.
+      required:
+        - productsInDemand
+        - productsShort
+        - productsForSale
+        - demandPosts
+        - offersForSale
+        - offersComing
+        - nextFrom
+        - byUnit
+    MarketPriceRange:
+      type: object
+      properties:
+        min:
+          type: number
+        max:
+          type: number
+        avg:
+          type: number
+          description: Average weighted by available quantity.
+      description: LKR per unit across the offers for sale now.
+      required:
+        - min
+        - max
+        - avg
+    MarketSupplyByRole:
+      type: object
+      properties:
+        producers:
+          type: number
+          description: Posted by suppliers (producers and growers).
+        sellers:
+          type: number
+          description: Posted by sellers.
+        buyers:
+          type: number
+          description: Buyers' extra stock.
+      description: Quantity for sale, by who posted it.
+      required:
+        - producers
+        - sellers
+        - buyers
+    MarketProductInsight:
+      type: object
+      properties:
+        product:
+          type: string
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        needed:
+          type: number
+          description: 'Still needed: remaining on open demand posts.'
+        arranged:
+          type: number
+          description: Already agreed or supplied on those posts.
+        posts:
+          type: number
+          description: Open demand posts.
+        requesters:
+          type: number
+          description: Distinct users asking.
+        neededBy:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest day something is still needed.
+        forSale:
+          type: number
+          description: For sale now (open offers available from today or earlier).
+        offers:
+          type: number
+          description: Open offers for sale now.
+        sellers:
+          type: number
+          description: Distinct users selling now.
+        price:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/MarketPriceRange'
+        forSaleBy:
+          $ref: '#/components/schemas/MarketSupplyByRole'
+        coming:
+          type: number
+          description: Coming to market (open offers available from a later day).
+        comingFromProducers:
+          type: number
+          description: Of what's coming, posted by producers (suppliers).
+        nextFrom:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest day more comes to market.
+        balance:
+          type: number
+          description: forSale + coming − needed. Negative means the market is short.
+        status:
+          type: string
+          enum:
+            - SHORT
+            - COVERED_LATER
+            - COVERED
+            - NO_DEMAND
+          description: >-
+            SHORT: not enough even with what's coming. COVERED_LATER: enough once coming supply
+            arrives. COVERED: enough for sale now. NO_DEMAND: supply only.
+      description: >-
+        Demand vs supply for one product on the market (grouped by product name and unit across
+        users).
+      required:
+        - product
+        - category
+        - unit
+        - needed
+        - arranged
+        - posts
+        - requesters
+        - neededBy
+        - forSale
+        - offers
+        - sellers
+        - price
+        - forSaleBy
+        - coming
+        - comingFromProducers
+        - nextFrom
+        - balance
+        - status
+    MarketWeekLine:
+      type: object
+      properties:
+        product:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        fromProducers:
+          type: number
+          description: 'Coming lines only: of the quantity, posted by producers.'
+      description: One product's quantity in a week.
+      required:
+        - product
+        - unit
+        - quantity
+        - fromProducers
+    MarketWeek:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+        coming:
+          description: Supply that becomes available that week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeekLine'
+        needed:
+          description: Demand still needed by a day that week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeekLine'
+      description: What comes to market and what's needed in one week (Monday start).
+      required:
+        - weekStart
+        - coming
+        - needed
+    MarketInsights:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/MarketTotals'
+        products:
+          description: Short first, then by most needed.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketProductInsight'
+        weeks:
+          description: This week and the next 7, oldest first; earlier needs fall in this week.
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketWeek'
+      description: >-
+        What the market needs, what's for sale now, and what's coming, from the posts and offers you
+        can see (yours included).
+      required:
+        - totals
+        - products
+        - weeks
+    SendSupplyRequestRequest:
+      type: object
+      properties:
+        postId:
+          type: string
+          format: uuid
+          description: An open post from the feed (see /api/feed).
+        portionId:
+          type: string
+          format: uuid
+          description: >-
+            Required when the demand is filled in portions: one of the post's portions
+            (portions[].id).
+        quantity:
+          type: number
+          example: 30
+          description: Quantity in the post's unit, up to what it (or the portion) still needs.
+        unitPrice:
+          type: number
+          example: 150
+          description: Your price in LKR per unit (up to 2 decimals).
+        date:
+          type: string
+          example: '2026-12-02'
+          description: >-
+            Day you'd deliver (YYYY-MM-DD). Defaults to the portion's day in the portal; any day is
+            allowed and the buyer decides.
+        notes:
+          type: string
+          example: Grade A, delivered to your store
+          maxLength: 500
+      description: A seller's or supplier's offer to supply part of what a feed post needs.
+      required:
+        - postId
+        - quantity
+        - unitPrice
+        - date
+    SupplyRequestStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACCEPTED
+        - REJECTED
+        - WITHDRAWN
+        - CANCELLED
+    SupplyRequesterRole:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+        - SUPPLIER
+    SupplyRecipientRole:
+      type: string
+      enum:
+        - BUYER
+        - SELLER
+        - SUPPLIER
+    SupplyRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestStatus'
+        sellerId:
+          type: string
+          format: uuid
+          description: The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+        seller:
+          description: The requester.
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestParty'
+        requesterRole:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequesterRole'
+        buyer:
+          description: 'Who decides: the buyer, or the seller of the order.'
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequestParty'
+        recipientRole:
+          allOf:
+            - $ref: '#/components/schemas/SupplyRecipientRole'
+        targetOrderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the request is on a seller's order post.
+        pieceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The order piece created when the seller accepted it.
+        pieceStatus:
+          nullable: true
+          description: Where that piece stands.
+          allOf:
+            - $ref: '#/components/schemas/OrderPieceStatus'
+        postId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null once the post was removed.
+        postStatus:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FeedPostStatus'
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null once the demand was deleted.
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        portionDueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Day the portion is needed by, for portioned demands.
+        product:
+          type: string
+          example: Carrots
+        unit:
+          type: string
+          example: kg
+        period:
+          allOf:
+            - $ref: '#/components/schemas/ConsumptionPeriod'
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        quantity:
+          type: number
+          example: 30
+        unitPrice:
+          type: number
+          example: 150
+          description: LKR per unit.
+        date:
+          type: string
+          format: date
+          description: Proposed delivery day.
+        notes:
+          type: string
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
+        supplyId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The supply created on accept.
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The requester's order, created when a buyer accepts.
+        offerId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Set when this deal came from a request on a produce offer (see /api/offers); the offer's
+            poster is `seller`.
+        overCommits:
+          type: boolean
+          description: >-
+            Recipient view, pending requests only: accepting would take the demand (or portion) over
+            what's still not arranged with suppliers (counting pending supplies), or the order over
+            what's not assigned. Always false for requesters.
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        A request, made from a feed post, to supply part of what it needs. `seller` is the requester
+        (a seller or a supplier) and `buyer` is who decides: the buyer of a demand, or the seller of
+        an order (targetOrderId). A buyer accepting adds a PENDING supply to their records and an
+        order for the requester; a seller accepting adds a piece to their order.
+      required:
+        - id
+        - status
+        - sellerId
+        - seller
+        - requesterRole
+        - buyer
+        - recipientRole
+        - targetOrderId
+        - pieceId
+        - pieceStatus
+        - postId
+        - postStatus
+        - demandId
+        - portionId
+        - portionDueDate
+        - product
+        - unit
+        - period
+        - periodStart
+        - periodEnd
+        - quantity
+        - unitPrice
+        - date
+        - notes
+        - rejectReason
+        - supplyId
+        - orderId
+        - offerId
+        - overCommits
+        - decidedAt
+        - createdAt
+    AcceptSupplyRequestRequest:
+      type: object
+      properties:
+        force:
+          type: boolean
+          default: false
+          description: >-
+            Accept even if it takes the demand (or portion) over what's still not arranged with
+            suppliers.
+    RejectSupplyRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Price is too high
+          maxLength: 300
+          description: Shown to the seller.
     SupplierSeller:
       type: object
       properties:
