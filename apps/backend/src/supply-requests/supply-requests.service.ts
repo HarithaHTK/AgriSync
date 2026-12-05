@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms, type WithTerms } from "../common/order-terms.js";
 import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
@@ -67,16 +68,14 @@ function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
 }
 
 /** What an order still has nothing assigned for (pieces that aren't cancelled and stock from the seller's lots count). */
-export function unassignedOf(order: {
-  request: { quantity: Prisma.Decimal };
-  pieces: { quantity: Prisma.Decimal; status: string }[];
-  stockAllocations?: { covered: Prisma.Decimal }[];
-}): number {
-  return fromMilli(Math.max(0, milli(order.request.quantity.toNumber()) - assignedMilli(order)));
+export function unassignedOf(
+  order: WithTerms & { pieces: { quantity: Prisma.Decimal; status: string }[]; stockAllocations?: { covered: Prisma.Decimal }[] },
+): number {
+  return fromMilli(Math.max(0, milli(orderTerms(order).quantity.toNumber()) - assignedMilli(order)));
 }
 
 export const TARGET_ORDER_INCLUDE = {
-  request: { select: { quantity: true, unit: true, supply: { select: { status: true } } } },
+  ...ORDER_TERMS_INCLUDE,
   pieces: { select: PIECE_FILL_SELECT },
   ...ORDER_STOCK_INCLUDE,
 } as const satisfies Prisma.SellerOrderInclude;
@@ -331,14 +330,13 @@ export class SupplyRequestsService {
     if (order.status === "DELIVERED" || order.status === "CANCELLED") {
       throw new BadRequestException(`This order is ${order.status.toLowerCase()}; it can't take suppliers.`);
     }
-    const supply = order.request.supply;
-    if (!supply || supply.status === "CANCELLED") {
+    if (buyerProblemOf(orderTerms(order))) {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
     }
     const open = unassignedOf(order);
     if (milli(req.quantity.toNumber()) > milli(open)) {
       throw new BadRequestException(
-        `Only ${open} ${order.request.unit} of this order is left to assign. Reject this request, or free up quantity first.`,
+        `Only ${open} ${orderTerms(order).unit} of this order is left to assign. Reject this request, or free up quantity first.`,
       );
     }
     const piece = await tx.orderPiece.create({

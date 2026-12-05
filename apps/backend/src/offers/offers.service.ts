@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { MARKET_ROLES, normalizeVisibleTo } from "../common/visible-to.js";
 import { toDate, toIso } from "../consumption/consumption.rollup.js";
@@ -427,18 +428,18 @@ export class OffersService {
     if (order.status !== "IN_PROGRESS" && order.status !== "READY") {
       throw new BadRequestException(`This order is ${order.status.toLowerCase()}; it can't take suppliers.`);
     }
-    const supply = order.request.supply;
-    if (!supply || supply.status === "CANCELLED") {
+    const terms = orderTerms(order);
+    if (buyerProblemOf(terms)) {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
     }
-    if (order.request.unit !== offer.unit) {
+    if (terms.unit !== offer.unit) {
       throw new BadRequestException(
-        `This offer is in ${offer.unit} but your order is in ${order.request.unit}. Choose an order in ${offer.unit}.`,
+        `This offer is in ${offer.unit} but your order is in ${terms.unit}. Choose an order in ${offer.unit}.`,
       );
     }
     const open = unassignedOf(order);
     if (milli(dto.quantity) > milli(open)) {
-      throw new BadRequestException(`Only ${open} ${order.request.unit} of this order is left to assign; request that much or less.`);
+      throw new BadRequestException(`Only ${open} ${terms.unit} of this order is left to assign; request that much or less.`);
     }
     return { match: { orderId: order.id }, data: { orderId: order.id } };
   }
@@ -531,12 +532,10 @@ export class OffersService {
   /** Where the deal goes: the buyer's demand (period from the demand) or the seller's order (period from the order). */
   private async dealFor(tx: Prisma.TransactionClient, req: Prisma.OfferRequestGetPayload<object>) {
     if (req.orderId) {
-      const order = await tx.sellerOrder.findUnique({
-        where: { id: req.orderId },
-        select: { request: { select: { period: true, periodStart: true } } },
-      });
+      const order = await tx.sellerOrder.findUnique({ where: { id: req.orderId }, include: ORDER_TERMS_INCLUDE });
       if (!order) throw new BadRequestException("The seller's order no longer exists. Reject this request instead.");
-      return { targetOrderId: req.orderId, period: order.request.period, periodStart: order.request.periodStart };
+      const terms = orderTerms(order);
+      return { targetOrderId: req.orderId, period: terms.period, periodStart: terms.periodStart };
     }
     const demand = req.demandId
       ? await tx.demand.findUnique({ where: { id: req.demandId }, select: { period: true, periodStart: true } })

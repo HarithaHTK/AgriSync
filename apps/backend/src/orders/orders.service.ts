@@ -9,15 +9,12 @@ import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { assignedMilli, countsTowardOrder, fromStockMilli } from "../common/order-fill.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
-import type { CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
+import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
+import type { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
 
 const ORDER_INCLUDE = {
-  request: {
-    include: {
-      buyer: { select: { firstName: true, lastName: true } },
-      supply: { select: { status: true } },
-    },
-  },
+  ...ORDER_TERMS_INCLUDE,
+  fromTrade: { select: { id: true } },
   pieces: { orderBy: [{ date: "asc" }, { createdAt: "asc" }], include: { stockLot: { select: { id: true, code: true } } } },
   stockAllocations: {
     where: { cancelledAt: null },
@@ -33,6 +30,7 @@ const ORDER_INCLUDE = {
               supplierName: true,
               offerRequest: { select: { unitPrice: true } },
               piece: { select: { unitPrice: true } },
+              tradeRequest: { select: { unitPrice: true } },
             },
           },
         },
@@ -64,12 +62,16 @@ const toPieceDto = (p: PieceRow): OrderPieceDto => ({
   createdAt: p.createdAt.toISOString(),
 });
 
-/** What the seller paid per unit for a lot's stock, when known: the purchase's or the piece's price. */
-const lotPrice = (lot: { offerRequest: { unitPrice: Prisma.Decimal } | null; piece: { unitPrice: Prisma.Decimal | null } | null } | null) =>
-  lot?.offerRequest?.unitPrice ?? lot?.piece?.unitPrice ?? null;
+type PricedLot = {
+  offerRequest: { unitPrice: Prisma.Decimal } | null;
+  piece: { unitPrice: Prisma.Decimal | null } | null;
+  tradeRequest: { unitPrice: Prisma.Decimal | null } | null;
+} | null;
+/** What the seller paid per unit for a lot's stock, when known: the purchase's (market or off-market) or the piece's price. */
+const lotPrice = (lot: PricedLot) => lot?.offerRequest?.unitPrice ?? lot?.tradeRequest?.unitPrice ?? lot?.piece?.unitPrice ?? null;
 
 function toOrderDto(o: OrderRow): OrderDto {
-  const r = o.request;
+  const r = orderTerms(o);
   const quantity = r.quantity.toNumber();
   const unitPrice = r.unitPrice.toNumber();
   // Pieces received into stock count through the stock assigned from their lots, not as pieces (no double count).
@@ -86,9 +88,13 @@ function toOrderDto(o: OrderRow): OrderDto {
   return {
     id: o.id,
     requestId: o.requestId,
+    source: r.source,
+    trader: r.trader,
+    fromTradeRequestId: o.fromTrade?.id ?? null,
+    buyerName: r.buyerName,
     status: o.status,
     notes: o.notes,
-    buyer: { firstName: r.buyer.firstName, lastName: r.buyer.lastName },
+    buyer: r.buyer ? { firstName: r.buyer.firstName, lastName: r.buyer.lastName } : { firstName: r.buyerName, lastName: "" },
     product: r.productName,
     unit: r.unit,
     period: r.period,
@@ -153,6 +159,47 @@ export class OrdersService {
     return rows.map(toOrderDto);
   }
 
+  /** An off-market order the seller enters for one of their traders. */
+  async create(seller: User, dto: CreateManualOrderDto): Promise<OrderDto> {
+    const id = await this.prisma.$transaction((tx) =>
+      this.createManual(tx, seller, {
+        traderId: dto.traderId,
+        productName: dto.product,
+        unit: dto.unit,
+        quantity: dto.quantity,
+        unitPrice: dto.unitPrice,
+        date: dto.date,
+        notes: dto.notes ?? null,
+      }),
+    );
+    return this.get(seller, id);
+  }
+
+  /** Creates an off-market order (also used when an off-market selling request is accepted). Returns its id. */
+  async createManual(
+    tx: Prisma.TransactionClient,
+    seller: User,
+    v: { traderId: string; productName: string; unit: string; quantity: number | Prisma.Decimal; unitPrice: number | Prisma.Decimal; date: string; notes: string | null },
+  ): Promise<string> {
+    if (!isRealDate(v.date)) throw new BadRequestException("Choose a valid delivery day.");
+    const trader = await tx.trader.findFirst({ where: { id: v.traderId, ownerId: seller.id }, select: { id: true } });
+    if (!trader) throw new BadRequestException("Choose one of your traders.");
+    const order = await tx.sellerOrder.create({
+      data: {
+        sellerId: seller.id,
+        traderId: v.traderId,
+        productName: v.productName,
+        unit: v.unit,
+        quantity: v.quantity,
+        unitPrice: v.unitPrice,
+        date: toDate(v.date),
+        notes: v.notes,
+      },
+      select: { id: true },
+    });
+    return order.id;
+  }
+
   async get(seller: User, id: string): Promise<OrderDto> {
     return toOrderDto(await this.find(seller, id));
   }
@@ -163,7 +210,7 @@ export class OrdersService {
     return row;
   }
 
-  /** Changes status and/or notes. DELIVERED marks the buyer's supply SUPPLIED in the same transaction. */
+  /** Changes status and/or notes. DELIVERED marks a market buyer's supply SUPPLIED in the same transaction. */
   async update(seller: User, id: string, dto: UpdateOrderDto): Promise<OrderDto> {
     const order = await this.find(seller, id);
     const status = dto.status;
@@ -189,8 +236,12 @@ export class OrdersService {
     return this.get(seller, id);
   }
 
-  /** Marks the buyer's supply SUPPLIED, dated the agreed day or today if that's still ahead. */
+  /**
+   * Market orders: marks the buyer's supply SUPPLIED, dated the agreed day or today if that's still ahead. Off-market
+   * orders have no buyer records to update.
+   */
   private async deliver(tx: Prisma.TransactionClient, order: OrderRow) {
+    if (!order.request) return;
     const supplyId = order.request.supplyId;
     const supply = supplyId
       ? await tx.supply.findUnique({
@@ -290,8 +341,7 @@ export class OrdersService {
   private checkEditable(order: OrderRow) {
     if (order.status === "DELIVERED") throw new BadRequestException("This order is delivered; its pieces can't change.");
     if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled; its pieces can't change.");
-    const supply = order.request.supply;
-    if (!supply || supply.status === "CANCELLED") {
+    if (buyerProblemOf(orderTerms(order))) {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
     }
   }
@@ -309,10 +359,11 @@ export class OrdersService {
         .filter((r) => r.lotId === lotId)
         .reduce((n, r) => n + milli(r.quantity.toNumber()), 0);
     }
-    const left = Math.max(0, milli(order.request.quantity.toNumber()) - others);
+    const terms = orderTerms(order);
+    const left = Math.max(0, milli(terms.quantity.toNumber()) - others);
     if (milli(quantity) > left) {
       throw new BadRequestException(
-        `Only ${fromMilli(left)} ${order.request.unit} of this order is left to assign; use that much or less.`,
+        `Only ${fromMilli(left)} ${terms.unit} of this order is left to assign; use that much or less.`,
       );
     }
   }

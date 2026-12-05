@@ -58,6 +58,7 @@ model User {
   stockLots          StockLot[]
   stockAllocations   StockAllocation[]
   ownTraders         Trader[]            @relation("OwnTraders")
+  tradeRequests      TradeRequest[]
   traderOf           Trader[]            @relation("TraderOf")
 
   @@map("users")
@@ -425,15 +426,29 @@ enum OrderPieceStatus {
   CANCELLED
 }
 
-/// An order: an accepted supply request the seller (or a supplier dealing directly with the buyer) now has to
-/// fill. Product, buyer, quantity, price and day come from the request; a seller can split it into pieces from
+/// An order the seller has to fill: from the market (an accepted supply request) or off-market (entered by the
+/// seller for one of their traders, with its own terms). Product, buyer, quantity, price and day come from the request; a seller can split it into pieces from
 /// smaller suppliers and publish the unassigned part to the suppliers' feed.
 model SellerOrder {
   id               String            @id @default(uuid()) @db.Uuid
   sellerId         String            @map("seller_id") @db.Uuid
   seller           User              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  requestId        String            @unique @map("request_id") @db.Uuid
-  request          SupplyRequest     @relation("OrderFromRequest", fields: [requestId], references: [id], onDelete: Cascade)
+  /// Market orders: the accepted supply request (product, buyer, quantity, price, day). Null for off-market orders.
+  requestId        String?           @unique @map("request_id") @db.Uuid
+  request          SupplyRequest?    @relation("OrderFromRequest", fields: [requestId], references: [id], onDelete: Cascade)
+  /// Off-market orders: the trader (buyer) it's for, and its own terms.
+  traderId         String?           @map("trader_id") @db.Uuid
+  trader           Trader?           @relation(fields: [traderId], references: [id], onDelete: Restrict)
+  productName      String?           @map("product_name")
+  unit             String?
+  quantity         Decimal?          @db.Decimal(12, 3)
+  unitPrice        Decimal?          @map("unit_price") @db.Decimal(12, 2)
+  /// Off-market orders: the agreed delivery day.
+  date             DateTime?         @db.Date
+  /// Off-market orders made from an accepted selling request.
+  fromTrade        TradeRequest?     @relation("OrderFromTrade")
+  /// Off-market buying requests aimed at this order.
+  tradeRequests    TradeRequest[]    @relation("TradeTargetOrder")
   feedPost         FeedPost?
   /// Suppliers' requests on this order's feed post.
   supplierRequests SupplyRequest[]   @relation("OrderSupplierRequests")
@@ -473,6 +488,11 @@ model OrderPiece {
   status         OrderPieceStatus @default(PENDING)
   /// Set when the seller received this piece into their stock instead of passing it straight to the buyer.
   stockLot       StockLot?
+  /// The seller's trader this piece comes from (e.g. an accepted off-market buying request).
+  traderId       String?          @map("trader_id") @db.Uuid
+  trader         Trader?          @relation(fields: [traderId], references: [id], onDelete: SetNull)
+  /// The off-market buying request it came from.
+  fromTrade      TradeRequest?    @relation("PieceFromTrade")
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -653,6 +673,9 @@ model StockLot {
   offerRequest    OfferRequest?  @relation(fields: [offerRequestId], references: [id], onDelete: Cascade)
   pieceId         String?        @unique @map("piece_id") @db.Uuid
   piece           OrderPiece?    @relation(fields: [pieceId], references: [id], onDelete: Cascade)
+  /// Sellers: the off-market purchase received into stock as this lot.
+  tradeRequestId  String?        @unique @map("trade_request_id") @db.Uuid
+  tradeRequest    TradeRequest?  @relation(fields: [tradeRequestId], references: [id], onDelete: Cascade)
   productId       String?        @map("product_id") @db.Uuid
   product         Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName     String         @map("product_name")
@@ -752,21 +775,82 @@ model StockAllocation {
 /// Traders list. AgriSync users they dealt with are added automatically (userId); others are added by hand or by CSV,
 /// and suppliers' pieces entered by name match a trader by name.
 model Trader {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @map("owner_id") @db.Uuid
-  owner     User     @relation("OwnTraders", fields: [ownerId], references: [id], onDelete: Cascade)
+  id            String         @id @default(uuid()) @db.Uuid
+  ownerId       String         @map("owner_id") @db.Uuid
+  owner         User           @relation("OwnTraders", fields: [ownerId], references: [id], onDelete: Cascade)
   /// The AgriSync user this trader is, when it is one.
-  userId    String?  @map("user_id") @db.Uuid
-  user      User?    @relation("TraderOf", fields: [userId], references: [id], onDelete: SetNull)
-  name      String
-  phone     String?
-  email     String?
-  location  String?
-  notes     String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  userId        String?        @map("user_id") @db.Uuid
+  user          User?          @relation("TraderOf", fields: [userId], references: [id], onDelete: SetNull)
+  name          String
+  phone         String?
+  email         String?
+  location      String?
+  notes         String?
+  orders        SellerOrder[]
+  pieces        OrderPiece[]
+  tradeRequests TradeRequest[]
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([ownerId, userId])
   @@index([ownerId, name])
   @@map("traders")
+}
+
+/// SELL: the seller offers to supply a trader (a buyer off the market). BUY: the seller asks a trader (a supplier off
+/// the market) for stock, for one of their orders or for their own stock.
+enum TradeDirection {
+  SELL
+  BUY
+}
+
+/// PENDING until the seller records the trader's answer (ACCEPTED / REJECTED) or withdraws it (WITHDRAWN).
+enum TradeRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+/// An off-market request the seller tracks themselves, with one of their traders. Accepting a SELL request creates an
+/// off-market order (orderId). Accepting a BUY request for an order adds a supplier piece to it (pieceId); for stock,
+/// it waits under Incoming until received into a lot (receivedAt).
+model TradeRequest {
+  id            String             @id @default(uuid()) @db.Uuid
+  sellerId      String             @map("seller_id") @db.Uuid
+  seller        User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  traderId      String             @map("trader_id") @db.Uuid
+  trader        Trader             @relation(fields: [traderId], references: [id], onDelete: Restrict)
+  direction     TradeDirection
+  productName   String             @map("product")
+  unit          String
+  quantity      Decimal            @db.Decimal(12, 3)
+  /// LKR per unit: what the trader pays (SELL, required) or what the seller pays (BUY, when known).
+  unitPrice     Decimal?           @map("unit_price") @db.Decimal(12, 2)
+  /// Day it's to be delivered (SELL) or received (BUY).
+  date          DateTime           @db.Date
+  notes         String?
+  status        TradeRequestStatus @default(PENDING)
+  rejectReason  String?            @map("reject_reason")
+  decidedAt     DateTime?          @map("decided_at") @db.Timestamptz(6)
+  /// BUY: for the seller's own stock (else for targetOrderId).
+  forStock      Boolean            @default(false) @map("for_stock")
+  targetOrderId String?            @map("target_order_id") @db.Uuid
+  targetOrder   SellerOrder?       @relation("TradeTargetOrder", fields: [targetOrderId], references: [id], onDelete: SetNull)
+  /// SELL, accepted: the off-market order it became.
+  orderId       String?            @unique @map("order_id") @db.Uuid
+  order         SellerOrder?       @relation("OrderFromTrade", fields: [orderId], references: [id], onDelete: SetNull)
+  /// BUY for an order, accepted: the piece it became.
+  pieceId       String?            @unique @map("piece_id") @db.Uuid
+  piece         OrderPiece?        @relation("PieceFromTrade", fields: [pieceId], references: [id], onDelete: SetNull)
+  /// BUY for stock: when it was received (it then became a lot).
+  receivedAt    DateTime?          @map("received_at") @db.Timestamptz(6)
+  stockLot      StockLot?
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([sellerId, direction, createdAt])
+  @@index([traderId])
+  @@index([targetOrderId])
+  @@map("trade_requests")
 }

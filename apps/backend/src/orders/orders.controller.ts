@@ -14,7 +14,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreateOrderPieceDto, OrderDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
+import { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
 import { AssignOrderStockDto, OrderStockPlanDto } from "../stock/dto/stock.dto.js";
 import { SellerStockService } from "../stock/seller-stock.service.js";
 import { OrdersService } from "./orders.service.js";
@@ -40,6 +40,20 @@ export class OrdersController {
   @ApiOkResponse({ type: [OrderDto] })
   list(@CurrentUser() user: User): Promise<OrderDto[]> {
     return this.service.list(user);
+  }
+
+  @Post()
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Add an off-market order",
+    description:
+      "An order you agreed outside the market with one of your traders. It works like a market order: fill it from your " +
+      "stock, supplier pieces or the suppliers' market, then mark it delivered (nothing changes in anyone else's records).",
+  })
+  @ApiCreatedResponse({ type: OrderDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or not one of your traders." })
+  create(@CurrentUser() user: User, @Body() dto: CreateManualOrderDto): Promise<OrderDto> {
+    return this.service.create(user, dto);
   }
 
   @Get(":id")

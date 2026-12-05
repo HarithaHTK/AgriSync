@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import { assignedMilli, countsTowardOrder, fromStockMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
@@ -23,9 +24,9 @@ const POST_INCLUDE = {
 } as const satisfies Prisma.FeedPostInclude;
 type PostRow = Prisma.FeedPostGetPayload<{ include: typeof POST_INCLUDE }>;
 
-/** What an order post mirrors: the order, its request (product, period, quantity) and its pieces. */
+/** What an order post mirrors: the order, its terms (product, period, quantity; market or off-market) and its pieces. */
 const ORDER_INCLUDE = {
-  request: { include: { demand: { select: { product: { select: { category: { select: { name: true } } } } } } } },
+  ...ORDER_TERMS_INCLUDE,
   pieces: { select: PIECE_FILL_SELECT },
   ...ORDER_STOCK_INCLUDE,
 } as const satisfies Prisma.SellerOrderInclude;
@@ -96,7 +97,7 @@ const orderTakesSuppliers = (o: Pick<OrderRow, "status">) => o.status === "IN_PR
  * that aren't cancelled count, the same rule that caps them at the order quantity). It closes when that reaches 0 or the order is delivered or cancelled.
  */
 function orderSnapshotOf(o: OrderRow) {
-  const r = o.request;
+  const r = orderTerms(o);
   const active = o.pieces.filter(countsTowardOrder);
   const sum = (ps: typeof active) => fromMilli(ps.reduce((n, p) => n + milli(p.quantity.toNumber()), 0));
   const quantity = r.quantity.toNumber();
@@ -109,7 +110,7 @@ function orderSnapshotOf(o: OrderRow) {
     status,
     data: {
       productName: r.productName,
-      category: r.demand?.product?.category?.name ?? null,
+      category: r.category,
       period: r.period,
       periodStart: r.periodStart,
       unit: r.unit,
@@ -242,9 +243,7 @@ export class FeedService {
     if (!order) throw new BadRequestException("Choose one of your orders.");
     if (order.feedPost) throw new ConflictException("This order is already on the market.");
     if (!orderTakesSuppliers(order)) throw new BadRequestException(`This order is ${order.status.toLowerCase().replace("_", " ")}; it can't take suppliers.`);
-    const supplyId = order.request.supplyId;
-    const supply = supplyId ? await this.prisma.supply.findUnique({ where: { id: supplyId }, select: { status: true } }) : null;
-    if (!supply || supply.status === "CANCELLED") {
+    if (buyerProblemOf(orderTerms(order))) {
       throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
     }
     const { status, data: snapshot } = orderSnapshotOf(order);

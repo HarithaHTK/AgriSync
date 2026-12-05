@@ -12,5 +12,6 @@ import { OrdersService } from "./orders.service.js";
   imports: [AuthModule, SupplyDemandModule, FeedModule, OfferSyncModule, StockModule, StockLotsModule],
   controllers: [OrdersController],
   providers: [OrdersService],
+  exports: [OrdersService],
 })
 export class OrdersModule {}
