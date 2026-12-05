@@ -22,9 +22,9 @@ import { TradersService } from "./traders.service.js";
 @ApiTags("traders")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a seller or supplier." })
+@ApiForbiddenResponse({ description: "Signed in as an admin." })
 @UseGuards(AuthGuard)
-@Roles("SELLER", "SUPPLIER")
+@Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("traders")
 export class TradersController {
   constructor(private readonly traders: TradersService) {}

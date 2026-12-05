@@ -882,7 +882,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Your traders
@@ -909,7 +909,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '409':
           description: You already have a trader with this name.
       security:
@@ -943,7 +943,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Check a traders CSV (nothing is saved)
@@ -972,7 +972,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a traders CSV
@@ -1005,7 +1005,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: No such trader of yours.
         '409':
@@ -1032,7 +1032,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: No such trader of yours.
       security:
@@ -1065,7 +1065,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Your off-market requests
@@ -1093,7 +1093,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Add an off-market request
@@ -1126,7 +1126,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
       security:
@@ -1159,7 +1159,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
@@ -1202,7 +1202,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
       security:
@@ -1235,7 +1235,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
@@ -1264,7 +1264,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller or supplier.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
