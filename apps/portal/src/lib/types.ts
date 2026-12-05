@@ -186,6 +186,9 @@ export type Viewer = MarketRole;
 
 /** Where a seller or supplier portal lives; shared seller/supplier views build their links from it. */
 export type TraderPortalPath = "/seller" | "/supplier";
+
+/** Any trading portal: buyers (/dashboard), sellers or suppliers. */
+export type PortalPath = "/dashboard" | TraderPortalPath;
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
 export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";

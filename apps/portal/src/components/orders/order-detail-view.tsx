@@ -408,8 +408,34 @@ export function OrderDetailView({
         </DataTable>
       </SectionCard>
 
+      {(order.post || supplierRequests.length > 0) && (
+        <SupplierRequestsCard order={order} requests={supplierRequests} editable={editable} onChanged={notify} />
+      )}
+      </>
+      )}
+
       {canStock && (order.stock.length > 0 || (editable && order.unassigned > 0)) && (
-        <SectionCard title="From your stock" className="mt-3" flush>
+        <SectionCard
+          title="From your stock"
+          className="mt-3"
+          flush
+          actions={
+            // Without the Suppliers card (buyers), Assign from stock lives here.
+            !canSplit && editable ? (
+              <Button
+                type="button"
+                label="Assign from stock"
+                icon="pi pi-box"
+                size="small"
+                outlined
+                onClick={() => setAssigning(true)}
+                disabled={order.unassigned <= 0 || busy}
+                tooltip="Fill the order from your own lots (batches)"
+                tooltipOptions={{ position: "top" }}
+              />
+            ) : undefined
+          }
+        >
           <DataTable
             value={order.stock}
             dataKey="id"
@@ -444,12 +470,6 @@ export function OrderDetailView({
             />
           </DataTable>
         </SectionCard>
-      )}
-
-      {(order.post || supplierRequests.length > 0) && (
-        <SupplierRequestsCard order={order} requests={supplierRequests} editable={editable} onChanged={notify} />
-      )}
-      </>
       )}
 
       {marketDialog === "add" && (

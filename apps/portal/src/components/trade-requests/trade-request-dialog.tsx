@@ -53,6 +53,7 @@ export function TradeRequestDialog({
   orders,
   demands = [],
   preset,
+  buyer = false,
   onClose,
   onSaved,
 }: {
@@ -66,6 +67,8 @@ export function TradeRequestDialog({
   demands?: Demand[];
   /** A new BUY request for this order or demand (from Supply & demand). */
   preset?: { orderId: string } | { demandId: string; portionId?: string | null };
+  /** Buyers buy only for their demands (it becomes a supply on the demand), so there's no purpose to pick. */
+  buyer?: boolean;
   onClose: () => void;
   onSaved: (r: TradeRequest) => void;
 }) {
@@ -88,7 +91,9 @@ export function TradeRequestDialog({
         ? "orderId" in preset
           ? "ORDER"
           : "DEMAND"
-        : "STOCK",
+        : buyer
+          ? "DEMAND"
+          : "STOCK",
   );
   const [orderId, setOrderId] = useState<string | null>(request?.targetOrderId ?? (preset && "orderId" in preset ? preset.orderId : null));
   const [demandKey, setDemandKey] = useState<string | null>(() => {
@@ -147,7 +152,7 @@ export function TradeRequestDialog({
       sell && unitPrice === null && "Enter the unit price they'll pay.",
       !date && "Choose the day.",
       !sell && purpose === "ORDER" && !orderId && "Choose the order it's for.",
-      !sell && purpose === "DEMAND" && !demandKey && "Choose the stock demand it's for.",
+      !sell && purpose === "DEMAND" && !demandKey && (buyer ? "Choose the demand it's for." : "Choose the stock demand it's for."),
     ].filter(Boolean) as string[];
     if (missing.length) return setErrors(missing);
     const body = {
@@ -199,7 +204,9 @@ export function TradeRequestDialog({
         <small className="text-color-secondary line-height-3">
           {sell
             ? "An offer to supply one of your traders outside the market. When they agree, mark it accepted and it becomes an order."
-            : "A request for stock from one of your traders outside the market. When they agree, mark it accepted: it becomes a supplier piece of your order, a supply on your stock demand, or waits under My stocks → Incoming."}
+            : buyer
+              ? "A request for stock from one of your traders outside the market, for one of your demands. When they agree, mark it accepted: it becomes a supply on that demand (Supply & demand), and goes into your stock once it's supplied."
+              : "A request for stock from one of your traders outside the market. When they agree, mark it accepted: it becomes a supplier piece of your order, a supply on your stock demand, or waits under My stocks → Incoming."}
         </small>
         <div className="flex flex-column gap-2">
           <label htmlFor="tr-trader">{sell ? "Buyer" : "Supplier"}</label>
@@ -207,7 +214,8 @@ export function TradeRequestDialog({
         </div>
         {!sell && (
           <div className="flex flex-column gap-2">
-            <span id="tr-purpose-label">What it&apos;s for</span>
+            <span id="tr-purpose-label">{buyer ? "Which demand it's for" : "What it's for"}</span>
+            {!buyer && (
             <SelectButton
               value={purpose}
               options={PURPOSES}
@@ -217,6 +225,7 @@ export function TradeRequestDialog({
               onChange={(e) => setPurpose(e.value as Purpose)}
               aria-labelledby="tr-purpose-label"
             />
+            )}
             {purpose === "ORDER" && (
               <Dropdown
                 inputId="tr-order"
@@ -234,8 +243,8 @@ export function TradeRequestDialog({
                 value={demandKey}
                 options={demandChoice || !demandKey ? demandOptions : [...demandOptions, { label: request?.demandLabel ?? "Current demand", value: demandKey }]}
                 onChange={(e) => pickDemand(e.value as string)}
-                placeholder="Choose a stock demand"
-                emptyMessage="No stock demands still needing supply. Add one under Supply & demand."
+                placeholder={buyer ? "Choose a demand" : "Choose a stock demand"}
+                emptyMessage={buyer ? "No demands still needing supply. Add one under Supply & demand." : "No stock demands still needing supply. Add one under Supply & demand."}
                 filter
               />
             )}

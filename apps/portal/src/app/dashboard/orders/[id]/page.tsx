@@ -21,11 +21,11 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
     <>
       <PageHeader
         title={order ? `${order.product} for ${order.buyerName}` : "Order"}
-        subtitle="Track it and deliver"
+        subtitle="Fill it from your stock, track it and deliver"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Orders", href: "/dashboard/orders" }, { label: order?.product ?? "Order" }]}
       />
       {order ? (
-        <OrderDetailView order={order} canSplit={false} supplierRequests={[]} />
+        <OrderDetailView order={order} canSplit={false} canStock supplierRequests={[]} />
       ) : (
         <Message
           severity="error"
