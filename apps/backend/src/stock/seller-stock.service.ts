@@ -173,7 +173,7 @@ export class SellerStockService {
     return this.prisma.$transaction(async (tx) => {
       if (dto.kind === "PRODUCE") {
         if (dto.mode !== "STOCK") throw new BadRequestException("Your own produce goes into your stock when it's harvested.");
-        const lot = await this.producePlans.harvest(tx, seller, dto.id, dto.quantity, today());
+        const lot = await this.producePlans.harvest(tx, seller, dto.id, dto.quantity, today(), undefined, dto.confirmShortfall);
         return { lotId: lot.lotId, lotCode: lot.lotCode, assigned: 0 };
       }
 

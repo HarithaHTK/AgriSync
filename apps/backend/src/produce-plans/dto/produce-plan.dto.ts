@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsDateString, IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { PRODUCE_OFFER_STATUSES, type ProduceOfferStatusName } from "../../offers/dto/offer.dto.js";
 
@@ -99,6 +99,13 @@ export class UpdateProducePlanStatusDto {
   @Min(0.001, { message: "Quantity must be more than 0." })
   @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much you harvested (up to 3 decimals)." })
   harvestedQuantity?: number;
+
+  @ApiPropertyOptional({
+    description: "HARVESTED: confirm a harvest smaller than what was already sold before harvest (otherwise 409). Those deals are flagged SHORTFALL.",
+  })
+  @IsOptional()
+  @IsBoolean({ message: "confirmShortfall must be true or false." })
+  confirmShortfall?: boolean;
 }
 
 @ApiSchema({ name: "ProducePlanOffer", description: "A market post made from a produce plan." })
@@ -137,6 +144,9 @@ export class ProducePlanDto {
   @ApiProperty({ type: Number, nullable: true }) harvestedQuantity: number | null;
   @ApiProperty({ format: "date", type: String, nullable: true }) harvestedAt: string | null;
   @ApiProperty({ type: ProducePlanLotDto, nullable: true }) lot: ProducePlanLotDto | null;
+  @ApiProperty({ description: "How much of the harvest buyers and sellers already committed to (accepted requests on its offers)." }) committed: number;
+  @ApiProperty({ enum: ["FAILED", "SHORTFALL"], nullable: true, type: String, description: "Deals on this crop are at risk: it failed, or was harvested short of what was committed." })
+  risk: "FAILED" | "SHORTFALL" | null;
   @ApiProperty({ type: [ProducePlanOfferDto] }) offers: ProducePlanOfferDto[];
   @ApiProperty({ format: "date-time" }) createdAt: string;
   @ApiProperty({ format: "date-time" }) updatedAt: string;

@@ -5,6 +5,8 @@ import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { milli } from "../supply-demand/demand.mapper.js";
+import { lockRow } from "../common/lock.js";
+import { planPromisedMilli, planRiskOf, planTakenMilli } from "./plan-capacity.js";
 import type {
   CreateProducePlanDto,
   ProducePlanDto,
@@ -47,6 +49,8 @@ function toPlanDto(p: PlanRow): ProducePlanDto {
     harvestedQuantity: p.harvestedQuantity?.toNumber() ?? null,
     harvestedAt: p.harvestedAt ? toIso(p.harvestedAt) : null,
     lot: p.stockLot ? { id: p.stockLot.id, code: p.stockLot.code } : null,
+    committed: planTakenMilli(p.offers) / 1000,
+    risk: planRiskOf(p, p.offers),
     offers: p.offers.map((o) => ({
       id: o.id,
       status: o.status,
@@ -116,30 +120,57 @@ export class ProducePlansService {
     if (dto.unit !== undefined && dto.unit !== plan.unit && plan.offers.length) {
       throw new BadRequestException("This plan is on the market, so its unit can't change.");
     }
-    const offered = Math.max(0, ...plan.offers.filter((o) => o.status !== "CLOSED").map((o) => milli(o.quantity.toNumber())));
-    if (dto.expectedQuantity !== undefined && milli(dto.expectedQuantity) < offered) {
-      throw new BadRequestException(`You offer ${offered / 1000} ${plan.unit} on the market; expect at least that much, or lower the offer first.`);
-    }
     const from = dto.harvestFrom ?? toIso(plan.harvestFrom);
     const until = dto.harvestUntil !== undefined ? dto.harvestUntil : plan.harvestUntil ? toIso(plan.harvestUntil) : null;
     const planting = dto.plantingDate !== undefined ? dto.plantingDate : plan.plantingDate ? toIso(plan.plantingDate) : null;
     checkHarvestDates(from, until, planting);
     const product = dto.product !== undefined && dto.product !== plan.productName ? await this.productFor(user, dto.product) : undefined;
 
-    const row = await this.prisma.producePlan.update({
-      where: { id },
-      data: {
-        ...(dto.product !== undefined ? { productName: dto.product } : {}),
-        ...(product !== undefined ? { productId: product?.id ?? null, categoryName: product?.category?.name ?? null } : {}),
-        ...(dto.unit !== undefined ? { unit: dto.unit } : {}),
-        ...(dto.expectedQuantity !== undefined ? { expectedQuantity: dto.expectedQuantity } : {}),
-        ...(dto.location !== undefined ? { location: dto.location || null } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
-        plantingDate: planting ? toDate(planting) : null,
-        harvestFrom: toDate(from),
-        harvestUntil: until ? toDate(until) : null,
-      },
-      include: PLAN_INCLUDE,
+    const row = await this.prisma.$transaction(async (tx) => {
+      // Locked, and the offers re-read, so a new offer can't slip in while the expected harvest is lowered.
+      await lockRow(tx, "produce_plans", id);
+      const offers = await tx.produceOffer.findMany({
+        where: { producePlanId: id },
+        select: { id: true, status: true, quantity: true, taken: true, availableFrom: true, availableUntil: true },
+      });
+      // All the plan's offers together may promise at most the expected harvest (see plan-capacity.ts).
+      const promised = planPromisedMilli(offers);
+      if (dto.expectedQuantity !== undefined && milli(dto.expectedQuantity) < promised) {
+        throw new BadRequestException(
+          `Your offers of this crop promise ${promised / 1000} ${plan.unit} in total; expect at least that much, or lower or close an offer first.`,
+        );
+      }
+      // A delayed (or earlier) harvest moves the offers still on sale with it, so buyers see the real date.
+      const oldFrom = toIso(plan.harvestFrom);
+      const oldUntil = plan.harvestUntil ? toIso(plan.harvestUntil) : null;
+      for (const o of offers.filter((o) => o.status !== "CLOSED")) {
+        const oFrom = toIso(o.availableFrom);
+        const oUntil = o.availableUntil ? toIso(o.availableUntil) : null;
+        const newFrom = oFrom < from || oFrom === oldFrom ? from : oFrom;
+        let newUntil = oUntil === oldUntil ? until : oUntil;
+        if (newUntil && newUntil < newFrom) newUntil = until && until >= newFrom ? until : null;
+        if (newFrom !== oFrom || newUntil !== oUntil) {
+          await tx.produceOffer.update({
+            where: { id: o.id },
+            data: { availableFrom: toDate(newFrom), availableUntil: newUntil ? toDate(newUntil) : null },
+          });
+        }
+      }
+      return tx.producePlan.update({
+        where: { id },
+        data: {
+          ...(dto.product !== undefined ? { productName: dto.product } : {}),
+          ...(product !== undefined ? { productId: product?.id ?? null, categoryName: product?.category?.name ?? null } : {}),
+          ...(dto.unit !== undefined ? { unit: dto.unit } : {}),
+          ...(dto.expectedQuantity !== undefined ? { expectedQuantity: dto.expectedQuantity } : {}),
+          ...(dto.location !== undefined ? { location: dto.location || null } : {}),
+          ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
+          plantingDate: planting ? toDate(planting) : null,
+          harvestFrom: toDate(from),
+          harvestUntil: until ? toDate(until) : null,
+        },
+        include: PLAN_INCLUDE,
+      });
     });
     return toPlanDto(row);
   }
@@ -152,7 +183,7 @@ export class ProducePlansService {
 
     await this.prisma.$transaction(async (tx) => {
       if (dto.status === "HARVESTED") {
-        await this.harvest(tx, user, id, dto.harvestedQuantity, date, dto.note);
+        await this.harvest(tx, user, id, dto.harvestedQuantity, date, dto.note, dto.confirmShortfall);
         return;
       }
       if (dto.status === "FAILED") {
@@ -186,11 +217,31 @@ export class ProducePlansService {
     quantity: number | undefined,
     date: string,
     note?: string,
+    confirmShortfall = false,
   ): Promise<{ lotId: string; lotCode: string }> {
-    const plan = await tx.producePlan.findFirst({ where: { id, userId: user.id } });
+    await lockRow(tx, "produce_plans", id);
+    const plan = await tx.producePlan.findFirst({
+      where: { id, userId: user.id },
+      include: { offers: { select: { id: true, status: true, taken: true } } },
+    });
     if (!plan) throw new NotFoundException("Produce plan not found.");
     if (plan.status === "FAILED") throw new BadRequestException("This crop failed. Move it back to Growing first if it was harvested after all.");
     const harvested = quantity !== undefined ? new Prisma.Decimal(quantity) : plan.expectedQuantity;
+    // Buyers and sellers already bought part of this harvest. A smaller harvest than that is a real problem for them,
+    // so the farmer confirms it knowingly; the deals are then flagged SHORTFALL for both sides (nothing is cancelled).
+    const committed = planTakenMilli(plan.offers);
+    if (milli(harvested.toNumber()) < committed && !confirmShortfall) {
+      throw new ConflictException(
+        `You sold ${committed / 1000} ${plan.unit} of this crop before harvest but are harvesting ${harvested.toNumber()} ${plan.unit}. ` +
+          "Confirm the shortfall to go ahead; your buyers will see their deals are at risk.",
+      );
+    }
+    // The harvest is stock now: the lot is what's sold from here on, so the pre-harvest offers stop selling (accepted
+    // deals stay, and are filled from the lot like any order).
+    for (const o of plan.offers.filter((o) => o.status !== "CLOSED")) {
+      await this.offerSync.cancelPending(tx, o.id);
+      await tx.produceOffer.update({ where: { id: o.id }, data: { status: "CLOSED", autoClosed: false, closedAt: new Date() } });
+    }
     const { count } = await tx.producePlan.updateMany({
       where: { id, status: { in: [...GROWING_STATUSES] } },
       data: {

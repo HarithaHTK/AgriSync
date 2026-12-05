@@ -47,6 +47,7 @@ describe("S6 concurrency", () => {
       () => farmer.raw("POST", `/offer-requests/${b.id}/accept`),
     );
     assert.equal(okCount(rs), 1, `only one 60 kg deal fits (${statuses(rs)})`);
+    assert.ok(rs.every((r) => r.ok || r.status === 400), `the loser gets a clear 400, not a server error (${statuses(rs)})`);
   });
 
   it("S6.3 accepting two sellers at once can't commit more than a demand needs", async () => {

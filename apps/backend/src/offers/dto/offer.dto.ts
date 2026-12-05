@@ -5,6 +5,12 @@ import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
+/** Crop statuses (mirrors PRODUCE_PLAN_STATUSES; declared here to avoid a circular import with the plans DTOs). */
+const CROP_STATUSES = ["PLANNED", "PLANTED", "GROWING", "HARVESTED", "FAILED"] as const;
+export const PLAN_RISKS = ["FAILED", "SHORTFALL"] as const;
+export type PlanRiskName = (typeof PLAN_RISKS)[number];
+export const OFFER_AVAILABILITIES = ["now", "upcoming"] as const;
+
 /** DRAFT: saved in My produce, not on the market yet. OPEN: on the market. CLOSED: closed or nothing left. */
 export const PRODUCE_OFFER_STATUSES = ["DRAFT", "OPEN", "CLOSED"] as const;
 export type ProduceOfferStatusName = (typeof PRODUCE_OFFER_STATUSES)[number];
@@ -194,6 +200,14 @@ export class ListProduceOffersQueryDto {
   @IsOptional()
   @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
   status?: MarketOfferStatusName;
+
+  @ApiPropertyOptional({
+    enum: OFFER_AVAILABILITIES,
+    description: "now: produce on hand to buy today. upcoming: crops not harvested yet, or produce available from a later day.",
+  })
+  @IsOptional()
+  @IsIn(OFFER_AVAILABILITIES, { message: "availability must be now or upcoming." })
+  availability?: (typeof OFFER_AVAILABILITIES)[number];
 }
 
 @ApiSchema({
@@ -360,6 +374,14 @@ export class OfferRequestDto {
   })
   exceedsAvailable: boolean;
 
+  @ApiProperty({
+    enum: PLAN_RISKS,
+    nullable: true,
+    description:
+      "Requests on a crop sold before harvest: FAILED when the crop failed, SHORTFALL when it was harvested short of what was committed. Both sides should cancel or source elsewhere.",
+  })
+  planRisk: PlanRiskName | null;
+
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   decidedAt: string | null;
 
@@ -371,6 +393,14 @@ export class OfferRequestDto {
 export class OfferFromLotDto {
   @ApiProperty({ format: "uuid" }) id: string;
   @ApiProperty({ example: "LOT-261203-7KQ4MD" }) code: string;
+}
+
+@ApiSchema({ name: "OfferPlan", description: "The crop an offer sells before it's harvested." })
+export class OfferPlanDto {
+  @ApiProperty({ enum: CROP_STATUSES }) status: (typeof CROP_STATUSES)[number];
+  @ApiProperty({ format: "date" }) harvestFrom: string;
+  @ApiProperty({ format: "date", type: String, nullable: true }) harvestUntil: string | null;
+  @ApiProperty() expectedQuantity: number;
 }
 
 @ApiSchema({
@@ -450,6 +480,12 @@ export class ProduceOfferDto {
 
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The produce plan it's selling before harvest (suppliers), if any." })
   producePlanId: string | null;
+
+  @ApiProperty({ type: () => OfferPlanDto, nullable: true, description: "The crop it sells before harvest: its status and harvest window." })
+  plan: OfferPlanDto | null;
+
+  @ApiProperty({ description: "Not on hand yet: a crop still in the ground, or produce available only from a later day." })
+  upcoming: boolean;
 
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   closedAt: string | null;

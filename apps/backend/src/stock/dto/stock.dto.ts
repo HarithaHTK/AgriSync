@@ -616,6 +616,11 @@ export class ReceiveStockDto {
   @Min(0.001, { message: "Quantity must be more than 0." })
   @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much arrived (up to 3 decimals)." })
   quantity?: number;
+
+  @ApiPropertyOptional({ description: "PRODUCE: confirm a harvest smaller than what was already sold before harvest (otherwise 409)." })
+  @IsOptional()
+  @IsBoolean({ message: "confirmShortfall must be true or false." })
+  confirmShortfall?: boolean;
 }
 
 @ApiSchema({ name: "ReceiveStockResult" })
