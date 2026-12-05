@@ -55,6 +55,14 @@ export const SELLER_NAV: NavSection[] = [
     items: [{ label: "Market", href: "/seller/feed", icon: "pi pi-shop" }],
   },
   {
+    label: "Insights",
+    items: [
+      { label: "Business", href: "/seller/insights/business", icon: "pi pi-chart-line" },
+      { label: "Stocks", href: "/seller/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Market", href: "/seller/insights/market", icon: "pi pi-globe" },
+    ],
+  },
+  {
     label: "Selling",
     items: [
       { label: "My stocks", href: "/seller/produce", icon: "pi pi-tags" },

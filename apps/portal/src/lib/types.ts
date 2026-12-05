@@ -688,7 +688,8 @@ export interface StockAllocation {
 /** An accepted supply on its way: PENDING may come, AGREED is confirmed. */
 export interface IncomingSupply {
   id: string;
-  demandId: string;
+  /** The demand it's for (null for a seller's purchases and order pieces, in insights). */
+  demandId: string | null;
   productId: string | null;
   product: string;
   category: string | null;

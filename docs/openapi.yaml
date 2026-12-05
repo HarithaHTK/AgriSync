@@ -6826,6 +6826,8 @@ components:
         demandId:
           type: string
           format: uuid
+          nullable: true
+          description: The demand it's for (null for a seller's purchases and order pieces).
         productId:
           type: string
           format: uuid
@@ -7168,6 +7170,8 @@ components:
         demandId:
           type: string
           format: uuid
+          nullable: true
+          description: The demand it's for (null for a seller's purchases and order pieces).
         productId:
           type: string
           format: uuid

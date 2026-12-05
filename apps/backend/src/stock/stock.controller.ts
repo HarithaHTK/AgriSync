@@ -222,7 +222,7 @@ export class StockController {
     return this.service.incoming(user);
   }
 
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER")
   @Get("insights")
   @ApiOperation({ summary: "How each product's stock behaved", description: "From all your lots and incoming supplies." })
   @ApiOkResponse({ type: [StockInsightDto] })
@@ -230,7 +230,7 @@ export class StockController {
     return this.service.insights(user);
   }
 
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER")
   @Get("finance")
   @ApiOperation({
     summary: "How money moves through your stock",

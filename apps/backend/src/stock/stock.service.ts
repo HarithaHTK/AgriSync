@@ -28,6 +28,7 @@ import type {
 import { planAllocation } from "./stock-allocation.js";
 import { newCode, StockLotsService } from "./stock-lots.service.js";
 import { ACCEPTED_INCLUDE, stillTaken } from "../offers/offer-sync.service.js";
+import { ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 
 /** A lot with the releases that still count (cancelled ones gave their quantity back). */
 export const LOT_INCLUDE = {
@@ -39,6 +40,10 @@ export type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
 /** A lot with what it cost and every way its quantity left: releases, and market offers with their accepted deals. */
 const FINANCE_LOT_INCLUDE = {
   supply: { select: { unitPrice: true } },
+  // Sellers' lots: what they paid for the purchase (market or off-market) or order piece it came from.
+  offerRequest: { select: { unitPrice: true } },
+  tradeRequest: { select: { unitPrice: true } },
+  piece: { select: { unitPrice: true } },
   releases: { where: { cancelledAt: null }, select: { kind: true, quantity: true } },
   offers: {
     select: {
@@ -603,12 +608,60 @@ export class StockService {
     }));
   }
 
+  /**
+   * Everything on its way into the user's stock, for insights and finance. Buyers (and sellers' stock demands): supplies
+   * PENDING or AGREED. Sellers also: accepted purchases for stock not received yet (market and off-market, AGREED) and
+   * order pieces not received yet (PENDING, or AGREED once confirmed).
+   */
+  private async incomingFor(user: User): Promise<IncomingSupplyDto[]> {
+    const supplies = await this.incoming(user);
+    if (user.role !== "SELLER") return supplies;
+    const [purchases, trades, pieces] = await Promise.all([
+      this.prisma.offerRequest.findMany({
+        where: { requesterId: user.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
+        include: { poster: { select: { firstName: true, lastName: true } } },
+      }),
+      this.prisma.tradeRequest.findMany({
+        where: { sellerId: user.id, direction: "BUY", forStock: true, status: "ACCEPTED", receivedAt: null },
+        include: { trader: { select: { name: true } } },
+      }),
+      this.prisma.orderPiece.findMany({
+        where: { status: { in: ["PENDING", "CONFIRMED"] }, order: { sellerId: user.id, status: { in: ["IN_PROGRESS", "READY"] } } },
+        include: { order: { include: ORDER_TERMS_INCLUDE } },
+      }),
+    ]);
+    const row = (v: Omit<IncomingSupplyDto, "productId" | "category" | "demandId">): IncomingSupplyDto => ({ ...v, productId: null, category: null, demandId: null });
+    return [
+      ...supplies,
+      ...purchases.map((r) =>
+        row({ id: r.id, product: r.productName, unit: r.unit, supplierName: `${r.poster.firstName} ${r.poster.lastName}`.trim(), date: toIso(r.date), quantity: num(r.quantity), unitPrice: num(r.unitPrice), status: "AGREED", notes: r.notes }),
+      ),
+      ...trades.map((t) =>
+        row({ id: t.id, product: t.productName, unit: t.unit, supplierName: t.trader.name, date: toIso(t.date), quantity: num(t.quantity), unitPrice: t.unitPrice ? num(t.unitPrice) : null, status: "AGREED", notes: t.notes }),
+      ),
+      ...pieces.map((p) => {
+        const terms = orderTerms(p.order);
+        return row({
+          id: p.id,
+          product: terms.productName,
+          unit: terms.unit,
+          supplierName: p.supplierName,
+          date: toIso(p.date),
+          quantity: num(p.quantity),
+          unitPrice: p.unitPrice ? num(p.unitPrice) : null,
+          status: p.status === "CONFIRMED" ? "AGREED" : "PENDING",
+          notes: p.notes,
+        });
+      }),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   /** How each product's stock behaved: shelf life, how fast lots run out, waste, and what's still coming. */
   async insights(user: User): Promise<StockInsightDto[]> {
     const day = today();
     const [lots, incoming] = await Promise.all([
       this.prisma.stockLot.findMany({ where: { userId: user.id }, include: LOT_INCLUDE }),
-      this.incoming(user),
+      this.incomingFor(user),
     ]);
     const keyOf = (productId: string | null, name: string, unit: string) => `${productId ?? name.toLowerCase()}|${unit}`;
     const groups = new Map<string, StockInsightDto & { shelf: number[]; deplete: number[] }>();
@@ -675,11 +728,12 @@ export class StockService {
     const day = today();
     const [rows, incoming] = await Promise.all([
       this.prisma.stockLot.findMany({ where: { userId: user.id }, include: FINANCE_LOT_INCLUDE, orderBy: [{ stockedAt: "desc" }, { createdAt: "desc" }] }),
-      this.incoming(user),
+      this.incomingFor(user),
     ]);
 
     const lots: StockFinanceLotDto[] = rows.map((l) => {
-      const price = l.supply?.unitPrice ? num(l.supply.unitPrice) : 0;
+      const paidPer = l.supply?.unitPrice ?? l.offerRequest?.unitPrice ?? l.tradeRequest?.unitPrice ?? l.piece?.unitPrice ?? null;
+      const price = paidPer ? num(paidPer) : 0;
       const state = lotState(l, day);
       const s = emptySplit();
       s.received = num(l.quantity);

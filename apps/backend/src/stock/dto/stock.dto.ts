@@ -312,7 +312,8 @@ export class DiscardStockDto {
 })
 export class IncomingSupplyDto {
   @ApiProperty({ format: "uuid" }) id: string;
-  @ApiProperty({ format: "uuid" }) demandId: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The demand it's for (null for a seller's purchases and order pieces)." })
+  demandId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ type: String, nullable: true }) category: string | null;
