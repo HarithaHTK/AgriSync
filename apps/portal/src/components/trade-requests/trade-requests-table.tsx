@@ -10,7 +10,7 @@ import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
-import { type Demand, formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus } from "@/lib/types";
+import { type Demand, formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus, type PortalPath } from "@/lib/types";
 import { LinkDemandDialog } from "./link-demand-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
@@ -38,6 +38,7 @@ export function TradeRequestsTable({
   demands = [],
   onChanged,
   onError,
+  basePath = "/seller",
 }: {
   direction: TradeDirection;
   requests: TradeRequest[];
@@ -48,8 +49,11 @@ export function TradeRequestsTable({
   demands?: Demand[];
   onChanged: (detail: string) => void;
   onError: (detail: string) => void;
+  /** The portal the links point into; "/dashboard" for buyers (who buy only for their demands). */
+  basePath?: PortalPath;
 }) {
   const sell = direction === "SELL";
+  const buyer = basePath === "/dashboard";
   const rows = requests.filter((r) => r.direction === direction);
   const pending = rows.filter((r) => r.status === "PENDING").length;
   const paging = usePagination(rows.length);
@@ -57,7 +61,8 @@ export function TradeRequestsTable({
   const [declining, setDeclining] = useState<TradeRequest | null>(null);
   const [linking, setLinking] = useState<TradeRequest | null>(null);
   /** Buying requests whose demand can still change: pending, or accepted for stock and not received yet. */
-  const linkable = (r: TradeRequest) => r.direction === "BUY" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.forStock && !r.receivedAt));
+  // Buyers pick their demand in the request itself; linking later is for sellers' and suppliers' purchases.
+  const linkable = (r: TradeRequest) => !buyer && r.direction === "BUY" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.forStock && !r.receivedAt));
   const [busy, setBusy] = useState<string | null>(null);
 
   async function act(r: TradeRequest, action: "accept" | "withdraw") {
@@ -77,11 +82,11 @@ export function TradeRequestsTable({
   }
 
   function outcome(r: TradeRequest) {
-    if (r.orderId) return <Link href={`/seller/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
-    if (r.pieceId && r.targetOrderId) return <Link href={`/seller/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
+    if (r.orderId) return <Link href={`${basePath}/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
+    if (r.pieceId && r.targetOrderId) return <Link href={`${basePath}/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
     if (r.lotCode) return <small className="text-color-secondary">In stock as {r.lotCode}</small>;
-    if (r.supplyId) return <Link href="/seller/supply-demand?tab=supply" className="text-sm no-underline">View supply</Link>;
-    if (r.status === "ACCEPTED" && r.forStock) return <Link href="/seller/produce?tab=incoming" className="text-sm no-underline">Receive under Incoming</Link>;
+    if (r.supplyId) return <Link href={buyer ? "/dashboard/supply-demand" : `${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">View supply</Link>;
+    if (r.status === "ACCEPTED" && r.forStock) return <Link href={`${basePath}/produce?tab=incoming`} className="text-sm no-underline">Receive under Incoming</Link>;
     if (r.status === "REJECTED" && r.rejectReason) return <small className="text-color-secondary">{r.rejectReason}</small>;
     return null;
   }
@@ -126,7 +131,7 @@ export function TradeRequestsTable({
               <span>{r.product}</span>
               {!sell && (
                 <small className="text-color-secondary">
-                  {r.forStock ? "For my stock" : r.demandId ? `For stock demand · ${r.demandLabel}` : `For ${r.targetOrderBuyer ?? "an order"}'s order`}
+                  {r.forStock ? "For my stock" : r.demandId ? `For ${buyer ? "demand" : "stock demand"} · ${r.demandLabel}` : `For ${r.targetOrderBuyer ?? "an order"}'s order`}
                 </small>
               )}
             </span>
@@ -186,6 +191,7 @@ export function TradeRequestsTable({
           products={products}
           orders={orders}
           demands={demands}
+          buyer={buyer}
           onClose={() => setEditing(null)}
           onSaved={(r) => {
             const added = editing === "new";

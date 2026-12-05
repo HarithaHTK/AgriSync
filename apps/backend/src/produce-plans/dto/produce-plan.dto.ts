@@ -1,0 +1,143 @@
+import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import { IsDateString, IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
+import { PRODUCE_OFFER_STATUSES, type ProduceOfferStatusName } from "../../offers/dto/offer.dto.js";
+
+/** PLANNED → PLANTED → GROWING → HARVESTED (into stock as a lot), or FAILED. */
+export const PRODUCE_PLAN_STATUSES = ["PLANNED", "PLANTED", "GROWING", "HARVESTED", "FAILED"] as const;
+export type ProducePlanStatusName = (typeof PRODUCE_PLAN_STATUSES)[number];
+
+const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({ name: "CreateProducePlanRequest", description: "What you plan to grow, how much, and when you expect to harvest it." })
+export class CreateProducePlanDto {
+  @ApiProperty({ example: "Tomatoes", maxLength: 100 })
+  @MaxLength(100, { message: "Product can be at most 100 characters." })
+  @MinLength(1, { message: "Enter the product." })
+  @IsString({ message: "Enter the product." })
+  @Transform(trim)
+  product: string;
+
+  @ApiProperty({ enum: CONSUMPTION_UNITS, example: "kg" })
+  @IsIn(CONSUMPTION_UNITS, { message: `Unit must be one of: ${CONSUMPTION_UNITS.join(", ")}.` })
+  unit: string;
+
+  @ApiProperty({ example: 500, description: "How much you expect to harvest (up to 3 decimals)." })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter the expected quantity (up to 3 decimals)." })
+  expectedQuantity: number;
+
+  @ApiPropertyOptional({ example: "2026-12-10", nullable: true, type: String, description: "When you plan to plant it (YYYY-MM-DD)." })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid planting date." })
+  @Matches(DATE, { message: "Choose a valid planting date." })
+  plantingDate?: string | null;
+
+  @ApiProperty({ example: "2027-03-01", description: "First day you expect to harvest (YYYY-MM-DD)." })
+  @IsDateString({ strict: true }, { message: "Choose a valid harvest date." })
+  @Matches(DATE, { message: "Choose a valid harvest date." })
+  harvestFrom: string;
+
+  @ApiPropertyOptional({ example: "2027-03-20", nullable: true, type: String, description: "Last day of the expected harvest (YYYY-MM-DD)." })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid harvest-until date." })
+  @Matches(DATE, { message: "Choose a valid harvest-until date." })
+  harvestUntil?: string | null;
+
+  @ApiPropertyOptional({ example: "North field", maxLength: 100, description: "Field or plot." })
+  @IsOptional()
+  @MaxLength(100, { message: "Location can be at most 100 characters." })
+  @IsString({ message: "Location must be text." })
+  @Transform(trim)
+  location?: string;
+
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string;
+}
+
+@ApiSchema({
+  name: "UpdateProducePlanRequest",
+  description: "Fields to change; omitted fields stay as they are. A harvested plan can't change, and its unit can't change once it's on the market.",
+})
+export class UpdateProducePlanDto extends PartialType(CreateProducePlanDto) {}
+
+@ApiSchema({
+  name: "UpdateProducePlanStatusRequest",
+  description:
+    "Where the crop is now. PLANNED, PLANTED and GROWING can move back and forth; HARVESTED puts the harvest into your stock as a lot " +
+    "(awaiting its quality check) and is final; FAILED closes its offers on the market.",
+})
+export class UpdateProducePlanStatusDto {
+  @ApiProperty({ enum: PRODUCE_PLAN_STATUSES, enumName: "ProducePlanStatus" })
+  @IsIn(PRODUCE_PLAN_STATUSES, { message: "Choose the crop's status." })
+  status: ProducePlanStatusName;
+
+  @ApiPropertyOptional({ example: "Flowering", maxLength: 200, description: "A short update, shown with the status." })
+  @IsOptional()
+  @MaxLength(200, { message: "The note can be at most 200 characters." })
+  @IsString({ message: "The note must be text." })
+  @Transform(trim)
+  note?: string;
+
+  @ApiPropertyOptional({ example: "2026-12-10", description: "PLANTED: the day it was planted. HARVESTED: the day it was harvested. Default today." })
+  @IsOptional()
+  @IsDateString({ strict: true }, { message: "Choose a valid date." })
+  @Matches(DATE, { message: "Choose a valid date." })
+  date?: string;
+
+  @ApiPropertyOptional({ example: 480, description: "HARVESTED: how much you harvested (default: the expected quantity)." })
+  @IsOptional()
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much you harvested (up to 3 decimals)." })
+  harvestedQuantity?: number;
+}
+
+@ApiSchema({ name: "ProducePlanOffer", description: "A market post made from a produce plan." })
+export class ProducePlanOfferDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: PRODUCE_OFFER_STATUSES }) status: ProduceOfferStatusName;
+  @ApiProperty() quantity: number;
+  @ApiProperty() unitPrice: number;
+  @ApiProperty({ description: "What can still be requested." }) available: number;
+  @ApiProperty({ description: "Quantity in accepted requests." }) taken: number;
+  @ApiProperty() pendingRequests: number;
+}
+
+@ApiSchema({ name: "ProducePlanLot", description: "The stock lot a harvest became." })
+export class ProducePlanLotDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "LOT-20270301-AB12" }) code: string;
+}
+
+@ApiSchema({ name: "ProducePlan", description: "A supplier's plan to grow a product, and where the crop is now." })
+export class ProducePlanDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Your product of the same name, if you have one." }) productId: string | null;
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ type: String, nullable: true }) category: string | null;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty() expectedQuantity: number;
+  @ApiProperty({ format: "date", type: String, nullable: true }) plantingDate: string | null;
+  @ApiProperty({ format: "date" }) harvestFrom: string;
+  @ApiProperty({ format: "date", type: String, nullable: true }) harvestUntil: string | null;
+  @ApiProperty({ type: String, nullable: true }) location: string | null;
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+  @ApiProperty({ enum: PRODUCE_PLAN_STATUSES, enumName: "ProducePlanStatus" }) status: ProducePlanStatusName;
+  @ApiProperty({ type: String, nullable: true }) statusNote: string | null;
+  @ApiProperty({ format: "date-time", type: String, nullable: true }) statusUpdatedAt: string | null;
+  @ApiProperty({ type: Number, nullable: true }) harvestedQuantity: number | null;
+  @ApiProperty({ format: "date", type: String, nullable: true }) harvestedAt: string | null;
+  @ApiProperty({ type: ProducePlanLotDto, nullable: true }) lot: ProducePlanLotDto | null;
+  @ApiProperty({ type: [ProducePlanOfferDto] }) offers: ProducePlanOfferDto[];
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+  @ApiProperty({ format: "date-time" }) updatedAt: string;
+}

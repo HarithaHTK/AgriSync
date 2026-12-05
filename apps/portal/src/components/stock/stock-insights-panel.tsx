@@ -7,7 +7,7 @@ import { DataTable } from "primereact/datatable";
 import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
 import type { ReactNode } from "react";
-import type { StockInsight, StockLot, StockLotState, StockQuality } from "@/lib/types";
+import type { StockInsight, StockLot, StockLotState, StockQuality, Viewer } from "@/lib/types";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { daysLeftLabel, QUALITY_LABELS, STATE_LABELS, STATE_SEVERITY, type StockTab } from "./stock-utils";
@@ -69,16 +69,16 @@ export function StockInsightsPanel({
   lots: StockLot[];
   /** The portal's My stocks page. */
   stockHref?: string;
-  viewer?: "BUYER" | "SELLER";
+  viewer?: Viewer;
 }) {
-  // Sellers' My stocks has no Extra tab: extra and expired lots are handled from In stock.
-  const tabHref = (tab: StockTab) => `${stockHref}?tab=${viewer === "SELLER" && tab === "extra" ? "in-stock" : tab}`;
+  // Sellers' and suppliers' My stocks has no Extra tab: extra and expired lots are handled from In stock.
+  const tabHref = (tab: StockTab) => `${stockHref}?tab=${viewer !== "BUYER" && tab === "extra" ? "in-stock" : tab}`;
   if (insights.length === 0 && lots.length === 0) {
     return (
       <Message
         severity="info"
         text={
-          viewer === "SELLER"
+          viewer !== "BUYER"
             ? "No stock yet. Once you receive purchases, order pieces or stock-demand supplies into stock, their lots and how they behave show up here."
             : "No stock yet. Once supplies are marked Supplied under Supply & demand, their lots and how they behave show up here."
         }

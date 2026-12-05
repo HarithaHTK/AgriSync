@@ -1,7 +1,7 @@
 "use client";
 
 import { Chart } from "primereact/chart";
-import { formatLkr, type SellerOrder, type StockFinance } from "@/lib/types";
+import { formatLkr, type SellerOrder, type StockFinance, type Viewer } from "@/lib/types";
 import { roundMoney, summarizeSales } from "../insights/sales-summary";
 import { useChartTheme } from "../charts/use-chart-theme";
 import { ChartCard, DashboardSection, StatTile } from "./chart-card";
@@ -22,7 +22,7 @@ export function BusinessCharts({
   finance: StockFinance | null;
   /** The full Business insights page. */
   href?: string;
-  viewer?: "BUYER" | "SELLER";
+  viewer?: Viewer;
   /** Sellers: their orders, for the sales tiles. */
   orders?: SellerOrder[] | null;
 }) {
@@ -41,16 +41,16 @@ export function BusinessCharts({
     <DashboardSection
       title="Business"
       icon="pi pi-chart-line"
-      subtitle={viewer === "SELLER" ? "What your orders earn, what you've paid for stock and what was lost" : "What you've paid for stock, what it earned and what was lost"}
+      subtitle={viewer !== "BUYER" ? "What your orders earn, what you've paid for stock and what was lost" : "What you've paid for stock, what it earned and what was lost"}
       href={href}
       error={finance ? null : "Could not load your business insights."}
     >
       {orders !== undefined && <SalesTiles orders={orders} />}
       {finance && empty && (
         <ChartCard
-          title={viewer === "SELLER" ? "Stock" : "Business"}
+          title={viewer !== "BUYER" ? "Stock" : "Business"}
           empty={
-            viewer === "SELLER"
+            viewer !== "BUYER"
               ? "No stock yet. Once you buy stock or receive supplies, what it costs, earns and wastes shows up here."
               : "No stock yet. Once supplies are accepted, what they cost, earn and waste shows up here."
           }

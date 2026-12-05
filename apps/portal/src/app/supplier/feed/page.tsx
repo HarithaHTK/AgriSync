@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { PageHeader } from "@/components/page-header";
 import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
-import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSupplier } from "@/lib/session";
-import type { FeedPost, MarketInsights, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { Demand, FeedPost, MarketInsights, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync Supplier" };
 
@@ -20,13 +20,13 @@ async function loadInsights(): Promise<MarketInsights | null> {
 }
 
 /**
- * The supplier's Market: buyers' demands shared with suppliers and sellers' and other suppliers' orders that need
- * suppliers (the feed), sellers' stock and other suppliers' produce, as tabs. Offers can be requested for one of the
- * supplier's orders or their own stock.
+ * The supplier's Market: buyers' demands and sellers' and other suppliers' orders from the feed, sellers' stock and other suppliers' produce, as
+ * tabs. Closed feed posts and offers stay listed for transparency.
  */
 export default async function SupplierFeedPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSupplier();
   const { tab: raw } = await searchParams;
+  const initialTab = marketTabOf(raw);
   const [posts, supplyRequests, offers, offerRequests, orders, myPosts, myOffers, insights] = await Promise.all([
     load<FeedPost>("/api/feed"),
     load<SupplyRequest>("/api/supply-requests/mine"),
@@ -37,6 +37,8 @@ export default async function SupplierFeedPage({ searchParams }: { searchParams:
     load<ProduceOffer>("/api/offers/mine"),
     loadInsights(),
   ]);
+  // Stock demands, so a request on an offer can be for one of them.
+  const demands = await load<Demand>("/api/demands");
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
     !offers.ok && `produce offers${offers.status ? ` (HTTP ${offers.status})` : ""}`,
@@ -55,12 +57,13 @@ export default async function SupplierFeedPage({ searchParams }: { searchParams:
       <MarketTabs
         insights={insights}
         viewer="SUPPLIER"
-        initialTab={marketTabOf(raw)}
+        initialTab={initialTab}
         posts={posts.data}
         supplyRequests={supplyRequests.data}
         offers={offers.data}
         offerRequests={offerRequests.data}
         orders={orders.data}
+        demands={demands.data}
         myPosts={myPosts.data}
         myOffers={myOffers.data}
       />

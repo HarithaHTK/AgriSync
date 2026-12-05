@@ -180,6 +180,15 @@ export type FeedPostStatus = "OPEN" | "CLOSED";
 /** Who can see something on the market: posters tick any mix of buyers, sellers and suppliers. */
 export const MARKET_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
 export type MarketRole = (typeof MARKET_ROLES)[number];
+
+/** Who a shared view is for: buyers (/dashboard), sellers (/seller) or suppliers (/supplier). */
+export type Viewer = MarketRole;
+
+/** Where a seller or supplier portal lives; shared seller/supplier views build their links from it. */
+export type TraderPortalPath = "/seller" | "/supplier";
+
+/** Any trading portal: buyers (/dashboard), sellers or suppliers. */
+export type PortalPath = "/dashboard" | TraderPortalPath;
 /** BUYER: a buyer's demand. SELLER: the unassigned part of a seller's order. */
 export type FeedPostSource = "BUYER" | "SELLER" | "SUPPLIER";
 export type FeedPostEventType = "PUBLISHED" | "INCREASED" | "REDUCED" | "ARRANGED" | "CLOSED" | "REOPENED" | "WITHDRAWN";
@@ -538,6 +547,8 @@ export interface ProduceOffer {
   requests: OfferRequest[];
   /** Poster view: the stock lot it was posted from (its quantity was set aside from the lot). Null otherwise. */
   fromLot: { id: string; code: string } | null;
+  /** The produce plan it's selling before harvest (suppliers), if any. */
+  producePlanId: string | null;
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -870,9 +881,9 @@ export interface WasteRecord {
 export interface SellerIncoming {
   /**
    * PURCHASE: bought on the market for stock. TRADE: bought off-market from a trader. PIECE: a supplier's piece of an
-   * order. SUPPLY: a supply on one of the seller's stock demands.
+   * order. SUPPLY: a supply on one of the seller's stock demands. PRODUCE: a supplier's own crop, not harvested yet.
    */
-  kind: "PURCHASE" | "PIECE" | "TRADE" | "SUPPLY";
+  kind: "PURCHASE" | "PIECE" | "TRADE" | "SUPPLY" | "PRODUCE";
   /** The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE). */
   id: string;
   product: string;
@@ -887,6 +898,8 @@ export interface SellerIncoming {
   /** SUPPLY: the stock demand it's for. */
   demandId: string | null;
   demandLabel: string | null;
+  /** PRODUCE: where the crop is. */
+  cropStatus: "PLANNED" | "PLANTED" | "GROWING" | null;
   notes: string | null;
 }
 
@@ -980,4 +993,33 @@ export interface TradeRequest {
   receivedAt: string | null;
   lotCode: string | null;
   createdAt: string;
+}
+
+/** Where a supplier's crop is. HARVESTED: it became a stock lot. */
+export type ProducePlanStatus = "PLANNED" | "PLANTED" | "GROWING" | "HARVESTED" | "FAILED";
+
+/** A supplier's plan to grow a product, and where the crop is now. */
+export interface ProducePlan {
+  id: string;
+  productId: string | null;
+  product: string;
+  category: string | null;
+  unit: string;
+  expectedQuantity: number;
+  plantingDate: string | null;
+  harvestFrom: string;
+  harvestUntil: string | null;
+  location: string | null;
+  notes: string | null;
+  status: ProducePlanStatus;
+  statusNote: string | null;
+  statusUpdatedAt: string | null;
+  harvestedQuantity: number | null;
+  harvestedAt: string | null;
+  /** The stock lot its harvest became. */
+  lot: { id: string; code: string } | null;
+  /** Market posts made from it. */
+  offers: { id: string; status: ProduceOfferStatus; quantity: number; unitPrice: number; available: number; taken: number; pendingRequests: number }[];
+  createdAt: string;
+  updatedAt: string;
 }

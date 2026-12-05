@@ -1,7 +1,7 @@
 "use client";
 
 import { Chart } from "primereact/chart";
-import type { StockInsight } from "@/lib/types";
+import type { StockInsight, Viewer } from "@/lib/types";
 import { useChartTheme } from "../charts/use-chart-theme";
 import { formatQty } from "../supply-demand/demand-utils";
 import { ChartCard, DashboardSection, StatTile } from "./chart-card";
@@ -17,7 +17,7 @@ export function StockCharts({
   insights: StockInsight[] | null;
   /** The full Stocks insights page. */
   href?: string;
-  viewer?: "BUYER" | "SELLER";
+  viewer?: Viewer;
 }) {
   const { palette, legend, axis, base } = useChartTheme();
 
@@ -33,7 +33,7 @@ export function StockCharts({
         <ChartCard
           title="Stocks"
           empty={
-            viewer === "SELLER"
+            viewer !== "BUYER"
               ? "No stock recorded yet. Purchases and supplies you receive into My stocks show up here."
               : "No stock recorded yet. Lots you add under My stocks show up here."
           }

@@ -14,7 +14,7 @@ import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { exportData, type ExportFormat, fileDate, generatedAt } from "@/lib/export";
-import { CONSUMPTION_UNITS, type ImportResult, type Product, type ProductCategory } from "@/lib/types";
+import { CONSUMPTION_UNITS, type ImportResult, type Product, type ProductCategory, type Viewer } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { CsvImportDialog } from "../csv-import-dialog";
 import { ExportDialog } from "../export-dialog";
@@ -58,7 +58,7 @@ export function ProductsView({
 }: {
   products: Product[];
   categories: ProductCategory[];
-  viewer?: "BUYER" | "SELLER";
+  viewer?: Viewer;
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
@@ -342,7 +342,7 @@ export function ProductsView({
             { label: "Default unit", value: modal.product.unit },
           ]}
           note={
-            viewer === "SELLER"
+            viewer !== "BUYER"
               ? "This can't be undone. Your stock, orders and prices keep their records."
               : "This can't be undone. Consumption you already recorded for it is kept and still shows its name."
           }

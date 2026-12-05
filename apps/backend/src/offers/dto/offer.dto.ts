@@ -150,6 +150,16 @@ export class CreateProduceOfferDto {
   @IsOptional()
   @IsUUID("all", { message: "Choose one of your stock purchases." })
   fromRequestId?: string;
+
+  @ApiPropertyOptional({
+    format: "uuid",
+    description:
+      "Suppliers: one of your produce plans that isn't harvested or failed, to sell it before it's harvested. Same unit, and " +
+      "the quantity can't be more than you expect to grow.",
+  })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your produce plans." })
+  producePlanId?: string;
 }
 
 @ApiSchema({
@@ -159,7 +169,7 @@ export class CreateProduceOfferDto {
     "to the market, or puts a closed offer back if something is still available; CLOSED takes it off the market and " +
     "cancels pending requests.",
 })
-export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOfferDto, ["fromRequestId"] as const)) {
+export class UpdateProduceOfferDto extends PartialType(OmitType(CreateProduceOfferDto, ["fromRequestId", "producePlanId"] as const)) {
   @ApiPropertyOptional({ enum: MARKET_OFFER_STATUSES, enumName: "MarketOfferStatus" })
   @IsOptional()
   @IsIn(MARKET_OFFER_STATUSES, { message: "status must be OPEN or CLOSED." })
@@ -437,6 +447,9 @@ export class ProduceOfferDto {
       "doesn't sell with POST /stock/market/{id}/take-back). Null otherwise, and always in the market.",
   })
   fromLot: OfferFromLotDto | null;
+
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "The produce plan it's selling before harvest (suppliers), if any." })
+  producePlanId: string | null;
 
   @ApiProperty({ format: "date-time", nullable: true, type: String })
   closedAt: string | null;

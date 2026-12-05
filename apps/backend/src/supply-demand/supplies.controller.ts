@@ -20,9 +20,9 @@ import { SupplyDemandService } from "./supply-demand.service.js";
 @ApiTags("supply & demand")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
 @UseGuards(AuthGuard)
-@Roles("BUYER", "SELLER")
+@Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("supplies")
 export class SuppliesController {
   constructor(private readonly service: SupplyDemandService) {}

@@ -10,6 +10,7 @@ import { MarketModule } from "./market/market.module.js";
 import { OffersModule } from "./offers/offers.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
+import { ProducePlansModule } from "./produce-plans/produce-plans.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { StockModule } from "./stock/stock.module.js";
 import { ProductsModule } from "./products/products.module.js";
@@ -37,6 +38,7 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     TradersModule,
     TradeRequestsModule,
     PricesModule,
+    ProducePlansModule,
     SupplyDemandModule,
     FeedModule,
     MarketModule,

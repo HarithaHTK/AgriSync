@@ -415,7 +415,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your daily unit prices
@@ -442,7 +442,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: This product already has a price on that day.
       security:
@@ -477,7 +477,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Check a price CSV (nothing is saved)
@@ -508,7 +508,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a price CSV
@@ -544,7 +544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such price of yours.
         '409':
@@ -568,7 +568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such price of yours.
       security:
@@ -592,7 +592,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your products
@@ -619,7 +619,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: You already have a product with this name.
       security:
@@ -653,7 +653,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Check a products CSV (nothing is saved)
@@ -684,7 +684,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a products CSV
@@ -717,7 +717,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such product of yours.
         '409':
@@ -742,7 +742,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such product of yours.
       security:
@@ -766,7 +766,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your product categories (with product counts)
@@ -793,7 +793,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '409':
           description: You already have a category with this name.
       security:
@@ -828,7 +828,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such category of yours.
         '409':
@@ -853,7 +853,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such category of yours.
       security:
@@ -882,7 +882,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Your traders
@@ -909,7 +909,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '409':
           description: You already have a trader with this name.
       security:
@@ -943,7 +943,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Check a traders CSV (nothing is saved)
@@ -972,7 +972,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Import the accepted rows of a traders CSV
@@ -1005,7 +1005,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: No such trader of yours.
         '409':
@@ -1032,7 +1032,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: No such trader of yours.
       security:
@@ -1065,7 +1065,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Your off-market requests
@@ -1093,7 +1093,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
       security:
         - agrisync_session: []
       summary: Add an off-market request
@@ -1126,7 +1126,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
       security:
@@ -1159,7 +1159,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
@@ -1202,7 +1202,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
       security:
@@ -1235,7 +1235,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
@@ -1264,7 +1264,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a seller.
+          description: Signed in as an admin.
         '404':
           description: Request not found.
         '409':
@@ -1648,7 +1648,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List your demands
@@ -1679,7 +1679,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Add a daily, weekly or monthly demand
@@ -1712,7 +1712,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such demand of yours.
       security:
@@ -1735,7 +1735,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such demand of yours.
       security:
@@ -1769,7 +1769,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: List supplies recorded against your demands
@@ -1802,7 +1802,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
       security:
         - agrisync_session: []
       summary: Record an expected supply against a demand
@@ -1837,7 +1837,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1860,7 +1860,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1899,7 +1899,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller.
+          description: Signed in, but not a buyer, seller or supplier.
         '404':
           description: No such supply of yours.
       security:
@@ -1967,7 +1967,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in as an admin.
         '409':
           description: The demand is already on the market.
       security:
@@ -2127,7 +2127,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Your stock lots
@@ -2153,7 +2153,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: None of your lots has that code.
       security:
@@ -2189,7 +2189,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
       security:
@@ -2225,7 +2225,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2266,7 +2266,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2304,7 +2304,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Stock lot not found.
         '409':
@@ -2331,7 +2331,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Waste records
@@ -2361,7 +2361,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Market post from stock not found.
       security:
@@ -2395,7 +2395,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Product not found.
       security:
@@ -2429,7 +2429,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Product not found.
         '409':
@@ -2458,7 +2458,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Your releases from stock
@@ -2492,7 +2492,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Release not found.
         '409':
@@ -2521,7 +2521,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Stock on its way
@@ -2544,7 +2544,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: How each product's stock behaved
@@ -2568,7 +2568,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: How money moves through your stock
@@ -2593,7 +2593,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Supply on its way to you
@@ -2625,7 +2625,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer or seller (some routes are for one of them only).
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
         '404':
           description: Purchase or piece not found.
         '409':
@@ -2635,6 +2635,164 @@ paths:
       summary: Receive incoming supply
       tags:
         - stock
+  /api/produce-plans:
+    get:
+      description: >-
+        What you plan to grow and where each crop is, latest harvest first, with its offers on the
+        market and the lot its harvest became.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProducePlan'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Your produce plans
+      tags:
+        - produce-plans
+    post:
+      description: >-
+        Starts PLANNED. It shows under My stocks → Incoming as your own produce until it's
+        harvested, and can go on the market right away (POST /offers with producePlanId).
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProducePlanRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProducePlan'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Plan a crop
+      tags:
+        - produce-plans
+  /api/produce-plans/{id}:
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProducePlanRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProducePlan'
+        '400':
+          description: >-
+            Validation failed, the crop is harvested, or it's on the market and the change doesn't
+            fit the offer.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: Not one of your produce plans.
+      security:
+        - agrisync_session: []
+      summary: Change a produce plan's details
+      tags:
+        - produce-plans
+    delete:
+      description: Only while no one has requested it on the market. Its offers are deleted too.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          description: Harvested, or someone has requested it.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: Not one of your produce plans.
+      security:
+        - agrisync_session: []
+      summary: Delete a produce plan
+      tags:
+        - produce-plans
+  /api/produce-plans/{id}/status:
+    post:
+      description: >-
+        PLANNED, PLANTED and GROWING can move back and forth. HARVESTED puts the harvest into your
+        stock as a lot awaiting its quality check (it then flows like any stock: orders, market) and
+        is final. FAILED closes its offers on the market; accepted requests stay as orders.
+      operationId: setStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProducePlanStatusRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProducePlan'
+        '400':
+          description: Validation failed, or the crop is already harvested.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: Not one of your produce plans.
+        '409':
+          description: The crop was harvested meanwhile.
+      security:
+        - agrisync_session: []
+      summary: Update the crop's status
+      tags:
+        - produce-plans
   /api/market/insights:
     get:
       description: >-
@@ -7257,12 +7415,13 @@ components:
             - PIECE
             - TRADE
             - SUPPLY
+            - PRODUCE
         id:
           type: string
           format: uuid
           description: >-
-            The offer request (PURCHASE), trade request (TRADE), order piece (PIECE) or supply
-            (SUPPLY).
+            The offer request (PURCHASE), trade request (TRADE), order piece (PIECE), supply
+            (SUPPLY) or produce plan (PRODUCE, suppliers' own crops).
         product:
           type: string
           example: Tomatoes
@@ -7290,7 +7449,9 @@ components:
             - PENDING
             - CONFIRMED
             - AGREED
-          description: 'PURCHASE / TRADE: ACCEPTED. PIECE: the piece''s status. SUPPLY: the supply''s status.'
+          description: >-
+            PURCHASE / TRADE: ACCEPTED. PIECE: the piece's status. SUPPLY: the supply's status.
+            PRODUCE: PENDING while planned, AGREED once planted or growing.
         orderId:
           type: string
           format: uuid
@@ -7309,6 +7470,14 @@ components:
           type: string
           nullable: true
           description: 'SUPPLY: the stock demand, e.g. "weekly from 2026-12-07".'
+        cropStatus:
+          type: string
+          enum:
+            - PLANNED
+            - PLANTED
+            - GROWING
+          nullable: true
+          description: 'PRODUCE: where the crop is.'
         notes:
           type: string
           nullable: true
@@ -7330,6 +7499,7 @@ components:
         - orderBuyer
         - demandId
         - demandLabel
+        - cropStatus
         - notes
     ReceiveStockRequest:
       type: object
@@ -7341,6 +7511,7 @@ components:
             - PIECE
             - TRADE
             - SUPPLY
+            - PRODUCE
         id:
           type: string
           format: uuid
@@ -7357,7 +7528,9 @@ components:
         quantity:
           type: number
           example: 48
-          description: 'STOCK: how much actually arrived (default: all of it). Can''t be more than was ordered.'
+          description: >-
+            STOCK: how much actually arrived (default: all of it). Can't be more than was ordered,
+            except PRODUCE: how much you harvested.
       description: >-
         Mark incoming supply received. STOCK: it becomes a lot (batch) in your stock, awaiting its
         quality check; a piece's lot is assigned straight to its order. DIRECT (pieces only): it
@@ -7385,6 +7558,273 @@ components:
         - lotId
         - lotCode
         - assigned
+    ProducePlanStatus:
+      type: string
+      enum:
+        - PLANNED
+        - PLANTED
+        - GROWING
+        - HARVESTED
+        - FAILED
+    ProducePlanLot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: LOT-20270301-AB12
+      description: The stock lot a harvest became.
+      required:
+        - id
+        - code
+    ProducePlanOffer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - OPEN
+            - CLOSED
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+        available:
+          type: number
+          description: What can still be requested.
+        taken:
+          type: number
+          description: Quantity in accepted requests.
+        pendingRequests:
+          type: number
+      description: A market post made from a produce plan.
+      required:
+        - id
+        - status
+        - quantity
+        - unitPrice
+        - available
+        - taken
+        - pendingRequests
+    ProducePlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your product of the same name, if you have one.
+        product:
+          type: string
+          example: Tomatoes
+        category:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          example: kg
+        expectedQuantity:
+          type: number
+        plantingDate:
+          type: string
+          format: date
+          nullable: true
+        harvestFrom:
+          type: string
+          format: date
+        harvestUntil:
+          type: string
+          format: date
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/ProducePlanStatus'
+        statusNote:
+          type: string
+          nullable: true
+        statusUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        harvestedQuantity:
+          type: number
+          nullable: true
+        harvestedAt:
+          type: string
+          format: date
+          nullable: true
+        lot:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ProducePlanLot'
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProducePlanOffer'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      description: A supplier's plan to grow a product, and where the crop is now.
+      required:
+        - id
+        - productId
+        - product
+        - category
+        - unit
+        - expectedQuantity
+        - plantingDate
+        - harvestFrom
+        - harvestUntil
+        - location
+        - notes
+        - status
+        - statusNote
+        - statusUpdatedAt
+        - harvestedQuantity
+        - harvestedAt
+        - lot
+        - offers
+        - createdAt
+        - updatedAt
+    CreateProducePlanRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Tomatoes
+          maxLength: 100
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        expectedQuantity:
+          type: number
+          example: 500
+          description: How much you expect to harvest (up to 3 decimals).
+        plantingDate:
+          type: string
+          example: '2026-12-10'
+          nullable: true
+          description: When you plan to plant it (YYYY-MM-DD).
+        harvestFrom:
+          type: string
+          example: '2027-03-01'
+          description: First day you expect to harvest (YYYY-MM-DD).
+        harvestUntil:
+          type: string
+          example: '2027-03-20'
+          nullable: true
+          description: Last day of the expected harvest (YYYY-MM-DD).
+        location:
+          type: string
+          example: North field
+          maxLength: 100
+          description: Field or plot.
+        notes:
+          type: string
+          maxLength: 500
+      description: What you plan to grow, how much, and when you expect to harvest it.
+      required:
+        - product
+        - unit
+        - expectedQuantity
+        - harvestFrom
+    UpdateProducePlanRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Tomatoes
+          maxLength: 100
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        expectedQuantity:
+          type: number
+          example: 500
+          description: How much you expect to harvest (up to 3 decimals).
+        plantingDate:
+          type: string
+          example: '2026-12-10'
+          nullable: true
+          description: When you plan to plant it (YYYY-MM-DD).
+        harvestFrom:
+          type: string
+          example: '2027-03-01'
+          description: First day you expect to harvest (YYYY-MM-DD).
+        harvestUntil:
+          type: string
+          example: '2027-03-20'
+          nullable: true
+          description: Last day of the expected harvest (YYYY-MM-DD).
+        location:
+          type: string
+          example: North field
+          maxLength: 100
+          description: Field or plot.
+        notes:
+          type: string
+          maxLength: 500
+      description: >-
+        Fields to change; omitted fields stay as they are. A harvested plan can't change, and its
+        unit can't change once it's on the market.
+    UpdateProducePlanStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/ProducePlanStatus'
+        note:
+          type: string
+          example: Flowering
+          maxLength: 200
+          description: A short update, shown with the status.
+        date:
+          type: string
+          example: '2026-12-10'
+          description: 'PLANTED: the day it was planted. HARVESTED: the day it was harvested. Default today.'
+        harvestedQuantity:
+          type: number
+          example: 480
+          description: 'HARVESTED: how much you harvested (default: the expected quantity).'
+      description: >-
+        Where the crop is now. PLANNED, PLANTED and GROWING can move back and forth; HARVESTED puts
+        the harvest into your stock as a lot (awaiting its quality check) and is final; FAILED
+        closes its offers on the market.
+      required:
+        - status
     MarketUnitTotal:
       type: object
       properties:
@@ -8403,6 +8843,11 @@ components:
           type: object
           allOf:
             - $ref: '#/components/schemas/OfferFromLot'
+        producePlanId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The produce plan it's selling before harvest (suppliers), if any.
         closedAt:
           type: string
           format: date-time
@@ -8439,6 +8884,7 @@ components:
         - pendingRequests
         - requests
         - fromLot
+        - producePlanId
         - closedAt
         - createdAt
         - updatedAt
@@ -8498,6 +8944,12 @@ components:
             Sellers and suppliers: one of your accepted stock requests (bought for your own stock)
             that you haven't listed yet. Links the new offer to it; same unit, and the quantity
             can't be more than you bought.
+        producePlanId:
+          type: string
+          format: uuid
+          description: >-
+            Suppliers: one of your produce plans that isn't harvested or failed, to sell it before
+            it's harvested. Same unit, and the quantity can't be more than you expect to grow.
       description: Produce you have and want to sell.
       required:
         - product

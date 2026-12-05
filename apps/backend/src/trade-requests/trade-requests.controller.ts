@@ -27,9 +27,9 @@ import { TradeRequestsService } from "./trade-requests.service.js";
 @ApiTags("trade-requests")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a seller." })
+@ApiForbiddenResponse({ description: "Signed in as an admin." })
 @UseGuards(AuthGuard)
-@Roles("SELLER")
+@Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("trade-requests")
 export class TradeRequestsController {
   constructor(private readonly service: TradeRequestsService) {}

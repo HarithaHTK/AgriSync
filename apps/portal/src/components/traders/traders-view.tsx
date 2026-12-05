@@ -68,7 +68,7 @@ function DealsCell({ d }: { d: TraderDeals }) {
 }
 
 /**
- * The seller's traders: everyone they buy stock from or sell stock to, with deals and amounts each way. AgriSync
+ * Your traders: everyone you buy stock from or sell stock to, with deals and amounts each way. AgriSync
  * users they dealt with are added automatically; add others by hand or from a CSV, and download the list.
  */
 export function TradersView({ traders }: { traders: Trader[] }) {

@@ -6,7 +6,7 @@ import { DataTable } from "primereact/datatable";
 import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
 import type { ReactNode } from "react";
-import { formatLkr, type SellerOrder } from "@/lib/types";
+import { formatLkr, type SellerOrder, type TraderPortalPath } from "@/lib/types";
 import { SectionCard } from "../section-card";
 import { formatQty } from "../supply-demand/demand-utils";
 import { roundMoney as money, type SalesProductRow as ProductRow, type SalesSum as Sum, summarizeSales } from "./sales-summary";
@@ -15,7 +15,7 @@ import { roundMoney as money, type SalesProductRow as ProductRow, type SalesSum 
  * A seller's sales: what delivered orders earned and cost (supplier pieces and stock from lots), the margin, what open
  * orders are worth and how much of them isn't covered yet, by product and by market vs off-market. From their orders.
  */
-export function SellerSalesPanel({ orders }: { orders: SellerOrder[] }) {
+export function SellerSalesPanel({ orders, basePath = "/seller" }: { orders: SellerOrder[]; basePath?: TraderPortalPath }) {
   const { count, delivered, open, uncovered, bySource, byProduct: rows, marginPct } = summarizeSales(orders);
   if (count === 0) {
     return (
@@ -51,7 +51,7 @@ export function SellerSalesPanel({ orders }: { orders: SellerOrder[] }) {
           note={
             <>
               {open.orders} to deliver{uncovered ? ` · ${uncovered} not fully covered` : ""} ·{" "}
-              <Link href="/seller/produce?tab=outgoing" className="no-underline">
+              <Link href={`${basePath}/produce?tab=outgoing`} className="no-underline">
                 Outgoing
               </Link>
             </>

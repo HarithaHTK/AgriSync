@@ -40,9 +40,9 @@ import { StockService } from "./stock.service.js";
 @ApiTags("stock")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller (some routes are for one of them only)." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier (some routes are for some of them only)." })
 @UseGuards(AuthGuard)
-@Roles("BUYER", "SELLER")
+@Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("stock")
 export class StockController {
   constructor(
@@ -222,7 +222,7 @@ export class StockController {
     return this.service.incoming(user);
   }
 
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @Get("insights")
   @ApiOperation({ summary: "How each product's stock behaved", description: "From all your lots and incoming supplies." })
   @ApiOkResponse({ type: [StockInsightDto] })
@@ -230,7 +230,7 @@ export class StockController {
     return this.service.insights(user);
   }
 
-  @Roles("BUYER", "SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @Get("finance")
   @ApiOperation({
     summary: "How money moves through your stock",
@@ -246,7 +246,7 @@ export class StockController {
   // ---- Sellers ----
 
   @Get("seller/incoming")
-  @Roles("SELLER")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Supply on its way to you",
     description: "Accepted purchases for your stock not received yet, and suppliers' pieces of your orders not received yet, soonest first.",
@@ -257,7 +257,7 @@ export class StockController {
   }
 
   @Post("seller/receive")
-  @Roles("SELLER")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Receive incoming supply",
     description:

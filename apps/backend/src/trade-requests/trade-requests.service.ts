@@ -124,6 +124,10 @@ export class TradeRequestsService {
       if (v.forStock || v.targetOrderId || v.demandId) throw new BadRequestException("A selling request isn't for an order, a demand or your stock.");
       return;
     }
+    // Buyers buy only for their demands: accepted, it becomes a supply on the demand.
+    if (seller.role === "BUYER" && (v.forStock || v.targetOrderId || !v.demandId)) {
+      throw new BadRequestException("Choose which of your demands it's for.");
+    }
     if ([v.forStock, !!v.targetOrderId, !!v.demandId].filter(Boolean).length !== 1) {
       throw new BadRequestException("Choose whether it's for one of your orders, one of your stock demands, or your stock.");
     }

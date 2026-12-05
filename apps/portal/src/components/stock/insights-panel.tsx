@@ -7,7 +7,7 @@ import { Message } from "primereact/message";
 import { SelectButton } from "primereact/selectbutton";
 import { Tag } from "primereact/tag";
 import { type ReactNode, useState } from "react";
-import { formatLkr, type StockFinance, type StockFinanceIncoming, type StockFinanceLot, type StockFinanceProduct, type StockMoneySplit } from "@/lib/types";
+import { formatLkr, type StockFinance, type StockFinanceIncoming, type StockFinanceLot, type StockFinanceProduct, type StockMoneySplit, type Viewer } from "@/lib/types";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { STATE_LABELS, STATE_SEVERITY } from "./stock-utils";
@@ -35,14 +35,14 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / who
  * The buyer's Insights page: how money moves through the stock. Totals up top (paid, to pay, wasted, earned), a bar of
  * where the money paid went, then the breakdown by product, by lot (filter kept in `?view=`) and for incoming supplies.
  */
-export function InsightsPanel({ finance, viewer = "BUYER" }: { finance: StockFinance | null; viewer?: "BUYER" | "SELLER" }) {
+export function InsightsPanel({ finance, viewer = "BUYER" }: { finance: StockFinance | null; viewer?: Viewer }) {
   if (!finance) return <Message severity="error" text="Could not load your insights." className="w-full justify-content-start" />;
   if (finance.lots.length === 0 && finance.incoming.length === 0) {
     return (
       <Message
         severity="info"
         text={
-          viewer === "SELLER"
+          viewer !== "BUYER"
             ? "No stock yet. Once you buy stock (My requests) or add supplies to your stock demands (Supply & demand), what it costs, waste and market sales show up here."
             : "No stock yet. Once supplies are accepted under Supply & demand, what they cost, waste and market sales show up here."
         }

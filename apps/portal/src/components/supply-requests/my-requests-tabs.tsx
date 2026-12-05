@@ -28,9 +28,8 @@ const SIDES: { label: string; value: MyRequestTab; icon: string }[] = [
 ];
 
 /**
- * My requests. Buyers and suppliers: two tabs, Selling (requests to supply buyers' demands and others' orders, sent from
- * the feed) and Buying (requests to gain stock from offers). Sellers: two tabs, On market and Off market (requests with
- * their traders), each switching between Selling and Buying.
+ * My requests: two tabs, On market (requests sent on the market) and Off market (requests with their traders), each
+ * switching between Selling and Buying. Without `offMarket`, just Selling and Buying on the market.
  */
 export function MyRequestsTabs({
   basePath,
@@ -43,11 +42,11 @@ export function MyRequestsTabs({
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: "/dashboard" | "/seller" | "/supplier";
   initialTab: MyRequestTab;
-  /** Sellers: On market or Off market. */
+  /** On market or Off market (when `offMarket` is given). */
   initialPlace?: RequestPlace;
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
-  /** Sellers: their off-market requests, and what the forms pick from. Left out for buyers and suppliers. */
+  /** Off-market requests with traders, and what the forms pick from (buyers buy only for their demands). */
   offMarket?: { requests: TradeRequest[]; traders: Trader[]; products: Product[]; orders: SellerOrder[]; demands: Demand[] };
 }) {
   const router = useRouter();
@@ -110,13 +109,13 @@ export function MyRequestsTabs({
           </>
         }
         emptyMessage={offerRequests.length ? "No requests match this filter." : "No requests yet. Find stock or produce in the Market and choose “Request”."}
-        link={offMarket ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
+        link={offMarket && !isBuyer ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
         onChanged={notify}
       />
     </>
   );
 
-  // Buyers and suppliers: Selling | Buying, as before.
+  // Without off-market requests: Selling | Buying.
   if (!offMarket) {
     return (
       <>
@@ -130,7 +129,7 @@ export function MyRequestsTabs({
     );
   }
 
-  // Sellers: On market | Off market, each with Selling / Buying.
+  // On market | Off market, each with Selling / Buying.
   const placeCount = (p: RequestPlace) => rowsOf(p, "selling").length + rowsOf(p, "buying").length;
   const placePending = (p: RequestPlace) => pendingOf(rowsOf(p, "selling")) + pendingOf(rowsOf(p, "buying"));
   return (
@@ -177,6 +176,7 @@ export function MyRequestsTabs({
           products={offMarket.products}
           orders={offMarket.orders}
           demands={offMarket.demands}
+          basePath={basePath}
           onChanged={notify}
           onError={fail}
         />

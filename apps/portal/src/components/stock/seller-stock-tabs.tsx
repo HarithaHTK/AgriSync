@@ -6,7 +6,7 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { SellerIncoming, SellerOrder, StockLot, WasteRecord } from "@/lib/types";
+import type { SellerIncoming, SellerOrder, StockLot, TraderPortalPath, WasteRecord } from "@/lib/types";
 import { formatQty } from "../supply-demand/demand-utils";
 import { DiscardDialog, InspectionDialog, SellLotDialog, WasteDialog } from "./lot-dialogs";
 import { LotsTable } from "./lots-table";
@@ -31,6 +31,7 @@ export function SellerStockTabs({
   market,
   offerCount,
   pendingOfferRequests,
+  basePath = "/seller",
 }: {
   initialTab: SellerStockTab;
   lots: StockLot[];
@@ -42,6 +43,8 @@ export function SellerStockTabs({
   market: ReactNode;
   offerCount: number;
   pendingOfferRequests: number;
+  /** The portal the links point into. */
+  basePath?: TraderPortalPath;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -99,19 +102,24 @@ export function SellerStockTabs({
       )}
       {tab === "incoming" && (
         <SellerIncomingPanel
+          basePath={basePath}
           incoming={incoming}
           onReceived={async (result, item) => {
             if (!result.lotCode) return done(`Received ${item.product} from ${item.supplierName}. It goes to the buyer with the order.`);
             const assigned = result.assigned > 0 ? ` ${formatQty(result.assigned)} ${item.unit} of it is assigned to the order (Outgoing).` : "";
-            done(`Received ${item.product} into stock as ${result.lotCode}.${assigned} Record its quality check now.`);
+            done(
+              item.kind === "PRODUCE"
+                ? `Harvested ${item.product} into stock as ${result.lotCode}. Record its quality check now.`
+                : `Received ${item.product} into stock as ${result.lotCode}.${assigned} Record its quality check now.`,
+            );
             // Straight to the quality check of the new lot.
             const lot = await apiRequest<StockLot>("GET", `/api/stock/lots/by-code/${encodeURIComponent(result.lotCode)}`);
             if (lot.ok) setModal({ kind: "inspect", lot: lot.data });
           }}
         />
       )}
-      {tab === "outgoing" && <SellerOutgoingPanel orders={orders} state="OUTGOING" onChanged={done} onError={failed} />}
-      {tab === "released" && <SellerOutgoingPanel orders={orders} state="RELEASED" onChanged={done} onError={failed} />}
+      {tab === "outgoing" && <SellerOutgoingPanel basePath={basePath} orders={orders} state="OUTGOING" onChanged={done} onError={failed} />}
+      {tab === "released" && <SellerOutgoingPanel basePath={basePath} orders={orders} state="RELEASED" onChanged={done} onError={failed} />}
       {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
 

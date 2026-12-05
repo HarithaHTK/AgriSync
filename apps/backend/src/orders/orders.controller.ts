@@ -43,7 +43,7 @@ export class OrdersController {
   }
 
   @Post()
-  @Roles("SELLER")
+  @Roles("SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Add an off-market order",
     description:
@@ -129,7 +129,7 @@ export class OrdersController {
   // ---- Stock from the seller's own lots ----
 
   @Post(":id/stock/preview")
-  @Roles("SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Check which of your lots would cover (part of) an order",
     description:
@@ -148,7 +148,7 @@ export class OrdersController {
   }
 
   @Post(":id/stock")
-  @Roles("SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "Assign stock from your lots to an order",
     description:
@@ -168,7 +168,7 @@ export class OrdersController {
   }
 
   @Post(":id/stock/:allocationId/cancel")
-  @Roles("SELLER")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Take assigned stock back into your lots", description: "Only while the order isn't delivered or cancelled. Returns the updated order." })
   @ApiCreatedResponse({ type: OrderDto })
   @ApiBadRequestResponse({ description: "The order is delivered or cancelled." })

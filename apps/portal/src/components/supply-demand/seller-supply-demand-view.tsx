@@ -26,6 +26,7 @@ import {
   type SupplyRequest,
   type Trader,
   type TradeRequest,
+  type TraderPortalPath,
 } from "@/lib/types";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { AssignStockDialog } from "../orders/assign-stock-dialog";
@@ -96,6 +97,7 @@ export function SellerSupplyDemandView({
   traders,
   products,
   sellerName,
+  basePath = "/seller",
 }: {
   initialTab: SellerSdTab;
   orders: SellerOrder[];
@@ -111,6 +113,8 @@ export function SellerSupplyDemandView({
   traders: Trader[];
   products: Product[];
   sellerName: string;
+  /** The portal the links point into. */
+  basePath?: TraderPortalPath;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -216,7 +220,7 @@ export function SellerSupplyDemandView({
   const productCell = (r: Row) => (
     <span className="flex flex-column gap-1">
       {r.order ? (
-        <Link href={`/seller/orders/${r.order.id}`} className="font-medium no-underline">
+        <Link href={`${basePath}/orders/${r.order.id}`} className="font-medium no-underline">
           {r.product} for {r.order.buyerName}
         </Link>
       ) : (
@@ -259,7 +263,7 @@ export function SellerSupplyDemandView({
           title="What you need to supply"
           actions={
             <>
-              <Link href="/seller/orders">
+              <Link href={`${basePath}/orders`}>
                 <Button type="button" label="Orders" icon="pi pi-box" outlined size="small" />
               </Link>
               <Button type="button" label="New stock demand" icon="pi pi-plus" size="small" onClick={() => setModal({ kind: "demand" })} />
@@ -290,7 +294,7 @@ export function SellerSupplyDemandView({
                     <Button type="button" icon="pi pi-trash" text rounded severity="danger" aria-label="Delete" onClick={() => setModal({ kind: "deleteDemand", demand: r.demand! })} />
                   </span>
                 ) : (
-                  <Link href={`/seller/orders/${r.order!.id}`}>
+                  <Link href={`${basePath}/orders/${r.order!.id}`}>
                     <Button type="button" label="Open" icon="pi pi-arrow-right" iconPos="right" text size="small" />
                   </Link>
                 )
@@ -355,7 +359,7 @@ export function SellerSupplyDemandView({
                 header={<span className="p-hidden-accessible">Actions</span>}
                 align="right"
                 body={(r: SupplyRequest) => (
-                  <Link href={`/seller/orders/${r.targetOrderId}`}>
+                  <Link href={`${basePath}/orders/${r.targetOrderId}`}>
                     <Button type="button" label="Review on the order" icon="pi pi-arrow-right" iconPos="right" text size="small" />
                   </Link>
                 )}
@@ -469,7 +473,7 @@ export function SellerSupplyDemandView({
             <Button type="button" label="Add supplier" icon="pi pi-plus" size="small" outlined onClick={() => setModal({ kind: "piece", order: o })} disabled={o.unassigned <= 0} />
             <Button type="button" label="Assign from stock" icon="pi pi-box" size="small" outlined onClick={() => setModal({ kind: "assign", order: o })} disabled={o.unassigned <= 0} />
             <Button type="button" label="New buying request" icon="pi pi-send" size="small" outlined onClick={() => setModal({ kind: "buy", preset: { orderId: o.id } })} disabled={o.unassigned <= 0} />
-            <Link href={`/seller/orders/${o.id}`}>
+            <Link href={`${basePath}/orders/${o.id}`}>
               <Button type="button" label={o.post ? "Market post" : "Add to market"} icon="pi pi-megaphone" size="small" text />
             </Link>
           </div>

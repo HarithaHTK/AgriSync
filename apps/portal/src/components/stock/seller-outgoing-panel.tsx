@@ -8,7 +8,7 @@ import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
-import type { OrderStock, OrderStockLine, SellerOrder } from "@/lib/types";
+import type { OrderStock, OrderStockLine, SellerOrder, TraderPortalPath } from "@/lib/types";
 import { AssignProgress } from "../orders/assign-progress";
 import { AssignStockDialog } from "../orders/assign-stock-dialog";
 import { isOrderEditable, PIECE_STATUS_LABELS, PIECE_STATUS_SEVERITY } from "../orders/order-utils";
@@ -37,9 +37,12 @@ export function SellerOutgoingPanel({
   state,
   onChanged,
   onError,
+  basePath = "/seller",
 }: {
   orders: SellerOrder[];
   state: OutgoingState;
+  /** The portal the links point into. */
+  basePath?: TraderPortalPath;
   onChanged: (detail: string) => void;
   onError: (detail: string) => void;
 }) {
@@ -105,7 +108,7 @@ export function SellerOutgoingPanel({
           header="Order"
           body={(o: SellerOrder) => (
             <div className="flex flex-column gap-1 align-items-start">
-              <Link href={`/seller/orders/${o.id}`} className="font-medium no-underline">
+              <Link href={`${basePath}/orders/${o.id}`} className="font-medium no-underline">
                 {o.product} for {o.buyerName}
               </Link>
               {o.source === "MANUAL" && <Tag value="Off-market" icon="pi pi-user" severity="secondary" rounded className="text-xs" />}
