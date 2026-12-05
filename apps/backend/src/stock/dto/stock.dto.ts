@@ -546,7 +546,7 @@ export class StockFinanceDto {
 
 // ---- Seller stock ----
 
-export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE", "TRADE"] as const;
+export const SELLER_INCOMING_KINDS = ["PURCHASE", "PIECE", "TRADE", "SUPPLY"] as const;
 export type SellerIncomingKindName = (typeof SELLER_INCOMING_KINDS)[number];
 export const RECEIVE_MODES = ["STOCK", "DIRECT"] as const;
 export type ReceiveModeName = (typeof RECEIVE_MODES)[number];
@@ -555,21 +555,28 @@ export type ReceiveModeName = (typeof RECEIVE_MODES)[number];
   name: "SellerIncoming",
   description:
     "Supply a seller asked for that was accepted but hasn't been received yet: a purchase for their stock from the market " +
-    "(PURCHASE) or off-market from a trader (TRADE), or a supplier's piece of one of their orders (PIECE).",
+    "(PURCHASE) or off-market from a trader (TRADE), a supplier's piece of one of their orders (PIECE), or a supply on " +
+    "one of their stock demands (SUPPLY).",
 })
 export class SellerIncomingDto {
   @ApiProperty({ enum: SELLER_INCOMING_KINDS }) kind: SellerIncomingKindName;
-  @ApiProperty({ format: "uuid", description: "The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE)." }) id: string;
+  @ApiProperty({ format: "uuid", description: "The offer request (PURCHASE), trade request (TRADE), order piece (PIECE) or supply (SUPPLY)." })
+  id: string;
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ example: "kg" }) unit: string;
   @ApiProperty({ example: 50 }) quantity: number;
   @ApiProperty({ type: Number, nullable: true, description: "LKR per unit you pay, when known." }) unitPrice: number | null;
   @ApiProperty({ example: "Green Farm" }) supplierName: string;
   @ApiProperty({ format: "date", description: "Day it's due (to collect or be delivered)." }) date: string;
-  @ApiProperty({ enum: ["ACCEPTED", "PENDING", "CONFIRMED"], description: "PURCHASE / TRADE: ACCEPTED. PIECE: the piece's status." })
-  status: "ACCEPTED" | "PENDING" | "CONFIRMED";
+  @ApiProperty({
+    enum: ["ACCEPTED", "PENDING", "CONFIRMED", "AGREED"],
+    description: "PURCHASE / TRADE: ACCEPTED. PIECE: the piece's status. SUPPLY: the supply's status.",
+  })
+  status: "ACCEPTED" | "PENDING" | "CONFIRMED" | "AGREED";
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "PIECE: the order it's for." }) orderId: string | null;
   @ApiProperty({ type: String, nullable: true, description: "PIECE: who the order is for." }) orderBuyer: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "SUPPLY: the stock demand it's for." }) demandId: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "SUPPLY: the stock demand, e.g. \"weekly from 2026-12-07\"." }) demandLabel: string | null;
   @ApiProperty({ type: String, nullable: true }) notes: string | null;
 }
 
@@ -592,6 +599,13 @@ export class ReceiveStockDto {
   @ApiProperty({ enum: RECEIVE_MODES, default: "STOCK" })
   @IsIn(RECEIVE_MODES, { message: "Choose to store it in stock or deliver it directly." })
   mode: ReceiveModeName;
+
+  @ApiPropertyOptional({ example: 120, description: "SUPPLY: the unit price, if the supply has none yet (needed to mark it supplied)." })
+  @IsOptional()
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter the unit price (up to 2 decimals)." })
+  unitPrice?: number;
 
   @ApiPropertyOptional({ example: 48, description: "STOCK: how much actually arrived (default: all of it). Can't be more than was ordered." })
   @IsOptional()

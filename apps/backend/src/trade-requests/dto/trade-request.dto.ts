@@ -74,6 +74,39 @@ export class CreateTradeRequestDto {
   @IsOptional()
   @IsUUID("all", { message: "Choose one of your orders." })
   targetOrderId?: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "BUY: one of your stock demands (Supply & demand), in the same unit." })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your demands." })
+  demandId?: string;
+
+  @ApiPropertyOptional({ format: "uuid", description: "BUY for a demand split into portions: which portion." })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of the demand's portions." })
+  portionId?: string;
+}
+
+@ApiSchema({
+  name: "LinkRequestRequest",
+  description:
+    "Link an accepted stock purchase that hasn't been received yet to one of your orders (it becomes a supplier piece of " +
+    "it) or stock demands (it becomes a supply on it). Exactly one of orderId / demandId.",
+})
+export class LinkRequestDto {
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your orders." })
+  orderId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your demands." })
+  demandId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of the demand's portions." })
+  portionId?: string;
 }
 
 @ApiSchema({ name: "UpdateTradeRequestRequest", description: "Pending requests only. Direction can't change." })
@@ -121,6 +154,11 @@ export class TradeRequestDto {
   @ApiProperty({ description: "BUY: for your own stock." }) forStock: boolean;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY: the order it's for." }) targetOrderId: string | null;
   @ApiProperty({ type: String, nullable: true, description: "BUY: who the target order is for." }) targetOrderBuyer: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY: the stock demand it's for." }) demandId: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true }) portionId: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "BUY: the stock demand, e.g. \"Tomatoes · week of 2026-12-07\"." }) demandLabel: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY for a demand, accepted: the supply it became." })
+  supplyId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "SELL, accepted: the order it became." }) orderId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY for an order, accepted: the piece it became." })
   pieceId: string | null;

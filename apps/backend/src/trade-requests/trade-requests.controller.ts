@@ -16,6 +16,7 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
 import {
   CreateTradeRequestDto,
+  LinkRequestDto,
   ListTradeRequestsQueryDto,
   RejectTradeRequestDto,
   TradeRequestDto,
@@ -70,6 +71,20 @@ export class TradeRequestsController {
   @ApiConflictResponse({ description: "Already decided." })
   accept(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string): Promise<TradeRequestDto> {
     return this.service.accept(user, id);
+  }
+
+  @Post(":id/link")
+  @ApiOperation({
+    summary: "Link an accepted purchase for stock to an order or stock demand",
+    description:
+      "For goods not received yet. To an order: it becomes a confirmed supplier piece of it. To a stock demand: it becomes " +
+      "a pending supply on it. Received goods: assign their batch from stock instead.",
+  })
+  @ApiCreatedResponse({ type: TradeRequestDto })
+  @ApiBadRequestResponse({ description: "Not an accepted purchase for stock, already received, or the order or demand can't take it." })
+  @ApiNotFoundResponse({ description: "Request not found." })
+  link(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: LinkRequestDto): Promise<TradeRequestDto> {
+    return this.service.link(user, id, dto);
   }
 
   @Post(":id/reject")

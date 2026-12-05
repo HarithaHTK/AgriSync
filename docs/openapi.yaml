@@ -1169,6 +1169,47 @@ paths:
       summary: Record that the trader agreed
       tags:
         - trade-requests
+  /api/trade-requests/{id}/link:
+    post:
+      description: >-
+        For goods not received yet. To an order: it becomes a confirmed supplier piece of it. To a
+        stock demand: it becomes a pending supply on it. Received goods: assign their batch from
+        stock instead.
+      operationId: link
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradeRequest'
+        '400':
+          description: >-
+            Not an accepted purchase for stock, already received, or the order or demand can't take
+            it.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a seller.
+        '404':
+          description: Request not found.
+      security:
+        - agrisync_session: []
+      summary: Link an accepted purchase for stock to an order or stock demand
+      tags:
+        - trade-requests
   /api/trade-requests/{id}/reject:
     post:
       operationId: reject
@@ -1607,7 +1648,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: List your demands
@@ -1638,7 +1679,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Add a daily, weekly or monthly demand
@@ -1671,7 +1712,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such demand of yours.
       security:
@@ -1694,7 +1735,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such demand of yours.
       security:
@@ -1728,7 +1769,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: List supplies recorded against your demands
@@ -1761,7 +1802,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
       security:
         - agrisync_session: []
       summary: Record an expected supply against a demand
@@ -1796,7 +1837,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such supply of yours.
       security:
@@ -1819,7 +1860,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such supply of yours.
       security:
@@ -1858,7 +1899,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Signed in, but not a buyer.
+          description: Signed in, but not a buyer or seller.
         '404':
           description: No such supply of yours.
       security:
@@ -3321,6 +3362,80 @@ paths:
       summary: Withdraw one of your pending requests
       tags:
         - produce offers
+  /api/offer-requests/{id}/target:
+    patch:
+      description: >-
+        Sellers: one of your orders, one of your stock demands, or your stock. Buyers: another of
+        your demands. Re-checked like a new request.
+      operationId: retarget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetargetOfferRequestRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferRequest'
+        '400':
+          description: Not pending, or the order or demand can't take it.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such request of yours.
+      security:
+        - agrisync_session: []
+      summary: Change what a pending request is for
+      tags:
+        - produce offers
+  /api/offer-requests/{id}/link:
+    post:
+      description: >-
+        For goods not received yet. To an order: it becomes a confirmed supplier piece of it. To a
+        stock demand: a pending supply on it. Received goods: assign their batch from stock instead.
+      operationId: link
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkOfferRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferRequest'
+        '400':
+          description: >-
+            Not an accepted purchase for stock, already received, or the order or demand can't take
+            it.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such request of yours.
+      security:
+        - agrisync_session: []
+      summary: Link an accepted purchase for stock to an order or stock demand
+      tags:
+        - produce offers
   /api/offer-requests/{id}/accept:
     post:
       description: >-
@@ -4363,6 +4478,24 @@ components:
           type: string
           nullable: true
           description: 'BUY: who the target order is for.'
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'BUY: the stock demand it''s for.'
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        demandLabel:
+          type: string
+          nullable: true
+          description: 'BUY: the stock demand, e.g. "Tomatoes · week of 2026-12-07".'
+        supplyId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'BUY for a demand, accepted: the supply it became.'
         orderId:
           type: string
           format: uuid
@@ -4402,6 +4535,10 @@ components:
         - forStock
         - targetOrderId
         - targetOrderBuyer
+        - demandId
+        - portionId
+        - demandLabel
+        - supplyId
         - orderId
         - pieceId
         - receivedAt
@@ -4457,6 +4594,14 @@ components:
           type: string
           format: uuid
           description: 'BUY: one of your open orders, in the same unit.'
+        demandId:
+          type: string
+          format: uuid
+          description: 'BUY: one of your stock demands (Supply & demand), in the same unit.'
+        portionId:
+          type: string
+          format: uuid
+          description: 'BUY for a demand split into portions: which portion.'
       description: >-
         An off-market request with one of your traders. SELL: you offer to supply them (needs
         unitPrice); when they agree, mark it accepted and it becomes an order. BUY: you ask them for
@@ -4514,7 +4659,31 @@ components:
           type: string
           format: uuid
           description: 'BUY: one of your open orders, in the same unit.'
+        demandId:
+          type: string
+          format: uuid
+          description: 'BUY: one of your stock demands (Supply & demand), in the same unit.'
+        portionId:
+          type: string
+          format: uuid
+          description: 'BUY for a demand split into portions: which portion.'
       description: Pending requests only. Direction can't change.
+    LinkRequestRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        portionId:
+          type: string
+          format: uuid
+      description: >-
+        Link an accepted stock purchase that hasn't been received yet to one of your orders (it
+        becomes a supplier piece of it) or stock demands (it becomes a supply on it). Exactly one of
+        orderId / demandId.
     RejectTradeRequestRequest:
       type: object
       properties:
@@ -7083,10 +7252,13 @@ components:
             - PURCHASE
             - PIECE
             - TRADE
+            - SUPPLY
         id:
           type: string
           format: uuid
-          description: The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE).
+          description: >-
+            The offer request (PURCHASE), trade request (TRADE), order piece (PIECE) or supply
+            (SUPPLY).
         product:
           type: string
           example: Tomatoes
@@ -7113,7 +7285,8 @@ components:
             - ACCEPTED
             - PENDING
             - CONFIRMED
-          description: 'PURCHASE / TRADE: ACCEPTED. PIECE: the piece''s status.'
+            - AGREED
+          description: 'PURCHASE / TRADE: ACCEPTED. PIECE: the piece''s status. SUPPLY: the supply''s status.'
         orderId:
           type: string
           format: uuid
@@ -7123,13 +7296,22 @@ components:
           type: string
           nullable: true
           description: 'PIECE: who the order is for.'
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'SUPPLY: the stock demand it''s for.'
+        demandLabel:
+          type: string
+          nullable: true
+          description: 'SUPPLY: the stock demand, e.g. "weekly from 2026-12-07".'
         notes:
           type: string
           nullable: true
       description: >-
         Supply a seller asked for that was accepted but hasn't been received yet: a purchase for
-        their stock from the market (PURCHASE) or off-market from a trader (TRADE), or a supplier's
-        piece of one of their orders (PIECE).
+        their stock from the market (PURCHASE) or off-market from a trader (TRADE), a supplier's
+        piece of one of their orders (PIECE), or a supply on one of their stock demands (SUPPLY).
       required:
         - kind
         - id
@@ -7142,6 +7324,8 @@ components:
         - status
         - orderId
         - orderBuyer
+        - demandId
+        - demandLabel
         - notes
     ReceiveStockRequest:
       type: object
@@ -7152,6 +7336,7 @@ components:
             - PURCHASE
             - PIECE
             - TRADE
+            - SUPPLY
         id:
           type: string
           format: uuid
@@ -7161,6 +7346,10 @@ components:
             - STOCK
             - DIRECT
           default: STOCK
+        unitPrice:
+          type: number
+          example: 120
+          description: 'SUPPLY: the unit price, if the supply has none yet (needed to mark it supplied).'
         quantity:
           type: number
           example: 48
@@ -8410,6 +8599,41 @@ components:
         - offerId
         - quantity
         - date
+    RetargetOfferRequestRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        portionId:
+          type: string
+          format: uuid
+        forStock:
+          type: boolean
+          description: 'Sellers: for your own stock.'
+      description: >-
+        Change what a pending request is for. Sellers: one of your orders (orderId), stock demands
+        (demandId, portionId for portions) or your stock (forStock). Buyers: another of your
+        demands.
+    LinkOfferRequestRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        demandId:
+          type: string
+          format: uuid
+        portionId:
+          type: string
+          format: uuid
+      description: >-
+        Link an accepted purchase for your stock that hasn't been received yet to one of your orders
+        (it becomes a supplier piece of it) or stock demands (it becomes a supply on it). Exactly
+        one of orderId / demandId.
     RejectOfferRequestRequest:
       type: object
       properties:

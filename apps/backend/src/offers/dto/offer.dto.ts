@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema, OmitType, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
@@ -22,6 +22,58 @@ export type OfferRequesterRole = (typeof REQUESTER_ROLES)[number];
 /** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
 const REQUEST_PURPOSES = ["DEMAND", "ORDER", "STOCK"] as const;
 export type OfferRequestPurpose = (typeof REQUEST_PURPOSES)[number];
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "RetargetOfferRequestRequest",
+  description:
+    "Change what a pending request is for. Sellers: one of your orders (orderId), stock demands (demandId, portionId " +
+    "for portions) or your stock (forStock). Buyers: another of your demands.",
+})
+export class RetargetOfferRequestDto {
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your orders." })
+  orderId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your demands." })
+  demandId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of the demand's portions." })
+  portionId?: string;
+
+  @ApiPropertyOptional({ description: "Sellers: for your own stock." })
+  @IsOptional()
+  @IsBoolean({ message: "forStock must be true or false." })
+  forStock?: boolean;
+}
+
+@ApiSchema({
+  name: "LinkOfferRequestRequest",
+  description:
+    "Link an accepted purchase for your stock that hasn't been received yet to one of your orders (it becomes a supplier " +
+    "piece of it) or stock demands (it becomes a supply on it). Exactly one of orderId / demandId.",
+})
+export class LinkOfferRequestDto {
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your orders." })
+  orderId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of your demands." })
+  demandId?: string;
+
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID("all", { message: "Choose one of the demand's portions." })
+  portionId?: string;
+}
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

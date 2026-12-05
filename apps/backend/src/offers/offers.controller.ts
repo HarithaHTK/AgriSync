@@ -23,6 +23,8 @@ import {
   RejectOfferRequestDto,
   SendOfferRequestDto,
   UpdateProduceOfferDto,
+  LinkOfferRequestDto,
+  RetargetOfferRequestDto,
 } from "./dto/offer.dto.js";
 import { OffersService } from "./offers.service.js";
 
@@ -170,6 +172,34 @@ export class OfferRequestsController {
   @ApiForbiddenResponse({ description: "Signed in, but not a buyer, seller or supplier." })
   withdraw(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<OfferRequestDto> {
     return this.service.withdraw(user, id);
+  }
+
+  @Patch(":id/target")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "Change what a pending request is for",
+    description: "Sellers: one of your orders, one of your stock demands, or your stock. Buyers: another of your demands. Re-checked like a new request.",
+  })
+  @ApiOkResponse({ type: OfferRequestDto })
+  @ApiBadRequestResponse({ description: "Not pending, or the order or demand can't take it." })
+  @ApiNotFoundResponse({ description: "No such request of yours." })
+  retarget(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string, @Body() dto: RetargetOfferRequestDto): Promise<OfferRequestDto> {
+    return this.service.retarget(user, id, dto);
+  }
+
+  @Post(":id/link")
+  @Roles("SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "Link an accepted purchase for stock to an order or stock demand",
+    description:
+      "For goods not received yet. To an order: it becomes a confirmed supplier piece of it. To a stock demand: a pending " +
+      "supply on it. Received goods: assign their batch from stock instead.",
+  })
+  @ApiCreatedResponse({ type: OfferRequestDto })
+  @ApiBadRequestResponse({ description: "Not an accepted purchase for stock, already received, or the order or demand can't take it." })
+  @ApiNotFoundResponse({ description: "No such request of yours." })
+  link(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string, @Body() dto: LinkOfferRequestDto): Promise<OfferRequestDto> {
+    return this.service.link(user, id, dto);
   }
 
   // ---- Poster (buyer, seller or supplier) ----

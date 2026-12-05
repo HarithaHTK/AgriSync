@@ -5,15 +5,17 @@ import { buyerProblemOf, orderTerms } from "../common/order-terms.js";
 import { FeedService } from "../feed/feed.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { OrdersService } from "../orders/orders.service.js";
+import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { milli } from "../supply-demand/demand.mapper.js";
 import { TARGET_ORDER_INCLUDE, unassignedOf } from "../supply-requests/supply-requests.service.js";
-import type { CreateTradeRequestDto, ListTradeRequestsQueryDto, TradeRequestDto, UpdateTradeRequestDto } from "./dto/trade-request.dto.js";
+import type { CreateTradeRequestDto, LinkRequestDto, ListTradeRequestsQueryDto, TradeRequestDto, UpdateTradeRequestDto } from "./dto/trade-request.dto.js";
 
 const INCLUDE = {
   trader: { select: { id: true, name: true, phone: true } },
   targetOrder: { include: { request: { select: { buyer: { select: { firstName: true, lastName: true } } } }, trader: { select: { name: true } } } },
   stockLot: { select: { code: true } },
+  demand: { select: { productName: true, period: true, periodStart: true } },
 } as const satisfies Prisma.TradeRequestInclude;
 type Row = Prisma.TradeRequestGetPayload<{ include: typeof INCLUDE }>;
 
@@ -39,6 +41,10 @@ const toDto = (r: Row): TradeRequestDto => ({
       ? `${r.targetOrder.request.buyer.firstName} ${r.targetOrder.request.buyer.lastName}`.trim()
       : (r.targetOrder.trader?.name ?? null)
     : null,
+  demandId: r.demandId,
+  portionId: r.portionId,
+  demandLabel: r.demand ? `${r.demand.productName} · ${r.demand.period.toLowerCase()} from ${toIso(r.demand.periodStart)}` : null,
+  supplyId: r.supplyId,
   orderId: r.orderId,
   pieceId: r.pieceId,
   receivedAt: r.receivedAt?.toISOString() ?? null,
@@ -58,6 +64,7 @@ export class TradeRequestsService {
     private readonly orders: OrdersService,
     private readonly feed: FeedService,
     private readonly offers: OfferSyncService,
+    private readonly supplyDemand: SupplyDemandService,
   ) {}
 
   async list(seller: User, query: ListTradeRequestsQueryDto): Promise<TradeRequestDto[]> {
@@ -96,18 +103,32 @@ export class TradeRequestsService {
   private async check(
     db: Prisma.TransactionClient,
     seller: User,
-    v: { direction: "SELL" | "BUY"; traderId: string; unit: string; quantity: number; unitPrice: number | null; date: string; forStock: boolean; targetOrderId: string | null },
+    v: {
+      direction: "SELL" | "BUY";
+      traderId: string;
+      unit: string;
+      quantity: number;
+      unitPrice: number | null;
+      date: string;
+      forStock: boolean;
+      targetOrderId: string | null;
+      demandId: string | null;
+      portionId: string | null;
+    },
   ) {
     if (!isRealDate(v.date)) throw new BadRequestException("Choose a valid date.");
     const trader = await db.trader.findFirst({ where: { id: v.traderId, ownerId: seller.id }, select: { id: true } });
     if (!trader) throw new BadRequestException("Choose one of your traders.");
     if (v.direction === "SELL") {
       if (v.unitPrice === null) throw new BadRequestException("Enter the unit price they'll pay.");
-      if (v.forStock || v.targetOrderId) throw new BadRequestException("A selling request isn't for an order or your stock.");
+      if (v.forStock || v.targetOrderId || v.demandId) throw new BadRequestException("A selling request isn't for an order, a demand or your stock.");
       return;
     }
-    if (v.forStock === !!v.targetOrderId) throw new BadRequestException("Choose whether it's for one of your orders or for your stock.");
+    if ([v.forStock, !!v.targetOrderId, !!v.demandId].filter(Boolean).length !== 1) {
+      throw new BadRequestException("Choose whether it's for one of your orders, one of your stock demands, or your stock.");
+    }
     if (v.targetOrderId) await this.targetOrder(db, seller, v.targetOrderId, v.unit, v.quantity);
+    if (v.demandId) await this.supplyDemand.checkDemandTarget(db, seller.id, { demandId: v.demandId, portionId: v.portionId, unit: v.unit, quantity: v.quantity });
   }
 
   async create(seller: User, dto: CreateTradeRequestDto): Promise<TradeRequestDto> {
@@ -120,6 +141,8 @@ export class TradeRequestsService {
       date: dto.date,
       forStock: dto.direction === "BUY" && !!dto.forStock,
       targetOrderId: dto.direction === "BUY" ? (dto.targetOrderId ?? null) : null,
+      demandId: dto.direction === "BUY" ? (dto.demandId ?? null) : null,
+      portionId: dto.direction === "BUY" ? (dto.portionId ?? null) : null,
     };
     await this.check(this.prisma, seller, v);
     const row = await this.prisma.tradeRequest.create({
@@ -135,6 +158,8 @@ export class TradeRequestsService {
         notes: dto.notes ?? null,
         forStock: v.forStock,
         targetOrderId: v.targetOrderId,
+        demandId: v.demandId,
+        portionId: v.portionId,
       },
       include: INCLUDE,
     });
@@ -144,7 +169,12 @@ export class TradeRequestsService {
   async update(seller: User, id: string, dto: UpdateTradeRequestDto): Promise<TradeRequestDto> {
     const r = await this.find(this.prisma, seller, id);
     if (r.status !== "PENDING") throw new BadRequestException("Only pending requests can be edited.");
-    const forStock = dto.targetOrderId ? false : (dto.forStock ?? r.forStock);
+    // A new target replaces the old one: an order, a demand, or stock.
+    const retarget = dto.targetOrderId !== undefined || dto.demandId !== undefined || dto.forStock !== undefined;
+    const forStock = retarget ? !!dto.forStock && !dto.targetOrderId && !dto.demandId : r.forStock;
+    const targetOrderId = retarget ? (dto.targetOrderId ?? null) : r.targetOrderId;
+    const demandId = retarget ? (dto.demandId ?? null) : r.demandId;
+    const portionId = retarget ? (dto.portionId ?? null) : (dto.portionId ?? r.portionId);
     const v = {
       direction: r.direction,
       traderId: dto.traderId ?? r.traderId,
@@ -153,7 +183,9 @@ export class TradeRequestsService {
       unitPrice: dto.unitPrice !== undefined ? dto.unitPrice : (r.unitPrice?.toNumber() ?? null),
       date: dto.date ?? toIso(r.date),
       forStock: r.direction === "BUY" && forStock,
-      targetOrderId: r.direction === "BUY" && !forStock ? (dto.targetOrderId ?? r.targetOrderId) : null,
+      targetOrderId: r.direction === "BUY" ? targetOrderId : null,
+      demandId: r.direction === "BUY" ? demandId : null,
+      portionId: r.direction === "BUY" && demandId ? portionId : null,
     };
     await this.check(this.prisma, seller, v);
     const row = await this.prisma.tradeRequest.update({
@@ -168,6 +200,8 @@ export class TradeRequestsService {
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
         forStock: v.forStock,
         targetOrderId: v.targetOrderId,
+        demandId: v.demandId,
+        portionId: v.portionId,
       },
       include: INCLUDE,
     });
@@ -213,6 +247,67 @@ export class TradeRequestsService {
         await tx.tradeRequest.update({ where: { id }, data: { pieceId: piece.id } });
         await this.feed.syncOrder(tx, order.id);
         await this.offers.syncForOrder(tx, order.id);
+      } else if (r.demandId) {
+        const supplyId = await this.supplyDemand.createLinkedSupply(tx, seller.id, {
+          demandId: r.demandId,
+          portionId: r.portionId,
+          supplierName: r.trader.name,
+          traderId: r.traderId,
+          date: r.date,
+          quantity: r.quantity,
+          unitPrice: r.unitPrice,
+          notes: r.notes,
+        });
+        await tx.tradeRequest.update({ where: { id }, data: { supplyId } });
+      }
+      return toDto(await this.find(tx, seller, id));
+    });
+  }
+
+  /**
+   * Links an accepted purchase for stock that hasn't been received yet to one of the seller's orders (a confirmed piece
+   * from the trader) or stock demands (a pending supply from them). It's then no longer a purchase for stock.
+   */
+  async link(seller: User, id: string, dto: LinkRequestDto): Promise<TradeRequestDto> {
+    if (!!dto.orderId === !!dto.demandId) throw new BadRequestException("Choose one of your orders or one of your demands.");
+    return this.prisma.$transaction(async (tx) => {
+      const r = await this.find(tx, seller, id);
+      if (r.direction !== "BUY" || r.status !== "ACCEPTED" || !r.forStock) {
+        throw new BadRequestException("Only accepted purchases for your stock can be linked. Edit a pending request instead.");
+      }
+      if (r.receivedAt) throw new BadRequestException("It's already in your stock. Assign its batch to the order from stock instead.");
+      const { count } = await tx.tradeRequest.updateMany({ where: { id, forStock: true, receivedAt: null }, data: { forStock: false } });
+      if (count === 0) throw new ConflictException("This request changed meanwhile. Reload and try again.");
+      if (dto.orderId) {
+        const order = await this.targetOrder(tx, seller, dto.orderId, r.unit, r.quantity.toNumber());
+        const piece = await tx.orderPiece.create({
+          data: {
+            orderId: order.id,
+            traderId: r.traderId,
+            supplierName: r.trader.name,
+            supplierPhone: r.trader.phone,
+            quantity: r.quantity,
+            unitPrice: r.unitPrice,
+            date: r.date,
+            notes: r.notes,
+            status: "CONFIRMED",
+          },
+        });
+        await tx.tradeRequest.update({ where: { id }, data: { targetOrderId: order.id, pieceId: piece.id } });
+        await this.feed.syncOrder(tx, order.id);
+        await this.offers.syncForOrder(tx, order.id);
+      } else {
+        const supplyId = await this.supplyDemand.createLinkedSupply(tx, seller.id, {
+          demandId: dto.demandId!,
+          portionId: dto.portionId ?? null,
+          supplierName: r.trader.name,
+          traderId: r.traderId,
+          date: r.date,
+          quantity: r.quantity,
+          unitPrice: r.unitPrice,
+          notes: r.notes,
+        });
+        await tx.tradeRequest.update({ where: { id }, data: { demandId: dto.demandId!, portionId: dto.portionId ?? null, supplyId } });
       }
       return toDto(await this.find(tx, seller, id));
     });

@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { MARKET_ROLES, normalizeVisibleTo } from "../common/visible-to.js";
@@ -22,6 +23,8 @@ import type {
   ProduceOfferDto,
   SendOfferRequestDto,
   UpdateProduceOfferDto,
+  LinkOfferRequestDto,
+  RetargetOfferRequestDto,
 } from "./dto/offer.dto.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
@@ -61,7 +64,7 @@ const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && 
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : role === "BUYER" ? "BUYER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
 const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
-  r.forStock ? "STOCK" : r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
+  r.forStock ? "STOCK" : r.demandId || r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
 
 function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
   return {
@@ -146,6 +149,7 @@ export class OffersService {
     private readonly supplyRequests: SupplyRequestsService,
     private readonly sync: OfferSyncService,
     private readonly stockLots: StockLotsService,
+    private readonly supplyDemand: SupplyDemandService,
   ) {}
 
   // ---- Offers ----
@@ -351,12 +355,7 @@ export class OffersService {
       throw new BadRequestException(`The offer has ${available} ${offer.unit} available; request that much or less.`);
     }
 
-    const target =
-      user.role === "BUYER"
-        ? await this.demandTarget(user, offer, dto)
-        : dto.orderId
-          ? await this.orderTarget(user, offer, dto)
-          : this.stockTarget(dto);
+    const target = await this.targetFor(user, offer, dto);
 
     const duplicate = await this.prisma.offerRequest.findFirst({
       where: { requesterId: user.id, offerId: offer.id, status: "PENDING", ...target.match },
@@ -384,9 +383,19 @@ export class OffersService {
     return toRequestDto(created);
   }
 
-  /** A buyer's request goes against one of their demands (and portion), in the offer's unit, up to what's still needed. */
+  /**
+   * What a request is for. Buyers: one of their demands. Sellers: one of their orders, one of their stock demands, or
+   * their own stock. Suppliers: an order or stock.
+   */
+  private async targetFor(user: User, offer: OfferRow, dto: { orderId?: string; demandId?: string; portionId?: string; quantity: number }) {
+    const d = dto as SendOfferRequestDto;
+    if (user.role === "BUYER" || (user.role === "SELLER" && dto.demandId)) return this.demandTarget(user, offer, d);
+    return dto.orderId ? this.orderTarget(user, offer, d) : this.stockTarget(d);
+  }
+
+  /** A request against one of the requester's demands (and portion), in the offer's unit, up to what's still needed. */
   private async demandTarget(buyer: User, offer: OfferRow, dto: SendOfferRequestDto) {
-    if (dto.orderId) throw new BadRequestException("Buyers request against one of their demands, not an order.");
+    if (dto.orderId) throw new BadRequestException("Choose a demand or an order, not both.");
     if (!dto.demandId) throw new BadRequestException("Choose which of your demands this is for.");
     const row = await this.prisma.demand.findFirst({ where: { id: dto.demandId, userId: buyer.id }, include: DEMAND_INCLUDE });
     if (!row) throw new BadRequestException("Choose one of your demands.");
@@ -455,6 +464,96 @@ export class OffersService {
 
   async withdraw(user: User, id: string): Promise<OfferRequestDto> {
     return this.decide({ id, requesterId: user.id }, { status: "WITHDRAWN" });
+  }
+
+  /** Changes what a pending request is for (an order, a demand or stock), re-checking it like a new request. */
+  async retarget(user: User, id: string, dto: RetargetOfferRequestDto): Promise<OfferRequestDto> {
+    const req = await this.prisma.offerRequest.findFirst({ where: { id, requesterId: user.id } });
+    if (!req) throw new NotFoundException("No such request of yours.");
+    if (req.status !== "PENDING") throw new BadRequestException("Only pending requests can change what they're for.");
+    if (!req.offerId) throw new BadRequestException("The offer is gone; withdraw this request instead.");
+    const offer = await this.prisma.produceOffer.findUniqueOrThrow({ where: { id: req.offerId }, include: OFFER_INCLUDE });
+    if (user.role !== "BUYER" && [dto.forStock, !!dto.orderId, !!dto.demandId].filter(Boolean).length !== 1) {
+      throw new BadRequestException("Choose one of your orders, one of your stock demands, or your stock.");
+    }
+    const target = await this.targetFor(user, offer, {
+      orderId: dto.orderId,
+      demandId: dto.demandId,
+      portionId: dto.portionId,
+      quantity: req.quantity.toNumber(),
+    });
+    const updated = await this.prisma.offerRequest.update({
+      where: { id },
+      data: { orderId: null, demandId: null, portionId: null, portionDueDate: null, forStock: false, ...target.data },
+      include: OFFER_REQUEST_INCLUDE,
+    });
+    return toRequestDto(updated);
+  }
+
+  /**
+   * Links an accepted purchase for the seller's stock that hasn't been received yet to one of their orders (a confirmed
+   * piece from the poster) or stock demands (a pending supply from them). It keeps holding its quantity on the offer.
+   */
+  async link(user: User, id: string, dto: LinkOfferRequestDto): Promise<OfferRequestDto> {
+    if (!!dto.orderId === !!dto.demandId) throw new BadRequestException("Choose one of your orders or one of your demands.");
+    return this.prisma.$transaction(async (tx) => {
+      const req = await tx.offerRequest.findFirst({
+        where: { id, requesterId: user.id },
+        include: { poster: { select: { id: true, firstName: true, lastName: true, email: true } }, stockLot: { select: { id: true } } },
+      });
+      if (!req) throw new NotFoundException("No such request of yours.");
+      if (req.status !== "ACCEPTED" || !req.forStock) {
+        throw new BadRequestException("Only accepted purchases for your stock can be linked. Change a pending request instead.");
+      }
+      if (req.receivedAt || req.stockLot) throw new BadRequestException("It's already in your stock. Assign its batch to the order from stock instead.");
+      if (req.stockOfferId) throw new BadRequestException("You listed this purchase on the market, so it can't be linked.");
+      const { count } = await tx.offerRequest.updateMany({ where: { id, forStock: true, receivedAt: null }, data: { forStock: false } });
+      if (count === 0) throw new ConflictException("This request changed meanwhile. Reload and try again.");
+      const posterName = `${req.poster.firstName} ${req.poster.lastName}`.trim();
+
+      if (dto.orderId) {
+        const order = await tx.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: user.id }, include: TARGET_ORDER_INCLUDE });
+        if (!order) throw new BadRequestException("Choose one of your orders.");
+        if (order.status !== "IN_PROGRESS" && order.status !== "READY") throw new BadRequestException(`This order is ${order.status.toLowerCase()}; it can't take suppliers.`);
+        const terms = orderTerms(order);
+        if (buyerProblemOf(terms)) throw new BadRequestException("The buyer cancelled or removed this supply. Contact the buyer before sourcing more.");
+        if (terms.unit !== req.unit) throw new BadRequestException(`That order is in ${terms.unit}. Choose an order in ${req.unit}.`);
+        const open = unassignedOf(order);
+        if (milli(req.quantity.toNumber()) > milli(open)) {
+          throw new BadRequestException(`Only ${open} ${terms.unit} of this order is left to assign.`);
+        }
+        await tx.orderPiece.create({
+          data: {
+            orderId: order.id,
+            supplierUserId: req.posterId,
+            supplierName: posterName,
+            quantity: req.quantity,
+            unitPrice: req.unitPrice,
+            date: req.date,
+            notes: req.notes,
+            status: "CONFIRMED",
+          },
+        });
+        await tx.offerRequest.update({ where: { id }, data: { orderId: order.id } });
+      } else {
+        // The poster as one of the seller's traders, so the supply counts in their deals.
+        const trader =
+          (await tx.trader.findFirst({ where: { ownerId: user.id, userId: req.posterId }, select: { id: true } })) ??
+          (await tx.trader.create({ data: { ownerId: user.id, userId: req.posterId, name: posterName, email: req.poster.email }, select: { id: true } }));
+        await this.supplyDemand.createLinkedSupply(tx, user.id, {
+          demandId: dto.demandId!,
+          portionId: dto.portionId ?? null,
+          supplierName: posterName,
+          traderId: trader.id,
+          date: req.date,
+          quantity: req.quantity,
+          unitPrice: req.unitPrice,
+          notes: req.notes,
+        });
+        await tx.offerRequest.update({ where: { id }, data: { demandId: dto.demandId!, portionId: dto.portionId ?? null } });
+      }
+      return toRequestDto(await tx.offerRequest.findUniqueOrThrow({ where: { id }, include: OFFER_REQUEST_INCLUDE }));
+    });
   }
 
   // ---- Requests: poster (seller or supplier) ----

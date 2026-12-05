@@ -4,6 +4,7 @@ import { toDate, toIso } from "../consumption/consumption.rollup.js";
 import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 import { FeedService } from "../feed/feed.service.js";
+import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { OfferSyncService } from "../offers/offer-sync.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
@@ -40,6 +41,7 @@ export class SellerStockService {
     private readonly stockLots: StockLotsService,
     private readonly feed: FeedService,
     private readonly offers: OfferSyncService,
+    private readonly supplyDemand: SupplyDemandService,
   ) {}
 
   /**
@@ -47,7 +49,7 @@ export class SellerStockService {
    * received yet, soonest first.
    */
   async incoming(seller: User): Promise<SellerIncomingDto[]> {
-    const [purchases, pieces, trades] = await Promise.all([
+    const [purchases, pieces, trades, supplies] = await Promise.all([
       this.prisma.offerRequest.findMany({
         where: { requesterId: seller.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
         include: { poster: { select: { firstName: true, lastName: true } } },
@@ -63,6 +65,10 @@ export class SellerStockService {
         where: { sellerId: seller.id, direction: "BUY", forStock: true, status: "ACCEPTED", receivedAt: null },
         include: { trader: { select: { name: true } } },
       }),
+      this.prisma.supply.findMany({
+        where: { userId: seller.id, status: { in: ["PENDING", "AGREED"] } },
+        include: { demand: { select: { productName: true, unit: true, period: true, periodStart: true } } },
+      }),
     ]);
     const rows: SellerIncomingDto[] = [
       ...purchases.map((r) => ({
@@ -77,6 +83,8 @@ export class SellerStockService {
         status: "ACCEPTED" as const,
         orderId: null,
         orderBuyer: null,
+        demandId: null,
+        demandLabel: null,
         notes: r.notes,
       })),
       ...pieces.map((p) => ({
@@ -91,6 +99,8 @@ export class SellerStockService {
         status: p.status as "PENDING" | "CONFIRMED",
         orderId: p.order.id,
         orderBuyer: orderTerms(p.order).buyerName,
+        demandId: null,
+        demandLabel: null,
         notes: p.notes,
       })),
       ...trades.map((t) => ({
@@ -105,7 +115,25 @@ export class SellerStockService {
         status: "ACCEPTED" as const,
         orderId: null,
         orderBuyer: null,
+        demandId: null,
+        demandLabel: null,
         notes: t.notes,
+      })),
+      ...supplies.map((s) => ({
+        kind: "SUPPLY" as const,
+        id: s.id,
+        product: s.demand.productName,
+        unit: s.demand.unit,
+        quantity: num(s.quantity),
+        unitPrice: s.unitPrice ? num(s.unitPrice) : null,
+        supplierName: s.supplierName,
+        date: toIso(s.date),
+        status: s.status as "PENDING" | "AGREED",
+        orderId: null,
+        orderBuyer: null,
+        demandId: s.demandId,
+        demandLabel: `${s.demand.period.toLowerCase()} from ${toIso(s.demand.periodStart)}`,
+        notes: s.notes,
       })),
     ];
     return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -141,6 +169,24 @@ export class SellerStockService {
           stockedAt: day,
           notes: null,
         });
+        return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
+      }
+
+      if (dto.kind === "SUPPLY") {
+        if (dto.mode !== "STOCK") throw new BadRequestException("A supply for your stock demand goes into your stock.");
+        const supply = await tx.supply.findFirst({
+          where: { id: dto.id, userId: seller.id },
+          include: { demand: { select: { productId: true, productName: true, unit: true } } },
+        });
+        if (!supply) throw new NotFoundException("Supply not found.");
+        if (supply.status !== "PENDING" && supply.status !== "AGREED") throw new ConflictException("This supply was already received or is cancelled.");
+        let existing = supply;
+        const quantity = this.receivedQuantity(dto.quantity, supply.quantity, supply.demand.unit);
+        if (!quantity.equals(supply.quantity)) {
+          existing = { ...supply, ...(await tx.supply.update({ where: { id: supply.id }, data: { quantity } })) };
+        }
+        await this.supplyDemand.applySupplyStatus(tx, seller.id, existing, { status: "SUPPLIED", date: today(), unitPrice: dto.unitPrice });
+        const lot = await tx.stockLot.findUniqueOrThrow({ where: { supplyId: supply.id }, select: { id: true, code: true } });
         return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
       }
 

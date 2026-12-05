@@ -30,12 +30,12 @@ export class TradersService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Every deal the seller made. Bought: stock purchases from offers, off-market purchases for stock, and suppliers'
-   * pieces of their orders. Sold: their orders (market and off-market) and stock other sellers bought from their
+   * Every deal the seller made. Bought: stock purchases from offers, off-market purchases for stock, suppliers'
+   * pieces of their orders, and supplies on their stock demands. Sold: their orders (market and off-market) and stock other sellers bought from their
    * offers. Requests that became orders or pieces are counted there.
    */
   private async deals(db: Prisma.TransactionClient, seller: User): Promise<Deal[]> {
-    const [purchases, pieces, orders, sales, trades] = await Promise.all([
+    const [purchases, pieces, orders, sales, trades, supplies] = await Promise.all([
       db.offerRequest.findMany({
         where: { requesterId: seller.id, forStock: true, status: "ACCEPTED" },
         select: { quantity: true, unitPrice: true, date: true, poster: PARTY },
@@ -62,6 +62,11 @@ export class TradersService {
       db.tradeRequest.findMany({
         where: { sellerId: seller.id, direction: "BUY", forStock: true, status: "ACCEPTED" },
         select: { traderId: true, quantity: true, unitPrice: true, date: true, trader: { select: { name: true } } },
+      }),
+      // Supplies on the seller's own stock demands (added by hand, from the market, or from linked requests).
+      db.supply.findMany({
+        where: { userId: seller.id, status: { not: "CANCELLED" } },
+        select: { traderId: true, supplierName: true, quantity: true, unitPrice: true, date: true, request: { select: { seller: PARTY } } },
       }),
     ]);
     return [
@@ -100,6 +105,14 @@ export class TradersService {
         name: t.trader.name,
         amount: t.unitPrice ? t.quantity.toNumber() * t.unitPrice.toNumber() : null,
         date: t.date,
+      })),
+      ...supplies.map((s) => ({
+        side: "bought" as const,
+        traderId: s.traderId,
+        party: s.request?.seller ?? null,
+        name: s.request ? fullName(s.request.seller) : s.supplierName,
+        amount: s.unitPrice ? s.quantity.toNumber() * s.unitPrice.toNumber() : null,
+        date: s.date,
       })),
       ...sales.map((r) => ({ side: "sold" as const, traderId: null, party: r.requester, name: fullName(r.requester), amount: r.quantity.toNumber() * r.unitPrice.toNumber(), date: r.date })),
     ];
