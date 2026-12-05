@@ -303,6 +303,9 @@ export class OfferRequestDto {
   @ApiProperty({ enum: REQUEST_PURPOSES, enumName: "OfferRequestPurpose", description: "A buyer's demand, a seller's order, or a seller's own stock." })
   purpose: OfferRequestPurpose;
 
+  @ApiProperty({ format: "date-time", nullable: true, type: String, description: "Sellers' stock purchases: when received into stock." })
+  receivedAt: string | null;
+
   @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Stock requests: the offer the seller listed this stock in, once they did." })
   stockOfferId: string | null;
 

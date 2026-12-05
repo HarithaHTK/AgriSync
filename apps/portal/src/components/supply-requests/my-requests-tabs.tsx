@@ -8,7 +8,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import type { OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
 import { TradeRequestsTable } from "../trade-requests/trade-requests-table";
 import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab, REQUEST_PLACES, type RequestPlace } from "./request-utils";
@@ -48,7 +48,7 @@ export function MyRequestsTabs({
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
   /** Sellers: their off-market requests, and what the forms pick from. Left out for buyers and suppliers. */
-  offMarket?: { requests: TradeRequest[]; traders: Trader[]; products: Product[]; orders: SellerOrder[] };
+  offMarket?: { requests: TradeRequest[]; traders: Trader[]; products: Product[]; orders: SellerOrder[]; demands: Demand[] };
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -110,6 +110,7 @@ export function MyRequestsTabs({
           </>
         }
         emptyMessage={offerRequests.length ? "No requests match this filter." : "No requests yet. Find stock or produce in the Market and choose “Request”."}
+        link={offMarket ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
         onChanged={notify}
       />
     </>
@@ -175,6 +176,7 @@ export function MyRequestsTabs({
           traders={offMarket.traders}
           products={offMarket.products}
           orders={offMarket.orders}
+          demands={offMarket.demands}
           onChanged={notify}
           onError={fail}
         />

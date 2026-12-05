@@ -65,6 +65,7 @@ export const SELLER_NAV: NavSection[] = [
   {
     label: "Records",
     items: [
+      { label: "Supply & demand", href: "/seller/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "Traders", href: "/seller/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/seller/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/seller/products", icon: "pi pi-box" },

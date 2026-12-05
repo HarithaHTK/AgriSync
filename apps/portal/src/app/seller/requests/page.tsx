@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { myRequestTabOf, requestPlaceOf } from "@/components/supply-requests/request-utils";
 import { MyRequestsTabs } from "@/components/supply-requests/my-requests-tabs";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My requests · AgriSync Seller" };
 
@@ -28,6 +28,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
     load<Product>("/api/products"),
     load<SellerOrder>("/api/orders"),
   ]);
+  const demands = await load<Demand>("/api/demands");
   const failed = [
     !trades.ok && `off-market requests${trades.status ? ` (HTTP ${trades.status})` : ""}`,
     !supplyRequests.ok && `requests to sell${supplyRequests.status ? ` (HTTP ${supplyRequests.status})` : ""}`,
@@ -50,7 +51,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
         initialPlace={requestPlaceOf(place)}
         supplyRequests={supplyRequests.data}
         offerRequests={offerRequests.data}
-        offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data }}
+        offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data, demands: demands.data }}
       />
     </>
   );

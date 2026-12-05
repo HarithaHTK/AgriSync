@@ -15,11 +15,12 @@ import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 
-const STATUS_LABELS: Record<SellerIncoming["status"], string> = { ACCEPTED: "Accepted", PENDING: "Pending", CONFIRMED: "Confirmed" };
+const STATUS_LABELS: Record<SellerIncoming["status"], string> = { ACCEPTED: "Accepted", PENDING: "Pending", CONFIRMED: "Confirmed", AGREED: "Agreed" };
 const STATUS_SEVERITY: Record<SellerIncoming["status"], "info" | "warning" | "success"> = {
   ACCEPTED: "info",
   PENDING: "warning",
   CONFIRMED: "success",
+  AGREED: "success",
 };
 
 /**
@@ -70,6 +71,11 @@ export function SellerIncomingPanel({
                   <i className="pi pi-shopping-cart text-xs mr-1" />
                   For {r.orderBuyer}&apos;s order
                 </Link>
+              ) : r.kind === "SUPPLY" ? (
+                <Link href="/seller/supply-demand?tab=supply" className="text-sm no-underline">
+                  <i className="pi pi-arrow-right-arrow-left text-xs mr-1" />
+                  For your stock demand · {r.demandLabel}
+                </Link>
               ) : (
                 <small className="text-color-secondary">
                   <i className="pi pi-box text-xs mr-1" />
@@ -111,23 +117,28 @@ export function ReceiveDialog({
   onClose,
   onReceived,
 }: {
-  item: Pick<SellerIncoming, "kind" | "id" | "product" | "unit" | "quantity" | "supplierName" | "orderBuyer">;
+  item: Pick<SellerIncoming, "kind" | "id" | "product" | "unit" | "quantity" | "supplierName" | "orderBuyer"> & { unitPrice?: number | null };
   onClose: () => void;
   onReceived: (result: ReceiveStockResult) => void;
 }) {
   const [mode, setMode] = useState<"STOCK" | "DIRECT">("STOCK");
   const [quantity, setQuantity] = useState<number | null>(item.quantity);
+  /** A supply on a stock demand needs a price to be marked supplied. */
+  const needsPrice = item.kind === "SUPPLY" && (item.unitPrice ?? null) === null;
+  const [unitPrice, setUnitPrice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   async function save() {
     if (mode === "STOCK" && (!quantity || quantity <= 0)) return setErrors(["Enter how much arrived."]);
+    if (needsPrice && unitPrice === null) return setErrors(["Enter the unit price you pay."]);
     setBusy(true);
     const result = await apiRequest<ReceiveStockResult>("POST", "/api/stock/seller/receive", {
       kind: item.kind,
       id: item.id,
       mode,
       ...(mode === "STOCK" && quantity !== item.quantity ? { quantity } : {}),
+      ...(needsPrice ? { unitPrice } : {}),
     });
     setBusy(false);
     if (!result.ok) return setErrors(result.errors);
@@ -190,6 +201,14 @@ export function ReceiveDialog({
             max={item.quantity}
             maxFractionDigits={3}
           />
+          {needsPrice && (
+            <>
+              <label htmlFor="received-price" className="font-medium mt-2">
+                Unit price you pay (LKR / {item.unit})
+              </label>
+              <InputNumber inputId="received-price" value={unitPrice} onValueChange={(e) => setUnitPrice(e.value ?? null)} min={0} maxFractionDigits={2} />
+            </>
+          )}
           <small className="text-color-secondary line-height-3">
             After receiving, record its quality check so the lot can be assigned to orders.
           </small>

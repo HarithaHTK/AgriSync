@@ -83,6 +83,7 @@ function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
     orderId: r.orderId,
     purpose: purposeOf(r),
     stockOfferId: r.stockOfferId,
+    receivedAt: r.receivedAt?.toISOString() ?? null,
     product: r.productName,
     unit: r.unit,
     quantity: r.quantity.toNumber(),

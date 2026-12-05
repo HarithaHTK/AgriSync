@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { FeedPost, MarketInsights, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { Demand, FeedPost, MarketInsights, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync Seller" };
 
@@ -37,6 +37,8 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
     load<ProduceOffer>("/api/offers/mine"),
     loadInsights(),
   ]);
+  // Stock demands, so a request on an offer can be for one of them.
+  const demands = await load<Demand>("/api/demands");
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
     !offers.ok && `produce offers${offers.status ? ` (HTTP ${offers.status})` : ""}`,
@@ -61,6 +63,7 @@ export default async function SellerFeedPage({ searchParams }: { searchParams: P
         offers={offers.data}
         offerRequests={offerRequests.data}
         orders={orders.data}
+        demands={demands.data}
         myPosts={myPosts.data}
         myOffers={myOffers.data}
       />

@@ -10,7 +10,8 @@ import { Tag } from "primereact/tag";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
-import { formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus } from "@/lib/types";
+import { type Demand, formatLkr, type Product, type SellerOrder, type Trader, type TradeDirection, type TradeRequest, type TradeRequestStatus } from "@/lib/types";
+import { LinkDemandDialog } from "./link-demand-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
@@ -34,6 +35,7 @@ export function TradeRequestsTable({
   traders,
   products,
   orders,
+  demands = [],
   onChanged,
   onError,
 }: {
@@ -42,6 +44,8 @@ export function TradeRequestsTable({
   traders: Trader[];
   products: Product[];
   orders: SellerOrder[];
+  /** Your stock demands, which buying requests can be for. */
+  demands?: Demand[];
   onChanged: (detail: string) => void;
   onError: (detail: string) => void;
 }) {
@@ -51,6 +55,9 @@ export function TradeRequestsTable({
   const paging = usePagination(rows.length);
   const [editing, setEditing] = useState<TradeRequest | "new" | null>(null);
   const [declining, setDeclining] = useState<TradeRequest | null>(null);
+  const [linking, setLinking] = useState<TradeRequest | null>(null);
+  /** Buying requests whose demand can still change: pending, or accepted for stock and not received yet. */
+  const linkable = (r: TradeRequest) => r.direction === "BUY" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.forStock && !r.receivedAt));
   const [busy, setBusy] = useState<string | null>(null);
 
   async function act(r: TradeRequest, action: "accept" | "withdraw") {
@@ -73,6 +80,7 @@ export function TradeRequestsTable({
     if (r.orderId) return <Link href={`/seller/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
     if (r.pieceId && r.targetOrderId) return <Link href={`/seller/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
     if (r.lotCode) return <small className="text-color-secondary">In stock as {r.lotCode}</small>;
+    if (r.supplyId) return <Link href="/seller/supply-demand?tab=supply" className="text-sm no-underline">View supply</Link>;
     if (r.status === "ACCEPTED" && r.forStock) return <Link href="/seller/produce?tab=incoming" className="text-sm no-underline">Receive under Incoming</Link>;
     if (r.status === "REJECTED" && r.rejectReason) return <small className="text-color-secondary">{r.rejectReason}</small>;
     return null;
@@ -118,7 +126,7 @@ export function TradeRequestsTable({
               <span>{r.product}</span>
               {!sell && (
                 <small className="text-color-secondary">
-                  {r.forStock ? "For my stock" : `For ${r.targetOrderBuyer ?? "an order"}'s order`}
+                  {r.forStock ? "For my stock" : r.demandId ? `For stock demand · ${r.demandLabel}` : `For ${r.targetOrderBuyer ?? "an order"}'s order`}
                 </small>
               )}
             </span>
@@ -151,8 +159,15 @@ export function TradeRequestsTable({
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(r: TradeRequest) =>
-            r.status !== "PENDING" ? null : (
+            r.status !== "PENDING" ? (
+              linkable(r) ? (
+                <Button type="button" label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(r)} disabled={busy !== null} />
+              ) : null
+            ) : (
               <span className="flex flex-wrap justify-content-end gap-1">
+                {linkable(r) && (
+                  <Button type="button" icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(r)} disabled={busy !== null} />
+                )}
                 <Button type="button" label="Accepted" icon="pi pi-check" size="small" text onClick={() => act(r, "accept")} loading={busy === r.id} disabled={busy !== null} tooltip="They agreed" tooltipOptions={{ position: "top" }} />
                 <Button type="button" label="Declined" icon="pi pi-times" size="small" text severity="danger" onClick={() => setDeclining(r)} disabled={busy !== null} />
                 <Button type="button" icon="pi pi-pencil" size="small" text aria-label="Edit" onClick={() => setEditing(r)} disabled={busy !== null} />
@@ -170,12 +185,23 @@ export function TradeRequestsTable({
           traders={traders}
           products={products}
           orders={orders}
+          demands={demands}
           onClose={() => setEditing(null)}
           onSaved={(r) => {
             const added = editing === "new";
             setEditing(null);
             onChanged(added ? `Added a request to ${r.trader.name}. Mark it accepted when they agree.` : "Request updated.");
           }}
+        />
+      )}
+      {linking && (
+        <LinkDemandDialog
+          kind="TRADE"
+          request={linking}
+          orders={orders}
+          demands={demands}
+          onClose={() => setLinking(null)}
+          onDone={(d) => (setLinking(null), onChanged(d))}
         />
       )}
       {declining && <DeclineDialog request={declining} onClose={() => setDeclining(null)} onDone={(d) => (setDeclining(null), onChanged(d))} />}

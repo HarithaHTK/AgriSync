@@ -483,6 +483,8 @@ export interface OfferRequest {
   portionDueDate: string | null;
   orderId: string | null;
   purpose: OfferRequestPurpose;
+  /** Sellers' stock purchases: when received into stock. */
+  receivedAt: string | null;
   /** Stock requests: the offer the seller listed this stock in, once they did. */
   stockOfferId: string | null;
   product: string;
@@ -865,8 +867,11 @@ export interface WasteRecord {
 
 /** Supply a seller asked for, accepted but not received yet: a purchase for stock, or a supplier's piece of an order. */
 export interface SellerIncoming {
-  /** PURCHASE: bought on the market for stock. TRADE: bought off-market from a trader. PIECE: a supplier's piece of an order. */
-  kind: "PURCHASE" | "PIECE" | "TRADE";
+  /**
+   * PURCHASE: bought on the market for stock. TRADE: bought off-market from a trader. PIECE: a supplier's piece of an
+   * order. SUPPLY: a supply on one of the seller's stock demands.
+   */
+  kind: "PURCHASE" | "PIECE" | "TRADE" | "SUPPLY";
   /** The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE). */
   id: string;
   product: string;
@@ -875,9 +880,12 @@ export interface SellerIncoming {
   unitPrice: number | null;
   supplierName: string;
   date: string;
-  status: "ACCEPTED" | "PENDING" | "CONFIRMED";
+  status: "ACCEPTED" | "PENDING" | "CONFIRMED" | "AGREED";
   orderId: string | null;
   orderBuyer: string | null;
+  /** SUPPLY: the stock demand it's for. */
+  demandId: string | null;
+  demandLabel: string | null;
   notes: string | null;
 }
 
@@ -958,6 +966,11 @@ export interface TradeRequest {
   /** BUY: the order it's for, and who that order is for. */
   targetOrderId: string | null;
   targetOrderBuyer: string | null;
+  /** BUY: the stock demand it's for, and the supply it became once accepted. */
+  demandId: string | null;
+  portionId: string | null;
+  demandLabel: string | null;
+  supplyId: string | null;
   /** SELL, accepted: the order it became. */
   orderId: string | null;
   /** BUY for an order, accepted: the piece it became. */

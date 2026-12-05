@@ -21,6 +21,7 @@ import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { OfferDialog } from "./offer-dialog";
 import { OfferRequestDialog } from "./offer-request-dialog";
+import { LinkDemandDialog } from "../trade-requests/link-demand-dialog";
 import {
   availabilityText,
   offerState,
@@ -318,7 +319,10 @@ export function OfferRequestsTable({
   actions,
   emptyMessage = "You haven't requested any produce yet.",
   className = "mt-3",
+  link,
 }: {
+  /** Sellers: what a request can be linked to (orders and stock demands). Leave out to hide Link. */
+  link?: { orders: SellerOrder[]; demands: Demand[] };
   requests: OfferRequest[];
   viewer: "BUYER" | "SELLER";
   onChanged: (message: string) => void;
@@ -330,6 +334,10 @@ export function OfferRequestsTable({
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [listing, setListing] = useState<OfferRequest | null>(null);
+  const [linking, setLinking] = useState<OfferRequest | null>(null);
+  /** Pending, or accepted for stock (not listed, not received): what it's for can still change. */
+  const linkable = (r: OfferRequest) =>
+    !!link && viewer === "SELLER" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId && !r.receivedAt));
 
   async function withdraw(r: OfferRequest) {
     setBusy(r.id);
@@ -359,8 +367,8 @@ export function OfferRequestsTable({
               </small>
               {viewer === "SELLER" && (
                 <small className="text-color-secondary flex align-items-center gap-1">
-                  <i className={`${r.purpose === "STOCK" ? "pi pi-warehouse" : "pi pi-box"} text-xs`} />
-                  {r.purpose === "STOCK" ? "For my stock" : "For an order"}
+                  <i className={`${r.purpose === "STOCK" ? "pi pi-warehouse" : r.purpose === "DEMAND" ? "pi pi-arrow-right-arrow-left" : "pi pi-box"} text-xs`} />
+                  {r.purpose === "STOCK" ? "For my stock" : r.purpose === "DEMAND" ? "For a stock demand" : "For an order"}
                 </small>
               )}
             </span>
@@ -397,13 +405,34 @@ export function OfferRequestsTable({
           align="right"
           body={(r: OfferRequest) =>
             r.status === "PENDING" ? (
-              <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
+              <span className="flex flex-wrap justify-content-end gap-1">
+                {linkable(r) && (
+                  <Button icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(r)} disabled={!!busy} />
+                )}
+                <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
+              </span>
             ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
-              <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />
+              <span className="flex flex-wrap justify-content-end gap-1">
+                {linkable(r) && <Button label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(r)} disabled={!!busy} />}
+                {!r.receivedAt && <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />}
+              </span>
             ) : null
           }
         />
       </DataTable>
+      {linking && link && (
+        <LinkDemandDialog
+          kind="OFFER"
+          request={linking}
+          orders={link.orders}
+          demands={link.demands}
+          onClose={() => setLinking(null)}
+          onDone={(d) => {
+            setLinking(null);
+            onChanged(d);
+          }}
+        />
+      )}
       {listing && (
         <OfferDialog
           fromRequest={listing}
