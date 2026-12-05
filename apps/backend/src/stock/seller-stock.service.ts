@@ -300,7 +300,7 @@ export class SellerStockService {
     const requested = new Prisma.Decimal(dto.quantity);
     const auto = planAllocation(lots, requested, day);
     let lines: PlannedLine<LotRow>[] = auto.lines;
-    if (dto.lotIds?.length) {
+    if (dto.lotIds) {
       const usable = new Map(lots.filter((l) => !auto.expired.includes(l) && !auto.awaitingInspection.includes(l)).map((l) => [l.id, l]));
       lines = [];
       let left = requested;
