@@ -9,30 +9,15 @@ import type { ReactNode } from "react";
 import { formatLkr, type SellerOrder } from "@/lib/types";
 import { SectionCard } from "../section-card";
 import { formatQty } from "../supply-demand/demand-utils";
-
-const money = (n: number) => Math.round(n * 100) / 100;
-const isOpen = (o: SellerOrder) => o.status === "IN_PROGRESS" || o.status === "READY";
-
-type Sum = { orders: number; quantity: number; revenue: number; cost: number; margin: number; costIncomplete: boolean };
-const empty = (): Sum => ({ orders: 0, quantity: 0, revenue: 0, cost: 0, margin: 0, costIncomplete: false });
-const add = (s: Sum, o: SellerOrder) => {
-  s.orders++;
-  s.quantity += o.quantity;
-  s.revenue += o.revenue;
-  s.cost += o.cost;
-  s.margin += o.margin;
-  s.costIncomplete ||= o.costIncomplete;
-};
-
-type ProductRow = { key: string; product: string; unit: string; delivered: Sum; open: Sum };
+import { roundMoney as money, type SalesProductRow as ProductRow, type SalesSum as Sum, summarizeSales } from "./sales-summary";
 
 /**
  * A seller's sales: what delivered orders earned and cost (supplier pieces and stock from lots), the margin, what open
  * orders are worth and how much of them isn't covered yet, by product and by market vs off-market. From their orders.
  */
 export function SellerSalesPanel({ orders }: { orders: SellerOrder[] }) {
-  const live = orders.filter((o) => o.status !== "CANCELLED");
-  if (live.length === 0) {
+  const { count, delivered, open, uncovered, bySource, byProduct: rows, marginPct } = summarizeSales(orders);
+  if (count === 0) {
     return (
       <Message
         severity="info"
@@ -41,28 +26,6 @@ export function SellerSalesPanel({ orders }: { orders: SellerOrder[] }) {
       />
     );
   }
-  const delivered = empty();
-  const open = empty();
-  const bySource = { MARKET: empty(), MANUAL: empty() };
-  const products = new Map<string, ProductRow>();
-  let uncovered = 0;
-  for (const o of live) {
-    const key = `${o.product.toLowerCase()}|${o.unit}`;
-    const p = products.get(key) ?? { key, product: o.product, unit: o.unit, delivered: empty(), open: empty() };
-    if (o.status === "DELIVERED") {
-      add(delivered, o);
-      add(p.delivered, o);
-      add(bySource[o.source], o);
-    } else if (isOpen(o)) {
-      add(open, o);
-      add(p.open, o);
-      if (o.unassigned > 0) uncovered++;
-    }
-    products.set(key, p);
-  }
-  const rows = [...products.values()].sort((a, b) => b.delivered.revenue + b.open.revenue - (a.delivered.revenue + a.open.revenue));
-  const marginPct = delivered.revenue ? Math.round((delivered.margin / delivered.revenue) * 1000) / 10 : 0;
-
   return (
     <div className="flex flex-column gap-3">
       <div className="grid">

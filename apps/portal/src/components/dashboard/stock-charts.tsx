@@ -9,7 +9,16 @@ import { ChartCard, DashboardSection, StatTile } from "./chart-card";
 const label = (p: StockInsight) => `${p.product.length > 16 ? `${p.product.slice(0, 15)}…` : p.product} (${p.unit})`;
 
 /** Stock at a glance: how each product's stock was used, wasted or is still on hand and coming, and where waste is worst. */
-export function StockCharts({ insights }: { insights: StockInsight[] | null }) {
+export function StockCharts({
+  insights,
+  href = "/dashboard/insights/stocks",
+  viewer = "BUYER",
+}: {
+  insights: StockInsight[] | null;
+  /** The full Stocks insights page. */
+  href?: string;
+  viewer?: "BUYER" | "SELLER";
+}) {
   const { palette, legend, axis, base } = useChartTheme();
 
   if (!insights || insights.length === 0) {
@@ -18,10 +27,17 @@ export function StockCharts({ insights }: { insights: StockInsight[] | null }) {
         title="Stocks"
         icon="pi pi-chart-bar"
         subtitle="How your stock is used, wasted and restocked"
-        href="/dashboard/insights/stocks"
+        href={href}
         error={insights ? null : "Could not load your stock insights."}
       >
-        <ChartCard title="Stocks" empty="No stock recorded yet. Lots you add under My stocks show up here.">
+        <ChartCard
+          title="Stocks"
+          empty={
+            viewer === "SELLER"
+              ? "No stock recorded yet. Purchases and supplies you receive into My stocks show up here."
+              : "No stock recorded yet. Lots you add under My stocks show up here."
+          }
+        >
           {null}
         </ChartCard>
       </DashboardSection>
@@ -44,7 +60,7 @@ export function StockCharts({ insights }: { insights: StockInsight[] | null }) {
   ];
 
   return (
-    <DashboardSection title="Stocks" icon="pi pi-chart-bar" subtitle="How your stock is used, wasted and restocked" href="/dashboard/insights/stocks">
+    <DashboardSection title="Stocks" icon="pi pi-chart-bar" subtitle="How your stock is used, wasted and restocked" href={href}>
       <div className="grid">
         <StatTile label="Products in stock" value={String(inStock)} note={`${insights.length} product${insights.length === 1 ? "" : "s"} · ${lots} lot${lots === 1 ? "" : "s"} recorded`} />
         <StatTile label="Products with stock coming" value={String(incoming)} note="Agreed or pending supplies" />
