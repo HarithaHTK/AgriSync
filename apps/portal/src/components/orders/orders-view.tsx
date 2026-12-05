@@ -1,5 +1,6 @@
 "use client";
 
+import { PLAN_RISK_TAG } from "../offers/offer-utils";
 import Link from "next/link";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -167,7 +168,10 @@ export function OrdersView({
           body={(o: SellerOrder) => (
             <span className="flex flex-column gap-1 align-items-start">
               <Tag value={ORDER_STATUS_LABELS[o.status]} icon={ORDER_STATUS_ICONS[o.status]} severity={ORDER_STATUS_SEVERITY[o.status]} className="white-space-nowrap" />
-              {buyerProblem(o) && <small className="text-orange-500 line-height-3">Buyer cancelled</small>}
+              {buyerProblem(o) && <small className="text-orange-500 line-height-3">{o.buyerPieceStatus ? "Seller cancelled" : "Buyer cancelled"}</small>}
+              {o.planRisk && (
+                <Tag value={PLAN_RISK_TAG[o.planRisk].label} title={PLAN_RISK_TAG[o.planRisk].title} icon="pi pi-exclamation-triangle" severity="danger" className="white-space-nowrap" />
+              )}
             </span>
           )}
         />

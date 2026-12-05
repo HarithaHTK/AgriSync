@@ -60,7 +60,9 @@ export function InsightsPanel({ finance, viewer = "BUYER" }: { finance: StockFin
           icon="pi pi-wallet"
           label="Paid for stock received"
           value={formatLkr(totals.paid)}
-          note={`${finance.lots.length} lot${finance.lots.length === 1 ? "" : "s"} · ${formatLkr(totals.inStockValue)} still in stock`}
+          note={`${finance.lots.length} lot${finance.lots.length === 1 ? "" : "s"} · ${formatLkr(totals.inStockValue)} still in stock${
+            totals.unpricedLots > 0 ? ` · ${totals.unpricedLots} with no known cost (counted as 0)` : ""
+          }`}
         />
         <Kpi
           icon="pi pi-truck"

@@ -1,5 +1,6 @@
 "use client";
 
+import { PLAN_RISK_TAG } from "../offers/offer-utils";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -224,9 +225,31 @@ export function OrderDetailView({
                 { label: "Quantity", value: `${formatQty(order.quantity)} ${order.unit}` },
                 { label: "Buyer's price", value: `${formatLkr(order.unitPrice)} / ${order.unit}` },
                 { label: "Deliver on", value: formatDue(order.date, true) },
+                ...(order.planRisk
+                  ? [
+                      {
+                        label: "Crop",
+                        value: (
+                          <Tag
+                            value={PLAN_RISK_TAG[order.planRisk].label}
+                            title={PLAN_RISK_TAG[order.planRisk].title}
+                            icon="pi pi-exclamation-triangle"
+                            severity="danger"
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 ...(order.source === "MANUAL"
                   ? []
-                  : [
+                  : order.buyerPieceStatus
+                    ? [
+                        {
+                          label: "On the seller's order",
+                          value: <Tag value={PIECE_STATUS_LABELS[order.buyerPieceStatus]} severity={PIECE_STATUS_SEVERITY[order.buyerPieceStatus]} />,
+                        },
+                      ]
+                    : [
                       {
                         label: "In the buyer's records",
                         value: order.buyerSupplyStatus ? (

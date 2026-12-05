@@ -33,18 +33,23 @@ export function PlanStatusDialog({ plan, onClose, onSaved }: { plan: ProducePlan
   const formId = "plan-status-form";
   const options = ORDER.filter((s) => s !== plan.status).map((s) => ({ label: PLAN_STATUS_LABELS[s], value: s }));
   const onMarket = openOffers(plan);
+  /** Already sold before harvest (accepted requests on its offers). */
+  const committed = plan.committed ?? 0;
+  const short = status === "HARVESTED" && harvested !== null && harvested < committed;
+  const [confirmShort, setConfirmShort] = useState(false);
   const datedLabel = status === "PLANTED" ? "Planted on" : status === "HARVESTED" ? "Harvested on" : null;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "HARVESTED" && (!harvested || harvested <= 0)) return setErrors(["Enter how much you harvested."]);
+    if (short && !confirmShort) return setErrors([`You sold ${formatQty(committed)} ${plan.unit} before harvest. Tick the box to confirm the shortfall.`]);
     setBusy(true);
     setErrors([]);
     const result = await apiRequest<ProducePlan>("POST", `/api/produce-plans/${plan.id}/status`, {
       status,
       note: note.trim() || undefined,
       ...(datedLabel && date ? { date: toIsoDate(date) } : {}),
-      ...(status === "HARVESTED" ? { harvestedQuantity: harvested } : {}),
+      ...(status === "HARVESTED" ? { harvestedQuantity: harvested, ...(short ? { confirmShortfall: true } : {}) } : {}),
     });
     setBusy(false);
     if (result.ok) onSaved(result.data);
@@ -85,7 +90,17 @@ export function PlanStatusDialog({ plan, onClose, onSaved }: { plan: ProducePlan
             <small className="text-color-secondary line-height-3">
               You expected {formatQty(plan.expectedQuantity)} {plan.unit}. It goes into My stocks → In stock as a new lot, ready for its quality
               check and your orders. This can&apos;t be undone here.
+              {committed > 0 && ` You already sold ${formatQty(committed)} ${plan.unit} of it before harvest; its offers close now and those orders are filled from the lot.`}
             </small>
+            {short && (
+              <div className="flex align-items-start gap-2 p-2 border-1 border-orange-300 border-round">
+                <input id="plan-confirm-short" type="checkbox" checked={confirmShort} onChange={(e) => setConfirmShort(e.target.checked)} className="mt-1" />
+                <label htmlFor="plan-confirm-short" className="text-orange-500 line-height-3 text-sm">
+                  This is {formatQty(committed - (harvested ?? 0))} {plan.unit} less than you sold before harvest. I confirm the shortfall;
+                  my buyers will see their deals are at risk.
+                </label>
+              </div>
+            )}
           </div>
         )}
         {datedLabel && (

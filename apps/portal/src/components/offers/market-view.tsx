@@ -24,7 +24,9 @@ import { OfferRequestDialog } from "./offer-request-dialog";
 import { LinkDemandDialog } from "../trade-requests/link-demand-dialog";
 import {
   availabilityText,
+  harvestTag,
   offerState,
+  PLAN_RISK_TAG,
   POSTER_ICON,
   POSTER_LABEL,
   qtyOf,
@@ -39,6 +41,12 @@ const STATUS_FILTER = [
   { label: "Open", value: "OPEN" },
   { label: "Open and closed", value: ALL },
   { label: "Closed", value: "CLOSED" },
+];
+/** Produce on hand vs crops not harvested yet (or available from a later day), to plan supply ahead. */
+const AVAILABILITY_FILTER = [
+  { label: "Now and upcoming", value: ALL },
+  { label: "Available now", value: "now" },
+  { label: "Upcoming harvest", value: "upcoming" },
 ];
 
 /**
@@ -77,6 +85,7 @@ export function MarketView({
   const [requesting, setRequesting] = useState<ProduceOffer | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("OPEN");
+  const [availability, setAvailability] = useState(ALL);
   const [first, setFirst] = useState(0);
   /** Each offer's pending count and the viewer's latest request on it, so they can see where it stands. */
   const pendingByOffer = useMemo(() => {
@@ -99,13 +108,14 @@ export function MarketView({
     return offers.filter(
       (o) =>
         (statusFilter === ALL || o.status === statusFilter) &&
+        (availability === ALL || (availability === "upcoming") === o.upcoming) &&
         (!q ||
           o.product.toLowerCase().includes(q) ||
           (o.category ?? "").toLowerCase().includes(q) ||
           (o.location ?? "").toLowerCase().includes(q) ||
           `${o.postedBy.firstName} ${o.postedBy.lastName}`.toLowerCase().includes(q)),
     );
-  }, [offers, search, statusFilter]);
+  }, [offers, search, statusFilter, availability]);
   const page = visible.slice(first, first + PAGE_SIZE);
   const openCount = offers.filter((o) => o.status === "OPEN" && !o.expired).length;
   const setFilter = (fn: () => void) => {
@@ -130,6 +140,7 @@ export function MarketView({
             />
           </IconField>
           <Dropdown value={statusFilter} options={STATUS_FILTER} onChange={(e) => setFilter(() => setStatusFilter(e.value as string))} aria-label="Filter by status" style={{ minWidth: "11rem" }} />
+          <Dropdown value={availability} options={AVAILABILITY_FILTER} onChange={(e) => setFilter(() => setAvailability(e.value as string))} aria-label="Filter by availability" style={{ minWidth: "12rem" }} />
         </div>
         <div className="grid px-4 pb-4 m-0">
           {page.length ? (
@@ -206,6 +217,7 @@ function OfferCard({
   const qty = qtyOf(o.unit);
   const state = offerState(o);
   const requestable = o.status === "OPEN" && !o.expired && o.available > 0;
+  const harvest = harvestTag(o);
 
   return (
     <article className="border-1 surface-border border-round p-3 flex flex-column gap-2 h-full" style={requestable ? undefined : { opacity: 0.8 }}>
@@ -245,9 +257,20 @@ function OfferCard({
           </strong>
         </span>
       </div>
-      <small className="text-color-secondary">
-        <i className="pi pi-calendar text-xs mr-1" />
-        {availabilityText(o)}
+      <small className="text-color-secondary flex align-items-center gap-2 flex-wrap">
+        <span>
+          <i className="pi pi-calendar text-xs mr-1" />
+          {availabilityText(o)}
+        </span>
+        {harvest && (
+          <Tag
+            value={harvest.label}
+            icon={harvest.icon}
+            severity="warning"
+            className="text-xs"
+            title="Not harvested yet: you can commit to it now, and it's delivered once harvested."
+          />
+        )}
       </small>
       {o.notes && <small className="text-color-secondary line-height-3">{o.notes}</small>}
       {onRequest && (
@@ -397,6 +420,15 @@ export function OfferRequestsTable({
                 </small>
               )}
               {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
+              {r.planRisk && (
+                <Tag
+                  value={PLAN_RISK_TAG[r.planRisk].label}
+                  title={PLAN_RISK_TAG[r.planRisk].title}
+                  icon="pi pi-exclamation-triangle"
+                  severity="danger"
+                  className="white-space-nowrap"
+                />
+              )}
             </span>
           )}
         />

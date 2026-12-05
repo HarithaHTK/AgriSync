@@ -110,6 +110,7 @@ function toOrderDto(o: OrderRow): OrderDto {
     unitPrice,
     date: toIso(r.date),
     buyerSupplyStatus: r.supply?.status ?? null,
+    buyerPieceStatus: r.piece?.status ?? null,
     planRisk: (() => {
       const plan = o.request?.offerRequest?.offer?.producePlan;
       return plan && o.status !== "CANCELLED" && o.status !== "DELIVERED" ? planRiskOf(plan, plan.offers) : null;

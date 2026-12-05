@@ -1,4 +1,4 @@
-import type { OfferPosterRole, ProduceOffer } from "@/lib/types";
+import type { OfferPosterRole, PlanRisk, ProduceOffer, ProducePlanStatus } from "@/lib/types";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 
 /** Offer requests use the same statuses (and labels) as feed supply requests. */
@@ -18,6 +18,32 @@ export function offerState(o: ProduceOffer, mine = false): { label: string; icon
   if (o.expired) return { label: "Expired", icon: "pi pi-calendar-times", severity: "warning" };
   return mine ? { label: "On market", icon: "pi pi-megaphone", severity: "info" } : { label: "Open", icon: "pi pi-shop", severity: "success" };
 }
+
+const CROP_LABEL: Record<ProducePlanStatus, string> = {
+  PLANNED: "Planned",
+  PLANTED: "Planted",
+  GROWING: "Growing",
+  HARVESTED: "Harvested",
+  FAILED: "Failed",
+};
+
+/**
+ * A pre-harvest offer, as a tag: "Pre-harvest · Growing · harvest Thu, 5 Jan". Buyers and sellers can commit to it now;
+ * it isn't stock yet. Null for produce on hand.
+ */
+export function harvestTag(o: Pick<ProduceOffer, "plan" | "upcoming" | "availableFrom">): { label: string; icon: string } | null {
+  if (o.plan && (o.plan.status === "PLANNED" || o.plan.status === "PLANTED" || o.plan.status === "GROWING")) {
+    return { label: `Pre-harvest · ${CROP_LABEL[o.plan.status]} · harvest ${formatDue(o.plan.harvestFrom)}`, icon: "pi pi-sun" };
+  }
+  if (o.upcoming) return { label: `Upcoming · from ${formatDue(o.availableFrom)}`, icon: "pi pi-clock" };
+  return null;
+}
+
+/** Deals on a crop sold before harvest that are at risk, as a tag. */
+export const PLAN_RISK_TAG: Record<PlanRisk, { label: string; title: string }> = {
+  FAILED: { label: "Crop failed", title: "The farmer's crop failed. Cancel, or source this elsewhere." },
+  SHORTFALL: { label: "Harvest short", title: "The harvest came in below what was sold. Agree what's delivered, or source the rest elsewhere." },
+};
 
 export const qtyOf = (unit: string) => (n: number) => `${formatQty(n)} ${unit}`;
 

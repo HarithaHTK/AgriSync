@@ -16,7 +16,10 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
  * Requests work as for any offer; accepting one becomes an order you fill from the harvest.
  */
 export function PlanMarketDialog({ plan, onClose, onAdded }: { plan: ProducePlan; onClose: () => void; onAdded: (o: ProduceOffer) => void }) {
-  const [quantity, setQuantity] = useState<number | null>(plan.expectedQuantity);
+  // All the crop's offers together can promise at most the expected harvest (closed ones count what they sold).
+  const promised = plan.offers.reduce((n, o) => n + Math.round((o.status === "CLOSED" ? o.taken : o.quantity) * 1000), 0) / 1000;
+  const headroom = Math.max(0, Math.round((plan.expectedQuantity - promised) * 1000) / 1000);
+  const [quantity, setQuantity] = useState<number | null>(headroom);
   const [unitPrice, setUnitPrice] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
   const [visibleTo, setVisibleTo] = useState<MarketRole[]>(["BUYER", "SUPPLIER"]);
@@ -28,7 +31,12 @@ export function PlanMarketDialog({ plan, onClose, onAdded }: { plan: ProducePlan
     e.preventDefault();
     const problems: string[] = [];
     if (!quantity || quantity <= 0) problems.push("Enter how much to offer.");
-    else if (quantity > plan.expectedQuantity) problems.push(`You expect ${formatQty(plan.expectedQuantity)} ${plan.unit}; offer that much or less.`);
+    else if (quantity > headroom)
+      problems.push(
+        promised > 0
+          ? `You expect ${formatQty(plan.expectedQuantity)} ${plan.unit} and your other offers of it promise ${formatQty(promised)} ${plan.unit}; offer at most ${formatQty(headroom)} ${plan.unit}.`
+          : `You expect ${formatQty(plan.expectedQuantity)} ${plan.unit}; offer that much or less.`,
+      );
     if (unitPrice === null) problems.push("Enter your unit price.");
     if (!visibleTo.length) problems.push("Choose who can see it.");
     if (problems.length) return setErrors(problems);

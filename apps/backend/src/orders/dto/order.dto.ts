@@ -318,6 +318,14 @@ export class OrderDto {
   buyerSupplyStatus: SupplyStatusName | null;
 
   @ApiProperty({
+    enum: ORDER_PIECE_STATUSES,
+    nullable: true,
+    type: String,
+    description: "Supplier orders: the piece of the seller's order this fills, as it stands on the seller's side. Null for other orders.",
+  })
+  buyerPieceStatus: OrderPieceStatusName | null;
+
+  @ApiProperty({
     enum: ["FAILED", "SHORTFALL"],
     nullable: true,
     type: String,

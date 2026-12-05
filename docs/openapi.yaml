@@ -5136,6 +5136,17 @@ components:
           description: The buyer's supply for this order; null when the buyer deleted it.
           allOf:
             - $ref: '#/components/schemas/SupplyStatus'
+        buyerPieceStatus:
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - RECEIVED
+            - CANCELLED
+          nullable: true
+          description: >-
+            Supplier orders: the piece of the seller's order this fills, as it stands on the
+            seller's side. Null for other orders.
         planRisk:
           type: string
           enum:
@@ -5222,6 +5233,7 @@ components:
         - unitPrice
         - date
         - buyerSupplyStatus
+        - buyerPieceStatus
         - planRisk
         - pieces
         - stock

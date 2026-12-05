@@ -62,6 +62,7 @@ describe("S7 cross-role trading", () => {
     await s1.post(`/supply-requests/${sr.id}/accept`);
     const mine = (await farmer2.get("/orders")).find((x: any) => x.requestId === sr.id);
     assert.ok(mine, "the supplier has an order for the piece it agreed to supply");
+    assert.equal(mine.buyerPieceStatus, "CONFIRMED", "it tracks the seller's piece, not a (missing) buyer supply");
     await farmer2.post(`/orders/${mine.id}/stock`, { quantity: 30 });
     await farmer2.patch(`/orders/${mine.id}`, { status: "DELIVERED" });
     const after = (await farmer2.get("/stock/lots")).find((l: any) => l.id === lot.id);
