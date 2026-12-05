@@ -2,32 +2,64 @@ import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { MyOffersView } from "@/components/offers/my-offers-view";
 import { PageHeader } from "@/components/page-header";
+import { SellerStockTabs } from "@/components/stock/seller-stock-tabs";
+import { sellerStockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { ProduceOffer } from "@/lib/types";
+import type { ProduceOffer, SellerIncoming, SellerOutgoing, StockLot, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync Seller" };
 
-/** The seller's produce offers in the market, and the requests on them. */
-export default async function SellerProducePage() {
+async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: number | null }> {
+  const res = await backendFetch(path).catch(() => null);
+  return res?.ok ? { data: (await res.json()) as T[], ok: true, status: null } : { data: [], ok: false, status: res?.status ?? null };
+}
+
+/**
+ * The seller's stock, batch by batch: lots in stock with their quality checks, supply on its way, stock assigned to
+ * orders (outgoing until delivered, then released), waste, and what's on the market.
+ */
+export default async function SellerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireSeller();
-  const res = await backendFetch("/api/offers/mine").catch(() => null);
-  const offers = res?.ok ? ((await res.json()) as ProduceOffer[]) : [];
+  const { tab: raw } = await searchParams;
+  const [lots, incoming, outgoing, waste, offers] = await Promise.all([
+    load<StockLot>("/api/stock/lots"),
+    load<SellerIncoming>("/api/stock/seller/incoming"),
+    load<SellerOutgoing>("/api/stock/seller/outgoing"),
+    load<WasteRecord>("/api/stock/waste"),
+    load<ProduceOffer>("/api/offers/mine"),
+  ]);
+  const failed = (
+    [
+      [lots, "stock"],
+      [incoming, "incoming supply"],
+      [outgoing, "outgoing stock"],
+      [waste, "waste records"],
+      [offers, "offers"],
+    ] as const
+  )
+    .filter(([r]) => !r.ok)
+    .map(([r, label]) => `${label}${r.status ? ` (HTTP ${r.status})` : ""}`);
 
   return (
     <>
       <PageHeader
         title="My stocks"
-        subtitle="Stock you have ready to sell, and buyers' requests for it"
+        subtitle="Receive what you bought, keep it by batch, assign it to your orders, and sell the rest"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "My stocks" }]}
       />
-      {!res?.ok && (
-        <Message
-          severity="error"
-          text={`Could not load your offers${res?.status ? ` (HTTP ${res.status})` : ""}.`}
-          className="w-full justify-content-start mb-3"
-        />
+      {failed.length > 0 && (
+        <Message severity="error" text={`Could not load your ${failed.join(", ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <MyOffersView offers={offers} viewer="SELLER" ordersHref="/seller/orders" posterName={`${user.firstName} ${user.lastName}`} />
+      <SellerStockTabs
+        initialTab={sellerStockTabOf(raw)}
+        lots={lots.data}
+        incoming={incoming.data}
+        outgoing={outgoing.data}
+        waste={waste.data}
+        offerCount={offers.data.length}
+        pendingOfferRequests={offers.data.reduce((n, o) => n + o.pendingRequests, 0)}
+        market={<MyOffersView offers={offers.data} viewer="SELLER" ordersHref="/seller/orders" posterName={`${user.firstName} ${user.lastName}`} />}
+      />
     </>
   );
 }

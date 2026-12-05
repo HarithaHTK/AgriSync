@@ -301,7 +301,29 @@ export interface OrderPiece {
   status: OrderPieceStatus;
   /** The AgriSync supplier, when the piece came from their request on the suppliers' feed. */
   supplierUserId: string | null;
+  /** Set when the seller received it into their stock; it then counts toward the order through its lot. */
+  lotId: string | null;
+  lotCode: string | null;
   createdAt: string;
+}
+
+/** Stock taken from one of the seller's lots for an order. */
+export interface OrderStockLine {
+  lotId: string | null;
+  lotCode: string;
+  supplierName: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  quantity: number;
+}
+
+/** Stock from the seller's lots assigned to an order (not taken back). */
+export interface OrderStock {
+  id: string;
+  code: string;
+  quantity: number;
+  lines: OrderStockLine[];
+  assignedAt: string;
 }
 
 /** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
@@ -325,7 +347,12 @@ export interface SellerOrder {
   /** The buyer's supply for this order; null when the buyer deleted it. */
   buyerSupplyStatus: SupplyStatus | null;
   pieces: OrderPiece[];
+  /** Stock from the seller's own lots assigned to this order. */
+  stock: OrderStock[];
+  fromStock: number;
+  /** Pieces (not cancelled, not received into stock) plus stock from lots. */
   assigned: number;
+  /** Received pieces plus stock from lots. */
   received: number;
   unassigned: number;
   revenue: number;
@@ -522,11 +549,16 @@ export interface StockRelease {
   releasedAt: string;
 }
 
-/** One delivered supply in stock. `code` is marked on the physical stock. */
+/** A batch in stock: a buyer's delivered supply, or a seller's received purchase or order piece. `code` is marked on the physical stock. */
 export interface StockLot {
   id: string;
   code: string;
-  supplyId: string;
+  /** Buyers: the delivered supply it came from. */
+  supplyId: string | null;
+  /** Sellers: the purchase it came from. */
+  offerRequestId: string | null;
+  /** Sellers: the order piece received into stock as this lot. */
+  pieceId: string | null;
   productId: string | null;
   product: string;
   category: string | null;
@@ -818,4 +850,61 @@ export interface WasteRecord {
   stockedAt: string | null;
   quality: StockQuality | null;
   bestBefore: string | null;
+}
+
+// ---- Seller stock ----
+
+/** Supply a seller asked for, accepted but not received yet: a purchase for stock, or a supplier's piece of an order. */
+export interface SellerIncoming {
+  kind: "PURCHASE" | "PIECE";
+  /** The offer request (PURCHASE) or order piece (PIECE). */
+  id: string;
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  supplierName: string;
+  date: string;
+  status: "ACCEPTED" | "PENDING" | "CONFIRMED";
+  orderId: string | null;
+  orderBuyer: string | null;
+  notes: string | null;
+}
+
+export interface ReceiveStockResult {
+  lotId: string | null;
+  lotCode: string | null;
+  /** A piece received into stock: how much of its lot went to its order. */
+  assigned: number;
+}
+
+/** Stock from the seller's lots assigned to an order: OUTGOING until delivered, then RELEASED. */
+export interface SellerOutgoing {
+  id: string;
+  code: string;
+  state: "OUTGOING" | "RELEASED";
+  orderId: string;
+  buyer: string;
+  orderDate: string;
+  deliveredAt: string | null;
+  product: string;
+  unit: string;
+  quantity: number;
+  lines: OrderStockLine[];
+  assignedAt: string;
+}
+
+/** Which of the seller's lots would cover (part of) an order. */
+export interface OrderStockPlan {
+  requested: number;
+  covered: number;
+  shortfall: number;
+  available: number;
+  /** What the order still has nothing assigned for. */
+  open: number;
+  lines: { lot: StockLot; take: number }[];
+  /** Every usable lot of the product, smallest first. */
+  usable: StockLot[];
+  awaitingInspectionLots: number;
+  expiredLots: number;
 }

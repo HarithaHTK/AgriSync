@@ -30,7 +30,7 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Orders", href: "/seller/orders" }, { label: order?.product ?? "Order" }]}
       />
       {order ? (
-        <OrderDetailView order={order} canSplit supplierRequests={supplierRequests} />
+        <OrderDetailView order={order} canSplit canStock supplierRequests={supplierRequests} />
       ) : (
         <Message
           severity="error"

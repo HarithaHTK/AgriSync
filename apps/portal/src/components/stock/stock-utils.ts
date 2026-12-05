@@ -9,6 +9,14 @@ export type StockTab = (typeof STOCK_TABS)[number];
 export const stockTabOf = (raw: string | string[] | undefined): StockTab =>
   (STOCK_TABS as readonly string[]).includes(raw as string) ? (raw as StockTab) : "allocate";
 
+/** Tabs on a seller's My stocks, kept in `?tab=`. */
+export const SELLER_STOCK_TABS = ["in-stock", "incoming", "outgoing", "released", "waste", "market"] as const;
+export type SellerStockTab = (typeof SELLER_STOCK_TABS)[number];
+
+/** The `?tab=` value as a seller stock tab, or the first tab (In stock). */
+export const sellerStockTabOf = (raw: string | string[] | undefined): SellerStockTab =>
+  (SELLER_STOCK_TABS as readonly string[]).includes(raw as string) ? (raw as SellerStockTab) : "in-stock";
+
 export const QUALITIES: StockQuality[] = ["EXCELLENT", "GOOD", "FAIR", "POOR"];
 export const QUALITY_LABELS: Record<StockQuality, string> = { EXCELLENT: "Excellent", GOOD: "Good", FAIR: "Fair", POOR: "Poor" };
 export const QUALITY_SEVERITY: Record<StockQuality, "success" | "info" | "warning" | "danger"> = {
