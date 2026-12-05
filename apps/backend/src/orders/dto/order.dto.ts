@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema, PartialType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
+import { IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
+import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import { MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
 import { FEED_POST_STATUSES, type FeedPostStatusName } from "../../feed/dto/feed.dto.js";
@@ -35,6 +36,63 @@ export class UpdateOrderDto {
   @IsString({ message: "Notes must be text." })
   @Transform(trim)
   notes?: string | null;
+}
+
+@ApiSchema({
+  name: "CreateManualOrderRequest",
+  description: "An off-market order: something you agreed to deliver to one of your traders outside the market.",
+})
+export class CreateManualOrderDto {
+  @ApiProperty({ format: "uuid", description: "One of your traders (GET /traders): who it's for." })
+  @IsUUID("all", { message: "Choose who the order is for." })
+  traderId: string;
+
+  @ApiProperty({ example: "Tomatoes", maxLength: 100 })
+  @MaxLength(100, { message: "Product can be at most 100 characters." })
+  @IsNotEmpty({ message: "Enter the product." })
+  @IsString({ message: "Enter the product." })
+  @Transform(trim)
+  product: string;
+
+  @ApiProperty({ enum: CONSUMPTION_UNITS, example: "kg" })
+  @IsIn(CONSUMPTION_UNITS, { message: `Unit must be one of: ${CONSUMPTION_UNITS.join(", ")}.` })
+  unit: string;
+
+  @ApiProperty({ example: 100, description: "What you agreed to deliver (up to 3 decimals)." })
+  @Max(999_999_999, { message: "Quantity is too large." })
+  @Min(0.001, { message: "Quantity must be more than 0." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter the quantity (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiProperty({ example: 200, description: "LKR per unit they pay (up to 2 decimals)." })
+  @Max(9_999_999_999, { message: "Unit price is too large." })
+  @Min(0, { message: "Unit price can't be negative." })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: "Enter the unit price (up to 2 decimals)." })
+  unitPrice: number;
+
+  @ApiProperty({ example: "2026-12-10", description: "Agreed delivery day (YYYY-MM-DD)." })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "Choose a valid delivery day." })
+  date: string;
+
+  @ApiPropertyOptional({ maxLength: 500, nullable: true, type: String })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string | null;
+}
+
+@ApiSchema({ name: "SellerOrderTrader", description: "The trader an off-market order is for." })
+export class OrderTraderDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "City Grocers" })
+  name: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  phone: string | null;
 }
 
 @ApiSchema({ name: "CreateOrderPieceRequest", description: "Part of an order sourced from a smaller supplier." })
@@ -124,8 +182,58 @@ export class OrderPieceDto {
   })
   supplierUserId: string | null;
 
+  @ApiProperty({
+    format: "uuid",
+    nullable: true,
+    type: String,
+    description: "Set when you received this piece into your stock; it then counts toward the order through its lot.",
+  })
+  lotId: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: "LOT-261205-7KQ4MD" })
+  lotCode: string | null;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
+}
+
+@ApiSchema({ name: "SellerOrderStockLine", description: "Stock taken from one of your lots for an order." })
+export class OrderStockLineDto {
+  @ApiProperty({ format: "uuid", nullable: true, type: String })
+  lotId: string | null;
+
+  @ApiProperty({ example: "LOT-261205-7KQ4MD" })
+  lotCode: string;
+
+  @ApiProperty()
+  supplierName: string;
+
+  @ApiProperty({ enum: ["EXCELLENT", "GOOD", "FAIR", "POOR"], nullable: true })
+  quality: "EXCELLENT" | "GOOD" | "FAIR" | "POOR" | null;
+
+  @ApiProperty({ format: "date", nullable: true, type: String })
+  bestBefore: string | null;
+
+  @ApiProperty()
+  quantity: number;
+}
+
+@ApiSchema({ name: "SellerOrderStock", description: "Stock from your lots assigned to the order (not taken back)." })
+export class OrderStockDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "REL-261205-Q4MD7K" })
+  code: string;
+
+  @ApiProperty()
+  quantity: number;
+
+  @ApiProperty({ type: [OrderStockLineDto] })
+  lines: OrderStockLineDto[];
+
+  @ApiProperty({ format: "date-time" })
+  assignedAt: string;
 }
 
 @ApiSchema({ name: "SellerOrderPost" })
@@ -150,8 +258,20 @@ export class OrderDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ format: "uuid" })
-  requestId: string;
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Market orders: the accepted supply request." })
+  requestId: string | null;
+
+  @ApiProperty({ enum: ["MARKET", "MANUAL"], description: "MARKET: from an accepted request on the market. MANUAL: entered by you, off-market." })
+  source: "MARKET" | "MANUAL";
+
+  @ApiProperty({ type: OrderTraderDto, nullable: true, description: "Off-market orders: the trader it's for." })
+  trader: OrderTraderDto | null;
+
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Off-market orders made from an accepted selling request." })
+  fromTradeRequestId: string | null;
+
+  @ApiProperty({ example: "Nimal Perera", description: "Who it's for: the market buyer or the trader." })
+  buyerName: string;
 
   @ApiProperty({ enum: SELLER_ORDER_STATUSES, enumName: "SellerOrderStatus" })
   status: SellerOrderStatusName;
@@ -200,10 +320,16 @@ export class OrderDto {
   @ApiProperty({ type: [OrderPieceDto] })
   pieces: OrderPieceDto[];
 
-  @ApiProperty({ description: "Quantity in pieces that aren't cancelled." })
+  @ApiProperty({ type: [OrderStockDto], description: "Stock from your lots assigned to this order." })
+  stock: OrderStockDto[];
+
+  @ApiProperty({ description: "Quantity from your own stock (assigned lots)." })
+  fromStock: number;
+
+  @ApiProperty({ description: "Quantity in pieces that aren't cancelled (and weren't received into stock) plus stock from your lots." })
   assigned: number;
 
-  @ApiProperty({ description: "Quantity in RECEIVED pieces." })
+  @ApiProperty({ description: "Quantity in RECEIVED pieces plus stock from your lots (already in hand)." })
   received: number;
 
   @ApiProperty({ description: "quantity − assigned, never below 0." })
@@ -212,7 +338,9 @@ export class OrderDto {
   @ApiProperty({ description: "quantity × unitPrice, LKR." })
   revenue: number;
 
-  @ApiProperty({ description: "Sum of quantity × unit price over pieces that aren't cancelled and have a price, LKR." })
+  @ApiProperty({
+    description: "Sum of quantity × unit price over pieces that aren't cancelled and have a price, plus stock from your lots at what you paid for it, LKR.",
+  })
   cost: number;
 
   @ApiProperty({ description: "revenue − cost, LKR." })

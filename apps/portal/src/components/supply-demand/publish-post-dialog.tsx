@@ -15,9 +15,12 @@ export function PublishPostDialog({
   demand,
   supplies,
   buyerName,
+  initialVisibleTo = ["BUYER", "SELLER"],
   onClose,
   onPublished,
 }: {
+  /** Who sees it by default (sellers' stock demands: suppliers). */
+  initialVisibleTo?: MarketRole[];
   demand: Demand;
   /** The demand's supplies; only agreed and supplied ones count as taken on the feed. */
   supplies: Supply[];
@@ -27,7 +30,7 @@ export function PublishPostDialog({
 }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [visibleTo, setVisibleTo] = useState<MarketRole[]>(["BUYER", "SELLER"]);
+  const [visibleTo, setVisibleTo] = useState<MarketRole[]>(initialVisibleTo);
   const qty = (n: number) => `${formatQty(n)} ${demand.unit}`;
   const needed = remainingOf(demand.quantity, demand.supplied + demand.agreed);
   const taken = (portionId: string) =>

@@ -8,9 +8,10 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import { TradeRequestsTable } from "../trade-requests/trade-requests-table";
 import { OfferRequestsTable } from "../offers/market-view";
-import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
+import { MY_REQUEST_TABS, type MyRequestTab, REQUEST_PLACES, type RequestPlace } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
 import { SellerRequestsView } from "./seller-requests-view";
 
@@ -21,80 +22,164 @@ const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
   { label: "For my stock", value: "STOCK" },
 ];
 
+const SIDES: { label: string; value: MyRequestTab; icon: string }[] = [
+  { label: "Selling", value: "selling", icon: "pi pi-arrow-up-right" },
+  { label: "Buying", value: "buying", icon: "pi pi-arrow-down-left" },
+];
+
 /**
- * A seller's or supplier's requests in two tabs: Selling (requests to supply buyers' demands and others' orders, sent
- * from the feed) and Buying (requests to gain stock from sellers' and suppliers' offers, for an order or their own stock).
+ * My requests. Buyers and suppliers: two tabs, Selling (requests to supply buyers' demands and others' orders, sent from
+ * the feed) and Buying (requests to gain stock from offers). Sellers: two tabs, On market and Off market (requests with
+ * their traders), each switching between Selling and Buying.
  */
 export function MyRequestsTabs({
   basePath,
   initialTab,
+  initialPlace = "market",
   supplyRequests,
   offerRequests,
+  offMarket,
 }: {
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: "/dashboard" | "/seller" | "/supplier";
   initialTab: MyRequestTab;
+  /** Sellers: On market or Off market. */
+  initialPlace?: RequestPlace;
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
+  /** Sellers: their off-market requests, and what the forms pick from. Left out for buyers and suppliers. */
+  offMarket?: { requests: TradeRequest[]; traders: Trader[]; products: Product[]; orders: SellerOrder[]; demands: Demand[] };
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState<MyRequestTab>(initialTab);
+  const [place, setPlace] = useState<RequestPlace>(offMarket ? initialPlace : "market");
   const [purpose, setPurpose] = useState<PurposeFilter>("ALL");
-  const pendingSelling = supplyRequests.filter((r) => r.status === "PENDING").length;
-  const pendingBuying = offerRequests.filter((r) => r.status === "PENDING").length;
+  const trades = offMarket?.requests ?? [];
+  const tradesOf = (d: "SELL" | "BUY") => trades.filter((r) => r.direction === d);
+  const pendingOf = (rows: { status: string }[]) => rows.filter((r) => r.status === "PENDING").length;
   const buying = purpose === "ALL" ? offerRequests : offerRequests.filter((r) => r.purpose === purpose);
   // Buyers only ever request stock for their demands, so the order/stock filter means nothing to them.
   const isBuyer = basePath === "/dashboard";
+  /** Requests on each side of each place, for the tab and switch counts. */
+  const rowsOf = (p: RequestPlace, side: MyRequestTab): { status: string }[] =>
+    p === "market" ? (side === "selling" ? supplyRequests : offerRequests) : tradesOf(side === "selling" ? "SELL" : "BUY");
 
-  function choose(next: MyRequestTab) {
-    setTab(next);
-    router.replace(next === "selling" ? pathname : `${pathname}?tab=${next}`, { scroll: false });
+  const notify = (detail: string) => {
+    toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
+    router.refresh();
+  };
+  const fail = (detail: string) => toast.current?.show({ severity: "error", summary: "Couldn't save", detail, life: 6000 });
+
+  /** Keeps the view in the URL, leaving out defaults (On market, Selling). */
+  function go(nextPlace: RequestPlace, nextTab: MyRequestTab) {
+    setPlace(nextPlace);
+    setTab(nextTab);
+    const query = new URLSearchParams();
+    if (nextPlace !== "market") query.set("place", nextPlace);
+    if (nextTab !== "selling") query.set("tab", nextTab);
+    const qs = query.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
+  const marketSelling = <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />;
+  const marketBuying = (
+    <>
+      <p className="text-color-secondary mt-0 mb-3 line-height-3">
+        {isBuyer
+          ? "Stock you've asked buyers, sellers and suppliers for, for your demands. Once accepted, it's added to your supplies."
+          : "Stock you've asked buyers, sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for your stock is accepted, list it under My stocks to sell it on."}
+      </p>
+      <OfferRequestsTable
+        requests={buying}
+        viewer={isBuyer ? "BUYER" : "SELLER"}
+        className=""
+        title={
+          <span>
+            Requests to gain stock{" "}
+            {pendingOf(offerRequests) > 0 && <Tag value={`${pendingOf(offerRequests)} awaiting review`} severity="warning" rounded className="ml-2" />}
+          </span>
+        }
+        actions={
+          <>
+            {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
+            <Link href={`${marketHrefOf(basePath)}?tab=stocks`}>
+              <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
+            </Link>
+          </>
+        }
+        emptyMessage={offerRequests.length ? "No requests match this filter." : "No requests yet. Find stock or produce in the Market and choose “Request”."}
+        link={offMarket ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
+        onChanged={notify}
+      />
+    </>
+  );
+
+  // Buyers and suppliers: Selling | Buying, as before.
+  if (!offMarket) {
+    return (
+      <>
+        <Toast ref={toast} />
+        <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => go("market", MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+          <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingOf(supplyRequests)} />} />
+          <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingOf(offerRequests)} />} />
+        </TabView>
+        {tab === "selling" ? marketSelling : marketBuying}
+      </>
+    );
+  }
+
+  // Sellers: On market | Off market, each with Selling / Buying.
+  const placeCount = (p: RequestPlace) => rowsOf(p, "selling").length + rowsOf(p, "buying").length;
+  const placePending = (p: RequestPlace) => pendingOf(rowsOf(p, "selling")) + pendingOf(rowsOf(p, "buying"));
   return (
     <>
       <Toast ref={toast} />
-      <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingSelling} />} />
-        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />
+      <TabView activeIndex={REQUEST_PLACES.indexOf(place)} onTabChange={(e) => go(REQUEST_PLACES[e.index], tab)} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel header={<TabHeader icon="pi pi-shop" label="On market" count={placeCount("market")} pending={placePending("market")} />} />
+        <TabPanel header={<TabHeader icon="pi pi-user" label="Off market" count={placeCount("off-market")} pending={placePending("off-market")} />} />
       </TabView>
 
-      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
-      {tab === "buying" && (
-        <>
-          <p className="text-color-secondary mt-0 mb-3 line-height-3">
-            {isBuyer
-              ? "Stock you've asked buyers, sellers and suppliers for, for your demands. Once accepted, it's added to your supplies."
-              : "Stock you've asked buyers, sellers and suppliers for: to fill one of your orders, or to build up your own stock. Once a request for your stock is accepted, list it under My stocks to sell it on."}
-          </p>
-          <OfferRequestsTable
-            requests={buying}
-            viewer={isBuyer ? "BUYER" : "SELLER"}
-            className=""
-            title={
-              <span>
-                Requests to gain stock {pendingBuying > 0 && <Tag value={`${pendingBuying} awaiting review`} severity="warning" rounded className="ml-2" />}
+      <div className="flex align-items-center gap-3 flex-wrap mb-3">
+        <SelectButton
+          value={tab}
+          options={SIDES}
+          optionValue="value"
+          allowEmpty={false}
+          onChange={(e) => go(place, e.value as MyRequestTab)}
+          itemTemplate={(o: (typeof SIDES)[number]) => {
+            const rows = rowsOf(place, o.value);
+            const pending = pendingOf(rows);
+            return (
+              <span className="flex align-items-center gap-2">
+                <i className={o.icon} />
+                {o.label}
+                <Tag value={String(rows.length)} severity={pending > 0 ? "warning" : rows.length ? "info" : "secondary"} rounded />
               </span>
-            }
-            actions={
-              <>
-                {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
-                <Link href={`${marketHrefOf(basePath)}?tab=stocks`}>
-                  <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
-                </Link>
-              </>
-            }
-            emptyMessage={
-              offerRequests.length ? "No requests match this filter." : "No requests yet. Find stock or produce in the Market and choose “Request”."
-            }
-            onChanged={(detail) => {
-              toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
-              router.refresh();
-            }}
-          />
-        </>
+            );
+          }}
+          aria-label="Show selling or buying requests"
+        />
+        <small className="text-color-secondary">
+          {place === "market" ? "Requests you sent on the market." : "Requests you track with your traders outside the market."}
+        </small>
+      </div>
+
+      {place === "market" ? (
+        tab === "selling" ? marketSelling : marketBuying
+      ) : (
+        <TradeRequestsTable
+          key={tab}
+          direction={tab === "selling" ? "SELL" : "BUY"}
+          requests={offMarket.requests}
+          traders={offMarket.traders}
+          products={offMarket.products}
+          orders={offMarket.orders}
+          demands={offMarket.demands}
+          onChanged={notify}
+          onError={fail}
+        />
       )}
     </>
   );

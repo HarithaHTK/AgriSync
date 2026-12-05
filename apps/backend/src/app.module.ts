@@ -13,6 +13,8 @@ import { PricesModule } from "./prices/prices.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { StockModule } from "./stock/stock.module.js";
 import { ProductsModule } from "./products/products.module.js";
+import { TradersModule } from "./traders/traders.module.js";
+import { TradeRequestsModule } from "./trade-requests/trade-requests.module.js";
 import { SuppliersModule } from "./suppliers/suppliers.module.js";
 import { SupplyRequestsModule } from "./supply-requests/supply-requests.module.js";
 import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
@@ -32,6 +34,8 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     AdminModule,
     ConsumptionModule,
     ProductsModule,
+    TradersModule,
+    TradeRequestsModule,
     PricesModule,
     SupplyDemandModule,
     FeedModule,

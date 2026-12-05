@@ -301,13 +301,44 @@ export interface OrderPiece {
   status: OrderPieceStatus;
   /** The AgriSync supplier, when the piece came from their request on the suppliers' feed. */
   supplierUserId: string | null;
+  /** Set when the seller received it into their stock; it then counts toward the order through its lot. */
+  lotId: string | null;
+  lotCode: string | null;
   createdAt: string;
+}
+
+/** Stock taken from one of the seller's lots for an order. */
+export interface OrderStockLine {
+  lotId: string | null;
+  lotCode: string;
+  supplierName: string;
+  quality: StockQuality | null;
+  bestBefore: string | null;
+  quantity: number;
+}
+
+/** Stock from the seller's lots assigned to an order (not taken back). */
+export interface OrderStock {
+  id: string;
+  code: string;
+  quantity: number;
+  lines: OrderStockLine[];
+  assignedAt: string;
 }
 
 /** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
 export interface SellerOrder {
   id: string;
-  requestId: string;
+  /** Market orders: the accepted supply request. */
+  requestId: string | null;
+  /** MARKET: from an accepted request on the market. MANUAL: entered by the seller, off-market. */
+  source: "MARKET" | "MANUAL";
+  /** Off-market orders: the trader it's for. */
+  trader: { id: string; name: string; phone: string | null } | null;
+  /** Off-market orders made from an accepted selling request. */
+  fromTradeRequestId: string | null;
+  /** Who it's for: the market buyer or the trader. */
+  buyerName: string;
   status: SellerOrderStatus;
   notes: string | null;
   buyer: { firstName: string; lastName: string };
@@ -325,7 +356,12 @@ export interface SellerOrder {
   /** The buyer's supply for this order; null when the buyer deleted it. */
   buyerSupplyStatus: SupplyStatus | null;
   pieces: OrderPiece[];
+  /** Stock from the seller's own lots assigned to this order. */
+  stock: OrderStock[];
+  fromStock: number;
+  /** Pieces (not cancelled, not received into stock) plus stock from lots. */
   assigned: number;
+  /** Received pieces plus stock from lots. */
   received: number;
   unassigned: number;
   revenue: number;
@@ -447,6 +483,8 @@ export interface OfferRequest {
   portionDueDate: string | null;
   orderId: string | null;
   purpose: OfferRequestPurpose;
+  /** Sellers' stock purchases: when received into stock. */
+  receivedAt: string | null;
   /** Stock requests: the offer the seller listed this stock in, once they did. */
   stockOfferId: string | null;
   product: string;
@@ -522,11 +560,16 @@ export interface StockRelease {
   releasedAt: string;
 }
 
-/** One delivered supply in stock. `code` is marked on the physical stock. */
+/** A batch in stock: a buyer's delivered supply, or a seller's received purchase or order piece. `code` is marked on the physical stock. */
 export interface StockLot {
   id: string;
   code: string;
-  supplyId: string;
+  /** Buyers: the delivered supply it came from. */
+  supplyId: string | null;
+  /** Sellers: the purchase it came from. */
+  offerRequestId: string | null;
+  /** Sellers: the order piece received into stock as this lot. */
+  pieceId: string | null;
   productId: string | null;
   product: string;
   category: string | null;
@@ -645,7 +688,8 @@ export interface StockAllocation {
 /** An accepted supply on its way: PENDING may come, AGREED is confirmed. */
 export interface IncomingSupply {
   id: string;
-  demandId: string;
+  /** The demand it's for (null for a seller's purchases and order pieces, in insights). */
+  demandId: string | null;
   productId: string | null;
   product: string;
   category: string | null;
@@ -818,4 +862,122 @@ export interface WasteRecord {
   stockedAt: string | null;
   quality: StockQuality | null;
   bestBefore: string | null;
+}
+
+// ---- Seller stock ----
+
+/** Supply a seller asked for, accepted but not received yet: a purchase for stock, or a supplier's piece of an order. */
+export interface SellerIncoming {
+  /**
+   * PURCHASE: bought on the market for stock. TRADE: bought off-market from a trader. PIECE: a supplier's piece of an
+   * order. SUPPLY: a supply on one of the seller's stock demands.
+   */
+  kind: "PURCHASE" | "PIECE" | "TRADE" | "SUPPLY";
+  /** The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE). */
+  id: string;
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  supplierName: string;
+  date: string;
+  status: "ACCEPTED" | "PENDING" | "CONFIRMED" | "AGREED";
+  orderId: string | null;
+  orderBuyer: string | null;
+  /** SUPPLY: the stock demand it's for. */
+  demandId: string | null;
+  demandLabel: string | null;
+  notes: string | null;
+}
+
+export interface ReceiveStockResult {
+  lotId: string | null;
+  lotCode: string | null;
+  /** A piece received into stock: how much of its lot went to its order. */
+  assigned: number;
+}
+
+/** Which of the seller's lots would cover (part of) an order. */
+export interface OrderStockPlan {
+  requested: number;
+  covered: number;
+  shortfall: number;
+  available: number;
+  /** What the order still has nothing assigned for. */
+  open: number;
+  lines: { lot: StockLot; take: number }[];
+  /** Every usable lot of the product, smallest first. */
+  usable: StockLot[];
+  awaitingInspectionLots: number;
+  expiredLots: number;
+}
+
+// ---- Traders (sellers) ----
+
+export type TraderRelation = "SUPPLIER" | "BUYER" | "BOTH" | "NONE";
+
+/** Deals one way with a trader: how many, and LKR over the ones with a known price. */
+export interface TraderDeals {
+  deals: number;
+  amount: number;
+  amountIncomplete: boolean;
+}
+
+/** Someone a seller buys stock from or sells stock to. */
+export interface Trader {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  location: string | null;
+  notes: string | null;
+  /** The AgriSync user, when it is one (added automatically from deals). */
+  userId: string | null;
+  role: Role | null;
+  relation: TraderRelation;
+  /** Stock bought from them. */
+  bought: TraderDeals;
+  /** Stock sold to them. */
+  sold: TraderDeals;
+  lastDealOn: string | null;
+  createdAt: string;
+}
+
+// ---- Off-market requests (sellers) ----
+
+export type TradeDirection = "SELL" | "BUY";
+export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+
+/** An off-market request a seller tracks with one of their traders. */
+export interface TradeRequest {
+  id: string;
+  direction: TradeDirection;
+  trader: { id: string; name: string; phone: string | null };
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  date: string;
+  notes: string | null;
+  status: TradeRequestStatus;
+  rejectReason: string | null;
+  decidedAt: string | null;
+  /** BUY: for the seller's own stock. */
+  forStock: boolean;
+  /** BUY: the order it's for, and who that order is for. */
+  targetOrderId: string | null;
+  targetOrderBuyer: string | null;
+  /** BUY: the stock demand it's for, and the supply it became once accepted. */
+  demandId: string | null;
+  portionId: string | null;
+  demandLabel: string | null;
+  supplyId: string | null;
+  /** SELL, accepted: the order it became. */
+  orderId: string | null;
+  /** BUY for an order, accepted: the piece it became. */
+  pieceId: string | null;
+  /** BUY for stock: when received, and the lot's code. */
+  receivedAt: string | null;
+  lotCode: string | null;
+  createdAt: string;
 }

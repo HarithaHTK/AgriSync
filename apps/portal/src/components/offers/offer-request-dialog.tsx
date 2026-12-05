@@ -7,7 +7,7 @@ import { Dropdown } from "primereact/dropdown";
 import { SelectButton } from "primereact/selectbutton";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { type Demand, formatLkr, type OfferRequest, PERIOD_LABELS, type ProduceOffer, type SellerOrder } from "@/lib/types";
 import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-dates";
@@ -52,17 +52,18 @@ function orderTargets(orders: SellerOrder[], unit: string): Target[] {
     .filter((o) => o.unit === unit && (o.status === "IN_PROGRESS" || o.status === "READY") && o.unassigned > 0 && o.buyerSupplyStatus !== "CANCELLED" && o.buyerSupplyStatus !== null)
     .map((o) => ({
       key: o.id,
-      label: `${o.product} for ${o.buyer.firstName} ${o.buyer.lastName} · deliver ${formatDue(o.date)}`,
+      label: `${o.product} for ${o.buyerName} · deliver ${formatDue(o.date)}`,
       needed: o.unassigned,
       due: o.date,
       body: { orderId: o.id },
     }));
 }
 
-type Purpose = "ORDER" | "STOCK";
+type Purpose = "ORDER" | "DEMAND" | "STOCK";
 const PURPOSE_OPTIONS: { label: string; value: Purpose; icon: string }[] = [
-  { label: "For one of my orders", value: "ORDER", icon: "pi pi-box" },
-  { label: "For my own stock", value: "STOCK", icon: "pi pi-warehouse" },
+  { label: "For an order", value: "ORDER", icon: "pi pi-box" },
+  { label: "For a stock demand", value: "DEMAND", icon: "pi pi-arrow-right-arrow-left" },
+  { label: "For my stock", value: "STOCK", icon: "pi pi-warehouse" },
 ];
 
 /**
@@ -85,18 +86,23 @@ export function OfferRequestDialog({
   onClose: () => void;
   onSent: (r: OfferRequest) => void;
 }) {
-  const targets = useMemo(
-    () => (viewer === "BUYER" ? demandTargets(demands, offer.unit) : orderTargets(orders, offer.unit)),
-    [viewer, demands, orders, offer.unit],
-  );
   const qty = qtyOf(offer.unit);
   const isSeller = viewer === "SELLER";
-  // Sellers with no matching order start on "own stock", so the dialog is never a dead end.
-  const [purpose, setPurpose] = useState<Purpose>(isSeller && !targets.length ? "STOCK" : "ORDER");
+  const orderOptions = useMemo(() => orderTargets(orders, offer.unit), [orders, offer.unit]);
+  const demandOptions = useMemo(() => demandTargets(demands, offer.unit), [demands, offer.unit]);
+  // Sellers with no matching order start on a stock demand, else own stock, so the dialog is never a dead end.
+  const [purpose, setPurpose] = useState<Purpose>(
+    !isSeller ? "DEMAND" : orderOptions.length ? "ORDER" : demandOptions.length ? "DEMAND" : "STOCK",
+  );
+  const targets = !isSeller || purpose === "DEMAND" ? demandOptions : purpose === "ORDER" ? orderOptions : [];
   const forStock = isSeller && purpose === "STOCK";
   const defaultDate = (t: Target | undefined) => fromIsoDate(t && t.due > offer.availableFrom ? t.due : offer.availableFrom);
 
   const [key, setKey] = useState<string | null>(targets[0]?.key ?? null);
+  useEffect(() => {
+    // Switching purpose picks the first target of the new kind.
+    if (!targets.some((t) => t.key === key)) setKey(targets[0]?.key ?? null);
+  }, [targets, key]);
   const target = targets.find((t) => t.key === key);
   const max = forStock ? offer.available : Math.min(offer.available, target?.needed ?? offer.available);
   const [quantity, setQuantity] = useState<number | null>(target || forStock ? max : null);
@@ -105,7 +111,7 @@ export function OfferRequestDialog({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formId = "offer-request-form";
-  const what = viewer === "BUYER" ? "demand" : "order";
+  const what = !isSeller || purpose === "DEMAND" ? (isSeller ? "stock demand" : "demand") : "order";
   const outside =
     date !== null && (toIsoDate(date) < offer.availableFrom || (offer.availableUntil !== null && toIsoDate(date) > offer.availableUntil));
 
@@ -171,7 +177,9 @@ export function OfferRequestDialog({
               ? "The poster reviews your request. If they accept, it's added to your supplies for that demand at their price."
               : forStock
                 ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price; list it under My stocks to sell it on.`
-                : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, they're added to your order as a confirmed supplier at their price.`}
+                : purpose === "DEMAND"
+                  ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's a supply on your stock demand at their price; receive it into stock when it arrives.`
+                  : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, they're added to your order as a confirmed supplier at their price.`}
           </small>
         </div>
 
@@ -193,12 +201,15 @@ export function OfferRequestDialog({
               onChange={(e) => {
                 const next = e.value as Purpose;
                 setPurpose(next);
+                const nextTargets = next === "ORDER" ? orderOptions : next === "DEMAND" ? demandOptions : [];
+                const first = nextTargets[0];
+                setKey(first?.key ?? null);
                 if (next === "STOCK") {
                   setQuantity(offer.available);
                   setDate(defaultDate(undefined));
-                } else if (target) {
-                  setQuantity(Math.min(offer.available, target.needed));
-                  setDate(defaultDate(target));
+                } else if (first) {
+                  setQuantity(Math.min(offer.available, first.needed));
+                  setDate(defaultDate(first));
                 } else setQuantity(null);
               }}
             />
@@ -225,8 +236,8 @@ export function OfferRequestDialog({
         ) : (
           <p className="m-0 line-height-3" style={{ color: "var(--orange-600)" }}>
             <i className="pi pi-info-circle mr-2" />
-            {viewer === "BUYER"
-              ? `You have no demand in ${offer.unit} that still needs supply. Add one under Supply & demand first.`
+            {!isSeller || purpose === "DEMAND"
+              ? `You have no ${isSeller ? "stock " : ""}demand in ${offer.unit} that still needs supply. Add one under Supply & demand first.`
               : `You have no open order in ${offer.unit} with quantity left to assign.`}
           </p>
         )}

@@ -4,7 +4,7 @@ import { orderTabOf } from "@/components/orders/order-utils";
 import { OrdersTabs } from "@/components/orders/orders-tabs";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { OfferRequest, SellerOrder } from "@/lib/types";
+import type { OfferRequest, Product, SellerOrder, Trader } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Orders · AgriSync Seller" };
 
@@ -20,7 +20,12 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SellerOrdersPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
   const { tab: raw } = await searchParams;
-  const [orders, requests] = await Promise.all([load<SellerOrder>("/api/orders"), load<OfferRequest>("/api/offer-requests/mine")]);
+  const [orders, requests, traders, products] = await Promise.all([
+    load<SellerOrder>("/api/orders"),
+    load<OfferRequest>("/api/offer-requests/mine"),
+    load<Trader>("/api/traders"),
+    load<Product>("/api/products"),
+  ]);
   const failed = [
     !orders.ok && `orders to fill${orders.status ? ` (HTTP ${orders.status})` : ""}`,
     !requests.ok && `orders you placed${requests.status ? ` (HTTP ${requests.status})` : ""}`,
@@ -36,7 +41,14 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <OrdersTabs basePath="/seller" initialTab={orderTabOf(raw)} orders={orders.data} placed={requests.data.filter((r) => r.status === "ACCEPTED")} />
+      <OrdersTabs
+        basePath="/seller"
+        initialTab={orderTabOf(raw)}
+        orders={orders.data}
+        placed={requests.data.filter((r) => r.status === "ACCEPTED")}
+        traders={traders.data}
+        products={products.data}
+      />
     </>
   );
 }

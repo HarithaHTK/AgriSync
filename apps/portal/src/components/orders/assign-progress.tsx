@@ -1,12 +1,17 @@
 import type { SellerOrder } from "@/lib/types";
 import { formatQty } from "../supply-demand/demand-utils";
 
-/** Stacked bar of received / assigned (not yet received) against the order, e.g. "Received 20 · Assigned 30 of 100 kg". */
-export function AssignProgress({ o }: { o: Pick<SellerOrder, "quantity" | "assigned" | "received" | "unit"> }) {
+/**
+ * Stacked bar of stock from the seller's lots / received pieces / assigned (not yet received) against the order,
+ * e.g. "From stock 10 · Received 20 · Assigned 30 of 100 kg".
+ */
+export function AssignProgress({ o }: { o: Pick<SellerOrder, "quantity" | "assigned" | "received" | "unit"> & { fromStock?: number } }) {
   const total = Math.max(o.quantity, o.assigned) || 1;
+  const fromStock = o.fromStock ?? 0;
   const waiting = Math.max(0, o.assigned - o.received);
   const parts = [
-    { key: "Received", value: o.received, color: "var(--green-500)" },
+    { key: "From stock", value: fromStock, color: "var(--teal-600)" },
+    { key: "Received", value: Math.max(0, o.received - fromStock), color: "var(--green-500)" },
     { key: "Assigned", value: waiting, color: "var(--blue-400)" },
   ].filter((p) => p.value > 0);
   return (

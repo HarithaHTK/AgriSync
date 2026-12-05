@@ -28,17 +28,22 @@ import type {
 import { planAllocation } from "./stock-allocation.js";
 import { newCode, StockLotsService } from "./stock-lots.service.js";
 import { ACCEPTED_INCLUDE, stillTaken } from "../offers/offer-sync.service.js";
+import { ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
 
 /** A lot with the releases that still count (cancelled ones gave their quantity back). */
-const LOT_INCLUDE = {
+export const LOT_INCLUDE = {
   releases: { where: { cancelledAt: null }, orderBy: { releasedAt: "desc" } },
   offers: { select: { available: true } },
 } as const satisfies Prisma.StockLotInclude;
-type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
+export type LotRow = Prisma.StockLotGetPayload<{ include: typeof LOT_INCLUDE }>;
 
 /** A lot with what it cost and every way its quantity left: releases, and market offers with their accepted deals. */
 const FINANCE_LOT_INCLUDE = {
   supply: { select: { unitPrice: true } },
+  // Sellers' lots: what they paid for the purchase (market or off-market) or order piece it came from.
+  offerRequest: { select: { unitPrice: true } },
+  tradeRequest: { select: { unitPrice: true } },
+  piece: { select: { unitPrice: true } },
   releases: { where: { cancelledAt: null }, select: { kind: true, quantity: true } },
   offers: {
     select: {
@@ -120,13 +125,13 @@ const toMarketDto = (o: MarketRow): StockMarketPostDto => ({
 });
 
 /** What a release keeps of its lot, so its plan still reads right if the lot is removed later. */
-const lotCopy = (l: { code: string; supplierName: string; stockedAt: Date }) => ({ lotCode: l.code, supplierName: l.supplierName, stockedAt: l.stockedAt });
+export const lotCopy = (l: { code: string; supplierName: string; stockedAt: Date }) => ({ lotCode: l.code, supplierName: l.supplierName, stockedAt: l.stockedAt });
 
 const DAY_MS = 86_400_000;
 /** Lots this many days (or fewer) from best-before are flagged EXPIRING. */
 const EXPIRING_DAYS = 2;
 
-const today = () => toIso(new Date());
+export const today = () => toIso(new Date());
 const daysBetween = (fromIso: string, toIsoDay: string) => Math.round((toDate(toIsoDay).getTime() - toDate(fromIso).getTime()) / DAY_MS);
 const num = (d: Prisma.Decimal) => d.toNumber();
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -144,11 +149,13 @@ function lotState(lot: { remaining: Prisma.Decimal; bestBefore: Date | null; sel
   return left <= EXPIRING_DAYS ? "EXPIRING" : "FRESH";
 }
 
-function toLotDto(l: LotRow, day = today()): StockLotDto {
+export function toLotDto(l: LotRow, day = today()): StockLotDto {
   return {
     id: l.id,
     code: l.code,
     supplyId: l.supplyId,
+    offerRequestId: l.offerRequestId,
+    pieceId: l.pieceId,
     productId: l.productId,
     product: l.productName,
     category: l.categoryName,
@@ -556,7 +563,7 @@ export class StockService {
   /** Every release from stock with its release plan, newest first. */
   async listAllocations(user: User): Promise<StockAllocationDto[]> {
     const rows = await this.prisma.stockAllocation.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, orderId: null },
       include: ALLOCATION_INCLUDE,
       orderBy: { createdAt: "desc" },
     });
@@ -569,19 +576,10 @@ export class StockService {
    */
   async cancelAllocation(user: User, id: string, dto: CancelStockAllocationDto): Promise<StockAllocationDto> {
     return this.prisma.$transaction(async (tx) => {
-      const allocation = await tx.stockAllocation.findFirst({ where: { id, userId: user.id }, include: { releases: true } });
+      const allocation = await tx.stockAllocation.findFirst({ where: { id, userId: user.id, orderId: null }, select: { id: true } });
       if (!allocation) throw new NotFoundException("Release not found.");
-      // Claim it first, so two cancels can't both put the stock back.
-      const now = new Date();
-      const { count } = await tx.stockAllocation.updateMany({
-        where: { id, cancelledAt: null },
-        data: { cancelledAt: now, cancelReason: dto.reason || null },
-      });
-      if (count === 0) throw new ConflictException("This release was already cancelled.");
-      for (const r of allocation.releases) {
-        if (r.cancelledAt || !r.lotId) continue;
-        await tx.stockLot.update({ where: { id: r.lotId }, data: { remaining: { increment: r.quantity } } });
-        await tx.stockRelease.update({ where: { id: r.id }, data: { cancelledAt: now } });
+      if (!(await this.stockLots.cancelAllocation(tx, id, dto.reason || null))) {
+        throw new ConflictException("This release was already cancelled.");
       }
       return toAllocationDto(await tx.stockAllocation.findUniqueOrThrow({ where: { id }, include: ALLOCATION_INCLUDE }));
     });
@@ -610,12 +608,60 @@ export class StockService {
     }));
   }
 
+  /**
+   * Everything on its way into the user's stock, for insights and finance. Buyers (and sellers' stock demands): supplies
+   * PENDING or AGREED. Sellers also: accepted purchases for stock not received yet (market and off-market, AGREED) and
+   * order pieces not received yet (PENDING, or AGREED once confirmed).
+   */
+  private async incomingFor(user: User): Promise<IncomingSupplyDto[]> {
+    const supplies = await this.incoming(user);
+    if (user.role !== "SELLER") return supplies;
+    const [purchases, trades, pieces] = await Promise.all([
+      this.prisma.offerRequest.findMany({
+        where: { requesterId: user.id, forStock: true, status: "ACCEPTED", receivedAt: null, stockOfferId: null },
+        include: { poster: { select: { firstName: true, lastName: true } } },
+      }),
+      this.prisma.tradeRequest.findMany({
+        where: { sellerId: user.id, direction: "BUY", forStock: true, status: "ACCEPTED", receivedAt: null },
+        include: { trader: { select: { name: true } } },
+      }),
+      this.prisma.orderPiece.findMany({
+        where: { status: { in: ["PENDING", "CONFIRMED"] }, order: { sellerId: user.id, status: { in: ["IN_PROGRESS", "READY"] } } },
+        include: { order: { include: ORDER_TERMS_INCLUDE } },
+      }),
+    ]);
+    const row = (v: Omit<IncomingSupplyDto, "productId" | "category" | "demandId">): IncomingSupplyDto => ({ ...v, productId: null, category: null, demandId: null });
+    return [
+      ...supplies,
+      ...purchases.map((r) =>
+        row({ id: r.id, product: r.productName, unit: r.unit, supplierName: `${r.poster.firstName} ${r.poster.lastName}`.trim(), date: toIso(r.date), quantity: num(r.quantity), unitPrice: num(r.unitPrice), status: "AGREED", notes: r.notes }),
+      ),
+      ...trades.map((t) =>
+        row({ id: t.id, product: t.productName, unit: t.unit, supplierName: t.trader.name, date: toIso(t.date), quantity: num(t.quantity), unitPrice: t.unitPrice ? num(t.unitPrice) : null, status: "AGREED", notes: t.notes }),
+      ),
+      ...pieces.map((p) => {
+        const terms = orderTerms(p.order);
+        return row({
+          id: p.id,
+          product: terms.productName,
+          unit: terms.unit,
+          supplierName: p.supplierName,
+          date: toIso(p.date),
+          quantity: num(p.quantity),
+          unitPrice: p.unitPrice ? num(p.unitPrice) : null,
+          status: p.status === "CONFIRMED" ? "AGREED" : "PENDING",
+          notes: p.notes,
+        });
+      }),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   /** How each product's stock behaved: shelf life, how fast lots run out, waste, and what's still coming. */
   async insights(user: User): Promise<StockInsightDto[]> {
     const day = today();
     const [lots, incoming] = await Promise.all([
       this.prisma.stockLot.findMany({ where: { userId: user.id }, include: LOT_INCLUDE }),
-      this.incoming(user),
+      this.incomingFor(user),
     ]);
     const keyOf = (productId: string | null, name: string, unit: string) => `${productId ?? name.toLowerCase()}|${unit}`;
     const groups = new Map<string, StockInsightDto & { shelf: number[]; deplete: number[] }>();
@@ -682,11 +728,12 @@ export class StockService {
     const day = today();
     const [rows, incoming] = await Promise.all([
       this.prisma.stockLot.findMany({ where: { userId: user.id }, include: FINANCE_LOT_INCLUDE, orderBy: [{ stockedAt: "desc" }, { createdAt: "desc" }] }),
-      this.incoming(user),
+      this.incomingFor(user),
     ]);
 
     const lots: StockFinanceLotDto[] = rows.map((l) => {
-      const price = l.supply.unitPrice ? num(l.supply.unitPrice) : 0;
+      const paidPer = l.supply?.unitPrice ?? l.offerRequest?.unitPrice ?? l.tradeRequest?.unitPrice ?? l.piece?.unitPrice ?? null;
+      const price = paidPer ? num(paidPer) : 0;
       const state = lotState(l, day);
       const s = emptySplit();
       s.received = num(l.quantity);

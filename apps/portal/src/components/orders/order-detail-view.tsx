@@ -15,6 +15,7 @@ import {
   formatLkr,
   type OrderPiece,
   type OrderPieceStatus,
+  type OrderStock,
   PERIOD_LABELS,
   type SellerOrder,
   type SellerOrderStatus,
@@ -26,7 +27,10 @@ import { DetailList } from "../detail-list";
 import { AudienceDialog, audienceLabel, capitalize, ORDER_HINTS } from "../market/audience-picker";
 import { SectionCard } from "../section-card";
 import { formatDue, formatQty, SUPPLY_STATUS_LABELS, SUPPLY_STATUS_SEVERITY } from "../supply-demand/demand-utils";
+import { Lines } from "../stock/seller-outgoing-panel";
+import { ReceiveDialog } from "../stock/seller-incoming-panel";
 import { AssignProgress } from "./assign-progress";
+import { AssignStockDialog } from "./assign-stock-dialog";
 import {
   buyerProblem,
   isOrderEditable,
@@ -76,10 +80,13 @@ const STATUS_CONFIRM: Partial<Record<SellerOrderStatus, { header: string; body: 
 export function OrderDetailView({
   order: initial,
   canSplit,
+  canStock = false,
   supplierRequests = [],
 }: {
   order: SellerOrder;
   canSplit: boolean;
+  /** Sellers: fill the order from their own lots, and receive pieces into stock. */
+  canStock?: boolean;
   /** Suppliers' requests on this order. */
   supplierRequests?: SupplyRequest[];
 }) {
@@ -92,6 +99,8 @@ export function OrderDetailView({
   const [busy, setBusy] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [marketDialog, setMarketDialog] = useState<"add" | "audience" | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [receiving, setReceiving] = useState<OrderPiece | null>(null);
   // router.refresh() brings a fresh order from the server; take it over the local copy.
   useEffect(() => setOrder(initial), [initial]);
 
@@ -121,7 +130,7 @@ export function OrderDetailView({
     if (await send(`/api/orders/${order.id}`, { status }, () => `The order is now ${ORDER_STATUS_LABELS[status].toLowerCase()}.`)) setConfirming(null);
   };
   const setPieceStatus = (p: OrderPiece, status: OrderPieceStatus) =>
-    send(`/api/orders/${order.id}/pieces/${p.id}`, { status }, () => `${p.supplierName}'s piece is now ${PIECE_STATUS_LABELS[status].toLowerCase()}.`);
+    canStock && status === "RECEIVED" && p.status !== "CANCELLED" ? (setReceiving(p), Promise.resolve(true)) : send(`/api/orders/${order.id}/pieces/${p.id}`, { status }, () => `${p.supplierName}'s piece is now ${PIECE_STATUS_LABELS[status].toLowerCase()}.`);
 
   const confirm = confirming ? STATUS_CONFIRM[confirming] : undefined;
 
@@ -130,6 +139,17 @@ export function OrderDetailView({
     router.refresh();
   }
 
+
+  async function takeBack(a: OrderStock) {
+    setBusy(true);
+    const result = await apiRequest<SellerOrder>("POST", `/api/orders/${order.id}/stock/${a.id}/cancel`, {});
+    setBusy(false);
+    if (!result.ok) {
+      toast.current?.show({ severity: "error", summary: "Couldn't take it back", detail: result.errors.join(" "), life: 6000 });
+      return;
+    }
+    saved(result.data, `${formatQty(a.quantity)} ${order.unit} went back into ${a.lines.map((l) => l.lotCode).join(", ")}.`);
+  }
 
   async function unpublish() {
     if (!order.post) return;
@@ -175,22 +195,47 @@ export function OrderDetailView({
           >
             <DetailList
               items={[
-                { label: "Buyer", value: `${order.buyer.firstName} ${order.buyer.lastName}` },
                 {
-                  label: "Demand",
-                  value: `${PERIOD_LABELS[order.period]} · ${formatPeriod(order)}${order.portionDueDate ? ` · portion due ${formatDue(order.portionDueDate)}` : ""}`,
+                  label: "Buyer",
+                  value:
+                    order.source === "MANUAL" ? (
+                      <span className="flex align-items-center gap-2 flex-wrap">
+                        {order.buyerName}
+                        {order.trader?.phone && (
+                          <a href={`tel:${order.trader.phone}`} className="text-color-secondary text-sm no-underline">
+                            <i className="pi pi-phone text-xs mr-1" />
+                            {order.trader.phone}
+                          </a>
+                        )}
+                        <Tag value="Off-market" icon="pi pi-user" severity="secondary" rounded className="text-xs" />
+                      </span>
+                    ) : (
+                      order.buyerName
+                    ),
                 },
+                ...(order.source === "MANUAL"
+                  ? []
+                  : [
+                      {
+                        label: "Demand",
+                        value: `${PERIOD_LABELS[order.period]} · ${formatPeriod(order)}${order.portionDueDate ? ` · portion due ${formatDue(order.portionDueDate)}` : ""}`,
+                      },
+                    ]),
                 { label: "Quantity", value: `${formatQty(order.quantity)} ${order.unit}` },
                 { label: "Buyer's price", value: `${formatLkr(order.unitPrice)} / ${order.unit}` },
                 { label: "Deliver on", value: formatDue(order.date, true) },
-                {
-                  label: "In the buyer's records",
-                  value: order.buyerSupplyStatus ? (
-                    <Tag value={SUPPLY_STATUS_LABELS[order.buyerSupplyStatus]} severity={SUPPLY_STATUS_SEVERITY[order.buyerSupplyStatus]} />
-                  ) : (
-                    <span className="text-color-secondary">Removed</span>
-                  ),
-                },
+                ...(order.source === "MANUAL"
+                  ? []
+                  : [
+                      {
+                        label: "In the buyer's records",
+                        value: order.buyerSupplyStatus ? (
+                          <Tag value={SUPPLY_STATUS_LABELS[order.buyerSupplyStatus]} severity={SUPPLY_STATUS_SEVERITY[order.buyerSupplyStatus]} />
+                        ) : (
+                          <span className="text-color-secondary">Removed</span>
+                        ),
+                      },
+                    ]),
                 ...(order.deliveredAt ? [{ label: "Delivered", value: new Date(order.deliveredAt).toLocaleString() }] : []),
               ]}
             />
@@ -269,6 +314,19 @@ export function OrderDetailView({
                 />
               )
             )}
+            {editable && canStock && (
+              <Button
+                type="button"
+                label="Assign from stock"
+                icon="pi pi-box"
+                size="small"
+                outlined
+                onClick={() => setAssigning(true)}
+                disabled={order.unassigned <= 0 || busy}
+                tooltip="Fill the order from your own lots (batches)"
+                tooltipOptions={{ position: "top" }}
+              />
+            )}
             {editable && (
               <Button type="button" label="Add supplier" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} disabled={order.unassigned <= 0} />
             )}
@@ -281,7 +339,8 @@ export function OrderDetailView({
           <AssignProgress o={order} />
           <small className="text-color-secondary line-height-3">
             Split the order across smaller suppliers: add ones you know, or add what&apos;s not assigned to the market for suppliers and accept
-            their offers below. Pieces that aren&apos;t cancelled can add up to the order quantity.
+            their offers below.{canStock ? " Or fill it from your own stock, batch by batch." : ""} Pieces that aren&apos;t cancelled
+            {canStock ? " and stock from your lots" : ""} can add up to the order quantity.
           </small>
         </div>
         <DataTable value={order.pieces} dataKey="id" size="small" className="app-table" emptyMessage="No suppliers yet. Add one to start sourcing this order.">
@@ -292,6 +351,16 @@ export function OrderDetailView({
                 <span className="flex align-items-center gap-2 flex-wrap">
                   <span className="font-medium">{p.supplierName}</span>
                   {p.supplierUserId && <Tag value="AgriSync supplier" icon="pi pi-verified" severity="success" rounded className="text-xs" />}
+                  {p.lotCode && (
+                    <Tag
+                      value={`In stock · ${p.lotCode}`}
+                      icon="pi pi-box"
+                      severity="info"
+                      rounded
+                      className="text-xs"
+                      title="Received into your stock; it counts toward the order through the stock assigned from this lot"
+                    />
+                  )}
                 </span>
                 {p.supplierPhone && (
                   <a href={`tel:${p.supplierPhone}`} className="text-color-secondary text-sm no-underline">
@@ -338,6 +407,44 @@ export function OrderDetailView({
           />
         </DataTable>
       </SectionCard>
+
+      {canStock && (order.stock.length > 0 || (editable && order.unassigned > 0)) && (
+        <SectionCard title="From your stock" className="mt-3" flush>
+          <DataTable
+            value={order.stock}
+            dataKey="id"
+            size="small"
+            className="app-table"
+            emptyMessage="No stock assigned. Use Assign from stock to fill this order from your lots."
+          >
+            <Column
+              header="Assigned"
+              body={(a: OrderStock) => (
+                <span className="flex flex-column gap-1">
+                  <strong className="white-space-nowrap">
+                    {formatQty(a.quantity)} {order.unit}
+                  </strong>
+                  <small className="text-color-secondary" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
+                    {a.code}
+                  </small>
+                </span>
+              )}
+            />
+            <Column header="Batches" body={(a: OrderStock) => <Lines lines={a.lines} unit={order.unit} />} />
+            <Column
+              header={<span className="p-hidden-accessible">Actions</span>}
+              align="right"
+              body={(a: OrderStock) =>
+                editable ? (
+                  <Button type="button" label="Take back" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => takeBack(a)} disabled={busy} />
+                ) : (
+                  <Tag value={order.status === "DELIVERED" ? "Released" : "Outgoing"} severity={order.status === "DELIVERED" ? "success" : "info"} />
+                )
+              }
+            />
+          </DataTable>
+        </SectionCard>
+      )}
 
       {(order.post || supplierRequests.length > 0) && (
         <SupplierRequestsCard order={order} requests={supplierRequests} editable={editable} onChanged={notify} />
@@ -404,6 +511,39 @@ export function OrderDetailView({
         </Dialog>
       )}
 
+      {assigning && (
+        <AssignStockDialog
+          order={order}
+          onClose={() => setAssigning(false)}
+          onAssigned={(detail) => {
+            setAssigning(false);
+            notify(detail);
+          }}
+        />
+      )}
+      {receiving && (
+        <ReceiveDialog
+          item={{
+            kind: "PIECE",
+            id: receiving.id,
+            product: order.product,
+            unit: order.unit,
+            quantity: receiving.quantity,
+            supplierName: receiving.supplierName,
+            orderBuyer: order.buyerName,
+          }}
+          onClose={() => setReceiving(null)}
+          onReceived={(r) => {
+            setReceiving(null);
+            notify(
+              r.lotCode
+                ? `Received ${receiving.supplierName}'s piece into stock as ${r.lotCode}. Record its quality check under My stocks.`
+                : `${receiving.supplierName}'s piece is received. It goes to the buyer with the order.`,
+            );
+          }}
+        />
+      )}
+
       {editing && (
         <PieceDialog
           order={order}
@@ -454,10 +594,17 @@ export function OrderDetailView({
             </div>
           }
         >
-          <p className="m-0 line-height-3">{confirm.body}</p>
+          <p className="m-0 line-height-3">
+            {order.source === "MANUAL"
+              ? confirming === "DELIVERED"
+                ? "It's marked delivered in your records, and stock assigned from your lots moves to Released. You can't change the order after this."
+                : "Let the buyer know you can't supply it. Stock assigned from your lots goes back into them. You can't reopen a cancelled order."
+              : confirm.body}
+          </p>
           {confirming === "DELIVERED" && order.unassigned > 0 && (
             <p className="mt-3 mb-0 line-height-3 text-color-secondary">
-              {formatQty(order.unassigned)} {order.unit} isn&apos;t assigned to a supplier; that&apos;s fine if it came from your own stock.
+              {formatQty(order.unassigned)} {order.unit} isn&apos;t assigned to a supplier or your stock.
+              {canStock ? " Assign it from your stock first to keep batch records." : " That's fine if it came from your own stock."}
             </p>
           )}
         </Dialog>

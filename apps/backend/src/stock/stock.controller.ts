@@ -30,24 +30,32 @@ import {
   StockFinanceDto,
   StockInsightDto,
   StockLotDto,
+  ReceiveStockDto,
+  ReceiveStockResultDto,
+  SellerIncomingDto,
 } from "./dto/stock.dto.js";
+import { SellerStockService } from "./seller-stock.service.js";
 import { StockService } from "./stock.service.js";
 
 @ApiTags("stock")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller (some routes are for one of them only)." })
 @UseGuards(AuthGuard)
-@Roles("BUYER")
+@Roles("BUYER", "SELLER")
 @Controller("stock")
 export class StockController {
-  constructor(private readonly service: StockService) {}
+  constructor(
+    private readonly service: StockService,
+    private readonly seller: SellerStockService,
+  ) {}
 
   @Get("lots")
   @ApiOperation({
     summary: "Your stock lots",
     description:
-      "Every supply marked SUPPLIED becomes a lot with a unique code. IN_STOCK (default): lots with something left, " +
+      "Buyers: every supply marked SUPPLIED becomes a lot with a unique code. Sellers: every purchase or order piece " +
+      "received into stock does. IN_STOCK (default): lots with something left, " +
       "soonest best-before first (uninspected lots on top). HISTORY: emptied lots, most recently changed first.",
   })
   @ApiOkResponse({ type: [StockLotDto] })
@@ -140,6 +148,7 @@ export class StockController {
     return this.service.takeBack(user, offerId);
   }
 
+  @Roles("BUYER")
   @Post("allocate/preview")
   @ApiOperation({
     summary: "Check which lots cover a need",
@@ -155,6 +164,7 @@ export class StockController {
     return this.service.preview(user, dto);
   }
 
+  @Roles("BUYER")
   @Post("allocate")
   @ApiOperation({
     summary: "Release stock for a need",
@@ -171,6 +181,7 @@ export class StockController {
     return this.service.allocate(user, dto);
   }
 
+  @Roles("BUYER")
   @Get("allocations")
   @ApiOperation({
     summary: "Your releases from stock",
@@ -181,6 +192,7 @@ export class StockController {
     return this.service.listAllocations(user);
   }
 
+  @Roles("BUYER")
   @Post("allocations/:id/cancel")
   @ApiOperation({
     summary: "Cancel a release",
@@ -199,6 +211,7 @@ export class StockController {
     return this.service.cancelAllocation(user, id, dto);
   }
 
+  @Roles("BUYER")
   @Get("incoming")
   @ApiOperation({
     summary: "Stock on its way",
@@ -209,6 +222,7 @@ export class StockController {
     return this.service.incoming(user);
   }
 
+  @Roles("BUYER", "SELLER")
   @Get("insights")
   @ApiOperation({ summary: "How each product's stock behaved", description: "From all your lots and incoming supplies." })
   @ApiOkResponse({ type: [StockInsightDto] })
@@ -216,6 +230,7 @@ export class StockController {
     return this.service.insights(user);
   }
 
+  @Roles("BUYER", "SELLER")
   @Get("finance")
   @ApiOperation({
     summary: "How money moves through your stock",
@@ -227,4 +242,34 @@ export class StockController {
   finance(@CurrentUser() user: User): Promise<StockFinanceDto> {
     return this.service.finance(user);
   }
+
+  // ---- Sellers ----
+
+  @Get("seller/incoming")
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Supply on its way to you",
+    description: "Accepted purchases for your stock not received yet, and suppliers' pieces of your orders not received yet, soonest first.",
+  })
+  @ApiOkResponse({ type: [SellerIncomingDto] })
+  sellerIncoming(@CurrentUser() user: User): Promise<SellerIncomingDto[]> {
+    return this.seller.incoming(user);
+  }
+
+  @Post("seller/receive")
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Receive incoming supply",
+    description:
+      "STOCK: it becomes a lot (batch) with a code, awaiting its quality check; an order piece's lot is assigned to its " +
+      "order right away (outgoing). DIRECT (order pieces only): it goes straight to the buyer with the order, no lot.",
+  })
+  @ApiCreatedResponse({ type: ReceiveStockResultDto })
+  @ApiBadRequestResponse({ description: "Validation failed, the order can't change, or more than was ordered." })
+  @ApiNotFoundResponse({ description: "Purchase or piece not found." })
+  @ApiConflictResponse({ description: "Already received, or it changed meanwhile." })
+  sellerReceive(@CurrentUser() user: User, @Body() dto: ReceiveStockDto): Promise<ReceiveStockResultDto> {
+    return this.seller.receive(user, dto);
+  }
+
 }

@@ -12,7 +12,6 @@ import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { daysLeftLabel, QUALITY_LABELS, STATE_LABELS, STATE_SEVERITY, type StockTab } from "./stock-utils";
 
-const tabHref = (tab: StockTab) => `/dashboard/produce?tab=${tab}`;
 
 /** Lot states that need the buyer to act, most urgent first, and the My stocks tab where they act on them. */
 const ATTENTION: { state: StockLotState; tab: StockTab; action: string }[] = [
@@ -60,12 +59,29 @@ function perUnit<T>(rows: T[], qty: (r: T) => number, unit: (r: T) => string): s
  * Insights → Stocks: a quick read of what's recorded under My stocks. Tiles up top (each opens the matching My
  * stocks tab), the lots that need attention, the health of what's in stock, then how each product behaves.
  */
-export function StockInsightsPanel({ insights, lots }: { insights: StockInsight[]; lots: StockLot[] }) {
+export function StockInsightsPanel({
+  insights,
+  lots,
+  stockHref = "/dashboard/produce",
+  viewer = "BUYER",
+}: {
+  insights: StockInsight[];
+  lots: StockLot[];
+  /** The portal's My stocks page. */
+  stockHref?: string;
+  viewer?: "BUYER" | "SELLER";
+}) {
+  // Sellers' My stocks has no Extra tab: extra and expired lots are handled from In stock.
+  const tabHref = (tab: StockTab) => `${stockHref}?tab=${viewer === "SELLER" && tab === "extra" ? "in-stock" : tab}`;
   if (insights.length === 0 && lots.length === 0) {
     return (
       <Message
         severity="info"
-        text="No stock yet. Once supplies are marked Supplied under Supply & demand, their lots and how they behave show up here."
+        text={
+          viewer === "SELLER"
+            ? "No stock yet. Once you receive purchases, order pieces or stock-demand supplies into stock, their lots and how they behave show up here."
+            : "No stock yet. Once supplies are marked Supplied under Supply & demand, their lots and how they behave show up here."
+        }
         className="w-full justify-content-start"
       />
     );

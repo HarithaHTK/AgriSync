@@ -39,11 +39,13 @@ export const PIECE_STATUS_SEVERITY: Record<OrderPieceStatus, "secondary" | "info
 
 /** Pieces can change while the order is open and the buyer still expects it (mirrors the backend). */
 export const isOrderEditable = (o: SellerOrder) =>
-  (o.status === "IN_PROGRESS" || o.status === "READY") && o.buyerSupplyStatus !== null && o.buyerSupplyStatus !== "CANCELLED";
+  (o.status === "IN_PROGRESS" || o.status === "READY") &&
+  (o.source === "MANUAL" || (o.buyerSupplyStatus !== null && o.buyerSupplyStatus !== "CANCELLED"));
 
 /** Why the order is locked by the buyer, if it is. */
 export function buyerProblem(o: SellerOrder): string | null {
   if (o.status === "DELIVERED" || o.status === "CANCELLED") return null;
+  if (o.source === "MANUAL") return null; // Off-market: no buyer records to check.
   if (o.buyerSupplyStatus === null) return "The buyer removed this supply from their records. Contact them before sourcing more, then cancel the order.";
   if (o.buyerSupplyStatus === "CANCELLED") return "The buyer cancelled this supply. Contact them before sourcing more, then cancel the order.";
   return null;

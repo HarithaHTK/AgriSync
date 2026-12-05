@@ -125,7 +125,7 @@ export function PlacedOrdersView({
                     {o.product}
                   </Link>
                   <small className="text-color-secondary">
-                    for {o.buyer.firstName} {o.buyer.lastName} · deliver {formatDue(o.date)}
+                    for {o.buyerName} · deliver {formatDue(o.date)}
                   </small>
                 </span>
               ) : (

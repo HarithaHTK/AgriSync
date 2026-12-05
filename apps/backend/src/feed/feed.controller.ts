@@ -52,7 +52,7 @@ export class FeedController {
   }
 
   @Post()
-  @Roles("BUYER")
+  @Roles("BUYER", "SELLER")
   @ApiOperation({
     summary: "Add one of your demands to the market",
     description:

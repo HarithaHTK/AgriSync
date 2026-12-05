@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -13,7 +14,9 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreateOrderPieceDto, OrderDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
+import { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
+import { AssignOrderStockDto, OrderStockPlanDto } from "../stock/dto/stock.dto.js";
+import { SellerStockService } from "../stock/seller-stock.service.js";
 import { OrdersService } from "./orders.service.js";
 
 @ApiTags("orders")
@@ -24,7 +27,10 @@ import { OrdersService } from "./orders.service.js";
 @Roles("BUYER", "SELLER", "SUPPLIER")
 @Controller("orders")
 export class OrdersController {
-  constructor(private readonly service: OrdersService) {}
+  constructor(
+    private readonly service: OrdersService,
+    private readonly stock: SellerStockService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -34,6 +40,20 @@ export class OrdersController {
   @ApiOkResponse({ type: [OrderDto] })
   list(@CurrentUser() user: User): Promise<OrderDto[]> {
     return this.service.list(user);
+  }
+
+  @Post()
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Add an off-market order",
+    description:
+      "An order you agreed outside the market with one of your traders. It works like a market order: fill it from your " +
+      "stock, supplier pieces or the suppliers' market, then mark it delivered (nothing changes in anyone else's records).",
+  })
+  @ApiCreatedResponse({ type: OrderDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or not one of your traders." })
+  create(@CurrentUser() user: User, @Body() dto: CreateManualOrderDto): Promise<OrderDto> {
+    return this.service.create(user, dto);
   }
 
   @Get(":id")
@@ -104,5 +124,62 @@ export class OrdersController {
     @Param("pieceId", new ParseUUIDPipe()) pieceId: string,
   ): Promise<OrderDto> {
     return this.service.removePiece(user, id, pieceId);
+  }
+
+  // ---- Stock from the seller's own lots ----
+
+  @Post(":id/stock/preview")
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Check which of your lots would cover (part of) an order",
+    description:
+      "Lots of the order's product and unit that are inspected and within best-before on the order's day. Without " +
+      "lotIds: smallest batch first. With lotIds: those lots, in that order. Changes nothing.",
+  })
+  @ApiCreatedResponse({ type: OrderStockPlanDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or a chosen lot can't be used." })
+  @ApiNotFoundResponse({ description: "No such order of yours." })
+  previewStock(
+    @CurrentUser() user: User,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: AssignOrderStockDto,
+  ): Promise<OrderStockPlanDto> {
+    return this.stock.previewForOrder(user, id, dto);
+  }
+
+  @Post(":id/stock")
+  @Roles("SELLER")
+  @ApiOperation({
+    summary: "Assign stock from your lots to an order",
+    description:
+      "Same plan as the preview, recomputed now. The stock leaves its lots and shows as outgoing in My stocks until the " +
+      "order is delivered (then released). Counts toward the order like a piece.",
+  })
+  @ApiCreatedResponse({ type: OrderStockPlanDto })
+  @ApiBadRequestResponse({ description: "Validation failed, more than the order still needs, no usable stock, or the order can't change." })
+  @ApiNotFoundResponse({ description: "No such order of yours." })
+  @ApiConflictResponse({ description: "Stock covers only part of it, or stock changed meanwhile." })
+  assignStock(
+    @CurrentUser() user: User,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: AssignOrderStockDto,
+  ): Promise<OrderStockPlanDto> {
+    return this.stock.assignToOrder(user, id, dto);
+  }
+
+  @Post(":id/stock/:allocationId/cancel")
+  @Roles("SELLER")
+  @ApiOperation({ summary: "Take assigned stock back into your lots", description: "Only while the order isn't delivered or cancelled. Returns the updated order." })
+  @ApiCreatedResponse({ type: OrderDto })
+  @ApiBadRequestResponse({ description: "The order is delivered or cancelled." })
+  @ApiNotFoundResponse({ description: "No such order or assigned stock." })
+  @ApiConflictResponse({ description: "Already taken back." })
+  async cancelStock(
+    @CurrentUser() user: User,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("allocationId", new ParseUUIDPipe()) allocationId: string,
+  ): Promise<OrderDto> {
+    await this.stock.cancelOrderAssignment(user, id, allocationId);
+    return this.service.get(user, id);
   }
 }

@@ -39,7 +39,7 @@ type Tab = (typeof TABS)[number]["value"];
  * then tabs (kept in `?tab=`) so the long sections never bury each other: the demand-vs-supply balance of every product
  * (filter kept in `?view=`), a week-by-week look at what's coming against what's needed, and who supplies the market.
  */
-export function MarketInsightsPanel({ insights }: { insights: MarketInsights }) {
+export function MarketInsightsPanel({ insights, marketHref = MARKET_HREF }: { insights: MarketInsights; marketHref?: string }) {
   const { totals, products, weeks } = insights;
   if (products.length === 0) {
     return (
@@ -80,7 +80,7 @@ export function MarketInsightsPanel({ insights }: { insights: MarketInsights }) 
       <SectionCard
         title="What the market needs"
         actions={
-          <Link href={MARKET_HREF}>
+          <Link href={marketHref}>
             <Button type="button" label="Go to Market" icon="pi pi-arrow-right" iconPos="right" text size="small" />
           </Link>
         }

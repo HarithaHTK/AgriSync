@@ -59,6 +59,9 @@ const TAB_HINTS: Record<Tab, string> = {
     "Each product's average unit price per month, from its daily prices, compared with its previous month. Edit prices in the Daily tab.",
 };
 
+const SELLER_DAILY_HINT =
+  "The unit prices of your products, day by day. Add a price, edit one, or upload many at once from a CSV; the weekly and monthly tabs average them.";
+
 type Modal =
   | { kind: "price"; price?: ProductPrice }
   | { kind: "delete"; price: ProductPrice }
@@ -82,7 +85,17 @@ function importSummary(r: ImportResult) {
 }
 
 /** Price log grouped by day, newest first. Rows come from the server page; after a change we router.refresh(). */
-export function PricesView({ prices, products }: { prices: ProductPrice[]; products: Product[] }) {
+export function PricesView({
+  prices,
+  products,
+  viewer = "BUYER",
+}: {
+  prices: ProductPrice[];
+  products: Product[];
+  /** Sellers don't record consumption, so prices are only what they log here or upload. */
+  viewer?: "BUYER" | "SELLER";
+}) {
+  const seller = viewer === "SELLER";
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -276,7 +289,7 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             />
           ))}
         </TabView>
-        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{TAB_HINTS[tab]}</p>
+        <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">{seller && tab === "DAILY" ? SELLER_DAILY_HINT : TAB_HINTS[tab]}</p>
         <div className="flex flex-wrap gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
             <InputIcon className="pi pi-search" />
@@ -319,7 +332,9 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             emptyMessage={
               prices.length
                 ? "No prices match your filters."
-                : "No prices yet. Record daily consumption, or use “Add price” to log one."
+                : seller
+                  ? "No prices yet. Use “Add price” to log one, or upload a CSV."
+                  : "No prices yet. Record daily consumption, or use “Add price” to log one."
             }
             onEdit={(p) => setModal({ kind: "price", price: p })}
             onDelete={(p) => setModal({ kind: "delete", price: p })}
@@ -406,7 +421,9 @@ export function PricesView({ prices, products }: { prices: ProductPrice[]; produ
             { label: "Source", value: SOURCE_LABELS[modal.price.source] },
           ]}
           note={
-            modal.price.source === "CONSUMPTION"
+            seller
+              ? "This can't be undone."
+              : modal.price.source === "CONSUMPTION"
               ? "This can't be undone. Your consumption records stay; if you change that day's consumption later, its price is logged again."
               : "This can't be undone. Your consumption records stay the same."
           }

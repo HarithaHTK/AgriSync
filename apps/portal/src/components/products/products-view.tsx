@@ -51,7 +51,15 @@ function importSummary(r: ImportResult, noun: string) {
 }
 
 /** Products | Categories tabs. Rows come from the server page; after a change we router.refresh(). */
-export function ProductsView({ products, categories }: { products: Product[]; categories: ProductCategory[] }) {
+export function ProductsView({
+  products,
+  categories,
+  viewer = "BUYER",
+}: {
+  products: Product[];
+  categories: ProductCategory[];
+  viewer?: "BUYER" | "SELLER";
+}) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState(0);
@@ -333,7 +341,11 @@ export function ProductsView({ products, categories }: { products: Product[]; ca
             { label: "Category", value: modal.product.category?.name ?? "Uncategorized" },
             { label: "Default unit", value: modal.product.unit },
           ]}
-          note="This can't be undone. Consumption you already recorded for it is kept and still shows its name."
+          note={
+            viewer === "SELLER"
+              ? "This can't be undone. Your stock, orders and prices keep their records."
+              : "This can't be undone. Consumption you already recorded for it is kept and still shows its name."
+          }
           endpoint={`/api/products/${modal.product.id}`}
           onClose={() => setModal(null)}
           onDeleted={() => done(`Deleted ${modal.product.name}.`)}

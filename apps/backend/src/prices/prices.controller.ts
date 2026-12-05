@@ -35,9 +35,9 @@ import { PricesService } from "./prices.service.js";
 @ApiTags("prices")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
-@ApiForbiddenResponse({ description: "Signed in, but not a buyer." })
+@ApiForbiddenResponse({ description: "Signed in, but not a buyer or seller." })
 @UseGuards(AuthGuard)
-@Roles("BUYER")
+@Roles("BUYER", "SELLER")
 @Controller("prices")
 export class PricesController {
   constructor(private readonly prices: PricesService) {}
