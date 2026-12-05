@@ -9,6 +9,7 @@ export const ORDER_TERMS_INCLUDE = {
     include: {
       buyer: { select: { id: true, firstName: true, lastName: true } },
       supply: { select: { id: true, status: true } },
+      piece: { select: { id: true, status: true } },
       demand: { select: { product: { select: { category: { select: { name: true } } } } } },
     },
   },
@@ -39,6 +40,11 @@ export interface OrderTerms {
   trader: { id: string; name: string; phone: string | null } | null;
   /** Market orders: the buyer's supply this order delivers (null when the buyer removed it). */
   supply: { id: string; status: "PENDING" | "AGREED" | "SUPPLIED" | "CANCELLED" } | null;
+  /**
+   * Supplier orders: the piece of a seller's order this order fills. A supplier who agrees to supply part of a seller's
+   * order gets an order of its own, so it can fill it from its stock like any other order.
+   */
+  piece: { id: string; status: "PENDING" | "CONFIRMED" | "RECEIVED" | "CANCELLED" } | null;
 }
 
 const ZERO = new Prisma.Decimal(0);
@@ -61,6 +67,7 @@ export function orderTerms(o: WithTerms): OrderTerms {
       buyer: r.buyer,
       trader: null,
       supply: r.supply,
+      piece: r.piece,
     };
   }
   const date = o.date ?? new Date(0);
@@ -79,6 +86,7 @@ export function orderTerms(o: WithTerms): OrderTerms {
     buyer: null,
     trader: o.trader,
     supply: null,
+    piece: null,
   };
 }
 
@@ -88,6 +96,7 @@ export function orderTerms(o: WithTerms): OrderTerms {
  */
 export function buyerProblemOf(t: OrderTerms): string | null {
   if (t.source === "MANUAL") return null;
+  if (t.piece) return t.piece.status === "CANCELLED" ? "The seller cancelled this part of their order." : null;
   if (!t.supply || t.supply.status === "CANCELLED") return "The buyer cancelled or removed this supply.";
   return null;
 }

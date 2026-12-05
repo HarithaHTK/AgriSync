@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { lockRow } from "../common/lock.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms, type WithTerms } from "../common/order-terms.js";
 import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
@@ -99,7 +100,7 @@ export class SupplyRequestsService {
       where: { id: dto.postId },
       include: { demand: { select: { id: true, fulfillment: true } } },
     });
-    if (!post || !canRequestOn(seller.role, post.visibleTo) || post.userId === seller.id) {
+    if (!post || !canRequestOn(seller.role, post.visibleTo, post.orderId ? "ORDER" : "DEMAND") || post.userId === seller.id) {
       throw new BadRequestException("This post is no longer on the market.");
     }
     if (post.orderId) return this.sendForOrder(seller, post, dto);
@@ -251,6 +252,8 @@ export class SupplyRequestsService {
    */
   async accept(buyer: User, id: string, force = false): Promise<SupplyRequestDto> {
     return this.prisma.$transaction(async (tx) => {
+      // Locked, then read: a racing withdraw, reject or second accept is seen and refused (see lockRow).
+      await lockRow(tx, "supply_requests", id);
       const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id }, include: REQUEST_INCLUDE });
       if (!req) throw new NotFoundException("Supply request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
@@ -268,8 +271,13 @@ export class SupplyRequestsService {
     if (req.targetOrderId) return this.acceptForOrder(tx, req);
     if (!req.demandId) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
 
+    // The demand is locked so two accepts at once can't both fit in what it still needs.
+    await lockRow(tx, "demands", req.demandId);
     const row = await tx.demand.findUnique({ where: { id: req.demandId }, include: DEMAND_INCLUDE });
     if (!row) throw new BadRequestException("The demand for this request was deleted. Reject it instead.");
+    if (row.unit !== req.unit) {
+      throw new BadRequestException(`The demand is now in ${row.unit} but this request is in ${req.unit}. Reject it and ask for a new one.`);
+    }
     const demand = toDemandDto(row);
 
     // The portion may have been edited since: match by id, then by day.
@@ -322,6 +330,7 @@ export class SupplyRequestsService {
    * Pieces can never add up to more than the order, so there is no "accept anyway".
    */
   private async acceptForOrder(tx: Prisma.TransactionClient, req: RequestRow): Promise<SupplyRequestDto> {
+    await lockRow(tx, "seller_orders", req.targetOrderId!);
     const order = await tx.sellerOrder.findFirst({
       where: { id: req.targetOrderId!, sellerId: req.buyerId },
       include: TARGET_ORDER_INCLUDE,
@@ -351,11 +360,10 @@ export class SupplyRequestsService {
         status: "CONFIRMED",
       },
     });
-    const updated = await tx.supplyRequest.update({
-      where: { id: req.id },
-      data: { status: "ACCEPTED", pieceId: piece.id, decidedAt: new Date() },
-      include: REQUEST_INCLUDE,
-    });
+    await tx.supplyRequest.update({ where: { id: req.id }, data: { status: "ACCEPTED", pieceId: piece.id, decidedAt: new Date() } });
+    // The supplier fills its piece from its own stock: it gets an order of its own for it (see OrderTerms.piece).
+    await tx.sellerOrder.create({ data: { sellerId: req.sellerId, requestId: req.id } });
+    const updated = await tx.supplyRequest.findUniqueOrThrow({ where: { id: req.id }, include: REQUEST_INCLUDE });
     await this.feed.syncOrder(tx, order.id);
     return toDto(updated);
   }

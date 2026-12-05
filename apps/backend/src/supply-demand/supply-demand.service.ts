@@ -1,3 +1,4 @@
+import { lockRow } from "../common/lock.js";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { normalizeStart, type Period, periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
@@ -156,6 +157,20 @@ export class SupplyDemandService {
     const byDay = new Map(existing.portions.map((p) => [toIso(p.dueDate), p.id]));
     const keep = new Set(portions.map((p) => p.dueDate));
     const updated = await this.prisma.$transaction(async (tx) => {
+      // Sellers already committed to part of this demand (accepted requests, agreed or supplied): it can't be cut below that.
+      await lockRow(tx, "demands", id);
+      const supplies = await tx.supply.findMany({
+        where: { demandId: id, status: { not: "CANCELLED" } },
+        select: { quantity: true, status: true, request: { select: { id: true } }, fromTrade: { select: { id: true } } },
+      });
+      const committed = supplies
+        .filter((x) => x.status !== "PENDING" || x.request || x.fromTrade)
+        .reduce((n, x) => n + milli(x.quantity.toNumber()), 0);
+      if (milli(current.quantity) < committed) {
+        throw new BadRequestException(
+          `Sellers are already committed to ${committed / 1000} ${existing.unit} of this demand; it can't go below that. Cancel a supply first.`,
+        );
+      }
       await tx.demandPortion.deleteMany({
         where: { demandId: id, id: { in: existing.portions.filter((p) => !keep.has(toIso(p.dueDate))).map((p) => p.id) } },
       });
@@ -185,6 +200,12 @@ export class SupplyDemandService {
     const existing = await this.prisma.demand.findFirst({ where: { id, userId: user.id }, select: { id: true } });
     if (!existing) throw new NotFoundException("Demand not found.");
     await this.prisma.$transaction(async (tx) => {
+      await lockRow(tx, "demands", id);
+      // A seller is still working on an order for it: the buyer cancels that supply first (which tells the seller).
+      const live = await tx.sellerOrder.count({
+        where: { request: { demandId: id, supply: { status: { notIn: ["CANCELLED", "SUPPLIED"] } } }, status: { in: ["IN_PROGRESS", "READY"] } },
+      });
+      if (live) throw new BadRequestException("A seller is working on an order for this demand. Cancel that supply first, then delete the demand.");
       await this.stockLots.assertDemandUntouched(tx, id);
       // The feed post (if any) closes as withdrawn and stays; its demand link is cleared by the FK.
       await this.feed.withdrawForDemand(tx, id);

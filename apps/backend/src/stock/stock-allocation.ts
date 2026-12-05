@@ -25,9 +25,8 @@ export interface Plan<L extends AllocatableLot> {
 
 /**
  * Batch-level allocation: covers `quantity` from lots that are inspected (have a best-before), still good on
- * `today` (best-before today or later) and not empty. Smallest batches are released first, then the next
- * smallest, so big batches stay whole and are easy to sell if they aren't needed. Ties go to the lot whose
- * best-before comes first, then the one stocked first.
+ * `today` (best-before today or later) and not empty. First-expiry-first-out: the lot whose best-before comes
+ * first is released first, so less goes to waste; ties go to the lot stocked first (FIFO).
  */
 export function planAllocation<L extends AllocatableLot>(lots: L[], quantity: Prisma.Decimal, today: string): Plan<L> {
   const expired: L[] = [];
@@ -39,9 +38,9 @@ export function planAllocation<L extends AllocatableLot>(lots: L[], quantity: Pr
     else if (toIso(lot.bestBefore) < today) expired.push(lot);
     else usable.push(lot);
   }
+  // FEFO, then FIFO: perishable stock that goes off first is released first (see docs/qa/business-rule-decisions.md).
   usable.sort(
     (a, b) =>
-      a.remaining.comparedTo(b.remaining) ||
       a.bestBefore!.getTime() - b.bestBefore!.getTime() ||
       a.stockedAt.getTime() - b.stockedAt.getTime() ||
       a.id.localeCompare(b.id),
