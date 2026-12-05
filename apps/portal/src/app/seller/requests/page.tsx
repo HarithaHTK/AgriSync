@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { myRequestTabOf } from "@/components/supply-requests/request-utils";
 import { MyRequestsTabs } from "@/components/supply-requests/my-requests-tabs";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import type { OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My requests · AgriSync Seller" };
 
@@ -20,11 +20,16 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SellerRequestsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
   const { tab: raw } = await searchParams;
-  const [supplyRequests, offerRequests] = await Promise.all([
+  const [supplyRequests, offerRequests, trades, traders, products, orders] = await Promise.all([
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<OfferRequest>("/api/offer-requests/mine"),
+    load<TradeRequest>("/api/trade-requests"),
+    load<Trader>("/api/traders"),
+    load<Product>("/api/products"),
+    load<SellerOrder>("/api/orders"),
   ]);
   const failed = [
+    !trades.ok && `off-market requests${trades.status ? ` (HTTP ${trades.status})` : ""}`,
     !supplyRequests.ok && `requests to sell${supplyRequests.status ? ` (HTTP ${supplyRequests.status})` : ""}`,
     !offerRequests.ok && `requests to gain stock${offerRequests.status ? ` (HTTP ${offerRequests.status})` : ""}`,
   ].filter(Boolean);
@@ -33,13 +38,19 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
     <>
       <PageHeader
         title="My requests"
-        subtitle="Requests to sell to buyers, and requests to gain stock from other sellers and suppliers"
+        subtitle="Requests to sell to buyers, and to gain stock from sellers and suppliers, on the market and off it"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "My requests" }]}
       />
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
-      <MyRequestsTabs basePath="/seller" initialTab={myRequestTabOf(raw)} supplyRequests={supplyRequests.data} offerRequests={offerRequests.data} />
+      <MyRequestsTabs
+        basePath="/seller"
+        initialTab={myRequestTabOf(raw)}
+        supplyRequests={supplyRequests.data}
+        offerRequests={offerRequests.data}
+        offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data }}
+      />
     </>
   );
 }

@@ -25,7 +25,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader
-        title={order ? `${order.product} for ${order.buyer.firstName} ${order.buyer.lastName}` : "Order"}
+        title={order ? `${order.product} for ${order.buyerName}` : "Order"}
         subtitle="Split it across suppliers, track what's received, and deliver"
         breadcrumbs={[{ label: "Dashboard", href: "/supplier" }, { label: "Orders", href: "/supplier/orders" }, { label: order?.product ?? "Order" }]}
       />

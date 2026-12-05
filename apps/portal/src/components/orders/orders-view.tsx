@@ -32,8 +32,11 @@ export function OrdersView({
   basePath,
   canSplit,
   title = "Orders",
+  onNewOrder,
 }: {
   orders: SellerOrder[];
+  /** Sellers: add an off-market order. */
+  onNewOrder?: () => void;
   title?: string;
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: string;
@@ -49,7 +52,7 @@ export function OrdersView({
       (o) =>
         (statusFilter === ALL ||
           (statusFilter === OPEN ? o.status === "IN_PROGRESS" || o.status === "READY" : o.status === statusFilter)) &&
-        (!q || o.product.toLowerCase().includes(q) || `${o.buyer.firstName} ${o.buyer.lastName}`.toLowerCase().includes(q)),
+        (!q || o.product.toLowerCase().includes(q) || o.buyerName.toLowerCase().includes(q)),
     );
   }, [orders, search, statusFilter]);
   const filterKey = [search.trim(), statusFilter].join("|");
@@ -59,7 +62,14 @@ export function OrdersView({
   return (
     <SectionCard
       title={<span>{title} {openCount > 0 && <Tag value={`${openCount} open`} severity="info" rounded className="ml-2" />}</span>}
-      actions={<Link href={`${basePath}/requests`}><Button type="button" label="My requests" icon="pi pi-send" outlined size="small" /></Link>}
+      actions={
+        <>
+          <Link href={`${basePath}/requests`}>
+            <Button type="button" label="My requests" icon="pi pi-send" outlined size="small" />
+          </Link>
+          {onNewOrder && <Button type="button" label="New order" icon="pi pi-plus" size="small" onClick={onNewOrder} />}
+        </>
+      }
       flush
     >
       <p className="text-color-secondary m-0 px-4 pt-3 line-height-3">
@@ -72,9 +82,9 @@ export function OrdersView({
           </>
         ) : canSplit ? (
           <>
-            When a buyer accepts your request it becomes an order here. Open one to split it across smaller suppliers (or add the rest to
-            the market for suppliers), track what you&apos;ve received, and mark it delivered. Delivering also marks it delivered in the
-            buyer&apos;s records.
+            When a buyer accepts your request on the market it becomes an order here; orders you agree outside the market, add with New
+            order. Open one to fill it from your stock or smaller suppliers (or add the rest to the market for suppliers), track what
+            you&apos;ve received, and mark it delivered. For market orders, delivering also marks it delivered in the buyer&apos;s records.
           </>
         ) : basePath === "/dashboard" ? (
           <>
@@ -118,7 +128,15 @@ export function OrdersView({
             </span>
           )}
         />
-        <Column header="Buyer" body={(o: SellerOrder) => `${o.buyer.firstName} ${o.buyer.lastName}`} />
+        <Column
+          header="Buyer"
+          body={(o: SellerOrder) => (
+            <span className="flex flex-column gap-1 align-items-start">
+              <span>{o.buyerName}</span>
+              {o.source === "MANUAL" && <Tag value="Off-market" icon="pi pi-user" severity="secondary" rounded className="text-xs" />}
+            </span>
+          )}
+        />
         <Column
           header="Order"
           body={(o: SellerOrder) => (

@@ -52,7 +52,7 @@ function orderTargets(orders: SellerOrder[], unit: string): Target[] {
     .filter((o) => o.unit === unit && (o.status === "IN_PROGRESS" || o.status === "READY") && o.unassigned > 0 && o.buyerSupplyStatus !== "CANCELLED" && o.buyerSupplyStatus !== null)
     .map((o) => ({
       key: o.id,
-      label: `${o.product} for ${o.buyer.firstName} ${o.buyer.lastName} · deliver ${formatDue(o.date)}`,
+      label: `${o.product} for ${o.buyerName} · deliver ${formatDue(o.date)}`,
       needed: o.unassigned,
       due: o.date,
       body: { orderId: o.id },

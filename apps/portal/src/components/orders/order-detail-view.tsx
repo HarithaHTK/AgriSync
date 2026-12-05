@@ -195,22 +195,47 @@ export function OrderDetailView({
           >
             <DetailList
               items={[
-                { label: "Buyer", value: `${order.buyer.firstName} ${order.buyer.lastName}` },
                 {
-                  label: "Demand",
-                  value: `${PERIOD_LABELS[order.period]} · ${formatPeriod(order)}${order.portionDueDate ? ` · portion due ${formatDue(order.portionDueDate)}` : ""}`,
+                  label: "Buyer",
+                  value:
+                    order.source === "MANUAL" ? (
+                      <span className="flex align-items-center gap-2 flex-wrap">
+                        {order.buyerName}
+                        {order.trader?.phone && (
+                          <a href={`tel:${order.trader.phone}`} className="text-color-secondary text-sm no-underline">
+                            <i className="pi pi-phone text-xs mr-1" />
+                            {order.trader.phone}
+                          </a>
+                        )}
+                        <Tag value="Off-market" icon="pi pi-user" severity="secondary" rounded className="text-xs" />
+                      </span>
+                    ) : (
+                      order.buyerName
+                    ),
                 },
+                ...(order.source === "MANUAL"
+                  ? []
+                  : [
+                      {
+                        label: "Demand",
+                        value: `${PERIOD_LABELS[order.period]} · ${formatPeriod(order)}${order.portionDueDate ? ` · portion due ${formatDue(order.portionDueDate)}` : ""}`,
+                      },
+                    ]),
                 { label: "Quantity", value: `${formatQty(order.quantity)} ${order.unit}` },
                 { label: "Buyer's price", value: `${formatLkr(order.unitPrice)} / ${order.unit}` },
                 { label: "Deliver on", value: formatDue(order.date, true) },
-                {
-                  label: "In the buyer's records",
-                  value: order.buyerSupplyStatus ? (
-                    <Tag value={SUPPLY_STATUS_LABELS[order.buyerSupplyStatus]} severity={SUPPLY_STATUS_SEVERITY[order.buyerSupplyStatus]} />
-                  ) : (
-                    <span className="text-color-secondary">Removed</span>
-                  ),
-                },
+                ...(order.source === "MANUAL"
+                  ? []
+                  : [
+                      {
+                        label: "In the buyer's records",
+                        value: order.buyerSupplyStatus ? (
+                          <Tag value={SUPPLY_STATUS_LABELS[order.buyerSupplyStatus]} severity={SUPPLY_STATUS_SEVERITY[order.buyerSupplyStatus]} />
+                        ) : (
+                          <span className="text-color-secondary">Removed</span>
+                        ),
+                      },
+                    ]),
                 ...(order.deliveredAt ? [{ label: "Delivered", value: new Date(order.deliveredAt).toLocaleString() }] : []),
               ]}
             />
@@ -505,7 +530,7 @@ export function OrderDetailView({
             unit: order.unit,
             quantity: receiving.quantity,
             supplierName: receiving.supplierName,
-            orderBuyer: `${order.buyer.firstName} ${order.buyer.lastName}`,
+            orderBuyer: order.buyerName,
           }}
           onClose={() => setReceiving(null)}
           onReceived={(r) => {
@@ -569,7 +594,13 @@ export function OrderDetailView({
             </div>
           }
         >
-          <p className="m-0 line-height-3">{confirm.body}</p>
+          <p className="m-0 line-height-3">
+            {order.source === "MANUAL"
+              ? confirming === "DELIVERED"
+                ? "It's marked delivered in your records, and stock assigned from your lots moves to Released. You can't change the order after this."
+                : "Let the buyer know you can't supply it. Stock assigned from your lots goes back into them. You can't reopen a cancelled order."
+              : confirm.body}
+          </p>
           {confirming === "DELIVERED" && order.unassigned > 0 && (
             <p className="mt-3 mb-0 line-height-3 text-color-secondary">
               {formatQty(order.unassigned)} {order.unit} isn&apos;t assigned to a supplier or your stock.

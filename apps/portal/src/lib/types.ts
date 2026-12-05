@@ -329,7 +329,16 @@ export interface OrderStock {
 /** An accepted supply request the seller fills, optionally split into pieces from smaller suppliers. */
 export interface SellerOrder {
   id: string;
-  requestId: string;
+  /** Market orders: the accepted supply request. */
+  requestId: string | null;
+  /** MARKET: from an accepted request on the market. MANUAL: entered by the seller, off-market. */
+  source: "MARKET" | "MANUAL";
+  /** Off-market orders: the trader it's for. */
+  trader: { id: string; name: string; phone: string | null } | null;
+  /** Off-market orders made from an accepted selling request. */
+  fromTradeRequestId: string | null;
+  /** Who it's for: the market buyer or the trader. */
+  buyerName: string;
   status: SellerOrderStatus;
   notes: string | null;
   buyer: { firstName: string; lastName: string };
@@ -856,8 +865,9 @@ export interface WasteRecord {
 
 /** Supply a seller asked for, accepted but not received yet: a purchase for stock, or a supplier's piece of an order. */
 export interface SellerIncoming {
-  kind: "PURCHASE" | "PIECE";
-  /** The offer request (PURCHASE) or order piece (PIECE). */
+  /** PURCHASE: bought on the market for stock. TRADE: bought off-market from a trader. PIECE: a supplier's piece of an order. */
+  kind: "PURCHASE" | "PIECE" | "TRADE";
+  /** The offer request (PURCHASE), trade request (TRADE) or order piece (PIECE). */
   id: string;
   product: string;
   unit: string;
@@ -937,5 +947,39 @@ export interface Trader {
   /** Stock sold to them. */
   sold: TraderDeals;
   lastDealOn: string | null;
+  createdAt: string;
+}
+
+// ---- Off-market requests (sellers) ----
+
+export type TradeDirection = "SELL" | "BUY";
+export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+
+/** An off-market request a seller tracks with one of their traders. */
+export interface TradeRequest {
+  id: string;
+  direction: TradeDirection;
+  trader: { id: string; name: string; phone: string | null };
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  date: string;
+  notes: string | null;
+  status: TradeRequestStatus;
+  rejectReason: string | null;
+  decidedAt: string | null;
+  /** BUY: for the seller's own stock. */
+  forStock: boolean;
+  /** BUY: the order it's for, and who that order is for. */
+  targetOrderId: string | null;
+  targetOrderBuyer: string | null;
+  /** SELL, accepted: the order it became. */
+  orderId: string | null;
+  /** BUY for an order, accepted: the piece it became. */
+  pieceId: string | null;
+  /** BUY for stock: when received, and the lot's code. */
+  receivedAt: string | null;
+  lotCode: string | null;
   createdAt: string;
 }

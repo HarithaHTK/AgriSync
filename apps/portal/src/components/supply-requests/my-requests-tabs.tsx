@@ -8,7 +8,8 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import type { OfferRequest, SupplyRequest } from "@/lib/types";
+import type { OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import { TradeRequestsTable } from "../trade-requests/trade-requests-table";
 import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
@@ -30,23 +31,46 @@ export function MyRequestsTabs({
   initialTab,
   supplyRequests,
   offerRequests,
+  offMarket,
 }: {
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: "/dashboard" | "/seller" | "/supplier";
   initialTab: MyRequestTab;
   supplyRequests: SupplyRequest[];
   offerRequests: OfferRequest[];
+  /** Sellers: their off-market requests, and what the forms pick from. Left out for buyers and suppliers. */
+  offMarket?: { requests: TradeRequest[]; traders: Trader[]; products: Product[]; orders: SellerOrder[] };
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState<MyRequestTab>(initialTab);
   const [purpose, setPurpose] = useState<PurposeFilter>("ALL");
-  const pendingSelling = supplyRequests.filter((r) => r.status === "PENDING").length;
-  const pendingBuying = offerRequests.filter((r) => r.status === "PENDING").length;
+  const trades = offMarket?.requests ?? [];
+  const tradesOf = (d: "SELL" | "BUY") => trades.filter((r) => r.direction === d);
+  const pendingSelling = supplyRequests.filter((r) => r.status === "PENDING").length + tradesOf("SELL").filter((r) => r.status === "PENDING").length;
+  const pendingBuying = offerRequests.filter((r) => r.status === "PENDING").length + tradesOf("BUY").filter((r) => r.status === "PENDING").length;
   const buying = purpose === "ALL" ? offerRequests : offerRequests.filter((r) => r.purpose === purpose);
   // Buyers only ever request stock for their demands, so the order/stock filter means nothing to them.
   const isBuyer = basePath === "/dashboard";
+
+  const notify = (detail: string) => {
+    toast.current?.show({ severity: "success", summary: "Done", detail, life: 5000 });
+    router.refresh();
+  };
+  const fail = (detail: string) => toast.current?.show({ severity: "error", summary: "Couldn't save", detail, life: 6000 });
+  const offMarketTable = (direction: "SELL" | "BUY") =>
+    offMarket && (
+      <TradeRequestsTable
+        direction={direction}
+        requests={offMarket.requests}
+        traders={offMarket.traders}
+        products={offMarket.products}
+        orders={offMarket.orders}
+        onChanged={notify}
+        onError={fail}
+      />
+    );
 
   function choose(next: MyRequestTab) {
     setTab(next);
@@ -57,13 +81,19 @@ export function MyRequestsTabs({
     <>
       <Toast ref={toast} />
       <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => choose(MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length} pending={pendingSelling} />} />
-        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length} pending={pendingBuying} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-up-right" label="Selling" count={supplyRequests.length + tradesOf("SELL").length} pending={pendingSelling} />} />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={offerRequests.length + tradesOf("BUY").length} pending={pendingBuying} />} />
       </TabView>
 
-      {tab === "selling" && <SellerRequestsView requests={supplyRequests} basePath={basePath} title="Requests to sell" />}
+      {tab === "selling" && (
+        <>
+          {offMarketTable("SELL")}
+          <SellerRequestsView requests={supplyRequests} basePath={basePath} title={offMarket ? "Requests to sell on the market" : "Requests to sell"} />
+        </>
+      )}
       {tab === "buying" && (
         <>
+          {offMarketTable("BUY")}
           <p className="text-color-secondary mt-0 mb-3 line-height-3">
             {isBuyer
               ? "Stock you've asked buyers, sellers and suppliers for, for your demands. Once accepted, it's added to your supplies."

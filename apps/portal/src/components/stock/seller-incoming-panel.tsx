@@ -73,7 +73,7 @@ export function SellerIncomingPanel({
               ) : (
                 <small className="text-color-secondary">
                   <i className="pi pi-box text-xs mr-1" />
-                  For your stock
+                  For your stock{r.kind === "TRADE" ? " · off-market" : ""}
                 </small>
               )}
             </div>
