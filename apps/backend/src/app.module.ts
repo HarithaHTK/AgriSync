@@ -5,9 +5,11 @@ import { AuthModule } from "./auth/auth.module.js";
 import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { FeedModule } from "./feed/feed.module.js";
+import { FloodsModule } from "./floods/floods.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LocationsModule } from "./locations/locations.module.js";
 import { MarketModule } from "./market/market.module.js";
+import { McpModule } from "./mcp/mcp.module.js";
 import { OffersModule } from "./offers/offers.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
@@ -20,6 +22,7 @@ import { TradeRequestsModule } from "./trade-requests/trade-requests.module.js";
 import { SuppliersModule } from "./suppliers/suppliers.module.js";
 import { SupplyRequestsModule } from "./supply-requests/supply-requests.module.js";
 import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
+import { WeatherModule } from "./weather/weather.module.js";
 
 @Module({
   imports: [
@@ -49,6 +52,9 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     SuppliersModule,
     OffersModule,
     StockModule,
+    WeatherModule,
+    FloodsModule,
+    McpModule,
   ],
 })
 export class AppModule {}

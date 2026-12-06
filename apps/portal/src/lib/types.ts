@@ -1054,6 +1054,117 @@ export interface ProducePlan {
 }
 
 /** A place the user saved on the map. Exactly one is the default once they have any. */
+/** Which side of the market a location's owner is on. Suppliers sell, so they count as sellers. */
+export type MarketSide = "BUYER" | "SELLER";
+
+/** A saved location somewhere in the market (GET /api/locations/market): no owner details, coordinates rounded to ~1 km. */
+export interface MarketLocation {
+  side: MarketSide;
+  city: string | null;
+  district: string | null;
+  province: string | null;
+  latitude: number;
+  longitude: number;
+}
+
+/** A saved location of one of your traders who is an AgriSync user (GET /api/locations/traders). */
+export interface TraderLocation extends MarketLocation {
+  traderId: string;
+  /** The name in your traders list. */
+  traderName: string;
+}
+
+/** Current conditions from GET /api/weather (metric). `iconUri` has no extension: add ".svg" or "_dark.svg". */
+export interface WeatherNow {
+  condition: string | null;
+  description: string | null;
+  iconUri: string | null;
+  isDaytime: boolean | null;
+  temperature: number | null;
+  feelsLike: number | null;
+  humidity: number | null;
+  rainChance: number | null;
+  windKph: number | null;
+  windDirection: string | null;
+}
+
+/** One forecast day (local date YYYY-MM-DD). */
+export interface WeatherDay {
+  date: string;
+  condition: string | null;
+  description: string | null;
+  iconUri: string | null;
+  maxTemp: number | null;
+  minTemp: number | null;
+  rainChance: number | null;
+  rainMm: number | null;
+  humidity: number | null;
+  windKph: number | null;
+}
+
+/** Weather at one place: key is "lat,lng" rounded to 2 decimals (mine, traders) or "district:<name>" (market). */
+export interface WeatherPoint {
+  key: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  now: WeatherNow | null;
+  days: WeatherDay[];
+}
+
+export interface WeatherResponse {
+  fetchedAt: string;
+  points: WeatherPoint[];
+}
+
+export type FloodSeverity = "EXTREME" | "SEVERE" | "ABOVE_NORMAL" | "NO_FLOODING" | "UNKNOWN";
+export type FloodTrend = "RISE" | "FALL" | "NO_CHANGE";
+
+/** Latest flood status at the river gauge nearest a place (GET /api/floods). */
+export interface FloodStatus {
+  severity: FloodSeverity;
+  trend: FloodTrend | null;
+  changeMinM: number | null;
+  changeMaxM: number | null;
+  forecastStart: string | null;
+  forecastEnd: string | null;
+  issuedAt: string | null;
+  gaugeId: string;
+  river: string | null;
+  siteName: string | null;
+  distanceKm: number;
+}
+
+export interface FloodPoint {
+  /** Same keys as WeatherPoint. */
+  key: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  /** Null when no forecast gauge is within 25 km. */
+  status: FloodStatus | null;
+  /** Predicted severity per local date, when the gauge's forecast and thresholds are available. */
+  days: { date: string; severity: FloodSeverity }[];
+}
+
+/** A gauge in Sri Lanka with a flood warning. */
+export interface FloodAlert {
+  gaugeId: string;
+  latitude: number;
+  longitude: number;
+  severity: FloodSeverity;
+  trend: FloodTrend | null;
+  river: string | null;
+  siteName: string | null;
+  forecastEnd: string | null;
+}
+
+export interface FloodResponse {
+  fetchedAt: string;
+  points: FloodPoint[];
+  alerts: FloodAlert[];
+}
+
 export interface UserLocation {
   id: string;
   name: string;
@@ -1072,4 +1183,60 @@ export interface UserLocation {
   isDefault: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** MCP server page (avatar menu → MCP server). Mirrors McpInfo / McpAccess in docs/openapi.yaml. */
+export interface McpTool {
+  name: string;
+  title: string;
+  description: string;
+  /** The Insights tab the same data appears on. */
+  tab: string;
+}
+
+export interface McpInfo {
+  /** The URL to give an AI tool. */
+  url: string;
+  scope: string;
+  tools: McpTool[];
+}
+
+export interface McpToken {
+  id: string;
+  name: string;
+  /** Start of the token, to tell tokens apart. */
+  prefix: string;
+  scope: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** Null: never expires. */
+  expiresAt: string | null;
+  expired: boolean;
+}
+
+/** Returned once, when the token is created. */
+export interface CreatedMcpToken extends McpToken {
+  token: string;
+}
+
+/** An AI tool connected with OAuth. */
+export interface McpConnection {
+  clientId: string;
+  name: string;
+  redirectHosts: string[];
+  scope: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface McpAccess {
+  tokens: McpToken[];
+  connections: McpConnection[];
+}
+
+/** What the OAuth consent page shows. */
+export interface OAuthConsent {
+  clientName: string;
+  redirectHost: string;
+  scopes: string[];
 }

@@ -7,5 +7,6 @@ import { LocationsService } from "./locations.service.js";
   imports: [AuthModule],
   controllers: [LocationsController],
   providers: [LocationsService],
+  exports: [LocationsService],
 })
 export class LocationsModule {}

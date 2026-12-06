@@ -9,7 +9,7 @@ import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, PROFILE_HREF } from "@/lib/nav";
+import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
 
@@ -324,6 +324,17 @@ function UserMenu({ user }: { user: User }) {
           <span className="flex-1">Locations</span>
           <i className="pi pi-angle-right text-color-secondary" aria-hidden />
         </Link>
+        {user.role !== "ADMIN" && (
+          <Link
+            href={MCP_HREF[user.role]}
+            className="app-user-panel-row app-user-panel-link flex align-items-center gap-3 no-underline"
+            onClick={() => panel.current?.hide()}
+          >
+            <i className="pi pi-sparkles text-color-secondary" aria-hidden />
+            <span className="flex-1">MCP server</span>
+            <i className="pi pi-angle-right text-color-secondary" aria-hidden />
+          </Link>
+        )}
 
         <div className="app-user-panel-row flex align-items-center gap-3">
           <i className="pi pi-moon text-color-secondary" aria-hidden />

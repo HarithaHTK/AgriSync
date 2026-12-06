@@ -315,6 +315,32 @@ html { scroll-padding-top: 4.5rem; }
   .location-split .location-map-overview { order: -1; height: 18rem; }
   .location-list { height: auto; max-height: 26rem; }
 }
+/* Insights → Weather: the location list folds away so the map takes the full width (and a little more height). */
+.weather-split { --location-split-height: clamp(26rem, calc(100vh - 15rem), 52rem); }
+.weather-split-collapsed { grid-template-columns: minmax(0, 1fr); }
+.weather-split-collapsed .location-list { display: none; }
+.weather-forecast { min-width: 0; }
+.weather-forecast-options { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.weather-forecast-options .p-selectbutton { display: flex; flex-wrap: nowrap; }
+.weather-forecast-options .p-button { white-space: nowrap; padding: .4rem .75rem; font-size: .875rem; }
+.weather-chip {
+  display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .5rem .125rem .25rem;
+  background: var(--surface-card, #fff); color: var(--text-color); border: 2px solid; border-radius: 999px;
+  font-size: .8125rem; font-weight: 600; line-height: 1; white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / .25); cursor: pointer;
+}
+.weather-chip-selected { transform: scale(1.15); }
+.weather-chip-label { font-weight: 500; color: var(--text-color-secondary); }
+.flood-wrap { position: relative; display: inline-flex; }
+.flood-badge {
+  position: absolute; top: -.4rem; right: -.4rem; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: .6rem;
+  border: 2px solid var(--surface-card, #fff); box-shadow: 0 1px 3px rgb(0 0 0 / .3);
+}
+.flood-alert-marker {
+  width: 1.4rem; height: 1.4rem; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  font-size: .7rem; transform: rotate(45deg); border: 2px solid #fff; border-radius: 4px; box-shadow: 0 1px 4px rgb(0 0 0 / .35);
+}
+.flood-alert-marker > i { transform: rotate(-45deg); }
 .location-map-picker { height: 30rem; }
 @media (max-width: 991px) { .location-map-picker { height: 18rem; } }
 .location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }

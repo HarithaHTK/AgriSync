@@ -3,6 +3,7 @@ import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -10,10 +11,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { AuthGuard, CurrentUser } from "../auth/auth.guard.js";
+import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreateLocationDto, LocationDto, RegionsDto, UpdateLocationDto } from "./dto/location.dto.js";
+import { CreateLocationDto, LocationDto, MarketLocationDto, RegionsDto, TraderLocationDto, UpdateLocationDto } from "./dto/location.dto.js";
 import { LocationsService } from "./locations.service.js";
 import { SRI_LANKA_REGIONS } from "./regions.js";
 
@@ -42,6 +43,34 @@ export class LocationsController {
   @ApiOkResponse({ type: RegionsDto })
   regions(): RegionsDto {
     return SRI_LANKA_REGIONS;
+  }
+
+  @Get("traders")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "Your traders' locations",
+    description:
+      "Saved locations of your traders who are AgriSync users, for the map. Each comes with your name for the trader and " +
+      "whether they buy or sell (suppliers sell); no addresses, and coordinates are rounded to about 1 km.",
+  })
+  @ApiOkResponse({ type: [TraderLocationDto] })
+  @ApiForbiddenResponse({ description: "Signed in as an admin." })
+  traderLocations(@CurrentUser() user: User): Promise<TraderLocationDto[]> {
+    return this.locations.listTraderLocations(user);
+  }
+
+  @Get("market")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "Locations across the market",
+    description:
+      "Every other buyer's, seller's and supplier's saved locations, for the map: only whether they buy or sell (suppliers " +
+      "sell), the city / district / province, and coordinates rounded to about 1 km. Nothing that identifies anyone.",
+  })
+  @ApiOkResponse({ type: [MarketLocationDto] })
+  @ApiForbiddenResponse({ description: "Signed in as an admin." })
+  marketLocations(@CurrentUser() user: User): Promise<MarketLocationDto[]> {
+    return this.locations.listMarketLocations(user);
   }
 
   @Post()

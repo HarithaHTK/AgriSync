@@ -27,6 +27,7 @@ export const PORTAL_NAV: NavSection[] = [
       { label: "Business", href: "/dashboard/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/dashboard/insights/stocks", icon: "pi pi-chart-bar" },
       { label: "Market", href: "/dashboard/insights/market", icon: "pi pi-globe" },
+      { label: "Weather", href: "/dashboard/insights/weather", icon: "pi pi-cloud" },
     ],
   },
   {
@@ -63,6 +64,7 @@ export const SELLER_NAV: NavSection[] = [
       { label: "Business", href: "/seller/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/seller/insights/stocks", icon: "pi pi-chart-bar" },
       { label: "Market", href: "/seller/insights/market", icon: "pi pi-globe" },
+      { label: "Weather", href: "/seller/insights/weather", icon: "pi pi-cloud" },
     ],
   },
   {
@@ -97,6 +99,7 @@ export const SUPPLIER_NAV: NavSection[] = [
       { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },
       { label: "Market", href: "/supplier/insights/market", icon: "pi pi-globe" },
+      { label: "Weather", href: "/supplier/insights/weather", icon: "pi pi-cloud" },
     ],
   },
   {
@@ -132,6 +135,13 @@ export const PROFILE_HREF: Record<Role, string> = {
 };
 
 /** Each portal's saved-locations page, opened from the avatar menu. */
+/** The MCP server page (avatar menu): connect your own AI tool to your insights. Not for admins. */
+export const MCP_HREF: Record<Exclude<Role, "ADMIN">, string> = {
+  BUYER: "/dashboard/mcp",
+  SELLER: "/seller/mcp",
+  SUPPLIER: "/supplier/mcp",
+};
+
 export const LOCATIONS_HREF: Record<Role, string> = {
   ADMIN: "/admin/locations",
   BUYER: "/dashboard/locations",
