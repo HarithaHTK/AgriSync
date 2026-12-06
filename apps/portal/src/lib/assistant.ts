@@ -20,6 +20,18 @@ export interface DailyBrief {
   stocks: string;
 }
 
+/** The Market page's brief: demand, supply, prices, what to do and a risk to watch. */
+export interface MarketBrief {
+  date: string;
+  generatedAt: string;
+  headline: string;
+  demand: string;
+  supply: string;
+  prices: string;
+  opportunities: string[];
+  watch: string;
+}
+
 /** The backend accepts at most this many messages per turn. */
 export const MAX_MESSAGES = 30;
 export const MAX_MESSAGE_CHARS = 4000;

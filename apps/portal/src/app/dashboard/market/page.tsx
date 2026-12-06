@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { MarketBrief } from "@/components/offers/market-brief";
 import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { PageHeader } from "@/components/page-header";
@@ -51,6 +52,7 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}
+      <MarketBrief />
       <MarketTabs
         insights={insights}
         viewer="BUYER"

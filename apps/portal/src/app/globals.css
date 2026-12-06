@@ -443,6 +443,8 @@ html { scroll-padding-top: 4.5rem; }
 }
 .daily-brief-headline { font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
 .daily-brief-icon { color: var(--primary-color); margin-top: .2rem; }
+.brief-list { margin: 0; padding-left: 1.1rem; }
+.brief-list li + li { margin-top: .25rem; }
 /* Closed brief: just its sparkle icon; click to open it again. */
 .daily-brief-pill {
   display: inline-flex; align-items: center; justify-content: center;
