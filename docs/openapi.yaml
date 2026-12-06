@@ -4603,6 +4603,48 @@ paths:
       summary: A detailed brief for one Insights tab
       tags:
         - assistant
+  /api/assistant/selling-brief/{page}:
+    get:
+      description: >-
+        Headline, three sections, 2–4 actions for you and a risk to watch, written from that page's
+        MCP tools: stocks / My stocks (list_stock_lots, get_stock_insights, list_my_offers), orders
+        (list_my_orders), requests (list_my_requests), produce / My produce, suppliers only
+        (list_my_produce_plans, list_my_offers). Cached per user and page for a while
+        (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: sellingBrief
+      parameters:
+        - name: page
+          required: true
+          in: path
+          schema:
+            enum:
+              - stocks
+              - orders
+              - requests
+              - produce
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellingBrief'
+        '400':
+          description: Unknown page.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for one Selling page
+      tags:
+        - assistant
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -11364,6 +11406,49 @@ components:
       description: 'A detailed AI brief for one Insights tab: three sections, what to do and a risk to watch.'
       required:
         - tab
+        - date
+        - generatedAt
+        - headline
+        - sections
+        - actions
+        - watch
+    SellingBrief:
+      type: object
+      properties:
+        page:
+          type: string
+          enum:
+            - stocks
+            - orders
+            - requests
+            - produce
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: Two orders are due this week and 40 kg of carrots still needs a source.
+        sections:
+          description: Three sections, fixed per page.
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightsBriefSection'
+        actions:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: >-
+        A detailed AI brief for one Selling page (My stocks, Orders, My requests, My produce): three
+        sections, what to do and a risk to watch.
+      required:
+        - page
         - date
         - generatedAt
         - headline
