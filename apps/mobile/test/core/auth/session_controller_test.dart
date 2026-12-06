@@ -160,6 +160,38 @@ void main() {
     });
   });
 
+  group('registering', () {
+    test('signs in as the new user', () async {
+      when(
+        () => repository.register(
+          firstName: 'Jane',
+          lastName: 'Farmer',
+          email: 'jane@example.com',
+          password: 'secret-pw-1',
+          confirmPassword: 'secret-pw-1',
+          accountType: AccountType.supplier,
+        ),
+      ).thenAnswer((_) async => testSignIn(token: 'new-token'));
+      final storage = MemoryStorage();
+      final container = containerWith(storage);
+      await container.read(sessionProvider.future);
+
+      await container
+          .read(sessionProvider.notifier)
+          .register(
+            firstName: 'Jane',
+            lastName: 'Farmer',
+            email: 'jane@example.com',
+            password: 'secret-pw-1',
+            confirmPassword: 'secret-pw-1',
+            accountType: AccountType.supplier,
+          );
+
+      expect(container.read(sessionProvider).value?.firstName, 'Jane');
+      expect(storage.values['session_token'], 'new-token');
+    });
+  });
+
   group('signing out', () {
     test('ends the session on the server and on the phone', () async {
       when(() => repository.me()).thenAnswer((_) async => testUser());

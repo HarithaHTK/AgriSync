@@ -138,6 +138,23 @@ void main() {
     expect(signInButton, findsOneWidget);
   });
 
+  testWidgets('"Sign up" opens register, and back returns to sign-in', (
+    tester,
+  ) async {
+    await open(tester, MemoryStorage());
+
+    final signUp = find.widgetWithText(TextButton, 'Sign up');
+    await tester.ensureVisible(signUp);
+    await tester.pump();
+    await tester.tap(signUp);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign up to AgriSync'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to AgriSync'), findsOneWidget);
+  });
+
   testWidgets('signing in, then out', (tester) async {
     when(
       () => repository.signIn(email: 'jane@example.com', password: 'secret-pw'),

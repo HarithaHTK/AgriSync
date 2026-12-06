@@ -34,7 +34,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   Needs B1. Email and password. "Forgot password?" says an AgriSync admin can reset it, with no email address or phone
   number.
   *Done when:* the session survives a restart, a 401 returns to sign-in, and opening the app offline doesn't sign out.
-- [ ] **1.2 Register.** `feat/mobile-register`
+- [x] **1.2 Register.** `feat/mobile-register`
   Name, email, password, and buyer, seller or supplier, each explained in one line.
 - [ ] **1.3 Role tabs, More and Profile.** `feat/mobile-role-tabs`
   Tabs from `product-scope.md`. Admins see the web portal message.
@@ -116,6 +116,7 @@ The first version worth putting in a farmer's hands.
   An endpoint that lets old versions ask the user to update.
 - [ ] **6.2 Release build.** `chore/mobile-release`
   Icon, name, signing, HTTPS address, privacy policy, crash reporting.
+  The register form's "Privacy Policy" link says it isn't available yet: point it at the real policy.
   *Owner:* confirm the app id. It is `com.agrisync.agrisync` and can't change once published.
 
 ## When someone needs it

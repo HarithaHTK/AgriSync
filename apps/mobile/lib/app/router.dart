@@ -3,11 +3,13 @@ import 'package:agrisync/app/start_screen.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
+import 'package:agrisync/features/auth/presentation/register_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 const _login = '/login';
+const _register = '/login/register';
 const _splash = '/splash';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -34,13 +36,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       // The saved sign-in couldn't be checked: the start screen has a retry.
       if (session.hasError) return where == '/' ? null : '/';
-      if (session.value == null) return where == _login ? null : _login;
-      return where == _login || where == _splash ? '/' : null;
+      final signedOutScreen = where == _login || where == _register;
+      if (session.value == null) return signedOutScreen ? null : _login;
+      return signedOutScreen || where == _splash ? '/' : null;
     },
     routes: [
       GoRoute(path: _splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/', builder: (context, state) => const StartScreen()),
-      GoRoute(path: _login, builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: _login,
+        builder: (context, state) => const LoginScreen(),
+        routes: [
+          // Under sign-in, so the phone's back button returns there.
+          GoRoute(
+            path: 'register',
+            builder: (context, state) => const RegisterScreen(),
+          ),
+        ],
+      ),
       if (kDebugMode) galleryRoute,
     ],
   );

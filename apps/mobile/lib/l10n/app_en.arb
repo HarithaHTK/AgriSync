@@ -106,9 +106,9 @@
   "@passwordLabel": {
     "description": "Label of the password field."
   },
-  "signInAction": "Continue",
-  "@signInAction": {
-    "description": "Button that signs in."
+  "continueAction": "Continue",
+  "@continueAction": {
+    "description": "Button that sends the sign-in or register form."
   },
   "showPassword": "Show password",
   "@showPassword": {
@@ -167,5 +167,89 @@
   "passwordHint": "Your password",
   "@passwordHint": {
     "description": "Shown in the empty password field."
+  },
+  "signUpTitle": "Sign up to AgriSync",
+  "@signUpTitle": {
+    "description": "Title of the register card. The same as on the web portal."
+  },
+  "noAccount": "Don't have an account?",
+  "@noAccount": {
+    "description": "Before the link to the register screen."
+  },
+  "signUpLink": "Sign up",
+  "@signUpLink": {
+    "description": "Link that opens the register screen."
+  },
+  "haveAccount": "Already have an account?",
+  "@haveAccount": {
+    "description": "Before the link back to sign-in."
+  },
+  "signInLink": "Sign in",
+  "@signInLink": {
+    "description": "Link that goes back to sign-in."
+  },
+  "accountTypeQuestion": "What best describes you?",
+  "@accountTypeQuestion": {
+    "description": "Above the buyer, seller and supplier choices."
+  },
+  "accountBuyer": "Buyer",
+  "@accountBuyer": {
+    "description": "Account type."
+  },
+  "accountBuyerHint": "I want to buy produce",
+  "@accountBuyerHint": {
+    "description": "One line explaining the buyer account."
+  },
+  "accountSeller": "Seller",
+  "@accountSeller": {
+    "description": "Account type."
+  },
+  "accountSellerHint": "I want to sell produce",
+  "@accountSellerHint": {
+    "description": "One line explaining the seller account."
+  },
+  "accountSupplier": "Supplier",
+  "@accountSupplier": {
+    "description": "Account type."
+  },
+  "accountSupplierHint": "I grow or produce goods",
+  "@accountSupplierHint": {
+    "description": "One line explaining the supplier account."
+  },
+  "firstNameLabel": "First name",
+  "@firstNameLabel": {
+    "description": "Label of the first name field."
+  },
+  "lastNameLabel": "Last name",
+  "@lastNameLabel": {
+    "description": "Label of the last name field."
+  },
+  "confirmPasswordLabel": "Confirm password",
+  "@confirmPasswordLabel": {
+    "description": "Label of the second password field."
+  },
+  "confirmPasswordHint": "Confirm your password",
+  "@confirmPasswordHint": {
+    "description": "Shown in the empty second password field."
+  },
+  "agreeTo": "I agree to the",
+  "@agreeTo": {
+    "description": "Followed by the Privacy Policy link, next to a checkbox."
+  },
+  "privacyPolicy": "Privacy Policy",
+  "@privacyPolicy": {
+    "description": "Name of the policy, used as a link."
+  },
+  "privacyUnavailable": "The Privacy Policy page isn't available yet.",
+  "@privacyUnavailable": {
+    "description": "Shown when the link is tapped, until the policy is written."
+  },
+  "chooseAccountType": "Choose whether you are a buyer, seller or supplier.",
+  "@chooseAccountType": {
+    "description": "No account type was chosen."
+  },
+  "agreeRequired": "Please agree to the Privacy Policy.",
+  "@agreeRequired": {
+    "description": "The checkbox wasn't ticked."
   }
 }

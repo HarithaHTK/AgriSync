@@ -39,8 +39,33 @@ class SessionController extends AsyncNotifier<User?> {
   /// Throws an [AppFailure] when the details are wrong or there is no
   /// connection. A wrong password is not a "signed out" event: the screen
   /// shows the server's message.
-  Future<void> signIn({required String email, required String password}) async {
-    final response = await _repository.signIn(email: email, password: password);
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async =>
+      _start(await _repository.signIn(email: email, password: password));
+
+  /// Creates an account and signs in. Throws an [AppFailure] when the server
+  /// refuses it.
+  Future<void> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    required String confirmPassword,
+    required AccountType accountType,
+  }) async => _start(
+    await _repository.register(
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      password: password,
+      confirmPassword: confirmPassword,
+      accountType: accountType,
+    ),
+  );
+
+  Future<void> _start(AuthResponse response) async {
     final token = response.token;
     if (token == null) throw const AppFailure(FailureKind.server);
     await _store.save(token: token, user: response.user);

@@ -26,6 +26,27 @@ class AuthRepository {
     ),
   );
 
+  Future<AuthResponse> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    required String confirmPassword,
+    required AccountType accountType,
+  }) => apiCall(
+    () => _api.auth.postAuthRegister(
+      body: RegisterRequest(
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        password: password,
+        confirmPassword: confirmPassword,
+        accountType: accountType,
+        client: ClientType.mobile,
+      ),
+    ),
+  );
+
   Future<User> me() => apiCall(() async => (await _api.auth.getAuthMe()).user);
 
   Future<void> signOut() => apiCall(_api.auth.postAuthLogout);

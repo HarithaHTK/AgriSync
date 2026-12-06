@@ -79,7 +79,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordLabel => 'Password';
 
   @override
-  String get signInAction => 'Continue';
+  String get continueAction => 'Continue';
 
   @override
   String get showPassword => 'Show password';
@@ -121,4 +121,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordHint => 'Your password';
+
+  @override
+  String get signUpTitle => 'Sign up to AgriSync';
+
+  @override
+  String get noAccount => 'Don\'t have an account?';
+
+  @override
+  String get signUpLink => 'Sign up';
+
+  @override
+  String get haveAccount => 'Already have an account?';
+
+  @override
+  String get signInLink => 'Sign in';
+
+  @override
+  String get accountTypeQuestion => 'What best describes you?';
+
+  @override
+  String get accountBuyer => 'Buyer';
+
+  @override
+  String get accountBuyerHint => 'I want to buy produce';
+
+  @override
+  String get accountSeller => 'Seller';
+
+  @override
+  String get accountSellerHint => 'I want to sell produce';
+
+  @override
+  String get accountSupplier => 'Supplier';
+
+  @override
+  String get accountSupplierHint => 'I grow or produce goods';
+
+  @override
+  String get firstNameLabel => 'First name';
+
+  @override
+  String get lastNameLabel => 'Last name';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get confirmPasswordHint => 'Confirm your password';
+
+  @override
+  String get agreeTo => 'I agree to the';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get privacyUnavailable =>
+      'The Privacy Policy page isn\'t available yet.';
+
+  @override
+  String get chooseAccountType =>
+      'Choose whether you are a buyer, seller or supplier.';
+
+  @override
+  String get agreeRequired => 'Please agree to the Privacy Policy.';
 }

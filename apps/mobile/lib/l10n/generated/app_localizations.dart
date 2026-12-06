@@ -214,11 +214,11 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get passwordLabel;
 
-  /// Button that signs in.
+  /// Button that sends the sign-in or register form.
   ///
   /// In en, this message translates to:
   /// **'Continue'**
-  String get signInAction;
+  String get continueAction;
 
   /// Tooltip of the button that shows the typed password.
   ///
@@ -291,6 +291,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your password'**
   String get passwordHint;
+
+  /// Title of the register card. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up to AgriSync'**
+  String get signUpTitle;
+
+  /// Before the link to the register screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get noAccount;
+
+  /// Link that opens the register screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get signUpLink;
+
+  /// Before the link back to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get haveAccount;
+
+  /// Link that goes back to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInLink;
+
+  /// Above the buyer, seller and supplier choices.
+  ///
+  /// In en, this message translates to:
+  /// **'What best describes you?'**
+  String get accountTypeQuestion;
+
+  /// Account type.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer'**
+  String get accountBuyer;
+
+  /// One line explaining the buyer account.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to buy produce'**
+  String get accountBuyerHint;
+
+  /// Account type.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get accountSeller;
+
+  /// One line explaining the seller account.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to sell produce'**
+  String get accountSellerHint;
+
+  /// Account type.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get accountSupplier;
+
+  /// One line explaining the supplier account.
+  ///
+  /// In en, this message translates to:
+  /// **'I grow or produce goods'**
+  String get accountSupplierHint;
+
+  /// Label of the first name field.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstNameLabel;
+
+  /// Label of the last name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastNameLabel;
+
+  /// Label of the second password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// Shown in the empty second password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get confirmPasswordHint;
+
+  /// Followed by the Privacy Policy link, next to a checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the'**
+  String get agreeTo;
+
+  /// Name of the policy, used as a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// Shown when the link is tapped, until the policy is written.
+  ///
+  /// In en, this message translates to:
+  /// **'The Privacy Policy page isn\'t available yet.'**
+  String get privacyUnavailable;
+
+  /// No account type was chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether you are a buyer, seller or supplier.'**
+  String get chooseAccountType;
+
+  /// The checkbox wasn't ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Please agree to the Privacy Policy.'**
+  String get agreeRequired;
 }
 
 class _AppLocalizationsDelegate
