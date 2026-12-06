@@ -1,6 +1,5 @@
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
-import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
@@ -50,37 +49,73 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final login = ref.watch(loginControllerProvider);
-    return ActionScaffold(
-      title: l10n.signInTitle,
-      actions: [
-        AppButton.primary(
-          label: l10n.signInAction,
-          busy: login.busy,
-          onPressed: _submit,
-        ),
-      ],
-      children: [
-        AutofillGroup(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.lg,
-            children: [
-              const BrandHeader(),
-              const SizedBox(height: Space.sm),
-              FormErrors(messages: login.failure?.messages(l10n) ?? const []),
-              LabeledField(
-                label: l10n.emailLabel,
-                child: TextField(
-                  controller: _email,
-                  enabled: !login.busy,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  autocorrect: false,
-                  enableSuggestions: false,
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.screen),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.xl),
+                  child: _form(l10n, login),
                 ),
               ),
-              LabeledField(
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _form(AppLocalizations l10n, LoginState login) {
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.lg,
+        children: [
+          const BrandLogo(maxWidth: 180),
+          Text(
+            l10n.signInTitle,
+            textAlign: TextAlign.center,
+            style: AppText.title,
+          ),
+          FormErrors(messages: login.failure?.messages(l10n) ?? const []),
+          LabeledField(
+            label: l10n.emailLabel,
+            child: TextField(
+              controller: _email,
+              enabled: !login.busy,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(hintText: l10n.emailHint),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Wraps onto two lines when the text is large.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.sm,
+                children: [
+                  ExcludeSemantics(
+                    child: Text(l10n.passwordLabel, style: AppText.label),
+                  ),
+                  TextButton(
+                    // Ends in line with the fields.
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: _explainForgottenPassword,
+                    child: Text(l10n.forgotPassword),
+                  ),
+                ],
+              ),
+              Semantics(
                 label: l10n.passwordLabel,
                 child: TextField(
                   controller: _password,
@@ -92,6 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   enableSuggestions: false,
                   onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
+                    hintText: l10n.passwordHint,
                     suffixIcon: IconButton(
                       tooltip: _showPassword
                           ? l10n.hidePassword
@@ -107,21 +143,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
               ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  // Lines the text up with the fields above it.
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: Space.md),
-                  ),
-                  onPressed: _explainForgottenPassword,
-                  child: Text(l10n.forgotPassword),
-                ),
-              ),
             ],
           ),
-        ),
-      ],
+          AppButton.primary(
+            label: l10n.signInAction,
+            busy: login.busy,
+            onPressed: _submit,
+          ),
+        ],
+      ),
     );
   }
 }

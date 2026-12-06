@@ -45,7 +45,11 @@ void main() {
     await open(tester);
     await fill(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
+
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pump();
 
     verify(
@@ -71,7 +75,11 @@ void main() {
     await open(tester);
     await fill(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
+
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pump();
 
     expect(find.text('Invalid email or password.'), findsOneWidget);
@@ -89,7 +97,11 @@ void main() {
     await open(tester);
     await fill(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
+
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pump();
 
     expect(find.textContaining("Can't reach the server"), findsOneWidget);
@@ -108,7 +120,11 @@ void main() {
     await open(tester);
     await fill(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
+
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pump();
     await tester.tap(find.byType(FilledButton), warnIfMissed: false);
     await tester.pump();
@@ -141,8 +157,7 @@ void main() {
     (tester) async {
       await open(tester);
 
-      // The logo pushes the link below the fold on a small phone.
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.ensureVisible(find.text('Forgot password?'));
       await tester.pump();
       await tester.tap(find.text('Forgot password?'));
       await tester.pumpAndSettle();
@@ -163,6 +178,17 @@ void main() {
       expect(find.text('Forgot your password?'), findsNothing);
     },
   );
+
+  testWidgets('is a card with the portal\'s title, and no "remember me"', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.byType(Card), findsOneWidget);
+    expect(find.text('Sign in to AgriSync'), findsOneWidget);
+    expect(find.bySemanticsLabel('AgriSync'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text('From farm to buyer, in sync'), findsNothing);
+  });
 
   testWidgets('fits at 200% text', (tester) async {
     await open(tester, textScale: 2);

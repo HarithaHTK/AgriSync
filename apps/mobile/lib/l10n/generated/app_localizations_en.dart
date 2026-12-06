@@ -70,7 +70,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
-  String get signInTitle => 'Sign in';
+  String get signInTitle => 'Sign in to AgriSync';
 
   @override
   String get emailLabel => 'Email';
@@ -79,7 +79,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordLabel => 'Password';
 
   @override
-  String get signInAction => 'Sign in';
+  String get signInAction => 'Continue';
 
   @override
   String get showPassword => 'Show password';
@@ -115,4 +115,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get brandAudience => 'growers and buyers';
+
+  @override
+  String get emailHint => 'Your email';
+
+  @override
+  String get passwordHint => 'Your password';
 }

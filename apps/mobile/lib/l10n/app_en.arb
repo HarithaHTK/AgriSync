@@ -94,9 +94,9 @@
   "@close": {
     "description": "Button that closes a message."
   },
-  "signInTitle": "Sign in",
+  "signInTitle": "Sign in to AgriSync",
   "@signInTitle": {
-    "description": "Title of the sign-in screen."
+    "description": "Title of the sign-in card. The same as on the web portal."
   },
   "emailLabel": "Email",
   "@emailLabel": {
@@ -106,7 +106,7 @@
   "@passwordLabel": {
     "description": "Label of the password field."
   },
-  "signInAction": "Sign in",
+  "signInAction": "Continue",
   "@signInAction": {
     "description": "Button that signs in."
   },
@@ -159,5 +159,13 @@
   "brandAudience": "growers and buyers",
   "@brandAudience": {
     "description": "Who the platform connects. Shown in bold inside the description."
+  },
+  "emailHint": "Your email",
+  "@emailHint": {
+    "description": "Shown in the empty email field."
+  },
+  "passwordHint": "Your password",
+  "@passwordHint": {
+    "description": "Shown in the empty password field."
   }
 }

@@ -4,8 +4,41 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The logo with the tagline and description, as on the web portal's sign-in
-/// page. Shown at the top of the sign-in and register screens.
+/// The AgriSync logo, no wider than [maxWidth].
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({required this.maxWidth, super.key});
+
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget logo = Image.asset(
+      'assets/brand/logo-full.png',
+      semanticLabel: AppLocalizations.of(context).appName,
+      fit: BoxFit.contain,
+    );
+    // The logo's lettering is dark green on a clear background, so in the dark
+    // theme it sits on a light panel to stay readable.
+    if (Theme.of(context).brightness == Brightness.dark) {
+      logo = DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.light.surface,
+          borderRadius: Corners.card,
+        ),
+        child: Padding(padding: const EdgeInsets.all(Space.md), child: logo),
+      );
+    }
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: logo,
+      ),
+    );
+  }
+}
+
+/// The logo with the tagline and description, as beside the web portal's
+/// sign-in card. Shown on the splash screen.
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
 
@@ -13,24 +46,6 @@ class BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-
-    // The logo's lettering is dark green on a clear background, so in the dark
-    // theme it sits on a light panel to stay readable.
-    Widget logo = Image.asset(
-      'assets/brand/logo-full.png',
-      semanticLabel: l10n.appName,
-      fit: BoxFit.contain,
-    );
-    if (dark) {
-      logo = DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.light.surface,
-          borderRadius: Corners.card,
-        ),
-        child: Padding(padding: const EdgeInsets.all(Space.lg), child: logo),
-      );
-    }
 
     final audience = l10n.brandAudience;
     final description = l10n.brandDescription(audience: audience);
@@ -41,12 +56,7 @@ class BrandHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.md,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 280),
-            child: logo,
-          ),
-        ),
+        const BrandLogo(maxWidth: 280),
         const SizedBox(height: Space.sm),
         Text(
           l10n.brandTagline,

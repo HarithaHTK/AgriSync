@@ -196,10 +196,10 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get close;
 
-  /// Title of the sign-in screen.
+  /// Title of the sign-in card. The same as on the web portal.
   ///
   /// In en, this message translates to:
-  /// **'Sign in'**
+  /// **'Sign in to AgriSync'**
   String get signInTitle;
 
   /// Label of the email field.
@@ -217,7 +217,7 @@ abstract class AppLocalizations {
   /// Button that signs in.
   ///
   /// In en, this message translates to:
-  /// **'Sign in'**
+  /// **'Continue'**
   String get signInAction;
 
   /// Tooltip of the button that shows the typed password.
@@ -279,6 +279,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'growers and buyers'**
   String get brandAudience;
+
+  /// Shown in the empty email field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email'**
+  String get emailHint;
+
+  /// Shown in the empty password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get passwordHint;
 }
 
 class _AppLocalizationsDelegate

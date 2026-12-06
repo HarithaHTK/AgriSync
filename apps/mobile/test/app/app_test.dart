@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:agrisync/app/app.dart';
+import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/core/api/app_failure.dart';
+import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
@@ -18,8 +22,9 @@ void main() {
 
   Future<ProviderContainer> open(
     WidgetTester tester,
-    MemoryStorage storage,
-  ) async {
+    MemoryStorage storage, {
+    bool skipSplash = true,
+  }) async {
     tester.useSmallPhone();
     final container = ProviderContainer(
       retry: (count, error) => null,
@@ -35,11 +40,43 @@ void main() {
         child: const AgriSyncApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    if (skipSplash) {
+      await tester.pump(splashDuration);
+      await tester.pumpAndSettle();
+    }
     return container;
   }
 
-  final signInButton = find.widgetWithText(FilledButton, 'Sign in');
+  final signInButton = find.widgetWithText(FilledButton, 'Continue');
+
+  final tagline = find.text('From farm to buyer, in sync');
+
+  testWidgets('opens on the splash for two seconds', (tester) async {
+    await open(tester, MemoryStorage(), skipSplash: false);
+    await tester.pump(const Duration(milliseconds: 1900));
+    expect(tagline, findsOneWidget);
+    expect(signInButton, findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(tagline, findsNothing);
+    expect(signInButton, findsOneWidget);
+  });
+
+  testWidgets('stays on the splash while the saved sign-in is checked', (
+    tester,
+  ) async {
+    final reply = Completer<User>();
+    when(() => repository.me()).thenAnswer((_) => reply.future);
+    await open(tester, MemoryStorage.signedIn(), skipSplash: false);
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(tagline, findsOneWidget);
+
+    reply.complete(testUser());
+    await tester.pumpAndSettle();
+    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+  });
 
   testWidgets('with no saved sign-in, opens on the sign-in screen', (
     tester,
@@ -111,6 +148,8 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'jane@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret-pw');
+    await tester.ensureVisible(signInButton);
+    await tester.pump();
     await tester.tap(signInButton);
     await tester.pumpAndSettle();
     expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
