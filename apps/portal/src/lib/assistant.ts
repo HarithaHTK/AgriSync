@@ -32,6 +32,20 @@ export interface MarketBrief {
   watch: string;
 }
 
+/** The Insights tabs that have a brief. */
+export type InsightsTab = "business" | "stocks" | "market" | "weather";
+
+/** An Insights tab's brief: three sections (fixed per tab), what to do and a risk to watch. */
+export interface InsightsBrief {
+  tab: InsightsTab;
+  date: string;
+  generatedAt: string;
+  headline: string;
+  sections: { key: string; label: string; text: string }[];
+  actions: string[];
+  watch: string;
+}
+
 /** The backend accepts at most this many messages per turn. */
 export const MAX_MESSAGES = 30;
 export const MAX_MESSAGE_CHARS = 4000;

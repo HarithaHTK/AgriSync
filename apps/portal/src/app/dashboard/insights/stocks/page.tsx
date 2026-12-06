@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { InsightsBrief } from "@/components/insights/insights-brief";
 import { PageHeader } from "@/components/page-header";
 import { StockInsightsPanel } from "@/components/stock/stock-insights-panel";
 import { backendFetch, requireBuyer } from "@/lib/session";
@@ -35,6 +36,7 @@ export default async function StockInsightsPage() {
         subtitle="What's in stock, what needs attention, how each product lasts and runs out, waste, and what's coming"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Stocks" }]}
       />
+      <InsightsBrief tab="stocks" />
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(", ")}.`} className="w-full justify-content-start mb-3" />
       )}

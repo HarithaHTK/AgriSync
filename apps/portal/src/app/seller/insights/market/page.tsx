@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { MarketInsightsPanel } from "@/components/market/market-insights-panel";
+import { InsightsBrief } from "@/components/insights/insights-brief";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireSeller } from "@/lib/session";
 import type { MarketInsights } from "@/lib/types";
@@ -20,6 +21,7 @@ export default async function SellerMarketInsightsPage() {
         subtitle="What the market needs, what's for sale now, and what's coming, product by product"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Market insights" }]}
       />
+      <InsightsBrief tab="market" />
       {insights ? (
         <MarketInsightsPanel insights={insights} marketHref="/seller/feed" />
       ) : (

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { WeatherMapView } from "@/components/insights/weather-map-view";
+import { InsightsBrief } from "@/components/insights/insights-brief";
 import { PageHeader } from "@/components/page-header";
 import { mapsConfig } from "@/lib/maps";
 import { LOCATIONS_HREF } from "@/lib/nav";
@@ -21,6 +22,7 @@ export default async function BuyerWeatherInsightsPage() {
         subtitle="Your locations, your traders' and the whole market's, on the map of Sri Lanka"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Weather" }]}
       />
+      <InsightsBrief tab="weather" />
       <WeatherMapView initial={locations} locationsHref={LOCATIONS_HREF[session.user.role]} {...mapsConfig()} />
     </>
   );
