@@ -288,6 +288,27 @@ paths:
       summary: Save a location
       tags:
         - locations
+  /api/locations/regions:
+    get:
+      description: >-
+        For the address dropdowns. A location's city must be in its district, and its district in
+        its province.
+      operationId: regions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SriLankaRegions'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Sri Lanka provinces, districts and cities
+      tags:
+        - locations
   /api/locations/{id}:
     patch:
       description: >-
@@ -4119,7 +4140,30 @@ components:
           example: Home farm
         address:
           type: string
-          example: 12 Temple Rd, Dambulla, Sri Lanka
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
+          description: Formatted address.
+        addressLine1:
+          type: string
+          nullable: true
+          description: Null only on locations saved before address parts existed.
+        addressLine2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+          example: Dambulla
+        district:
+          type: string
+          nullable: true
+          example: Matale
+        province:
+          type: string
+          nullable: true
+          example: Central
+        country:
+          type: string
+          example: Sri Lanka
         latitude:
           type: number
           example: 7.8731
@@ -4142,12 +4186,94 @@ components:
         - id
         - name
         - address
+        - addressLine1
+        - addressLine2
+        - city
+        - district
+        - province
+        - country
         - latitude
         - longitude
         - placeId
         - isDefault
         - createdAt
         - updatedAt
+    SriLankaProvince:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: Central
+      required:
+        - id
+        - name
+    SriLankaDistrict:
+      type: object
+      properties:
+        id:
+          type: number
+        provinceId:
+          type: number
+        name:
+          type: string
+          example: Matale
+      required:
+        - id
+        - provinceId
+        - name
+    SriLankaCity:
+      type: object
+      properties:
+        id:
+          type: number
+        districtId:
+          type: number
+        name:
+          type: string
+          example: Dambulla
+        postcode:
+          type: string
+          nullable: true
+          example: '21100'
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+      required:
+        - id
+        - districtId
+        - name
+        - postcode
+        - lat
+        - lng
+    SriLankaRegions:
+      type: object
+      properties:
+        country:
+          type: string
+          example: Sri Lanka
+        provinces:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaProvince'
+        districts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaDistrict'
+        cities:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaCity'
+      description: Provinces, districts and cities for address dropdowns.
+      required:
+        - country
+        - provinces
+        - districts
+        - cities
     CreateLocationRequest:
       type: object
       properties:
@@ -4157,18 +4283,42 @@ components:
           maxLength: 100
         address:
           type: string
-          example: 12 Temple Rd, Dambulla, Sri Lanka
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
           maxLength: 300
+          description: 'The formatted address: Google''s, or built from the parts when Google has none.'
+        addressLine1:
+          type: string
+          example: 12 Temple Road
+          maxLength: 150
+        addressLine2:
+          type: string
+          example: Kandalama
+          maxLength: 150
+          nullable: true
+        city:
+          type: string
+          example: Dambulla
+          description: A city of `district` (GET /locations/regions).
+        district:
+          type: string
+          example: Matale
+          description: A district of `province`.
+        province:
+          type: string
+          example: Central
+          description: A province of Sri Lanka.
         latitude:
           type: number
           example: 7.8731
-          minimum: -90
-          maximum: 90
+          minimum: 5.7
+          maximum: 10.1
+          description: Must be in Sri Lanka.
         longitude:
           type: number
-          example: 80.7718
-          minimum: -180
-          maximum: 180
+          example: 80.6511
+          minimum: 79.4
+          maximum: 82.1
+          description: Must be in Sri Lanka.
         placeId:
           type: string
           description: Google Maps place id, when the address came from Places or the geocoder.
@@ -4180,6 +4330,10 @@ components:
       required:
         - name
         - address
+        - addressLine1
+        - city
+        - district
+        - province
         - latitude
         - longitude
     UpdateLocationRequest:
@@ -4191,18 +4345,42 @@ components:
           maxLength: 100
         address:
           type: string
-          example: 12 Temple Rd, Dambulla, Sri Lanka
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
           maxLength: 300
+          description: 'The formatted address: Google''s, or built from the parts when Google has none.'
+        addressLine1:
+          type: string
+          example: 12 Temple Road
+          maxLength: 150
+        addressLine2:
+          type: string
+          example: Kandalama
+          maxLength: 150
+          nullable: true
+        city:
+          type: string
+          example: Dambulla
+          description: A city of `district` (GET /locations/regions).
+        district:
+          type: string
+          example: Matale
+          description: A district of `province`.
+        province:
+          type: string
+          example: Central
+          description: A province of Sri Lanka.
         latitude:
           type: number
           example: 7.8731
-          minimum: -90
-          maximum: 90
+          minimum: 5.7
+          maximum: 10.1
+          description: Must be in Sri Lanka.
         longitude:
           type: number
-          example: 80.7718
-          minimum: -180
-          maximum: 180
+          example: 80.6511
+          minimum: 79.4
+          maximum: 82.1
+          description: Must be in Sri Lanka.
         placeId:
           type: string
           description: Google Maps place id, when the address came from Places or the geocoder.

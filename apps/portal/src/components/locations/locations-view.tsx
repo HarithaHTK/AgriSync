@@ -98,7 +98,12 @@ export function LocationsView({ initial, apiKey, mapId }: { initial: UserLocatio
                       {l.name}
                       {l.isDefault && <Tag value="Default" severity="success" rounded className="text-xs" />}
                     </span>
-                    <small className="text-color-secondary line-height-3">{l.address}</small>
+                    <small className="line-height-3">{l.address}</small>
+                    {l.city && (
+                      <small className="text-color-secondary">
+                        {[l.city, `${l.district} District`, `${l.province} Province`].join(" · ")}
+                      </small>
+                    )}
                   </span>
                 </button>
                 <div className="flex align-items-center gap-1">

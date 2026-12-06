@@ -933,10 +933,18 @@ model UserLocation {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  address   String
-  latitude  Float
-  longitude Float
+  name         String
+  /// The formatted address (from Google, or built from the parts below).
+  address      String
+  addressLine1 String?  @map("address_line1")
+  addressLine2 String?  @map("address_line2")
+  /// City, district and province use the exact names from src/locations/data/sri-lanka-regions.ts.
+  city         String?
+  district     String?
+  province     String?
+  country      String   @default("Sri Lanka")
+  latitude     Float
+  longitude    Float
   /// Google Maps place id, when the address came from Places search or the geocoder.
   placeId   String?  @map("place_id")
   isDefault Boolean  @default(false) @map("is_default")

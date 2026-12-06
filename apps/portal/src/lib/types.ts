@@ -1057,7 +1057,15 @@ export interface ProducePlan {
 export interface UserLocation {
   id: string;
   name: string;
+  /** The formatted address (Google's, or built from the parts). */
   address: string;
+  /** Null only on locations saved before address parts existed. */
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  district: string | null;
+  province: string | null;
+  country: string;
   latitude: number;
   longitude: number;
   placeId: string | null;

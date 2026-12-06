@@ -1,13 +1,20 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { lockRow } from "../common/lock.js";
 import type { Prisma, User, UserLocation } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { CreateLocationDto, LocationDto, UpdateLocationDto } from "./dto/location.dto.js";
+import { resolveRegion } from "./regions.js";
 
 const toDto = (l: UserLocation): LocationDto => ({
   id: l.id,
   name: l.name,
   address: l.address,
+  addressLine1: l.addressLine1,
+  addressLine2: l.addressLine2,
+  city: l.city,
+  district: l.district,
+  province: l.province,
+  country: l.country,
   latitude: l.latitude,
   longitude: l.longitude,
   placeId: l.placeId,
@@ -37,8 +44,9 @@ export class LocationsService {
       await lockRow(tx, "users", user.id);
       const isDefault = dto.isDefault === true || (await tx.userLocation.count({ where: { userId: user.id } })) === 0;
       if (isDefault) await this.clearDefault(tx, user.id);
+      const region = this.region(dto);
       const created = await tx.userLocation.create({
-        data: { ...dto, placeId: dto.placeId ?? null, isDefault, userId: user.id },
+        data: { ...dto, ...region, placeId: dto.placeId ?? null, isDefault, userId: user.id },
       });
       return toDto(created);
     });
@@ -51,7 +59,16 @@ export class LocationsService {
       // The default can only move by making another location the default, so there is always one.
       const isDefault = existing.isDefault || dto.isDefault === true;
       if (isDefault && !existing.isDefault) await this.clearDefault(tx, user.id);
-      const updated = await tx.userLocation.update({ where: { id }, data: { ...dto, isDefault } });
+      // Check the region against what the location will be after the change (old values fill what wasn't sent).
+      const touchesRegion = dto.city !== undefined || dto.district !== undefined || dto.province !== undefined;
+      const region = touchesRegion
+        ? this.region({
+            city: dto.city ?? existing.city ?? "",
+            district: dto.district ?? existing.district ?? "",
+            province: dto.province ?? existing.province ?? "",
+          })
+        : {};
+      const updated = await tx.userLocation.update({ where: { id }, data: { ...dto, ...region, isDefault } });
       return toDto(updated);
     });
   }
@@ -66,6 +83,13 @@ export class LocationsService {
         if (next) await tx.userLocation.update({ where: { id: next.id }, data: { isDefault: true } });
       }
     });
+  }
+
+  /** Validates city ∈ district ∈ province and returns the canonical names to store. */
+  private region(input: { city: string; district: string; province: string }) {
+    const r = resolveRegion(input);
+    if (typeof r === "string") throw new BadRequestException(r);
+    return { city: r.city.name, district: r.district.name, province: r.province.name };
   }
 
   private clearDefault(tx: Prisma.TransactionClient, userId: string) {

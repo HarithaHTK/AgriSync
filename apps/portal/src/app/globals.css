@@ -296,8 +296,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 /* Saved locations (Google Maps) */
 .location-map { width: 100%; border: 1px solid var(--ds-border); border-radius: 10px; overflow: hidden; }
 .location-map-overview { height: 18rem; }
-.location-map-picker { height: 22rem; }
-@media (max-width: 640px) { .location-map-picker { height: 16rem; } }
+.location-map-picker { height: 30rem; }
+@media (max-width: 991px) { .location-map-picker { height: 18rem; } }
+.location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }
+.location-readonly.p-inputtext:enabled:hover, .location-readonly.p-inputtext:enabled:focus { border-color: var(--ds-control-border); box-shadow: none; }
 /*
  * Google's Place Autocomplete element renders in its own shadow DOM and picks light/dark from `color-scheme`, not from
  * our theme. Pin it to the app theme (data-theme on <html>, so it flips with the Dark Mode switch) and match PrimeReact's

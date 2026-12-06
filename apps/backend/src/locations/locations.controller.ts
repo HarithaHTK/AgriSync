@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -13,8 +13,9 @@ import {
 import { AuthGuard, CurrentUser } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreateLocationDto, LocationDto, UpdateLocationDto } from "./dto/location.dto.js";
+import { CreateLocationDto, LocationDto, RegionsDto, UpdateLocationDto } from "./dto/location.dto.js";
 import { LocationsService } from "./locations.service.js";
+import { SRI_LANKA_REGIONS } from "./regions.js";
 
 @ApiTags("locations")
 @ApiCookieAuth(SESSION_COOKIE)
@@ -29,6 +30,18 @@ export class LocationsController {
   @ApiOkResponse({ type: [LocationDto] })
   list(@CurrentUser() user: User): Promise<LocationDto[]> {
     return this.locations.list(user);
+  }
+
+  // Declared before :id routes so "regions" isn't read as an id.
+  @Get("regions")
+  @Header("Cache-Control", "private, max-age=86400")
+  @ApiOperation({
+    summary: "Sri Lanka provinces, districts and cities",
+    description: "For the address dropdowns. A location's city must be in its district, and its district in its province.",
+  })
+  @ApiOkResponse({ type: RegionsDto })
+  regions(): RegionsDto {
+    return SRI_LANKA_REGIONS;
   }
 
   @Post()
