@@ -147,3 +147,56 @@ export class AuthResponseDto {
   })
   redirectTo: string;
 }
+
+// Role is deliberately absent: the global ValidationPipe forbids unknown fields, so sending `role` is a 400.
+@ApiSchema({ name: "UpdateProfileRequest", description: "Fields to change on your own account. Role can't be changed." })
+export class UpdateProfileDto {
+  @ApiPropertyOptional({ example: "Jane" })
+  @IsOptional()
+  @Transform(trim)
+  @MaxLength(100)
+  @MinLength(1, { message: "Enter your first name." })
+  @IsString({ message: "Enter your first name." })
+  firstName?: string;
+
+  @ApiPropertyOptional({ example: "Farmer" })
+  @IsOptional()
+  @Transform(trim)
+  @MaxLength(100)
+  @MinLength(1, { message: "Enter your last name." })
+  @IsString({ message: "Enter your last name." })
+  lastName?: string;
+
+  @ApiPropertyOptional({ example: "jane@example.com" })
+  @IsOptional()
+  @Transform(normalizeEmail)
+  @MaxLength(254)
+  @IsEmail({}, { message: "Enter a valid email address." })
+  email?: string;
+
+  @ApiPropertyOptional({ description: "Your current password. Required when changing your email." })
+  @IsOptional()
+  @MaxLength(200)
+  @IsString()
+  currentPassword?: string;
+}
+
+@ApiSchema({ name: "ChangePasswordRequest" })
+export class ChangePasswordDto {
+  @ApiProperty()
+  @MaxLength(200)
+  @MinLength(1, { message: "Enter your current password." })
+  @IsString({ message: "Enter your current password." })
+  currentPassword: string;
+
+  @ApiProperty({ minLength: 8 })
+  @MaxLength(200)
+  @MinLength(8, { message: "New password must be at least 8 characters." })
+  @IsString({ message: "Enter a new password." })
+  newPassword: string;
+
+  @ApiProperty({ description: "Must equal `newPassword`." })
+  @Matches("newPassword", { message: "Passwords do not match." })
+  @IsString({ message: "Confirm your new password." })
+  confirmPassword: string;
+}

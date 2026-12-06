@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   ApiBadRequestResponse,
@@ -16,7 +16,14 @@ import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { AuthGuard, CurrentUser, readCookie } from "./auth.guard.js";
 import { AuthService, homeFor, type IssuedSession, SESSION_COOKIE, toUserDto } from "./auth.service.js";
-import { AuthResponseDto, LoginDto, RegisterDto } from "./dto/auth.dto.js";
+import {
+  AuthResponseDto,
+  ChangePasswordDto,
+  LoginDto,
+  RegisterDto,
+  UpdateProfileDto,
+  UserDto,
+} from "./dto/auth.dto.js";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -64,6 +71,33 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: "Not signed in." })
   me(@CurrentUser() user: User): AuthResponseDto {
     return { user: toUserDto(user), redirectTo: homeFor(user.role) };
+  }
+
+  @Patch("me")
+  @UseGuards(AuthGuard)
+  @ApiCookieAuth(SESSION_COOKIE)
+  @ApiOperation({
+    summary: "Update your profile",
+    description: "Changes your first name, last name or email. Changing the email needs `currentPassword`. Role can't be changed.",
+  })
+  @ApiOkResponse({ type: UserDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or the current password is missing or wrong." })
+  @ApiUnauthorizedResponse({ description: "Not signed in." })
+  @ApiConflictResponse({ description: "Email already registered." })
+  updateProfile(@CurrentUser() user: User, @Body() dto: UpdateProfileDto): Promise<UserDto> {
+    return this.auth.updateProfile(user, dto);
+  }
+
+  @Post("me/password")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AuthGuard)
+  @ApiCookieAuth(SESSION_COOKIE)
+  @ApiOperation({ summary: "Change your password", description: "Signs out your other sessions; this one stays signed in." })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: "Validation failed, or the current password is wrong." })
+  @ApiUnauthorizedResponse({ description: "Not signed in." })
+  async changePassword(@CurrentUser() user: User, @Req() req: Request, @Body() dto: ChangePasswordDto): Promise<void> {
+    await this.auth.changePassword(user, readCookie(req, SESSION_COOKIE), dto);
   }
 
   private cookieOptions() {

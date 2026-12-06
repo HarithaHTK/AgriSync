@@ -1,11 +1,18 @@
-import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "node:crypto";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
-import type { AuthResponseDto, LoginDto, RegisterDto, UserDto } from "./dto/auth.dto.js";
+import type {
+  AuthResponseDto,
+  ChangePasswordDto,
+  LoginDto,
+  RegisterDto,
+  UpdateProfileDto,
+  UserDto,
+} from "./dto/auth.dto.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "./password.js";
 
 export const SESSION_COOKIE = "agrisync_session";
@@ -89,6 +96,44 @@ export class AuthService {
 
   async logout(token: string | undefined): Promise<void> {
     if (token) await this.prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+  }
+
+  /** Updates the signed-in user's own name and email. Role is never changed here. Changing the email needs the current password. */
+  async updateProfile(user: User, dto: UpdateProfileDto): Promise<UserDto> {
+    const emailChanged = dto.email !== undefined && dto.email !== user.email;
+    if (emailChanged) await this.assertPassword(user, dto.currentPassword, "Enter your current password to change your email.");
+    try {
+      const updated = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { firstName: dto.firstName, lastName: dto.lastName, email: emailChanged ? dto.email : undefined },
+        select: USER_DTO_SELECT,
+      });
+      return toUserDto(updated);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new ConflictException("An account with this email already exists.");
+      }
+      throw e;
+    }
+  }
+
+  /** Changes the signed-in user's password and signs out their other sessions (this one stays signed in). */
+  async changePassword(user: User, token: string | undefined, dto: ChangePasswordDto): Promise<void> {
+    await this.assertPassword(user, dto.currentPassword, "Enter your current password.");
+    const passwordHash = await hashPassword(dto.newPassword);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      this.prisma.session.deleteMany({
+        where: { userId: user.id, ...(token ? { tokenHash: { not: hashToken(token) } } : {}) },
+      }),
+    ]);
+  }
+
+  private async assertPassword(user: User, password: string | undefined, missing: string): Promise<void> {
+    if (!password) throw new BadRequestException(missing);
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      throw new BadRequestException("Current password is incorrect.");
+    }
   }
 
   /** Returns the user for a valid, unexpired session token, or null. */

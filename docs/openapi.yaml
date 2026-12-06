@@ -99,6 +99,59 @@ paths:
       summary: The signed-in user
       tags:
         - auth
+    patch:
+      description: >-
+        Changes your first name, last name or email. Changing the email needs `currentPassword`.
+        Role can't be changed.
+      operationId: updateProfile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Validation failed, or the current password is missing or wrong.
+        '401':
+          description: Not signed in.
+        '409':
+          description: Email already registered.
+      security:
+        - agrisync_session: []
+      summary: Update your profile
+      tags:
+        - auth
+  /api/auth/me/password:
+    post:
+      description: Signs out your other sessions; this one stays signed in.
+      operationId: changePassword
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Validation failed, or the current password is wrong.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Change your password
+      tags:
+        - auth
   /api/admin/users:
     get:
       operationId: listUsers
@@ -3897,6 +3950,37 @@ components:
       required:
         - email
         - password
+    UpdateProfileRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        email:
+          type: string
+          example: jane@example.com
+        currentPassword:
+          type: string
+          description: Your current password. Required when changing your email.
+      description: Fields to change on your own account. Role can't be changed.
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+        confirmPassword:
+          type: string
+          description: Must equal `newPassword`.
+      required:
+        - currentPassword
+        - newPassword
+        - confirmPassword
     UpdateUserRequest:
       type: object
       properties:

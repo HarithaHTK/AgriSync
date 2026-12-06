@@ -1,3 +1,5 @@
+import type { Role } from "./types";
+
 /** Side-drawer menus, grouped into labeled sections. `icon` is a PrimeIcons class. */
 export interface NavItem {
   label: string;
@@ -120,3 +122,11 @@ export const SUPPLIER_NAV: NavSection[] = [
 /** Logos in public/brand. FULL: sign-in, create account, expanded drawer. MARK: collapsed drawer. */
 export const LOGO_FULL = "/brand/logo-full.png";
 export const LOGO_MARK = "/brand/logo-mark.png";
+
+/** Each portal's own profile page, opened from the avatar menu. */
+export const PROFILE_HREF: Record<Role, string> = {
+  ADMIN: "/admin/profile",
+  BUYER: "/dashboard/profile",
+  SELLER: "/seller/profile",
+  SUPPLIER: "/supplier/profile",
+};
