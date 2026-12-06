@@ -1,5 +1,5 @@
 /**
- * S14 – Signing in two ways: the portal's cookie and the mobile app's bearer token. Uses freshly registered
+ * S15 – Signing in two ways: the portal's cookie and the mobile app's bearer token. Uses freshly registered
  * accounts so demo users are never modified.
  */
 import assert from "node:assert/strict";
@@ -38,8 +38,8 @@ async function get(path: string, token?: string) {
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-describe("S14 bearer tokens", () => {
-  it("S14.1 the portal gets a cookie and no token; the app gets a token and no cookie", async () => {
+describe("S15 bearer tokens", () => {
+  it("S15.1 the portal gets a cookie and no token; the app gets a token and no cookie", async () => {
     const e = email("b1");
     const web = await post("/auth/register", registerBody(e));
     assert.equal(web.status, 201);
@@ -59,7 +59,7 @@ describe("S14 bearer tokens", () => {
     assert.ok(days > 29 && days <= 30, `mobile session lasts ${days} days`);
   });
 
-  it("S14.2 registering from the app returns a token that works", async () => {
+  it("S15.2 registering from the app returns a token that works", async () => {
     const e = email("b2");
     const r = await post("/auth/register", registerBody(e, { client: "MOBILE" }));
     assert.equal(r.status, 201);
@@ -70,7 +70,7 @@ describe("S14 bearer tokens", () => {
     assert.equal(me.body.token, undefined);
   });
 
-  it("S14.3 bad or missing tokens and MCP tokens are refused", async () => {
+  it("S15.3 bad or missing tokens and MCP tokens are refused", async () => {
     assert.equal((await get("/auth/me")).status, 401);
     assert.equal((await get("/auth/me", "not-a-token")).status, 401);
 
@@ -82,7 +82,7 @@ describe("S14 bearer tokens", () => {
     assert.equal((await get("/products", mcp.token)).status, 401);
   });
 
-  it("S14.4 sign-out revokes the token", async () => {
+  it("S15.4 sign-out revokes the token", async () => {
     const e = email("b4");
     const r = await post("/auth/register", registerBody(e, { client: "MOBILE" }));
     const out = await post("/auth/logout", {}, bearer(r.body.token));
@@ -90,7 +90,7 @@ describe("S14 bearer tokens", () => {
     assert.equal((await get("/auth/me", r.body.token)).status, 401);
   });
 
-  it("S14.5 changing the password keeps this token and signs out the others", async () => {
+  it("S15.5 changing the password keeps this token and signs out the others", async () => {
     const e = email("b5");
     const a = (await post("/auth/register", registerBody(e, { client: "MOBILE" }))).body.token;
     const b = (await post("/auth/login", { email: e, password: PW, client: "MOBILE" })).body.token;
@@ -100,7 +100,7 @@ describe("S14 bearer tokens", () => {
     assert.equal((await get("/auth/me", b)).status, 401);
   });
 
-  it("S14.6 a token in the second half of its life is renewed", async () => {
+  it("S15.6 a token in the second half of its life is renewed", async () => {
     const e = email("b6");
     const token = (await post("/auth/register", registerBody(e, { client: "MOBILE" }))).body.token;
     await sql(`UPDATE sessions SET expires_at = now() + interval '5 days' WHERE user_id = (SELECT id FROM users WHERE email = $1)`, [e]);
@@ -112,7 +112,7 @@ describe("S14 bearer tokens", () => {
     assert.ok(Number(row.days) > 29, `renewed to ${row.days} days`);
   });
 
-  it("S14.7 the cookie still works and does not renew", async () => {
+  it("S15.7 the cookie still works and does not renew", async () => {
     const s = new Session(email("b7"));
     await s.post("/auth/register", registerBody(s.email));
     await sql(`UPDATE sessions SET expires_at = now() + interval '1 day' WHERE user_id = (SELECT id FROM users WHERE email = $1)`, [s.email]);
