@@ -20,6 +20,7 @@ import {
   AssistantGreetingRequestDto,
   AssistantStatusDto,
   DailyBriefDto,
+  MarketBriefDto,
 } from "./dto/assistant.dto.js";
 
 const NOT_SET_UP = { description: "The AI assistant isn't set up on this server (no Gemini configuration)." };
@@ -75,5 +76,20 @@ export class AssistantController {
   @ApiBadGatewayResponse(GEMINI_FAILED)
   brief(@CurrentUser() user: User): Promise<DailyBriefDto> {
     return this.assistant.dailyBrief(user);
+  }
+
+  @Get("market-brief")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "A detailed brief for the Market page",
+    description:
+      "Demand, supply, prices, opportunities for you and a risk to watch, written from the same market tools the MCP " +
+      "server offers (market insights, open demands, open offers). Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
+  })
+  @ApiOkResponse({ type: MarketBriefDto })
+  @ApiServiceUnavailableResponse(NOT_SET_UP)
+  @ApiBadGatewayResponse(GEMINI_FAILED)
+  marketBrief(@CurrentUser() user: User): Promise<MarketBriefDto> {
+    return this.assistant.marketBrief(user);
   }
 }

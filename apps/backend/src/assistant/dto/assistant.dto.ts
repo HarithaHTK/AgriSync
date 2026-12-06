@@ -91,3 +91,15 @@ export class DailyBriefDto {
   @ApiProperty() business: string;
   @ApiProperty() stocks: string;
 }
+
+@ApiSchema({ name: "MarketBrief", description: "A detailed AI brief for the Market page: demand, supply, prices and what to do." })
+export class MarketBriefDto {
+  @ApiProperty({ example: "Monday, 7 December 2026" }) date: string;
+  @ApiProperty({ format: "date-time" }) generatedAt: string;
+  @ApiProperty({ example: "Carrots are short: buyers still need 860 kg this week." }) headline: string;
+  @ApiProperty({ description: "What is needed most, by product." }) demand: string;
+  @ApiProperty({ description: "What is for sale now and what is coming." }) supply: string;
+  @ApiProperty({ description: "Asking prices in LKR." }) prices: string;
+  @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) opportunities: string[];
+  @ApiProperty({ description: "A risk to watch." }) watch: string;
+}

@@ -5,7 +5,7 @@ import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP } from "../insights-tools/insights-tools.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
-import type { AssistantMessageDto, DailyBriefDto } from "./dto/assistant.dto.js";
+import type { AssistantMessageDto, DailyBriefDto, MarketBriefDto } from "./dto/assistant.dto.js";
 import { GeminiService } from "./gemini.service.js";
 import { pageContext, type PageContext } from "./page-context.js";
 
@@ -55,6 +55,35 @@ const BRIEF_SCHEMA = {
   required: ["headline", "market", "business", "stocks"],
 } as const;
 
+const MARKET_BRIEF_SCHEMA = {
+  type: "object",
+  properties: {
+    headline: { type: "string", description: "One short sentence: the biggest thing happening in the market right now." },
+    demand: { type: "string", description: "2–3 sentences: what is needed most, by product, with quantities still needed and due dates." },
+    supply: { type: "string", description: "2–3 sentences: what is for sale now and what harvests are coming, by product, with quantities." },
+    prices: { type: "string", description: "1–2 sentences: asking prices per unit in LKR for the main products, and the range where useful." },
+    opportunities: {
+      type: "array",
+      items: { type: "string" },
+      minItems: 2,
+      maxItems: 4,
+      description: "2–4 short, specific actions for this user on the Market page, given their role.",
+    },
+    watch: { type: "string", description: "One sentence on a risk to watch: a shortage, oversupply, expiring offers or price swings." },
+  },
+  required: ["headline", "demand", "supply", "prices", "opportunities", "watch"],
+} as const;
+
+/** How each role uses the market, so the market brief's advice fits the reader. */
+const MARKET_ROLE_FOCUS: Record<User["role"], string> = {
+  SELLER: "As a seller, focus on buyer demand they could fill and on stock or produce they could buy to fill it.",
+  SUPPLIER: "As a supplier (producer), focus on what buyers and sellers need that they could grow or supply, and how their prices compare.",
+  BUYER: "As a buyer, focus on what is available to buy for their needs, at what prices, and whether anything is short.",
+  ADMIN: "",
+};
+
+type Brief = { kind: string; day: string; at: number; data: unknown };
+
 /**
  * The in-portal AI assistant on Gemini: page-aware chat with the read-only insights tools, a sign-in greeting, and the
  * dashboard's daily brief. Tools run as the signed-in user through InsightsToolsService, exactly like the MCP server.
@@ -62,8 +91,9 @@ const BRIEF_SCHEMA = {
 @Injectable()
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
-  private readonly briefs = new Map<string, { day: string; at: number; brief: DailyBriefDto }>();
-  private readonly briefsInFlight = new Map<string, Promise<DailyBriefDto>>();
+  /** Briefs per kind ("daily", "market") and user, reused for a while to bound cost. */
+  private readonly briefs = new Map<string, Brief>();
+  private readonly briefsInFlight = new Map<string, Promise<unknown>>();
   private readonly briefTtlMs: number;
 
   constructor(
@@ -143,19 +173,81 @@ export class AssistantService {
   }
 
   /** Today's brief on market, business and stocks for the dashboard. Cached per user for a while to bound cost. */
-  async dailyBrief(user: User): Promise<DailyBriefDto> {
+  dailyBrief(user: User): Promise<DailyBriefDto> {
+    return this.cachedBrief("daily", user, () => this.buildBrief(user));
+  }
+
+  /** A more detailed brief for the Market page: demand, supply, prices, and what this user could do. Cached likewise. */
+  marketBrief(user: User): Promise<MarketBriefDto> {
+    return this.cachedBrief("market", user, () => this.buildMarketBrief(user));
+  }
+
+  /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
+  private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
     this.gemini.assertEnabled();
+    const key = `${kind}:${user.id}`;
     const day = dayKey();
-    const cached = this.briefs.get(user.id);
-    if (cached && cached.day === day && Date.now() - cached.at < this.briefTtlMs) return cached.brief;
-    let pending = this.briefsInFlight.get(user.id);
+    const cached = this.briefs.get(key);
+    if (cached && cached.day === day && Date.now() - cached.at < this.briefTtlMs) return cached.data as T;
+    let pending = this.briefsInFlight.get(key) as Promise<T> | undefined;
     if (!pending) {
-      pending = this.buildBrief(user).finally(() => this.briefsInFlight.delete(user.id));
-      this.briefsInFlight.set(user.id, pending);
+      pending = build().finally(() => this.briefsInFlight.delete(key));
+      this.briefsInFlight.set(key, pending);
     }
-    const brief = await pending;
-    this.briefs.set(user.id, { day, at: Date.now(), brief });
-    return brief;
+    const data = await pending;
+    this.briefs.set(key, { kind, day, at: Date.now(), data });
+    return data;
+  }
+
+  private async buildMarketBrief(user: User): Promise<MarketBriefDto> {
+    // The same tools an AI gets over MCP, run as this user.
+    const [insights, demands, offers] = await Promise.all([
+      this.tools.run(user, "get_market_insights"),
+      this.tools.run(user, "list_market_demands"),
+      this.tools.run(user, "list_market_offers"),
+    ]);
+    const data = (o: typeof insights) => (o.ok ? truncate(o.data) : { unavailable: o.error });
+    const res = await this.generate({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text:
+                "Write my market brief from this AgriSync market data (JSON): market-wide supply vs demand per product, " +
+                "the open demand posts I can see, and the open offers for sale I can see. Be specific: name products and " +
+                "give quantities with units, due dates and prices in LKR. " +
+                `${MARKET_ROLE_FOCUS[user.role]} If the market is quiet, say so plainly and suggest a next step.\n\n` +
+                JSON.stringify({ marketInsights: data(insights), demands: data(demands), offers: data(offers) }),
+            },
+          ],
+        },
+      ],
+      config: {
+        systemInstruction: this.systemInstruction(user, pageContext(user.role === "BUYER" ? "/dashboard/market" : "/seller/feed")),
+        responseMimeType: "application/json",
+        responseJsonSchema: MARKET_BRIEF_SCHEMA,
+        temperature: 0.4,
+      },
+    });
+    let parsed: Partial<Record<keyof MarketBriefDto, unknown>>;
+    try {
+      parsed = JSON.parse(res.text ?? "");
+    } catch {
+      this.logger.warn("Market brief: Gemini didn't return valid JSON");
+      throw new BadGatewayException("The AI assistant couldn't write the market brief. Try again later.");
+    }
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      date: today(),
+      generatedAt: new Date().toISOString(),
+      headline: text(parsed.headline),
+      demand: text(parsed.demand),
+      supply: text(parsed.supply),
+      prices: text(parsed.prices),
+      opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.filter((o) => typeof o === "string").slice(0, 4) : [],
+      watch: text(parsed.watch),
+    };
   }
 
   private async buildBrief(user: User): Promise<DailyBriefDto> {
