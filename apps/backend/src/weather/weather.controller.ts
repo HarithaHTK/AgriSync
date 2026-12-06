@@ -36,7 +36,7 @@ export class WeatherController {
   })
   @ApiOkResponse({ type: WeatherResponseDto })
   @ApiBadRequestResponse({ description: "Unknown view." })
-  @ApiServiceUnavailableResponse({ description: "GOOGLE_WEATHER_API_KEY isn't set." })
+  @ApiServiceUnavailableResponse({ description: "GOOGLE_MAPS_API_KEY isn't set." })
   @ApiBadGatewayResponse({ description: "Google couldn't be reached for any of the places." })
   get(@CurrentUser() user: User, @Query() query: WeatherQueryDto): Promise<WeatherResponseDto> {
     return this.weather.forView(user, query.view);

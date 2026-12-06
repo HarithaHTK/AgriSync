@@ -34,7 +34,7 @@ type Forecast = { now: WeatherNow; days: WeatherDay[] };
 
 /**
  * Weather for the places on the Insights → Weather map, from the Google Weather API. Places come from the caller's own
- * view (never from the client), forecasts are cached per ~1 km square for 30 minutes, and the API key stays here.
+ * view (never from the client), forecasts are cached per ~1 km square for 30 minutes, and the Maps API key is used from here.
  */
 @Injectable()
 export class WeatherService {
@@ -48,7 +48,7 @@ export class WeatherService {
 
   async forView(user: User, view: WeatherView): Promise<WeatherResponseDto> {
     const { apiKey } = this.config.get("weather", { infer: true });
-    if (!apiKey) throw new ServiceUnavailableException("Weather isn't set up: add GOOGLE_WEATHER_API_KEY to the .env file.");
+    if (!apiKey) throw new ServiceUnavailableException("Weather isn't set up: add GOOGLE_MAPS_API_KEY to the .env file.");
 
     const places = await this.places(user, view);
     const points: WeatherPointDto[] = [];
@@ -71,7 +71,7 @@ export class WeatherService {
     if (places.length && failed === places.length) {
       throw new BadGatewayException(
         refused
-          ? "Google refused the weather key: check that GOOGLE_WEATHER_API_KEY has the Weather API enabled and isn't restricted to websites."
+          ? "Google refused the weather request: enable the Weather API for GOOGLE_MAPS_API_KEY (and allow it in the key's API restrictions)."
           : "Couldn't get the weather from Google. Try again later.",
       );
     }
@@ -107,6 +107,7 @@ export class WeatherService {
 
   private async call<T>(path: string, p: WeatherPlace, extra: Record<string, string> = {}): Promise<T> {
     const { apiKey, baseUrl } = this.config.get("weather", { infer: true });
+    const portalUrl = this.config.get("portalUrl", { infer: true });
     const qs = new URLSearchParams({
       key: apiKey!,
       "location.latitude": String(p.latitude),
@@ -114,7 +115,11 @@ export class WeatherService {
       unitsSystem: "METRIC",
       ...extra,
     });
-    const res = await fetch(`${baseUrl}/${path}?${qs}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // The maps key is a browser key restricted by HTTP referrer, so say we're calling on the portal's behalf.
+    const res = await fetch(`${baseUrl}/${path}?${qs}`, {
+      headers: { Referer: `${portalUrl.replace(/\/$/, "")}/` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!res.ok) {
       // Log Google's status and message, never the URL (it carries the key).
       const body = await res.text().catch(() => "");

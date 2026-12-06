@@ -171,7 +171,7 @@ export function WeatherMapView({
     const wp = key ? weatherByKey.get(key) : undefined;
     return wp ? readingOf(wp, shownForecast, dark) : null;
   };
-  const weatherSetupMissing = w.status === "error" && /GOOGLE_WEATHER_API_KEY/.test(w.message ?? "") && !/refused/.test(w.message ?? "");
+  const weatherSetupMissing = w.status === "error" && /GOOGLE_MAPS_API_KEY/.test(w.message ?? "") && !/refused/.test(w.message ?? "");
 
   const switchView = (v: View) => {
     setView(v);
@@ -209,7 +209,7 @@ export function WeatherMapView({
         <Message
           severity={weatherSetupMissing ? "info" : "warn"}
           className="w-full justify-content-start"
-          text={weatherSetupMissing ? "Weather isn't set up yet: add GOOGLE_WEATHER_API_KEY to the .env file. The map still works." : w.message || "Couldn't load the weather. Switch views to try again."}
+          text={weatherSetupMissing ? "Weather isn't set up yet: add GOOGLE_MAPS_API_KEY to the .env file." : w.message || "Couldn't load the weather. Switch views to try again."}
         />
       )}
 

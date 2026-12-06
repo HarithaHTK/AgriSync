@@ -78,7 +78,7 @@ describe("S12 location insights", () => {
     assert.equal((await s.raw("GET", "/weather")).status, 400);
     const r = await s.raw("GET", "/weather?view=mine");
     // Never calls Google here: with no saved locations there is nothing to look up.
-    if (r.status === 503) assert.match(JSON.stringify(r.body), /GOOGLE_WEATHER_API_KEY/);
+    if (r.status === 503) assert.match(JSON.stringify(r.body), /GOOGLE_MAPS_API_KEY/);
     else assert.deepEqual([r.status, r.body.points], [200, []]);
   });
 });

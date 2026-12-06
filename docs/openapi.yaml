@@ -3946,7 +3946,7 @@ paths:
         '502':
           description: Google couldn't be reached for any of the places.
         '503':
-          description: GOOGLE_WEATHER_API_KEY isn't set.
+          description: GOOGLE_MAPS_API_KEY isn't set.
       security:
         - agrisync_session: []
       summary: Weather for the map
