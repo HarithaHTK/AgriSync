@@ -4434,6 +4434,136 @@ paths:
       summary: Revoke a token (RFC 7009)
       tags:
         - mcp
+  /api/assistant/status:
+    get:
+      operationId: status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatus'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Whether the AI assistant is available
+      tags:
+        - assistant
+  /api/assistant/greeting:
+    post:
+      description: Falls back to a fixed greeting if Gemini fails.
+      operationId: greeting
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantGreetingRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantGreeting'
+        '400':
+          description: Invalid path.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A short greeting after sign-in that offers help
+      tags:
+        - assistant
+  /api/assistant/chat:
+    post:
+      description: >-
+        Send the conversation so far and the page the user has open. The assistant reads the user's
+        own insights (the same read-only tools as the MCP server) to answer. Nothing is stored on
+        the server.
+      operationId: chat
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatResponse'
+        '400':
+          description: Invalid messages or path.
+        '401':
+          description: Not signed in.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: One chat turn with the assistant
+      tags:
+        - assistant
+  /api/assistant/brief:
+    get:
+      description: Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: brief
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyBrief'
+        '401':
+          description: Not signed in.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Today's brief on market, business and stocks
+      tags:
+        - assistant
+  /api/assistant/market-brief:
+    get:
+      description: >-
+        Demand, supply, prices, opportunities for you and a risk to watch, written from the same
+        market tools the MCP server offers (market insights, open demands, open offers). Cached per
+        user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: marketBrief
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketBrief'
+        '401':
+          description: Not signed in.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for the Market page
+      tags:
+        - assistant
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -11006,3 +11136,140 @@ components:
           description: 'Send the browser here: back to the AI tool, with a code (allowed) or an error (denied).'
       required:
         - redirectTo
+    AssistantStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: 'False when the server has no Gemini configuration: the portal hides the assistant.'
+      required:
+        - enabled
+    AssistantGreetingRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          example: /seller/insights/market
+          maxLength: 200
+          description: The portal page the user has open. The server works out what the page shows from it.
+    AssistantGreeting:
+      type: object
+      properties:
+        greeting:
+          type: string
+          example: Good morning Nimal! Need a hand checking which products are short this week?
+      required:
+        - greeting
+    AssistantMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+            - user
+            - model
+          description: 'user: the person; model: the assistant.'
+        text:
+          type: string
+          example: Which products are short this week?
+          maxLength: 4000
+      required:
+        - role
+        - text
+    AssistantChatRequest:
+      type: object
+      properties:
+        messages:
+          maxItems: 30
+          description: The conversation so far, oldest first, ending with the user's new message.
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantMessage'
+        path:
+          type: string
+          example: /seller/insights/market
+          maxLength: 200
+          description: The portal page the user has open. The server works out what the page shows from it.
+      required:
+        - messages
+    AssistantChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+          description: 'The assistant''s answer (light markdown: bold and bullet lists).'
+        toolsUsed:
+          example:
+            - get_market_insights
+          description: Insights tools the assistant read to answer.
+          type: array
+          items:
+            type: string
+      required:
+        - reply
+        - toolsUsed
+    DailyBrief:
+      type: object
+      properties:
+        date:
+          type: string
+          example: Sunday, 6 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: Carrots are short across the market this week.
+        market:
+          type: string
+        business:
+          type: string
+        stocks:
+          type: string
+      description: Today's AI brief on the market, business and stocks, for the dashboard.
+      required:
+        - date
+        - generatedAt
+        - headline
+        - market
+        - business
+        - stocks
+    MarketBrief:
+      type: object
+      properties:
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: 'Carrots are short: buyers still need 860 kg this week.'
+        demand:
+          type: string
+          description: What is needed most, by product.
+        supply:
+          type: string
+          description: What is for sale now and what is coming.
+        prices:
+          type: string
+          description: Asking prices in LKR.
+        opportunities:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: 'A detailed AI brief for the Market page: demand, supply, prices and what to do.'
+      required:
+        - date
+        - generatedAt
+        - headline
+        - demand
+        - supply
+        - prices
+        - opportunities
+        - watch

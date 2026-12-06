@@ -61,7 +61,16 @@ describe("S13 MCP server", () => {
     assert.match(info.url, /\/api\/mcp$/);
     assert.deepEqual(
       info.tools.map((t: { name: string }) => t.name).sort(),
-      ["get_business_finance", "get_flood_warnings", "get_market_insights", "get_stock_insights", "get_weather", "list_stock_lots"],
+      [
+        "get_business_finance",
+        "get_flood_warnings",
+        "get_market_insights",
+        "get_stock_insights",
+        "get_weather",
+        "list_market_demands",
+        "list_market_offers",
+        "list_stock_lots",
+      ],
     );
 
     const created = await seller.post("/mcp/tokens", { name: "Claude Code", expiresInDays: 30 });
@@ -76,7 +85,7 @@ describe("S13 MCP server", () => {
     assert.equal(init.body.result.serverInfo.name, "agrisync");
 
     const tools = await mcp(created.token, "tools/list");
-    assert.equal(tools.body.result.tools.length, 6);
+    assert.equal(tools.body.result.tools.length, 8);
     for (const t of tools.body.result.tools) assert.equal(t.annotations.readOnlyHint, true, `${t.name} is read-only`);
 
     const market = await callTool(created.token, "get_market_insights");
@@ -89,6 +98,23 @@ describe("S13 MCP server", () => {
     const finance = JSON.parse((await callTool(created.token, "get_business_finance")).content[0].text);
     assert.ok("totals" in finance.finance);
     assert.deepEqual(finance.orders, []);
+
+    // Market listings match what the seller sees on the Market page, compacted (no ids or history).
+    const offers = JSON.parse((await callTool(created.token, "list_market_offers")).content[0].text);
+    const openOffers = (await seller.get("/offers?status=OPEN")).filter((o: any) => !o.expired && o.available > 0);
+    assert.equal(offers.total, openOffers.length);
+    assert.equal(offers.shown, Math.min(openOffers.length, 50));
+    for (const o of offers.offers) {
+      assert.ok(!("id" in o) && !("requests" in o), "offers are compacted");
+      assert.ok(typeof o.unitPriceLkr === "number");
+    }
+    const demands = JSON.parse((await callTool(created.token, "list_market_demands", { limit: 5 })).content[0].text);
+    const openPosts = (await seller.get("/feed?status=OPEN")).filter((p: any) => p.remaining > 0);
+    assert.equal(demands.total, openPosts.length);
+    assert.ok(demands.demands.length <= 5);
+    for (const d of demands.demands) assert.ok(!("events" in d) && !("id" in d), "demands are compacted");
+    const bad = await callTool(created.token, "list_market_offers", { availability: "yesterday" });
+    assert.equal(bad.isError, true);
 
     // No saved locations yet: weather for "mine" is empty (or a tool error if Google isn't configured), never a crash.
     const weather = await callTool(created.token, "get_weather", { view: "mine" });

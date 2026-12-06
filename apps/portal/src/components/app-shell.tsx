@@ -9,6 +9,8 @@ import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AssistantWidget } from "@/components/assistant/assistant-widget";
+import { resetAssistant } from "@/lib/assistant";
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
@@ -67,6 +69,11 @@ export function AppShell({
   // Section pages (e.g. /seller/orders) stay active on their detail pages; portal roots match exactly.
   const isActive = (item: NavItem) =>
     pathname === item.href || (item.href.split("/").length > 2 && pathname.startsWith(`${item.href}/`));
+  // The open page's name for the assistant's header, e.g. "Orders" or "Market insights" (vs the Market itself).
+  const pageLabel = sections
+    .flatMap((s) => s.items.map((item) => ({ item, insights: s.label === "Insights" })))
+    .filter(({ item }) => isActive(item))
+    .map(({ item, insights }) => (insights ? `${item.label} insights` : item.label))[0];
 
   return (
     <div className="flex min-h-screen">
@@ -122,6 +129,7 @@ export function AppShell({
         </header>
         <main className="w-full">{children}</main>
       </div>
+      <AssistantWidget user={user} pageLabel={pageLabel} />
     </div>
   );
 }
@@ -266,6 +274,7 @@ function UserMenu({ user }: { user: User }) {
 
   async function signOut() {
     setBusy(true);
+    resetAssistant();
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     router.replace("/login");
     router.refresh();

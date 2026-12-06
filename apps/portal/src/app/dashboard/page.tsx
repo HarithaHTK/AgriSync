@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BusinessCharts } from "@/components/dashboard/business-charts";
 import { MarketCharts } from "@/components/dashboard/market-charts";
 import { StockCharts } from "@/components/dashboard/stock-charts";
+import { DailyBrief } from "@/components/dashboard/daily-brief";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
 import type { MarketInsights, StockFinance, StockInsight } from "@/lib/types";
@@ -26,6 +27,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader title={`Welcome, ${user.firstName}`} subtitle="How your business, stock and the market are going" />
+      <DailyBrief />
       <BusinessCharts finance={finance} />
       <StockCharts insights={stock} />
       <MarketCharts insights={market} href="/dashboard/insights/market" />

@@ -35,6 +35,18 @@ export const configuration = () => ({
     accessTokenTtlMinutes: Number(process.env.MCP_ACCESS_TOKEN_TTL_MINUTES ?? 60),
     refreshTokenTtlDays: Number(process.env.MCP_REFRESH_TOKEN_TTL_DAYS ?? 30),
   },
+  // In-portal AI assistant on Gemini (Google Gen AI SDK). Vertex AI on a GCP project when GOOGLE_GENAI_USE_VERTEXAI is
+  // true (credentials: GOOGLE_APPLICATION_CREDENTIALS_JSON, a service-account key as JSON text, else Application
+  // Default Credentials); otherwise the Gemini API with GEMINI_API_KEY. Neither set: the assistant is off.
+  assistant: {
+    vertex: (process.env.GOOGLE_GENAI_USE_VERTEXAI ?? "").trim().toLowerCase() === "true",
+    project: process.env.GOOGLE_CLOUD_PROJECT?.trim() || null,
+    location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global",
+    credentialsJson: process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim() || null,
+    apiKey: process.env.GEMINI_API_KEY?.trim() || null,
+    model: process.env.ASSISTANT_MODEL?.trim() || "gemini-3.8-flash",
+    briefCacheMinutes: Number(process.env.ASSISTANT_BRIEF_CACHE_MINUTES ?? 30),
+  },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {
     email: (process.env.ADMIN_EMAIL ?? "admin@agrisync.com").trim().toLowerCase(),
