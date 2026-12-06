@@ -3,6 +3,7 @@
 import { AdvancedMarker, APIProvider, Map, Pin, useMap } from "@vis.gl/react-google-maps";
 import Link from "next/link";
 import { Button } from "primereact/button";
+import { InputSwitch } from "primereact/inputswitch";
 import { Message } from "primereact/message";
 import { ProgressSpinner } from "primereact/progressspinner";
 import { SelectButton } from "primereact/selectbutton";
@@ -84,6 +85,23 @@ export function WeatherMapView({
     market: { status: "idle" },
   });
   const [forecast, setForecast] = useState<Forecast>("now");
+  // Weather on the map is on by default; turning it off is remembered in this browser.
+  const [weatherOn, setWeatherOn] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(WEATHER_PREF_KEY) === "off") setWeatherOn(false);
+    } catch {
+      /* storage blocked: keep the default */
+    }
+  }, []);
+  const toggleWeather = (on: boolean) => {
+    setWeatherOn(on);
+    try {
+      localStorage.setItem(WEATHER_PREF_KEY, on ? "on" : "off");
+    } catch {
+      /* storage blocked: the choice lasts until the page is left */
+    }
+  };
 
   // Load traders / market on first open (and again after a failure, when switching back).
   useEffect(() => {
@@ -96,15 +114,15 @@ export function WeatherMapView({
     if (view === "market") load("/api/locations/market", market, setMarket);
     // Weather for this view, alongside its locations (cached per view; retried after a failure).
     const w = weather[view];
-    if (w.status !== "ready" && w.status !== "loading") {
+    if (weatherOn && w.status !== "ready" && w.status !== "loading") {
       const v = view;
       setWeather((prev) => ({ ...prev, [v]: { status: "loading" } }));
       apiRequest<WeatherResponse>("GET", `/api/weather?view=${v}`).then((r) =>
         setWeather((prev) => ({ ...prev, [v]: r.ok ? { status: "ready", data: r.data } : { status: "error", message: r.errors.join(" ") } })),
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to the view switch only
-  }, [view]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to the view switch and the weather toggle only
+  }, [view, weatherOn]);
 
   useEffect(() => {
     if (!selected) return;
@@ -155,7 +173,8 @@ export function WeatherMapView({
     return p ? { key: selected, points: [p] } : null;
   }, [selected, districts, points]);
 
-  const w = weather[view];
+  // With weather off, nothing below shows any: no chips, badges, picker or messages (and nothing is fetched).
+  const w: Remote<WeatherResponse> = weatherOn ? weather[view] : { status: "idle" };
   const weatherPoints = w.status === "ready" ? w.data.points : [];
   const weatherByKey = useMemo(() => new globalThis.Map(weatherPoints.map((p) => [p.key, p])), [weatherPoints]);
   // The picker offers Now plus whatever days Google returned (up to 10), taken from the first place that has them.
@@ -250,15 +269,16 @@ export function WeatherMapView({
           )}
         </div>
 
-        {(w.status === "loading" || forecastDays.length > 0) && (
-          <div className="weather-forecast flex align-items-center gap-2 mb-3">
-            <span className="text-sm font-medium flex-shrink-0">
-              <i className="pi pi-cloud mr-2" aria-hidden />
-              Weather
-            </span>
-            {w.status === "loading" ? (
-              <ProgressSpinner style={{ width: "1.25rem", height: "1.25rem" }} strokeWidth="5" aria-label="Loading the weather" />
-            ) : (
+        <div className="weather-forecast flex align-items-center gap-2 mb-3">
+          <label htmlFor="weather-toggle" className="flex align-items-center gap-2 text-sm font-medium flex-shrink-0 cursor-pointer">
+            <i className="pi pi-cloud" aria-hidden />
+            Weather
+          </label>
+          <InputSwitch inputId="weather-toggle" checked={weatherOn} onChange={(e) => toggleWeather(!!e.value)} className="flex-shrink-0 mr-2" />
+          {w.status === "loading" ? (
+            <ProgressSpinner style={{ width: "1.25rem", height: "1.25rem" }} strokeWidth="5" aria-label="Loading the weather" />
+          ) : (
+            forecastDays.length > 0 && (
               <div className="weather-forecast-options">
                 <SelectButton
                   value={shownForecast}
@@ -268,9 +288,9 @@ export function WeatherMapView({
                   aria-label="Show the weather for"
                 />
               </div>
-            )}
-          </div>
-        )}
+            )
+          )}
+        </div>
 
         <div className={`location-split weather-split ${apiKey ? "" : "location-split-no-map"} ${showList ? "" : "weather-split-collapsed"}`}>
           <div ref={listRef} id="weather-location-list" className="location-list" hidden={!showList}>
@@ -508,6 +528,9 @@ function fit(map: google.maps.Map, points: Point[], emptyZoom: number, singleZoo
     map.fitBounds(bounds, 48);
   }
 }
+
+/** localStorage key for the weather on/off choice ("on" / "off"). */
+const WEATHER_PREF_KEY = "agrisync.weatherMap";
 
 /** Google Maps' default pin colours, for chips on pins that have no colour of their own. */
 const DEFAULT_PIN = { background: "#ea4335", border: "#b31412" };
