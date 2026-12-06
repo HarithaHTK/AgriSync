@@ -135,6 +135,13 @@ export const PROFILE_HREF: Record<Role, string> = {
 };
 
 /** Each portal's saved-locations page, opened from the avatar menu. */
+/** The MCP server page (avatar menu): connect your own AI tool to your insights. Not for admins. */
+export const MCP_HREF: Record<Exclude<Role, "ADMIN">, string> = {
+  BUYER: "/dashboard/mcp",
+  SELLER: "/seller/mcp",
+  SUPPLIER: "/supplier/mcp",
+};
+
 export const LOCATIONS_HREF: Record<Role, string> = {
   ADMIN: "/admin/locations",
   BUYER: "/dashboard/locations",

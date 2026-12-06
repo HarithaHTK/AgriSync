@@ -1184,3 +1184,59 @@ export interface UserLocation {
   createdAt: string;
   updatedAt: string;
 }
+
+/** MCP server page (avatar menu → MCP server). Mirrors McpInfo / McpAccess in docs/openapi.yaml. */
+export interface McpTool {
+  name: string;
+  title: string;
+  description: string;
+  /** The Insights tab the same data appears on. */
+  tab: string;
+}
+
+export interface McpInfo {
+  /** The URL to give an AI tool. */
+  url: string;
+  scope: string;
+  tools: McpTool[];
+}
+
+export interface McpToken {
+  id: string;
+  name: string;
+  /** Start of the token, to tell tokens apart. */
+  prefix: string;
+  scope: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** Null: never expires. */
+  expiresAt: string | null;
+  expired: boolean;
+}
+
+/** Returned once, when the token is created. */
+export interface CreatedMcpToken extends McpToken {
+  token: string;
+}
+
+/** An AI tool connected with OAuth. */
+export interface McpConnection {
+  clientId: string;
+  name: string;
+  redirectHosts: string[];
+  scope: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface McpAccess {
+  tokens: McpToken[];
+  connections: McpConnection[];
+}
+
+/** What the OAuth consent page shows. */
+export interface OAuthConsent {
+  clientName: string;
+  redirectHost: string;
+  scopes: string[];
+}
