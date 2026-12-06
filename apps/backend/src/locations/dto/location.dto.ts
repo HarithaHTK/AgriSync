@@ -143,3 +143,26 @@ export class RegionsDto {
   @ApiProperty({ type: [DistrictDto] }) districts: DistrictDto[];
   @ApiProperty({ type: [CityDto] }) cities: CityDto[];
 }
+
+/** Which side of the market a location's owner is on. Suppliers sell, so they count as sellers. */
+export const MARKET_SIDES = ["BUYER", "SELLER"] as const;
+export type MarketSide = (typeof MARKET_SIDES)[number];
+
+@ApiSchema({
+  name: "MarketLocation",
+  description: "A saved location somewhere in the market. No owner details; coordinates are rounded to about 1 km.",
+})
+export class MarketLocationDto {
+  @ApiProperty({ enum: MARKET_SIDES, description: "BUYER, or SELLER for sellers and suppliers." }) side: MarketSide;
+  @ApiProperty({ type: String, nullable: true, example: "Dambulla" }) city: string | null;
+  @ApiProperty({ type: String, nullable: true, example: "Matale" }) district: string | null;
+  @ApiProperty({ type: String, nullable: true, example: "Central" }) province: string | null;
+  @ApiProperty({ example: 7.87, description: "Rounded to 2 decimals." }) latitude: number;
+  @ApiProperty({ example: 80.65, description: "Rounded to 2 decimals." }) longitude: number;
+}
+
+@ApiSchema({ name: "TraderLocation", description: "A saved location of one of your traders who is an AgriSync user." })
+export class TraderLocationDto extends MarketLocationDto {
+  @ApiProperty({ format: "uuid", description: "Your trader record." }) traderId: string;
+  @ApiProperty({ example: "Nimal Perera", description: "The name in your traders list." }) traderName: string;
+}

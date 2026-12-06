@@ -309,6 +309,58 @@ paths:
       summary: Sri Lanka provinces, districts and cities
       tags:
         - locations
+  /api/locations/traders:
+    get:
+      description: >-
+        Saved locations of your traders who are AgriSync users, for the map. Each comes with your
+        name for the trader and whether they buy or sell (suppliers sell); no addresses, and
+        coordinates are rounded to about 1 km.
+      operationId: traderLocations
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TraderLocation'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Your traders' locations
+      tags:
+        - locations
+  /api/locations/market:
+    get:
+      description: >-
+        Every other buyer's, seller's and supplier's saved locations, for the map: only whether they
+        buy or sell (suppliers sell), the city / district / province, and coordinates rounded to
+        about 1 km. Nothing that identifies anyone.
+      operationId: marketLocations
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketLocation'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Locations across the market
+      tags:
+        - locations
   /api/locations/{id}:
     patch:
       description: >-
@@ -4274,6 +4326,92 @@ components:
         - provinces
         - districts
         - cities
+    TraderLocation:
+      type: object
+      properties:
+        side:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+          description: BUYER, or SELLER for sellers and suppliers.
+        city:
+          type: string
+          nullable: true
+          example: Dambulla
+        district:
+          type: string
+          nullable: true
+          example: Matale
+        province:
+          type: string
+          nullable: true
+          example: Central
+        latitude:
+          type: number
+          example: 7.87
+          description: Rounded to 2 decimals.
+        longitude:
+          type: number
+          example: 80.65
+          description: Rounded to 2 decimals.
+        traderId:
+          type: string
+          format: uuid
+          description: Your trader record.
+        traderName:
+          type: string
+          example: Nimal Perera
+          description: The name in your traders list.
+      description: A saved location of one of your traders who is an AgriSync user.
+      required:
+        - side
+        - city
+        - district
+        - province
+        - latitude
+        - longitude
+        - traderId
+        - traderName
+    MarketLocation:
+      type: object
+      properties:
+        side:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+          description: BUYER, or SELLER for sellers and suppliers.
+        city:
+          type: string
+          nullable: true
+          example: Dambulla
+        district:
+          type: string
+          nullable: true
+          example: Matale
+        province:
+          type: string
+          nullable: true
+          example: Central
+        latitude:
+          type: number
+          example: 7.87
+          description: Rounded to 2 decimals.
+        longitude:
+          type: number
+          example: 80.65
+          description: Rounded to 2 decimals.
+      description: >-
+        A saved location somewhere in the market. No owner details; coordinates are rounded to about
+        1 km.
+      required:
+        - side
+        - city
+        - district
+        - province
+        - latitude
+        - longitude
     CreateLocationRequest:
       type: object
       properties:

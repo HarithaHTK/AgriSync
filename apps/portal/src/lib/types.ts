@@ -1054,6 +1054,26 @@ export interface ProducePlan {
 }
 
 /** A place the user saved on the map. Exactly one is the default once they have any. */
+/** Which side of the market a location's owner is on. Suppliers sell, so they count as sellers. */
+export type MarketSide = "BUYER" | "SELLER";
+
+/** A saved location somewhere in the market (GET /api/locations/market): no owner details, coordinates rounded to ~1 km. */
+export interface MarketLocation {
+  side: MarketSide;
+  city: string | null;
+  district: string | null;
+  province: string | null;
+  latitude: number;
+  longitude: number;
+}
+
+/** A saved location of one of your traders who is an AgriSync user (GET /api/locations/traders). */
+export interface TraderLocation extends MarketLocation {
+  traderId: string;
+  /** The name in your traders list. */
+  traderName: string;
+}
+
 export interface UserLocation {
   id: string;
   name: string;
