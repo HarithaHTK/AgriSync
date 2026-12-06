@@ -15,6 +15,8 @@ Future<bool> showConfirmSheet(
 }) async {
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
+    // Above the tab bar too, so nothing behind the question can be tapped.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => _ConfirmSheet(

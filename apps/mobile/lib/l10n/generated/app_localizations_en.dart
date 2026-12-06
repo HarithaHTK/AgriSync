@@ -101,11 +101,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String signedInAs({required String name}) {
-    return 'Signed in as $name';
-  }
-
-  @override
   String get brandTagline => 'From farm to buyer, in sync';
 
   @override
@@ -186,4 +181,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agreeRequired => 'Please agree to the Privacy Policy.';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navMarket => 'Market';
+
+  @override
+  String get navProduce => 'My produce';
+
+  @override
+  String get navDemands => 'Demands';
+
+  @override
+  String get navOrders => 'Orders';
+
+  @override
+  String get navStocks => 'My stocks';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get navRequests => 'My requests';
+
+  @override
+  String get navOffers => 'My offers';
+
+  @override
+  String get navLocations => 'Locations';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get signOutTitle => 'Sign out?';
+
+  @override
+  String get signOutFact =>
+      'You\'ll need your email and password to sign in again.';
+
+  @override
+  String get adminUsePortal => 'Admin work is done on the web portal.';
+
+  @override
+  String get accountType => 'Account type';
+
+  @override
+  String get accountAdmin => 'Admin';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get emailChangeNeedsPassword => 'Needed to change your email.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmNewPasswordLabel => 'Confirm new password';
+
+  @override
+  String get newPasswordHint => 'At least 8 characters';
+
+  @override
+  String get passwordChanged =>
+      'Password changed. Your other devices are signed out.';
+
+  @override
+  String notInAppYet({required String name}) {
+    return '$name isn\'t in the app yet. Use the web portal for now.';
+  }
 }

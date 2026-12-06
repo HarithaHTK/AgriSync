@@ -256,12 +256,6 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
-  /// Shows who is signed in.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as {name}'**
-  String signedInAs({required String name});
-
   /// Tagline under the logo. The same line as on the web portal's sign-in page.
   ///
   /// In en, this message translates to:
@@ -417,6 +411,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please agree to the Privacy Policy.'**
   String get agreeRequired;
+
+  /// Tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// Tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get navMarket;
+
+  /// Tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'My produce'**
+  String get navProduce;
+
+  /// Tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Demands'**
+  String get navDemands;
+
+  /// Tab, More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navOrders;
+
+  /// Tab, More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'My stocks'**
+  String get navStocks;
+
+  /// Tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get navMore;
+
+  /// More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'My requests'**
+  String get navRequests;
+
+  /// More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'My offers'**
+  String get navOffers;
+
+  /// More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Locations'**
+  String get navLocations;
+
+  /// More row and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// Title of the sign-out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutTitle;
+
+  /// What signing out means.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll need your email and password to sign in again.'**
+  String get signOutFact;
+
+  /// Shown to administrators instead of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin work is done on the web portal.'**
+  String get adminUsePortal;
+
+  /// Label on the profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type'**
+  String get accountType;
+
+  /// Account type.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get accountAdmin;
+
+  /// Button that saves the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// Message after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get profileSaved;
+
+  /// Under the label of the current password field on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to change your email.'**
+  String get emailChangeNeedsPassword;
+
+  /// Button and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// Label.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get confirmNewPasswordLabel;
+
+  /// Shown in the empty new password field.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get newPasswordHint;
+
+  /// Message after changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Your other devices are signed out.'**
+  String get passwordChanged;
+
+  /// A screen that is still to be built. {name} is its title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t in the app yet. Use the web portal for now.'**
+  String notInAppYet({required String name});
 }
 
 class _AppLocalizationsDelegate

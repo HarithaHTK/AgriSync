@@ -72,6 +72,12 @@ class SessionController extends AsyncNotifier<User?> {
     state = AsyncData(response.user);
   }
 
+  /// Replaces the signed-in user after they edit their profile.
+  Future<void> updateUser(User user) async {
+    await _store.saveUser(user);
+    state = AsyncData(user);
+  }
+
   /// Ends the session on the server if it can be reached, and always on this
   /// phone.
   Future<void> signOut() async {

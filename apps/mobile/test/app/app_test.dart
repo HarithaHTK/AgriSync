@@ -48,6 +48,10 @@ void main() {
   }
 
   final signInButton = find.widgetWithText(FilledButton, 'Continue');
+  // The first tab, while it is still to be built.
+  final home = find.text(
+    "Home isn't in the app yet. Use the web portal for now.",
+  );
 
   final tagline = find.text('From farm to buyer, in sync');
 
@@ -75,7 +79,7 @@ void main() {
 
     reply.complete(testUser());
     await tester.pumpAndSettle();
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
   });
 
   testWidgets('with no saved sign-in, opens on the sign-in screen', (
@@ -89,7 +93,7 @@ void main() {
   testWidgets('a saved sign-in survives a restart', (tester) async {
     when(() => repository.me()).thenAnswer((_) async => testUser());
     await open(tester, MemoryStorage.signedIn());
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
     expect(signInButton, findsNothing);
   });
 
@@ -98,7 +102,7 @@ void main() {
         .thenThrow(const AppFailure(FailureKind.connection));
     final storage = MemoryStorage.signedIn();
     await open(tester, storage);
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
     expect(storage.values['session_token'], 'tok-1');
   });
 
@@ -115,7 +119,7 @@ void main() {
     when(() => repository.me()).thenAnswer((_) async => testUser());
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
   });
 
   testWidgets('a refused saved sign-in goes to sign-in', (tester) async {
@@ -130,7 +134,7 @@ void main() {
   testWidgets('a 401 on any later call returns to sign-in', (tester) async {
     when(() => repository.me()).thenAnswer((_) async => testUser());
     final container = await open(tester, MemoryStorage.signedIn());
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
 
     await container.read(sessionProvider.notifier).expire('tok-1');
     await tester.pumpAndSettle();
@@ -169,10 +173,17 @@ void main() {
     await tester.pump();
     await tester.tap(signInButton);
     await tester.pumpAndSettle();
-    expect(find.text('Signed in as Jane Farmer'), findsOneWidget);
+    expect(home, findsOneWidget);
     expect(storage.values['session_token'], 'tok-1');
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    // Asks first.
+    expect(find.text('Sign out?'), findsOneWidget);
+    verifyNever(() => repository.signOut());
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
     expect(signInButton, findsOneWidget);
     expect(storage.values, isEmpty);

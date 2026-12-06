@@ -3,10 +3,10 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
+import 'package:agrisync/core/widgets/password_field.dart';
 import 'package:agrisync/features/auth/application/login_controller.dart';
 import 'package:agrisync/features/auth/presentation/widgets/auth_card.dart';
 import 'package:agrisync/features/auth/presentation/widgets/info_sheet.dart';
-import 'package:agrisync/features/auth/presentation/widgets/password_field.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +84,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
             ),
             PasswordField(
+              showLabel: false,
               label: l10n.passwordLabel,
               hint: l10n.passwordHint,
               controller: _password,

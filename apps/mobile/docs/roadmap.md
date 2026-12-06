@@ -36,7 +36,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   *Done when:* the session survives a restart, a 401 returns to sign-in, and opening the app offline doesn't sign out.
 - [x] **1.2 Register.** `feat/mobile-register`
   Name, email, password, and buyer, seller or supplier, each explained in one line.
-- [ ] **1.3 Role tabs, More and Profile.** `feat/mobile-role-tabs`
+- [x] **1.3 Role tabs, More and Profile.** `feat/mobile-role-tabs`
   Tabs from `product-scope.md`. Admins see the web portal message.
 
 ## 2. Supplier can sell

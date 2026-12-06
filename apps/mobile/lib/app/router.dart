@@ -1,9 +1,15 @@
+import 'package:agrisync/app/coming_screen.dart';
+import 'package:agrisync/app/destinations.dart';
+import 'package:agrisync/app/more_screen.dart';
+import 'package:agrisync/app/role_shell.dart';
 import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/app/start_screen.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
+import 'package:agrisync/features/profile/presentation/password_screen.dart';
+import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +19,20 @@ const _register = '/login/register';
 const _splash = '/splash';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Tells the router to run its redirect again when someone signs in or out,
-  // or the splash is over.
+  // The tabs depend on the role, so signing in or out makes a new router. That
+  // also forgets the previous person's screens.
+  final menu = RoleMenu.of(
+    ref.watch(sessionProvider.select((session) => session.value?.role)),
+  );
+
+  // Tells the router to run its redirect again when the session changes, or
+  // the splash is over.
   final changed = ValueNotifier(0);
   ref.listen(sessionProvider, (_, _) => changed.value++);
   ref.listen(splashSeenProvider, (_, _) => changed.value++);
+
+  // Where a signed-in person starts.
+  final start = menu == null ? '/' : menu.tabs.first.path;
 
   final router = GoRouter(
     initialLocation: _splash,
@@ -38,7 +53,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (session.hasError) return where == '/' ? null : '/';
       final signedOutScreen = where == _login || where == _register;
       if (session.value == null) return signedOutScreen ? null : _login;
-      return signedOutScreen || where == _splash ? '/' : null;
+      // Portal-only accounts have one screen.
+      if (menu == null) return where == '/' ? null : '/';
+      return signedOutScreen || where == _splash || where == '/' ? start : null;
     },
     routes: [
       GoRoute(path: _splash, builder: (context, state) => const SplashScreen()),
@@ -54,6 +71,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      if (menu != null) ...[
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) =>
+              RoleShell(tabs: menu.tabs, shell: shell),
+          branches: [
+            for (final tab in menu.tabs)
+              StatefulShellBranch(routes: [_route(tab, menu)]),
+          ],
+        ),
+        // Opened from More, over the tabs.
+        for (final item in menu.more) _route(item, menu),
+      ],
       if (kDebugMode) galleryRoute,
     ],
   );
@@ -61,3 +90,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(changed.dispose);
   return router;
 });
+
+/// The screen of a destination. Feature tasks replace [ComingScreen] here.
+GoRoute _route(Destination destination, RoleMenu menu) => GoRoute(
+  path: destination.path,
+  builder: (context, state) => switch (destination) {
+    Destination.more => MoreScreen(items: menu.more),
+    Destination.profile => const ProfileScreen(),
+    _ => ComingScreen(destination),
+  },
+  routes: [
+    if (destination == Destination.profile)
+      GoRoute(
+        path: 'password',
+        builder: (context, state) => const PasswordScreen(),
+      ),
+  ],
+);

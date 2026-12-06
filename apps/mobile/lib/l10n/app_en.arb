@@ -134,15 +134,6 @@
   "@signOut": {
     "description": "Button that ends the session."
   },
-  "signedInAs": "Signed in as {name}",
-  "@signedInAs": {
-    "description": "Shows who is signed in.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "brandTagline": "From farm to buyer, in sync",
   "@brandTagline": {
     "description": "Tagline under the logo. The same line as on the web portal's sign-in page."
@@ -251,5 +242,114 @@
   "agreeRequired": "Please agree to the Privacy Policy.",
   "@agreeRequired": {
     "description": "The checkbox wasn't ticked."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Tab and screen title."
+  },
+  "navMarket": "Market",
+  "@navMarket": {
+    "description": "Tab and screen title."
+  },
+  "navProduce": "My produce",
+  "@navProduce": {
+    "description": "Tab and screen title."
+  },
+  "navDemands": "Demands",
+  "@navDemands": {
+    "description": "Tab and screen title."
+  },
+  "navOrders": "Orders",
+  "@navOrders": {
+    "description": "Tab, More row and screen title."
+  },
+  "navStocks": "My stocks",
+  "@navStocks": {
+    "description": "Tab, More row and screen title."
+  },
+  "navMore": "More",
+  "@navMore": {
+    "description": "Tab and screen title."
+  },
+  "navRequests": "My requests",
+  "@navRequests": {
+    "description": "More row and screen title."
+  },
+  "navOffers": "My offers",
+  "@navOffers": {
+    "description": "More row and screen title."
+  },
+  "navLocations": "Locations",
+  "@navLocations": {
+    "description": "More row and screen title."
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "More row and screen title."
+  },
+  "signOutTitle": "Sign out?",
+  "@signOutTitle": {
+    "description": "Title of the sign-out confirmation."
+  },
+  "signOutFact": "You'll need your email and password to sign in again.",
+  "@signOutFact": {
+    "description": "What signing out means."
+  },
+  "adminUsePortal": "Admin work is done on the web portal.",
+  "@adminUsePortal": {
+    "description": "Shown to administrators instead of the app."
+  },
+  "accountType": "Account type",
+  "@accountType": {
+    "description": "Label on the profile screen."
+  },
+  "accountAdmin": "Admin",
+  "@accountAdmin": {
+    "description": "Account type."
+  },
+  "saveChanges": "Save changes",
+  "@saveChanges": {
+    "description": "Button that saves the profile."
+  },
+  "profileSaved": "Profile saved",
+  "@profileSaved": {
+    "description": "Message after saving."
+  },
+  "emailChangeNeedsPassword": "Needed to change your email.",
+  "@emailChangeNeedsPassword": {
+    "description": "Under the label of the current password field on the profile."
+  },
+  "changePassword": "Change password",
+  "@changePassword": {
+    "description": "Button and screen title."
+  },
+  "currentPasswordLabel": "Current password",
+  "@currentPasswordLabel": {
+    "description": "Label."
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "Label."
+  },
+  "confirmNewPasswordLabel": "Confirm new password",
+  "@confirmNewPasswordLabel": {
+    "description": "Label."
+  },
+  "newPasswordHint": "At least 8 characters",
+  "@newPasswordHint": {
+    "description": "Shown in the empty new password field."
+  },
+  "passwordChanged": "Password changed. Your other devices are signed out.",
+  "@passwordChanged": {
+    "description": "Message after changing the password."
+  },
+  "notInAppYet": "{name} isn't in the app yet. Use the web portal for now.",
+  "@notInAppYet": {
+    "description": "A screen that is still to be built. {name} is its title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

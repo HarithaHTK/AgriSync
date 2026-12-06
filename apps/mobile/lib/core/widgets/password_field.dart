@@ -1,14 +1,19 @@
+import 'package:agrisync/core/theme/app_sizes.dart';
+import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A password with a button to show what was typed. The visible label is the
-/// caller's; [label] is read by screen readers.
+/// A password with a button to show what was typed. [label] goes above the
+/// field; set [showLabel] to false when the screen lays the label out itself.
+/// Screen readers get it either way.
 class PasswordField extends StatefulWidget {
   const PasswordField({
     required this.label,
-    required this.hint,
     required this.controller,
     required this.autofillHint,
+    this.hint,
+    this.help,
+    this.showLabel = true,
     this.enabled = true,
     this.textInputAction = TextInputAction.done,
     this.onSubmitted,
@@ -16,7 +21,12 @@ class PasswordField extends StatefulWidget {
   });
 
   final String label;
-  final String hint;
+  final String? hint;
+
+  /// A short line under the field.
+  final String? help;
+
+  final bool showLabel;
   final TextEditingController controller;
   final String autofillHint;
   final bool enabled;
@@ -33,7 +43,7 @@ class _PasswordFieldState extends State<PasswordField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Semantics(
+    final field = Semantics(
       label: widget.label,
       child: TextField(
         controller: widget.controller,
@@ -48,6 +58,8 @@ class _PasswordFieldState extends State<PasswordField> {
             : (_) => widget.onSubmitted!(),
         decoration: InputDecoration(
           hintText: widget.hint,
+          helperText: widget.help,
+          helperMaxLines: 3,
           // "Next" on the keyboard must reach the next field, not this button.
           suffixIcon: ExcludeFocusTraversal(
             child: IconButton(
@@ -62,6 +74,15 @@ class _PasswordFieldState extends State<PasswordField> {
           ),
         ),
       ),
+    );
+    if (!widget.showLabel) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
+      children: [
+        ExcludeSemantics(child: Text(widget.label, style: AppText.label)),
+        field,
+      ],
     );
   }
 }

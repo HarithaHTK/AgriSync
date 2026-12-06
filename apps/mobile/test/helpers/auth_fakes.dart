@@ -29,12 +29,16 @@ class MemoryStorage implements KeyValueStorage {
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
-User testUser() => User(
+User testUser({
+  Role role = Role.supplier,
+  String firstName = 'Jane',
+  String email = 'jane@example.com',
+}) => User(
   id: '6f1c0c7e-0000-4000-8000-000000000001',
-  email: 'jane@example.com',
-  firstName: 'Jane',
+  email: email,
+  firstName: firstName,
   lastName: 'Farmer',
-  role: Role.supplier,
+  role: role,
   createdAt: DateTime.utc(2026, 12, 1),
 );
 

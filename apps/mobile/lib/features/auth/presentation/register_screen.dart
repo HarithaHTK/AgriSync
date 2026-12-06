@@ -2,15 +2,14 @@ import 'dart:async';
 
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
-import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
+import 'package:agrisync/core/widgets/password_field.dart';
 import 'package:agrisync/features/auth/application/register_controller.dart';
 import 'package:agrisync/features/auth/presentation/widgets/account_type_field.dart';
 import 'package:agrisync/features/auth/presentation/widgets/auth_card.dart';
 import 'package:agrisync/features/auth/presentation/widgets/info_sheet.dart';
-import 'package:agrisync/features/auth/presentation/widgets/password_field.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,26 +139,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             decoration: InputDecoration(hintText: l10n.emailHint),
           ),
         ),
-        _Labeled(
+        PasswordField(
           label: l10n.passwordLabel,
-          child: PasswordField(
-            label: l10n.passwordLabel,
-            hint: l10n.passwordHint,
-            controller: _password,
-            autofillHint: AutofillHints.newPassword,
-            enabled: enabled,
-            textInputAction: TextInputAction.next,
-          ),
+          hint: l10n.passwordHint,
+          controller: _password,
+          autofillHint: AutofillHints.newPassword,
+          enabled: enabled,
+          textInputAction: TextInputAction.next,
         ),
-        _Labeled(
+        PasswordField(
           label: l10n.confirmPasswordLabel,
-          child: PasswordField(
-            label: l10n.confirmPasswordLabel,
-            hint: l10n.confirmPasswordHint,
-            controller: _confirmPassword,
-            autofillHint: AutofillHints.newPassword,
-            enabled: enabled,
-          ),
+          hint: l10n.confirmPasswordHint,
+          controller: _confirmPassword,
+          autofillHint: AutofillHints.newPassword,
+          enabled: enabled,
         ),
         Row(
           children: [
@@ -200,26 +193,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           link: l10n.signInLink,
           onPressed: register.busy ? null : () => context.go('/login'),
         ),
-      ],
-    );
-  }
-}
-
-/// A label above a field that labels itself for screen readers.
-class _Labeled extends StatelessWidget {
-  const _Labeled({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.sm,
-      children: [
-        ExcludeSemantics(child: Text(label, style: AppText.label)),
-        child,
       ],
     );
   }
