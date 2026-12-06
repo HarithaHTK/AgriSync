@@ -3,9 +3,9 @@ import { ConfigService } from "@nestjs/config";
 import { FunctionCallingConfigMode, type Content, type FunctionDeclaration, type GenerateContentConfig, type Part } from "@google/genai";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
-import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP } from "../insights-tools/insights-tools.js";
+import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
-import type { AssistantMessageDto, DailyBriefDto, MarketBriefDto } from "./dto/assistant.dto.js";
+import type { AssistantMessageDto, DailyBriefDto, InsightsBriefDto, InsightsBriefTab, MarketBriefDto } from "./dto/assistant.dto.js";
 import { GeminiService } from "./gemini.service.js";
 import { pageContext, type PageContext } from "./page-context.js";
 
@@ -82,6 +82,93 @@ const MARKET_ROLE_FOCUS: Record<User["role"], string> = {
   ADMIN: "",
 };
 
+type Role = Exclude<User["role"], "ADMIN">;
+
+/** What each Insights tab's brief reads (only the MCP insights tools for that tab) and how it's laid out. */
+interface InsightsBriefConfig {
+  title: string;
+  /** Tools to run, with their input, exactly as an AI would call them over MCP. */
+  tools: { name: InsightsToolName; args?: Record<string, unknown> }[];
+  /** What the data is, for the prompt. */
+  about: string;
+  /** Three sections, in order. */
+  sections: { key: string; label: string; description: string }[];
+  /** How each role uses this tab, so the actions fit the reader. */
+  focus: Record<Role, string>;
+}
+
+const INSIGHTS_BRIEFS: Record<InsightsBriefTab, InsightsBriefConfig> = {
+  business: {
+    title: "business",
+    tools: [{ name: "get_business_finance" }],
+    about:
+      "my business finance: what I paid for each stock lot, what is in stock, used, on the market, sold or wasted, " +
+      "market revenue and profit, what incoming supplies will cost, and (for sellers and suppliers) my orders",
+    sections: [
+      { key: "stock", label: "Money in stock", description: "2–3 sentences: what the stock on hand is worth and which products hold the most money." },
+      { key: "sales", label: "Sales & profit", description: "2–3 sentences: revenue, cost and profit or margin, by product where useful, and what open orders are worth." },
+      { key: "costs", label: "Losses & costs ahead", description: "2–3 sentences: money lost to waste, still to pay, and what incoming supplies will cost." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on what their stock costs, waste losses, and what they earn selling surplus on the market.",
+      SELLER: "As a seller, focus on margins from their orders, which products earn most, and stock money tied up or wasted.",
+      SUPPLIER: "As a supplier (producer), focus on what their orders earn, which products pay best, and unsold or wasted produce.",
+    },
+  },
+  stocks: {
+    title: "stock",
+    tools: [{ name: "get_stock_insights" }, { name: "list_stock_lots", args: { view: "IN_STOCK" } }],
+    about:
+      "my stock: per product lots received, in stock, used, discarded, expired, waste % and average shelf life, " +
+      "and my lots in stock now with quantities, quality and expiry dates",
+    sections: [
+      { key: "inStock", label: "In stock", description: "2–3 sentences: what is in stock now by product, with quantities and units." },
+      { key: "attention", label: "Needs attention", description: "2–3 sentences: lots expiring soon (with dates), low stock or poor quality." },
+      { key: "waste", label: "Waste & shelf life", description: "2–3 sentences: which products waste most (%), and how long products last." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on using stock before it expires, reordering what runs low, and selling surplus on the market.",
+      SELLER: "As a seller, focus on selling stock before it expires, putting surplus on the market, and restocking what sells.",
+      SUPPLIER: "As a supplier (producer), focus on selling produce before it spoils, offering surplus on the market, and cutting waste.",
+    },
+  },
+  market: {
+    title: "market insights",
+    tools: [{ name: "get_market_insights" }],
+    about:
+      "market-wide supply and demand per product: needed vs arranged, for sale, coming from producers, price range, " +
+      "balance and status (SHORT, COVERED_LATER, COVERED, NO_DEMAND), and an 8-week outlook",
+    sections: [
+      { key: "short", label: "Short", description: "2–3 sentences: products where demand is not covered, by how much (with units), and their price ranges in LKR." },
+      { key: "covered", label: "Covered & oversupplied", description: "2–3 sentences: products that are covered, covered later or have more supply than demand." },
+      { key: "outlook", label: "8-week outlook", description: "2–3 sentences: how supply and demand move over the coming weeks, and any gaps ahead." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on securing products that are short, and on where prices or supply make buying ahead sensible.",
+      SELLER: "As a seller, focus on short products they could source and sell, and oversupplied ones to avoid stocking.",
+      SUPPLIER: "As a supplier (producer), focus on what to grow or harvest for the gaps ahead, and oversupplied products to avoid.",
+    },
+  },
+  weather: {
+    title: "weather",
+    tools: [
+      { name: "get_weather", args: { view: "mine" } },
+      { name: "get_flood_warnings", args: { view: "mine" } },
+    ],
+    about: "the weather at my saved places (current conditions and a 10-day forecast) and river flood warnings near them",
+    sections: [
+      { key: "now", label: "Now", description: "2–3 sentences: current conditions at my places, naming them." },
+      { key: "forecast", label: "Next 10 days", description: "2–3 sentences: rain, heat or wind ahead, with days and places." },
+      { key: "floods", label: "Floods", description: "2–3 sentences: flood warnings near my places, or that there are none (or flood data isn't available)." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on how the weather could affect deliveries, storage and the supply of produce they need.",
+      SELLER: "As a seller, focus on how the weather could affect transport, stock storage and supply from producers.",
+      SUPPLIER: "As a supplier (producer), focus on harvesting, protecting crops and produce, and getting produce to market.",
+    },
+  },
+};
+
 type Brief = { kind: string; day: string; at: number; data: unknown };
 
 /**
@@ -91,7 +178,7 @@ type Brief = { kind: string; day: string; at: number; data: unknown };
 @Injectable()
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
-  /** Briefs per kind ("daily", "market") and user, reused for a while to bound cost. */
+  /** Briefs per kind ("daily", "market", "insights-<tab>") and user, reused for a while to bound cost. */
   private readonly briefs = new Map<string, Brief>();
   private readonly briefsInFlight = new Map<string, Promise<unknown>>();
   private readonly briefTtlMs: number;
@@ -182,6 +269,11 @@ export class AssistantService {
     return this.cachedBrief("market", user, () => this.buildMarketBrief(user));
   }
 
+  /** A detailed brief for one Insights tab, written from that tab's MCP insights tools. Cached likewise. */
+  insightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
+    return this.cachedBrief(`insights-${tab}`, user, () => this.buildInsightsBrief(user, tab));
+  }
+
   /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
   private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
     this.gemini.assertEnabled();
@@ -246,6 +338,70 @@ export class AssistantService {
       supply: text(parsed.supply),
       prices: text(parsed.prices),
       opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.filter((o) => typeof o === "string").slice(0, 4) : [],
+      watch: text(parsed.watch),
+    };
+  }
+
+  private async buildInsightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
+    const cfg = INSIGHTS_BRIEFS[tab];
+    // The same tools an AI gets over MCP, run as this user.
+    const outcomes = await Promise.all(cfg.tools.map((t) => this.tools.run(user, t.name, t.args)));
+    const data = Object.fromEntries(cfg.tools.map((t, i) => [t.name, outcomes[i].ok ? truncate(outcomes[i].data) : { unavailable: outcomes[i].error }]));
+    const schema = {
+      type: "object",
+      properties: {
+        headline: { type: "string", description: `One short sentence: the most important thing in my ${cfg.title} right now.` },
+        ...Object.fromEntries(cfg.sections.map((s) => [s.key, { type: "string", description: s.description }])),
+        actions: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 2,
+          maxItems: 4,
+          description: "2–4 short, specific actions for this user, given their role.",
+        },
+        watch: { type: "string", description: "One sentence on a risk to watch." },
+      },
+      required: ["headline", ...cfg.sections.map((s) => s.key), "actions", "watch"],
+    };
+    const role = user.role as Role;
+    const res = await this.generate({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text:
+                `Write my ${cfg.title} brief from this AgriSync data (JSON), keyed by the tool it came from: ${cfg.about}. ` +
+                "Be specific: name products and places, and give numbers (LKR, quantities with units, %, dates). " +
+                `${cfg.focus[role] ?? ""} If there's no data, or a tool says it's unavailable, say so plainly and suggest ` +
+                "a next step in the portal.\n\n" +
+                JSON.stringify(data),
+            },
+          ],
+        },
+      ],
+      config: {
+        systemInstruction: this.systemInstruction(user, pageContext(`/${user.role === "BUYER" ? "dashboard" : user.role.toLowerCase()}/insights/${tab}`)),
+        responseMimeType: "application/json",
+        responseJsonSchema: schema,
+        temperature: 0.4,
+      },
+    });
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(res.text ?? "");
+    } catch {
+      this.logger.warn(`Insights brief (${tab}): Gemini didn't return valid JSON`);
+      throw new BadGatewayException(`The AI assistant couldn't write the ${cfg.title} brief. Try again later.`);
+    }
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      tab,
+      date: today(),
+      generatedAt: new Date().toISOString(),
+      headline: text(parsed.headline),
+      sections: cfg.sections.map((s) => ({ key: s.key, label: s.label, text: text(parsed[s.key]) })),
+      actions: Array.isArray(parsed.actions) ? parsed.actions.filter((a) => typeof a === "string").slice(0, 4) : [],
       watch: text(parsed.watch),
     };
   }

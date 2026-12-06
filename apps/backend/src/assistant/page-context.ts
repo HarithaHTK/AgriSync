@@ -30,25 +30,25 @@ const PAGES: Page[] = [
   {
     pattern: /^insights\/business$/,
     title: "Business insights",
-    description: "How money moves through the user's stock: cost of lots, in stock, used, on the market, sold or wasted, revenue and profit.",
+    description: "How money moves through the user's stock: cost of lots, in stock, used, on the market, sold or wasted, revenue and profit. An AI brief at the top sums it up.",
     tools: ["get_business_finance"],
   },
   {
     pattern: /^insights\/stocks$/,
     title: "Stock insights",
-    description: "Per-product stock behaviour: lots received, in stock, used, discarded, expired, waste % and shelf life.",
+    description: "Per-product stock behaviour: lots received, in stock, used, discarded, expired, waste % and shelf life. An AI brief at the top sums it up.",
     tools: ["get_stock_insights", "list_stock_lots"],
   },
   {
     pattern: /^insights\/market$/,
     title: "Market insights",
-    description: "Market-wide supply and demand per product, price ranges, status (short / covered) and an 8-week outlook.",
+    description: "Market-wide supply and demand per product, price ranges, status (short / covered) and an 8-week outlook. An AI brief at the top sums it up.",
     tools: ["get_market_insights"],
   },
   {
     pattern: /^insights\/weather$/,
     title: "Weather insights",
-    description: "A map of the user's places (or traders, the market, the whole country) with current weather, a 10-day forecast and flood warnings.",
+    description: "A map of the user's places (or traders, the market, the whole country) with current weather, a 10-day forecast and flood warnings. An AI brief at the top sums it up.",
     tools: ["get_weather", "get_flood_warnings"],
   },
   {

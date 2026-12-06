@@ -1,6 +1,6 @@
 /**
  * S14 – AI assistant (Gemini): signed-in users get a page-aware chat, a sign-in greeting, a daily brief on the
- * dashboard and a market brief on the Market page. Without Gemini configured the assistant reports itself off and its
+ * dashboard, a market brief on the Market page and a brief on each Insights tab. Without Gemini configured the assistant reports itself off and its
  * AI endpoints answer 503; with it configured (GOOGLE_GENAI_USE_VERTEXAI or GEMINI_API_KEY on the backend) the live
  * calls are checked too.
  */
@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { as, BASE, Session } from "../support/api.ts";
 
+const TABS = ["business", "stocks", "market", "weather"];
 const status = async (s: Session) => (await s.get<{ enabled: boolean }>("/assistant/status")).enabled;
 
 describe("S14 AI assistant", () => {
@@ -18,6 +19,7 @@ describe("S14 AI assistant", () => {
       ["POST", "/assistant/chat"],
       ["GET", "/assistant/brief"],
       ["GET", "/assistant/market-brief"],
+      ["GET", "/assistant/insights-brief/business"],
     ]) {
       const res = await fetch(`${BASE}${path}`, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
       assert.equal(res.status, 401, `${method} ${path}`);
@@ -47,6 +49,12 @@ describe("S14 AI assistant", () => {
     await admin.call("POST", "/auth/login", { email: admin.email, password: process.env.ADMIN_PASSWORD ?? "Password@123" });
     assert.equal((await admin.raw("GET", "/assistant/brief")).status, 403);
     assert.equal((await admin.raw("GET", "/assistant/market-brief")).status, 403);
+    assert.equal((await admin.raw("GET", "/assistant/insights-brief/stocks")).status, 403);
+  });
+
+  it("S14.7 rejects an unknown Insights tab", async () => {
+    const seller = await as("seller", 1);
+    assert.equal((await seller.raw("GET", "/assistant/insights-brief/orders")).status, 400);
   });
 
   it("S14.4 greets, chats about the open page and briefs the dashboard (or says it's off)", async (t) => {
@@ -56,6 +64,7 @@ describe("S14 AI assistant", () => {
       assert.equal((await seller.raw("POST", "/assistant/chat", { messages: [{ role: "user", text: "hi" }] })).status, 503);
       assert.equal((await seller.raw("GET", "/assistant/brief")).status, 503);
       assert.equal((await seller.raw("GET", "/assistant/market-brief")).status, 503);
+      for (const tab of TABS) assert.equal((await seller.raw("GET", `/assistant/insights-brief/${tab}`)).status, 503, tab);
       t.diagnostic("Gemini isn't configured on the backend: checked the off state only.");
       return;
     }
@@ -79,5 +88,15 @@ describe("S14 AI assistant", () => {
     for (const key of ["headline", "demand", "supply", "prices", "watch"]) assert.equal(typeof market[key], "string", key);
     assert.ok(Array.isArray(market.opportunities) && market.opportunities.length <= 4);
     assert.equal((await seller.get<Record<string, string>>("/assistant/market-brief")).generatedAt, market.generatedAt);
+
+    for (const tab of TABS) {
+      const ib = await seller.get<Record<string, any>>(`/assistant/insights-brief/${tab}`);
+      assert.equal(ib.tab, tab);
+      for (const key of ["date", "generatedAt", "headline", "watch"]) assert.equal(typeof ib[key], "string", `${tab}.${key}`);
+      assert.equal(ib.sections.length, 3, tab);
+      for (const s of ib.sections) for (const key of ["key", "label", "text"]) assert.equal(typeof s[key], "string", `${tab}.sections.${key}`);
+      assert.ok(Array.isArray(ib.actions) && ib.actions.length <= 4, tab);
+      assert.equal((await seller.get<Record<string, string>>(`/assistant/insights-brief/${tab}`)).generatedAt, ib.generatedAt, tab);
+    }
   });
 });
