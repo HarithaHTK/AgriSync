@@ -27,3 +27,5 @@ Newest at the bottom. To change one, add a new entry that replaces it. **Owner**
 | M20 | 2026-12-06 | The look in the widget gallery is approved; feature screens reuse those widgets | Keeps every screen consistent | Owner |
 | M21 | 2026-12-06 | "Forgot password?" shows no email address or phone number | Owner's preference | Owner |
 | M22 | 2026-12-06 | Agents push task branches; the owner opens and merges every pull request | Owner decides when work reaches `main` | Owner |
+| M23 | 2026-12-07 | The API client is generated as plain Dart on `dio`, without retrofit, json_serializable or build_runner | One command instead of two, four fewer packages, same result | Proposed |
+| M24 | 2026-12-07 | Only dropped reads are repeated automatically; Riverpod's retry is off | Repeating a write could do it twice, and ten retries would strain weak connections | Proposed |

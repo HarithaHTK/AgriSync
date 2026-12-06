@@ -21,8 +21,8 @@ There is no separate "domain" layer and there are no use-case classes. They woul
 | UI | `material_ui` |
 | State and dependency injection | `flutter_riverpod`, with hand-written providers (no Riverpod code generation) |
 | Navigation | `go_router` |
-| HTTP | `dio`, `retrofit` |
-| API client generation | `swagger_parser`, `retrofit_generator`, `json_serializable`, `build_runner` (dev) |
+| HTTP | `dio` |
+| API client generation | `swagger_parser` (dev) |
 | Session token | `flutter_secure_storage` |
 | Text and formatting | `flutter_localizations`, `intl` |
 | Test doubles | `mocktail` (dev) |
@@ -84,33 +84,49 @@ A feature may import `core/` but not another feature's `presentation/`. If two f
 
 ## API client
 
-Generated from `docs/openapi.yaml` and committed, so agents can read it and a build doesn't need the generator. This
-setup was tried on the current spec with swagger_parser 2.4.0: it generated 253 files, and after `build_runner` the
-analyzer found no issues.
+Generated from `docs/openapi.yaml` as plain Dart on top of `dio`, and committed, so agents can read it and a build doesn't
+need the generator. The settings, with reasons, are in `swagger_parser.yaml`. Admin, health and MCP endpoints are left out.
 
-`apps/mobile/swagger_parser.yaml`:
-
-```yaml
-swagger_parser:
-  schema_path: ../../docs/openapi.yaml
-  output_directory: lib/core/api/generated
-  generation:
-    root_api_class_name: AgriSyncApi
-    http_client: retrofit
-    serializer: json_serializable
-```
-
-Regenerate after any API change:
+Regenerate after any API change. `tool/check.sh` fails if you forget:
 
 ```bash
 pnpm openapi                  # repo root: updates docs/openapi.yaml
 cd apps/mobile
 dart run swagger_parser
-dart run build_runner build
 ```
 
-- The generator warns about duplicate operation IDs. That is expected: clients are grouped by tag.
+- **Import one file:** `core/api/generated/agri_sync_api.dart` has the client and every model.
+- **Methods are named after their paths:** `GET /api/offers/mine` is `api.produceOffers.getOffersMine()`, and
+  `POST /api/orders/{id}/stock` is `api.orders.postOrdersByIdStock(id: …)`.
+- **Statuses can be unknown.** A value added to the backend later arrives as `SellerOrderStatusUnknown`, not as an error.
+  Compare with `SellerOrderStatus.ready`, and always handle the unknown case.
+- **In an update, leave out what didn't change.** Some fields can also be cleared. They take a record:
+  `plantingDate: (value: null)` clears the date, and leaving `plantingDate` out keeps it.
+- The generator warns about duplicate operation IDs. That is expected.
 - Paths already include `/api`, so `API_BASE_URL` must not.
+
+A repository wraps each call in `apiCall`, which turns every error into an `AppFailure`:
+
+```dart
+final ordersRepositoryProvider = Provider<OrdersRepository>(
+  (ref) => OrdersRepository(ref.watch(apiProvider)),
+);
+
+class OrdersRepository {
+  OrdersRepository(this._api);
+
+  final AgriSyncApi _api;
+
+  Future<List<SellerOrder>> list() => apiCall(_api.orders.getOrders);
+
+  Future<SellerOrder> markDelivered(String id) => apiCall(
+    () => _api.orders.patchOrdersById(
+      id: id,
+      body: const UpdateOrderRequest(status: SellerOrderStatus.delivered),
+    ),
+  );
+}
+```
 
 ## Sign-in and session
 
@@ -120,11 +136,13 @@ mobile sign-in.
 - Keep the token in `flutter_secure_storage`. Never log it or put it in ordinary preferences.
 - A dio interceptor adds `Authorization: Bearer <token>`.
 - On start: no token goes to `/login`; otherwise call `GET /api/auth/me`. A network failure is not a sign-out.
-- A 401 on any call clears the token and all cached user data, then goes to `/login`.
+- A 401 on any call clears the token and all cached user data, then goes to `/login`. The exception is the sign-in call
+  itself, where 401 means a wrong email or password: show the server's message.
 
 ## Errors
 
-Repositories turn every failure into an `AppFailure`:
+Repositories turn every failure into an `AppFailure` (`core/api/app_failure.dart`). Show `failure.messages(l10n)`, and use
+`failure.kind` to decide what happens next:
 
 | Cause | Show |
 |---|---|
@@ -150,11 +168,14 @@ After a timeout on a write, the server may have done the work. Refetch before of
 - **Quantities** have up to 3 decimals and always show their unit. **Money** has 2 decimals and shows as `Rs. 1,250.00`.
 - Show totals the API returns. Adding up prices on the phone can differ from the server by a cent.
 
-Put all formatting in `core/format/`.
+Use `context.format` to show quantities, money and dates, `parseDay` and `dayToApi` for business dates, and `parseDecimal`
+for what was typed into a `NumberField`. They are in `core/format/`.
 
 ## Weak connections
 
-- Set dio timeouts. Retry only GET requests, at most twice.
+- The API client repeats a GET when the connection drops, at most twice. It never repeats a write or a timeout.
+- Riverpod's own retry (up to ten times by default) is switched off in `main.dart`. Do the same in tests that create a
+  `ProviderContainer` and expect a failure.
 - List endpoints return every row today (paging is task B3). Use lazy lists, and don't load a list just to count it.
 - Offline viewing (task 5.2): repositories save the last successful response for the main lists and show it with
   "Updated 10 min ago" when a refresh fails. Clear it at sign-out. Writes always need a connection.

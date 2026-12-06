@@ -17,7 +17,7 @@ On a real phone, use your computer's network address instead.
 ## Check
 
 ```bash
-./tool/check.sh    # format, analyze, test
+./tool/check.sh    # format, API client, analyze, test
 ```
 
 ## Docs

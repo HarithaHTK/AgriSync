@@ -129,6 +129,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} (optional)'**
   String optionalField({required String label});
+
+  /// An amount in Sri Lankan rupees, already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs. {amount}'**
+  String money({required String amount});
+
+  /// Such as 120 kg.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} {unit}'**
+  String quantityWithUnit({required String quantity, required String unit});
+
+  /// Such as Rs. 90.00 per kg.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per {unit}'**
+  String pricePerUnit({required String price, required String unit});
+
+  /// No connection, or the server took too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your connection and try again.'**
+  String get failureConnection;
+
+  /// The server refused a form without saying why.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what you entered and try again.'**
+  String get failureInvalid;
+
+  /// The session ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue.'**
+  String get failureSignedOut;
+
+  /// The user's role or account may not see or do this.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to this.'**
+  String get failureNotAllowed;
+
+  /// The item was deleted or never existed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer available.'**
+  String get failureNotFound;
+
+  /// Someone else acted first, and the server didn't explain.
+  ///
+  /// In en, this message translates to:
+  /// **'This has changed. Check it and try again.'**
+  String get failureConflict;
+
+  /// A fault on the server or in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get failureServer;
 }
 
 class _AppLocalizationsDelegate

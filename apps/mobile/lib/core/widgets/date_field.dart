@@ -1,4 +1,4 @@
-import 'package:agrisync/core/format/format_day.dart';
+import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
@@ -38,7 +38,6 @@ class DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final locale = Localizations.localeOf(context).toString();
     final day = value;
     return LabeledField(
       label: label,
@@ -55,7 +54,7 @@ class DateField extends StatelessWidget {
             child: Text(
               day == null
                   ? AppLocalizations.of(context).chooseDate
-                  : formatDay(day, locale: locale),
+                  : context.format.day(day),
               style: day == null
                   ? AppText.body.copyWith(color: colors.textMuted)
                   : AppText.body,

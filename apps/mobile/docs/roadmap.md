@@ -18,7 +18,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   Approved by the owner.
   *Done when:* **the owner has approved gallery screenshots in light and dark.** Don't start feature screens before
   this.
-- [ ] **0.4 API client.** `feat/mobile-api-client`
+- [x] **0.4 API client.** `feat/mobile-api-client`
   Generator config, generated code, dio setup, `AppFailure`, formatting helpers.
   *Done when:* tests cover every row of the error table, and both string and list messages.
 
@@ -27,7 +27,8 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 - [ ] **B1 Bearer tokens.** `feat/api-bearer-tokens`
   Let `AuthGuard` accept `Authorization: Bearer` as well as the cookie, and give the app its token at sign-in and
   registration without exposing it in the portal's responses. Sign-out and change password must work with either.
-  Sessions last 7 days with no renewal; propose a longer or renewing session for mobile.
+  Sessions last 7 days with no renewal; propose a longer or renewing session for mobile. The MCP server already uses
+  bearer tokens (`agsk_…`, `agso_…`) that may only read insights: they must not work as a mobile session.
   *Done when:* the portal works as before, and tests cover both ways of signing in.
 - [ ] **1.1 Sign in and session.** `feat/mobile-sign-in`
   Needs B1. Email and password. "Forgot password?" says an AgriSync admin can reset it, with no email address or phone
