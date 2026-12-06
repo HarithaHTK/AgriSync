@@ -179,11 +179,25 @@ Avatar menu → **Locations** lets every user save places on a Google Map: the m
 It runs on Google Maps Platform in your GCP project, through Google's official React library [`@vis.gl/react-google-maps`](https://visgl.github.io/react-google-maps/):
 
 1. In the [Cloud Console](https://console.cloud.google.com/google/maps-apis), pick the project (billing enabled) and enable **Maps JavaScript API**, **Places API (New)** (address search) and **Geocoding API** (address from the pin).
-2. **Keys & Credentials → Create credentials → API key.** Restrict it to **Websites** (`http://localhost:3000/*` and your production URLs) and to those three APIs.
+2. **Keys & Credentials → Create credentials → API key.** Restrict it to **Websites** (`http://localhost:3000/*` and your production URLs) and to those three APIs (plus **Weather API**, see Weather below).
 3. Optional: **Map management → Create Map ID** (JavaScript, vector) for your own map styling. Without one the portal uses Google's `DEMO_MAP_ID`.
 4. Put them in the root `.env`: `GOOGLE_MAPS_API_KEY=…` and optionally `GOOGLE_MAPS_MAP_ID=…`. Restart the portal after changing them (they are read at runtime, so no rebuild is needed).
 
 The key is a browser key, so it is visible in the page by design; the referrer and API restrictions are what protect it. Without a key the Locations page still lists, deletes and re-defaults saved locations and explains what's missing.
+
+## Weather (Insights → Weather)
+
+Insights → **Weather** maps your saved locations, your traders' locations (the ones who use AgriSync) or the whole market (buyers and sellers per district, no names), with the weather marked on each pin: **Now**, or any of the next **10 days** (Google's forecast limit). Backend: `GET /api/locations/traders`, `GET /api/locations/market` and `GET /api/weather?view=mine|traders|market`.
+
+Weather comes from the [Google Weather API](https://developers.google.com/maps/documentation/weather), with the same `GOOGLE_MAPS_API_KEY` as the maps:
+
+1. In the same GCP project, enable **Weather API**.
+2. On the maps key, add **Weather API** to its API restrictions. Keep the HTTP referrer restriction: the backend calls Google with the portal's URL (`PORTAL_URL`) as `Referer`, so make sure that URL matches one of the key's allowed referrers.
+3. Restart the backend.
+
+**Floods** (switch on the map, off by default) come from the [Google Flood Forecasting API](https://developers.google.com/flood-forecasting) (Flood Hub, which covers Sri Lanka), with the same key. `GET /api/floods?view=…` gives each place the nearest river gauge within 25 km: its latest severity (extreme / severe / above normal / no flooding), whether the water is rising, the forecast window, and a predicted severity per day when the gauge's forecast and thresholds are available. It also marks every gauge in Sri Lanka with a warning. The API is **waitlist-only**: apply on that page, send Google your Cloud project ID when asked, then enable **Flood Forecasting API** in the project and add it to the key's API restrictions. Until then the map says flood forecasts aren't enabled yet.
+
+A **My places / Whole country** option chooses where weather and floods are shown: on the current view's pins, or on all 25 districts of Sri Lanka, each at the centre of its cities (`?view=country`; for floods, the worst river gauge within 30 km of each district centre). Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
 
 ## Health check: `GET /api/health`
 
