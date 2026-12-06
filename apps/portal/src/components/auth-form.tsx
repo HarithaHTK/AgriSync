@@ -11,6 +11,7 @@ import { Message } from "primereact/message";
 import { Password } from "primereact/password";
 import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
+import { resetAssistant } from "@/lib/assistant";
 import { LOGO_FULL } from "@/lib/nav";
 import type { ApiError, AuthResponse, InvitePreview } from "@/lib/types";
 import { AuthBrandPanel } from "./auth-brand-panel";
@@ -108,6 +109,8 @@ export function AuthForm({
         setErrors(Array.isArray(msg) ? msg : [msg]);
         return;
       }
+      // A fresh sign-in: the assistant greets again and starts a new conversation.
+      resetAssistant();
       router.replace(next ?? (data as AuthResponse).redirectTo);
       router.refresh();
     } catch {
