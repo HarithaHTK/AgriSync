@@ -164,6 +164,32 @@ the baseline run on `main` by BUG-006/010/013 (duplicate orders) before the fixe
 
 ---
 
+## S14 — AI assistant (`s14-assistant.e2e.test.ts`)
+
+Page-aware chat, sign-in greeting and daily brief on Gemini (`/api/assistant`). Run without Gemini configured, and
+again with a deliberately invalid `GEMINI_API_KEY` to exercise the failure paths. A live Gemini run needs real
+credentials (README → AI assistant); S14.4 then also checks the greeting, a chat answer that uses
+`get_market_insights` on the Market insights page, and a cached brief.
+
+| ID | Step | Expected | Result |
+|---|---|---|---|
+| S14.1 | Call status / greeting / chat / brief without a session | 401 | PASS |
+| S14.2 | Chat with no messages, a `system` role, empty / 4,001-char text, 31 messages, a non-portal path, an unknown field | 400 each | PASS |
+| S14.3 | Admin asks for the daily brief | 403 (no trading data) | PASS |
+| S14.4 | Seller, Gemini not configured | status `enabled: false`; greeting, chat, brief → 503 | PASS |
+| S14.5 | Seller, invalid Gemini key (manual) | status `enabled: true`; greeting falls back to "Hi Lanka! 👋 …"; chat and brief → 502 with a readable message | PASS |
+| UI-A1 | Sign in as seller+1 (invalid key) | Assistant opens with the greeting and page suggestions; no repeat greeting after navigating; history kept | PASS (Playwright) |
+| UI-A2 | Ask while Gemini fails | Error shown, question put back in the input | PASS (Playwright) |
+| UI-A3 | Dashboard brief and a markdown answer (responses stubbed in the browser) | Brief card with headline + Market / Business / Stocks; Ask more sends a follow-up without the greeting; list, bold, italic and code render | PASS (Playwright) |
+| UI-A4 | `/seller/insights/market` | Header says "Looking at: Market insights" | PASS |
+| UI-A5 | Close the dashboard brief, reload, click the sparkle icon | Card shrinks to a sparkle icon; stays closed after reload with no brief request (no Gemini call); icon reopens it, loads the brief and focuses its close button | PASS (Playwright, brief stubbed) |
+| S14.6 | `GET /assistant/market-brief` without a session, as admin, with the assistant off | 401, 403, 503 | PASS |
+| S13.1+ | `list_market_offers` / `list_market_demands` over MCP as a new seller | Totals match `/api/offers?status=OPEN` and `/api/feed?status=OPEN` (open, not expired, still needed); no ids, requests or history; a bad `availability` is a tool error | PASS |
+| UI-A6 | Market page as seller+1 and buyer+1 (brief stubbed) | Market brief above the tabs with demand, supply, prices, opportunities and watch; closes to a sparkle icon that stays after reload with no request; reopening loads it and focuses close; the dashboard brief keeps its own state | PASS (Playwright) |
+| Build | `next build` of the portal | Compiles | PASS |
+
+---
+
 ## UI checks (portal)
 
 The Claude-in-Chrome browser tools were **not available** in this session, so the portal was checked by fetching the

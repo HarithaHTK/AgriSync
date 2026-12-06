@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { AdminModule } from "./admin/admin.module.js";
+import { AssistantModule } from "./assistant/assistant.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
@@ -55,6 +56,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     WeatherModule,
     FloodsModule,
     McpModule,
+    AssistantModule,
   ],
 })
 export class AppModule {}
