@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { SellingBrief } from "@/components/assistant/selling-brief";
 import { MyOffersView } from "@/components/offers/my-offers-view";
 import { PageHeader } from "@/components/page-header";
 import { SellerStockTabs } from "@/components/stock/seller-stock-tabs";
@@ -47,6 +48,7 @@ export default async function SellerProducePage({ searchParams }: { searchParams
         subtitle="Receive what you bought, keep it by batch, assign it to your orders, and sell the rest"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "My stocks" }]}
       />
+      <SellingBrief page="stocks" />
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(", ")}.`} className="w-full justify-content-start mb-3" />
       )}

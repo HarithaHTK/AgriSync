@@ -46,6 +46,20 @@ export interface InsightsBrief {
   watch: string;
 }
 
+/** The Selling pages that have a brief ("produce" is My produce, suppliers only). */
+export type SellingPage = "stocks" | "orders" | "requests" | "produce";
+
+/** A Selling page's brief: three sections (fixed per page), what to do and a risk to watch. */
+export interface SellingBrief {
+  page: SellingPage;
+  date: string;
+  generatedAt: string;
+  headline: string;
+  sections: { key: string; label: string; text: string }[];
+  actions: string[];
+  watch: string;
+}
+
 /** The backend accepts at most this many messages per turn. */
 export const MAX_MESSAGES = 30;
 export const MAX_MESSAGE_CHARS = 4000;
@@ -106,9 +120,13 @@ export function suggestionsFor(path: string): string[] {
   const sub = path.split("/").slice(2).join("/");
   if (sub.startsWith("insights/market") || sub === "market" || sub === "feed")
     return ["Which products are short right now?", "Where are prices highest this week?", "What's the 8-week outlook?"];
-  if (sub.startsWith("insights/business") || sub.startsWith("orders"))
+  if (sub.startsWith("orders")) return ["What should I deliver first?", "Which orders still need stock?", "What are my margins on open orders?"];
+  if (sub === "requests") return ["Which requests need my reply?", "What's still pending?", "Why were requests turned down?"];
+  if (sub === "my-produce") return ["What harvests are coming?", "How much is still unsold?", "Are any crops at risk?"];
+  if (sub === "produce") return ["What's expiring soon?", "What do I have on the market?", "What should I sell first?"];
+  if (sub.startsWith("insights/business"))
     return ["How is my profit looking?", "Where am I losing money?", "Summarise my open orders"];
-  if (sub.startsWith("insights/stocks") || sub === "produce")
+  if (sub.startsWith("insights/stocks"))
     return ["What's expiring soon?", "Which products waste the most?", "How much stock do I have?"];
   if (sub.startsWith("insights/weather") || sub === "locations")
     return ["Will it rain at my places this week?", "Any flood warnings near me?"];
