@@ -10,6 +10,7 @@
     "start": "node scripts/next.mjs start"
   },
   "dependencies": {
+    "@vis.gl/react-google-maps": "1.10.2",
     "chart.js": "4.4.7",
     "exceljs": "4.4.0",
     "jspdf": "3.0.1",
@@ -23,6 +24,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@types/google.maps": "3.67.1",
     "@types/node": "^24.19.4",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

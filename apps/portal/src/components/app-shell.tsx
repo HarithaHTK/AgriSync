@@ -9,7 +9,7 @@ import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection } from "@/lib/nav";
+import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
 
@@ -17,7 +17,8 @@ const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
 /**
  * Signed-in layout (dashboard design in images/): a sidebar the same color as the page with a right
- * border, grouped menu, and a collapse button on its edge; a borderless top bar with the avatar menu.
+ * border, grouped menu, and a collapse button on its edge; a top bar with quick links and the avatar menu that stays
+ * at the top while the page scrolls (a hairline border appears once content scrolls under it).
  * On md+ the sidebar is docked and can collapse to icons (remembered per browser); on small screens
  * it slides in over the page.
  */
@@ -44,6 +45,15 @@ export function AppShell({
 
   // Close the mobile drawer after navigating.
   useEffect(() => setMobileOpen(false), [pathname]);
+
+  // The top bar is sticky; show its bottom border once the page has scrolled under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   function toggleCollapsed() {
     setCollapsed((c) => {
@@ -94,7 +104,7 @@ export function AppShell({
       </Sidebar>
 
       <div className="flex-1 flex flex-column min-w-0">
-        <header className="app-topbar flex align-items-center gap-2 px-3 md:px-5">
+        <header className={`app-topbar flex align-items-center gap-2 px-3 md:px-5 ${scrolled ? "app-topbar-scrolled" : ""}`}>
           <Button
             type="button"
             icon="pi pi-bars"
@@ -245,7 +255,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
 
 /**
  * Avatar (green ring) opening the profile panel from the design: user header with role badge,
- * Dark Mode switch, and Logout.
+ * Profile and Locations links, Dark Mode switch, and Logout.
  */
 function UserMenu({ user }: { user: User }) {
   const router = useRouter();
@@ -295,6 +305,25 @@ function UserMenu({ user }: { user: User }) {
           </div>
           <span className="app-role-badge">{ROLE_LABELS[user.role]}</span>
         </div>
+
+        <Link
+          href={PROFILE_HREF[user.role]}
+          className="app-user-panel-row app-user-panel-link flex align-items-center gap-3 no-underline"
+          onClick={() => panel.current?.hide()}
+        >
+          <i className="pi pi-user text-color-secondary" aria-hidden />
+          <span className="flex-1">Profile</span>
+          <i className="pi pi-angle-right text-color-secondary" aria-hidden />
+        </Link>
+        <Link
+          href={LOCATIONS_HREF[user.role]}
+          className="app-user-panel-row app-user-panel-link flex align-items-center gap-3 no-underline"
+          onClick={() => panel.current?.hide()}
+        >
+          <i className="pi pi-map-marker text-color-secondary" aria-hidden />
+          <span className="flex-1">Locations</span>
+          <i className="pi pi-angle-right text-color-secondary" aria-hidden />
+        </Link>
 
         <div className="app-user-panel-row flex align-items-center gap-3">
           <i className="pi pi-moon text-color-secondary" aria-hidden />

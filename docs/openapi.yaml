@@ -99,6 +99,59 @@ paths:
       summary: The signed-in user
       tags:
         - auth
+    patch:
+      description: >-
+        Changes your first name, last name or email. Changing the email needs `currentPassword`.
+        Role can't be changed.
+      operationId: updateProfile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Validation failed, or the current password is missing or wrong.
+        '401':
+          description: Not signed in.
+        '409':
+          description: Email already registered.
+      security:
+        - agrisync_session: []
+      summary: Update your profile
+      tags:
+        - auth
+  /api/auth/me/password:
+    post:
+      description: Signs out your other sessions; this one stays signed in.
+      operationId: changePassword
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: ''
+        '400':
+          description: Validation failed, or the current password is wrong.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Change your password
+      tags:
+        - auth
   /api/admin/users:
     get:
       operationId: listUsers
@@ -186,6 +239,133 @@ paths:
       summary: Delete a user (admin only)
       tags:
         - admin
+  /api/locations:
+    get:
+      description: Default first, then by name.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserLocation'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Your saved locations
+      tags:
+        - locations
+    post:
+      description: >-
+        Your first location becomes your default. Saving with `isDefault: true` moves the default
+        here.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLocationRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocation'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Save a location
+      tags:
+        - locations
+  /api/locations/regions:
+    get:
+      description: >-
+        For the address dropdowns. A location's city must be in its district, and its district in
+        its province.
+      operationId: regions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SriLankaRegions'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Sri Lanka provinces, districts and cities
+      tags:
+        - locations
+  /api/locations/{id}:
+    patch:
+      description: >-
+        `isDefault: true` makes it your default. The default moves only by choosing another one, so
+        `false` on it is ignored.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLocationRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocation'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such location of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit a location
+      tags:
+        - locations
+    delete:
+      description: Deleting your default makes your oldest remaining location the default.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such location of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete a location
+      tags:
+        - locations
   /api/consumption:
     get:
       description: >-
@@ -3897,6 +4077,37 @@ components:
       required:
         - email
         - password
+    UpdateProfileRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        email:
+          type: string
+          example: jane@example.com
+        currentPassword:
+          type: string
+          description: Your current password. Required when changing your email.
+      description: Fields to change on your own account. Role can't be changed.
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+        confirmPassword:
+          type: string
+          description: Must equal `newPassword`.
+      required:
+        - currentPassword
+        - newPassword
+        - confirmPassword
     UpdateUserRequest:
       type: object
       properties:
@@ -3918,6 +4129,266 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    UserLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Home farm
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
+          description: Formatted address.
+        addressLine1:
+          type: string
+          nullable: true
+          description: Null only on locations saved before address parts existed.
+        addressLine2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+          example: Dambulla
+        district:
+          type: string
+          nullable: true
+          example: Matale
+        province:
+          type: string
+          nullable: true
+          example: Central
+        country:
+          type: string
+          example: Sri Lanka
+        latitude:
+          type: number
+          example: 7.8731
+        longitude:
+          type: number
+          example: 80.7718
+        placeId:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      description: A place you saved.
+      required:
+        - id
+        - name
+        - address
+        - addressLine1
+        - addressLine2
+        - city
+        - district
+        - province
+        - country
+        - latitude
+        - longitude
+        - placeId
+        - isDefault
+        - createdAt
+        - updatedAt
+    SriLankaProvince:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+          example: Central
+      required:
+        - id
+        - name
+    SriLankaDistrict:
+      type: object
+      properties:
+        id:
+          type: number
+        provinceId:
+          type: number
+        name:
+          type: string
+          example: Matale
+      required:
+        - id
+        - provinceId
+        - name
+    SriLankaCity:
+      type: object
+      properties:
+        id:
+          type: number
+        districtId:
+          type: number
+        name:
+          type: string
+          example: Dambulla
+        postcode:
+          type: string
+          nullable: true
+          example: '21100'
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+      required:
+        - id
+        - districtId
+        - name
+        - postcode
+        - lat
+        - lng
+    SriLankaRegions:
+      type: object
+      properties:
+        country:
+          type: string
+          example: Sri Lanka
+        provinces:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaProvince'
+        districts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaDistrict'
+        cities:
+          type: array
+          items:
+            $ref: '#/components/schemas/SriLankaCity'
+      description: Provinces, districts and cities for address dropdowns.
+      required:
+        - country
+        - provinces
+        - districts
+        - cities
+    CreateLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Home farm
+          maxLength: 100
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
+          maxLength: 300
+          description: 'The formatted address: Google''s, or built from the parts when Google has none.'
+        addressLine1:
+          type: string
+          example: 12 Temple Road
+          maxLength: 150
+        addressLine2:
+          type: string
+          example: Kandalama
+          maxLength: 150
+          nullable: true
+        city:
+          type: string
+          example: Dambulla
+          description: A city of `district` (GET /locations/regions).
+        district:
+          type: string
+          example: Matale
+          description: A district of `province`.
+        province:
+          type: string
+          example: Central
+          description: A province of Sri Lanka.
+        latitude:
+          type: number
+          example: 7.8731
+          minimum: 5.7
+          maximum: 10.1
+          description: Must be in Sri Lanka.
+        longitude:
+          type: number
+          example: 80.6511
+          minimum: 79.4
+          maximum: 82.1
+          description: Must be in Sri Lanka.
+        placeId:
+          type: string
+          description: Google Maps place id, when the address came from Places or the geocoder.
+          nullable: true
+        isDefault:
+          type: boolean
+          description: Make this your default location. Your first location is the default automatically.
+      description: A place to save, pinned on the map.
+      required:
+        - name
+        - address
+        - addressLine1
+        - city
+        - district
+        - province
+        - latitude
+        - longitude
+    UpdateLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Home farm
+          maxLength: 100
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla 21100, Sri Lanka
+          maxLength: 300
+          description: 'The formatted address: Google''s, or built from the parts when Google has none.'
+        addressLine1:
+          type: string
+          example: 12 Temple Road
+          maxLength: 150
+        addressLine2:
+          type: string
+          example: Kandalama
+          maxLength: 150
+          nullable: true
+        city:
+          type: string
+          example: Dambulla
+          description: A city of `district` (GET /locations/regions).
+        district:
+          type: string
+          example: Matale
+          description: A district of `province`.
+        province:
+          type: string
+          example: Central
+          description: A province of Sri Lanka.
+        latitude:
+          type: number
+          example: 7.8731
+          minimum: 5.7
+          maximum: 10.1
+          description: Must be in Sri Lanka.
+        longitude:
+          type: number
+          example: 80.6511
+          minimum: 79.4
+          maximum: 82.1
+          description: Must be in Sri Lanka.
+        placeId:
+          type: string
+          description: Google Maps place id, when the address came from Places or the geocoder.
+          nullable: true
+        isDefault:
+          type: boolean
+          description: Make this your default location. Your first location is the default automatically.
+      description: Fields to change; omitted fields stay as they are.
     ConsumptionPeriod:
       type: string
       enum:

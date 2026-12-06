@@ -1,7 +1,7 @@
 import type { Prisma } from "../generated/prisma/client.js";
 
 /** Tables whose rows are locked to serialize check-then-write business rules. */
-type LockableTable = "demands" | "seller_orders" | "produce_plans" | "produce_offers" | "offer_requests" | "supply_requests";
+type LockableTable = "demands" | "seller_orders" | "produce_plans" | "produce_offers" | "offer_requests" | "supply_requests" | "users";
 
 /**
  * Locks one row (SELECT … FOR UPDATE) until the transaction ends. Concurrent transactions that lock the same row wait,

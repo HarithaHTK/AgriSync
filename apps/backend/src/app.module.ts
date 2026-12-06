@@ -6,6 +6,7 @@ import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { FeedModule } from "./feed/feed.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { LocationsModule } from "./locations/locations.module.js";
 import { MarketModule } from "./market/market.module.js";
 import { OffersModule } from "./offers/offers.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
@@ -33,6 +34,7 @@ import { SupplyDemandModule } from "./supply-demand/supply-demand.module.js";
     HealthModule,
     AuthModule,
     AdminModule,
+    LocationsModule,
     ConsumptionModule,
     ProductsModule,
     TradersModule,

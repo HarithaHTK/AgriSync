@@ -31,7 +31,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 
 /* ---- Signed-in shell (components/app-shell.tsx) ---- */
 .app-nav {
-  position: sticky; top: 0; height: 100vh;
+  /* Above the sticky top bar (z 50) so the collapse button that overhangs the bar stays clickable. */
+  position: sticky; top: 0; z-index: 51; height: 100vh;
   width: 17rem; flex-shrink: 0;
   background: var(--surface-ground);
   border-right: 1px solid var(--ds-border);
@@ -75,7 +76,15 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-nav-link-active,
 .app-nav-link-active:hover { background: var(--ds-muted); color: var(--primary-color); }
 .app-nav-link-active .app-nav-icon { color: var(--primary-color); }
-.app-topbar { height: 4.5rem; flex-shrink: 0; background: var(--surface-ground); }
+/* Stays at the top while the page scrolls (above page content, below PrimeReact overlays and dialogs). */
+.app-topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: 4.5rem; flex-shrink: 0; background: var(--surface-ground);
+  border-bottom: 1px solid transparent; transition: border-color .15s;
+}
+.app-topbar-scrolled { border-bottom-color: var(--ds-border); }
+/* In-page jumps (#anchors, focus) land below the bar instead of under it. */
+html { scroll-padding-top: 4.5rem; }
 /* Quick links in the top bar (Dashboard, Market, Insights), styled like the side menu's links. */
 .app-quicknav-link { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 0.75rem; border: 0; border-radius: 6px; background: none; color: var(--text-color-secondary); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; transition: color 0.15s; }
 .app-quicknav-link:hover { color: var(--text-color); }
@@ -200,6 +209,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .app-user-panel .p-overlaypanel-content { padding: 0; }
 .app-user-panel-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-menu-divider); }
 .app-user-panel-row { padding: .875rem 1.25rem; }
+.app-user-panel-link { color: var(--text-color); }
+.app-user-panel-link:hover { background: var(--ds-muted); }
 .app-user-panel-footer { padding: 0 1.25rem 1.25rem; }
 .app-role-badge {
   flex-shrink: 0; padding: .2rem .55rem; border-radius: 6px; font-size: .8rem; font-weight: 500;
@@ -290,3 +301,60 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .split-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex-shrink: 0; }
 .money-compare { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; }
 .week-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--ds-border); border-radius: 999px; font-size: .875rem; white-space: nowrap; }
+
+/* Saved locations (Google Maps) */
+.location-map { width: 100%; border: 1px solid var(--ds-border); border-radius: 10px; overflow: hidden; }
+/* Locations page: list left (scrolls), map right (stays put). Both share one viewport-fitted height on wide screens. */
+.location-split { --location-split-height: clamp(22rem, calc(100vh - 17rem), 44rem); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
+.location-split-no-map { grid-template-columns: minmax(0, 1fr); }
+.location-list { height: var(--location-split-height); overflow-y: auto; overscroll-behavior: contain; padding-right: .25rem; }
+.location-split-no-map .location-list { height: auto; max-height: var(--location-split-height); }
+.location-map-overview { height: var(--location-split-height); }
+@media (max-width: 991px) {
+  .location-split { grid-template-columns: minmax(0, 1fr); }
+  .location-split .location-map-overview { order: -1; height: 18rem; }
+  .location-list { height: auto; max-height: 26rem; }
+}
+.location-map-picker { height: 30rem; }
+@media (max-width: 991px) { .location-map-picker { height: 18rem; } }
+.location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }
+.location-readonly.p-inputtext:enabled:hover, .location-readonly.p-inputtext:enabled:focus { border-color: var(--ds-control-border); box-shadow: none; }
+/*
+ * Google's Place Autocomplete element renders in its own shadow DOM and picks light/dark from `color-scheme`, not from
+ * our theme. Pin it to the app theme (data-theme on <html>, so it flips with the Dark Mode switch) and match PrimeReact's
+ * InputText: same surface, border, radius, hover/focus and font. Its prediction list is styled through ::part().
+ */
+.location-search {
+  width: 100%;
+  color-scheme: light;
+  background-color: var(--surface-0);
+  color: var(--text-color);
+  border: 1px solid var(--ds-control-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-family);
+  font-size: 1rem;
+  transition: border-color .2s, box-shadow .2s;
+  --gmp-mat-color-surface: var(--surface-0);
+  --gmp-mat-color-on-surface: var(--text-color);
+  --gmp-mat-color-on-surface-variant: var(--text-color-secondary);
+  --gmp-mat-color-outline-decorative: var(--ds-control-border);
+  --gmp-mat-color-primary: var(--primary-color);
+  --gmp-mat-font-family: var(--font-family);
+}
+:root[data-theme="dark"] .location-search { color-scheme: dark; }
+.location-search:hover { border-color: var(--primary-color); }
+.location-search:focus-within { border-color: var(--primary-color); box-shadow: var(--focus-ring); outline: 0; }
+.location-search::part(prediction-list) {
+  background-color: var(--surface-overlay, var(--surface-0));
+  color: var(--text-color);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--border-radius);
+}
+.location-search::part(prediction-item) { color: var(--text-color); font-family: var(--font-family); }
+.location-search::part(prediction-item):hover,
+.location-search::part(prediction-item-selected) { background-color: var(--ds-muted); }
+.location-search::part(prediction-item-main-text) { color: var(--text-color); }
+.location-search::part(prediction-item-match) { color: var(--primary-color); font-weight: 600; }
+.location-row { padding: .75rem; border: 1px solid var(--ds-border); border-radius: 8px; }
+.location-row-selected { border-color: var(--primary-color); }
+.location-row-main { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
