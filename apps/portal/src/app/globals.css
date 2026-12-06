@@ -295,7 +295,17 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 
 /* Saved locations (Google Maps) */
 .location-map { width: 100%; border: 1px solid var(--ds-border); border-radius: 10px; overflow: hidden; }
-.location-map-overview { height: 18rem; }
+/* Locations page: list left (scrolls), map right (stays put). Both share one viewport-fitted height on wide screens. */
+.location-split { --location-split-height: clamp(22rem, calc(100vh - 17rem), 44rem); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; }
+.location-split-no-map { grid-template-columns: minmax(0, 1fr); }
+.location-list { height: var(--location-split-height); overflow-y: auto; overscroll-behavior: contain; padding-right: .25rem; }
+.location-split-no-map .location-list { height: auto; max-height: var(--location-split-height); }
+.location-map-overview { height: var(--location-split-height); }
+@media (max-width: 991px) {
+  .location-split { grid-template-columns: minmax(0, 1fr); }
+  .location-split .location-map-overview { order: -1; height: 18rem; }
+  .location-list { height: auto; max-height: 26rem; }
+}
 .location-map-picker { height: 30rem; }
 @media (max-width: 991px) { .location-map-picker { height: 18rem; } }
 .location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }
