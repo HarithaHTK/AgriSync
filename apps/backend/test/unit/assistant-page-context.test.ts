@@ -28,6 +28,7 @@ describe("Assistant page context", () => {
   it("treats the buyer market and the seller/supplier feed as the marketplace", () => {
     assert.equal(pageContext("/dashboard/market")?.title, "Market");
     assert.equal(pageContext("/seller/feed")?.title, "Market");
+    assert.deepEqual(pageContext("/supplier/feed")?.tools, ["list_market_demands", "list_market_offers", "get_market_insights"]);
   });
 
   it("knows admin pages", () => {

@@ -54,8 +54,10 @@ const PAGES: Page[] = [
   {
     pattern: /^(market|feed)$/,
     title: "Market",
-    description: "The marketplace: produce other traders have put up for sale, which the user can browse and order.",
-    tools: ["get_market_insights"],
+    description:
+      "The marketplace, in tabs: what buyers (and sellers) need, the stock and produce others are selling, and every " +
+      "product's demand vs supply. A market brief at the top sums it up. The user can request offers or offer to fill demands.",
+    tools: ["list_market_demands", "list_market_offers", "get_market_insights"],
   },
   {
     pattern: /^produce$/,

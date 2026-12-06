@@ -1,11 +1,14 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { z } from "zod";
+import { FeedService } from "../feed/feed.service.js";
 import { FloodsService } from "../floods/floods.service.js";
 import type { User } from "../generated/prisma/client.js";
 import { MarketService } from "../market/market.service.js";
+import { OffersService } from "../offers/offers.service.js";
 import { OrdersService } from "../orders/orders.service.js";
 import { StockService } from "../stock/stock.service.js";
 import { WeatherService } from "../weather/weather.service.js";
+import { demandListing, offerListing } from "./market-listings.js";
 import { errorMessage, isInsightsTool, TOOL_INPUTS, type InsightsToolName } from "./insights-tools.js";
 
 /** What a tool call returns: its data, or an error message the AI can read and pass on. */
@@ -26,6 +29,8 @@ export class InsightsToolsService {
     private readonly orders: OrdersService,
     private readonly weather: WeatherService,
     private readonly floods: FloodsService,
+    private readonly feed: FeedService,
+    private readonly offers: OffersService,
   ) {}
 
   /** Runs one tool for a user. Unknown tools, bad input and service errors come back as { ok: false }. */
@@ -61,6 +66,10 @@ export class InsightsToolsService {
         return { lots: await this.stock.listLots(user, { view: args.view }) };
       case "get_market_insights":
         return this.market.insights(user);
+      case "list_market_demands":
+        return demandListing(await this.feed.listFeed(user, { status: "OPEN" }), args.product, args.limit);
+      case "list_market_offers":
+        return offerListing(await this.offers.listMarket(user, { status: "OPEN", availability: args.availability }), args.product, args.limit);
       case "get_weather":
         return this.weather.forView(user, args.view ?? "mine");
       case "get_flood_warnings":

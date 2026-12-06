@@ -11,5 +11,6 @@ import { OffersService } from "./offers.service.js";
   imports: [AuthModule, SupplyRequestsModule, OfferSyncModule, StockLotsModule, SupplyDemandModule],
   controllers: [OffersController, OfferRequestsController],
   providers: [OffersService],
+  exports: [OffersService],
 })
 export class OffersModule {}

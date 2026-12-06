@@ -2,6 +2,7 @@ import { HttpException } from "@nestjs/common";
 import { z } from "zod";
 import { MAP_VIEWS } from "../common/map-views.js";
 import { STOCK_LOT_VIEWS } from "../stock/dto/stock.dto.js";
+import { MAX_LISTING_LIMIT } from "./market-listings.js";
 
 /** One read-only insights tool, as listed on the portal's MCP server page and offered to the AI assistant. */
 export interface InsightsToolInfo {
@@ -48,6 +49,22 @@ export const INSIGHTS_TOOLS = [
       "balance and status (SHORT, COVERED_LATER, COVERED, NO_DEMAND), plus an 8-week outlook.",
   },
   {
+    name: "list_market_demands",
+    title: "Market demands",
+    tab: "Market",
+    description:
+      "Open demand posts you can see on the market: what buyers (and, for suppliers, sellers) still need per product, " +
+      "with quantity still needed, unit, period, next due dates and who posted it. Filter by product.",
+  },
+  {
+    name: "list_market_offers",
+    title: "Market offers",
+    tab: "Market",
+    description:
+      "Open produce and stock for sale on the market from other sellers and suppliers: product, quantity available, " +
+      "unit price (LKR), when it's available (now or upcoming harvests), location and who's selling. Never your own offers.",
+  },
+  {
     name: "get_weather",
     title: "Weather",
     tab: "Weather",
@@ -66,7 +83,16 @@ export type InsightsToolName = (typeof INSIGHTS_TOOLS)[number]["name"];
 export const isInsightsTool = (name: string): name is InsightsToolName => INSIGHTS_TOOLS.some((t) => t.name === name);
 
 /** Input schemas (zod shapes) per tool; tools without inputs are absent. */
+const PRODUCT_FILTER = z.string().trim().min(1).max(60).optional().describe("Only products whose name contains this, e.g. carrot.");
+const LIMIT = z.number().int().min(1).max(MAX_LISTING_LIMIT).optional().describe("Most listings to return. Default 50.");
+
 export const TOOL_INPUTS: Partial<Record<InsightsToolName, z.ZodRawShape>> = {
+  list_market_demands: { product: PRODUCT_FILTER, limit: LIMIT },
+  list_market_offers: {
+    availability: z.enum(["now", "upcoming"]).optional().describe("now: on hand to buy today. upcoming: later harvests. Default both."),
+    product: PRODUCT_FILTER,
+    limit: LIMIT,
+  },
   list_stock_lots: { view: z.enum(STOCK_LOT_VIEWS).optional().describe("Which lots to list. Default IN_STOCK.") },
   get_weather: { view: z.enum(MAP_VIEWS).optional().describe(VIEW_HELP) },
   get_flood_warnings: { view: z.enum(MAP_VIEWS).optional().describe(VIEW_HELP) },

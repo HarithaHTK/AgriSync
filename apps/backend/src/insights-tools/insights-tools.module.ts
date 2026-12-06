@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
+import { FeedModule } from "../feed/feed.module.js";
 import { FloodsModule } from "../floods/floods.module.js";
 import { MarketModule } from "../market/market.module.js";
+import { OffersModule } from "../offers/offers.module.js";
 import { OrdersModule } from "../orders/orders.module.js";
 import { StockModule } from "../stock/stock.module.js";
 import { WeatherModule } from "../weather/weather.module.js";
@@ -8,7 +10,7 @@ import { InsightsToolsService } from "./insights-tools.service.js";
 
 /** Read-only insights tools for AI: used by the MCP server and the in-portal assistant. */
 @Module({
-  imports: [MarketModule, StockModule, OrdersModule, WeatherModule, FloodsModule],
+  imports: [MarketModule, StockModule, OrdersModule, WeatherModule, FloodsModule, FeedModule, OffersModule],
   providers: [InsightsToolsService],
   exports: [InsightsToolsService],
 })
