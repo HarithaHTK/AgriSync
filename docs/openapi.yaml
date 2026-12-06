@@ -5611,6 +5611,7 @@ components:
             - SELLER
             - SUPPLIER
             - ADMIN
+            - null
           nullable: true
           description: The AgriSync user's account type.
         relation:
@@ -6121,6 +6122,7 @@ components:
             - GOOD
             - FAIR
             - POOR
+            - null
           nullable: true
         bestBefore:
           type: string
@@ -6265,8 +6267,13 @@ components:
         buyerSupplyStatus:
           nullable: true
           description: The buyer's supply for this order; null when the buyer deleted it.
-          allOf:
-            - $ref: '#/components/schemas/SupplyStatus'
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+            - SUPPLIED
+            - CANCELLED
+            - null
         buyerPieceStatus:
           type: string
           enum:
@@ -6274,6 +6281,7 @@ components:
             - CONFIRMED
             - RECEIVED
             - CANCELLED
+            - null
           nullable: true
           description: >-
             Supplier orders: the piece of the seller's order this fills, as it stands on the
@@ -6283,6 +6291,7 @@ components:
           enum:
             - FAILED
             - SHORTFALL
+            - null
           nullable: true
           description: >-
             Orders for a crop sold before harvest: the crop failed, or was harvested short of what
@@ -6615,6 +6624,7 @@ components:
             - GOOD
             - FAIR
             - POOR
+            - null
           nullable: true
           description: Quality when stocked.
         bestBefore:
@@ -7626,6 +7636,7 @@ components:
             - GOOD
             - FAIR
             - POOR
+            - null
           nullable: true
         bestBefore:
           type: string
@@ -8037,6 +8048,7 @@ components:
             - GOOD
             - FAIR
             - POOR
+            - null
           nullable: true
           description: Quality when released.
         bestBefore:
@@ -8650,6 +8662,7 @@ components:
             - PLANNED
             - PLANTED
             - GROWING
+            - null
           nullable: true
           description: 'PRODUCE: where the crop is.'
         notes:
@@ -8862,6 +8875,7 @@ components:
           enum:
             - FAILED
             - SHORTFALL
+            - null
           nullable: true
           description: 'Deals on this crop are at risk: it failed, or was harvested short of what was committed.'
         offers:
@@ -9352,8 +9366,13 @@ components:
         pieceStatus:
           nullable: true
           description: Where that piece stands.
-          allOf:
-            - $ref: '#/components/schemas/OrderPieceStatus'
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - RECEIVED
+            - CANCELLED
+            - null
         postId:
           type: string
           format: uuid
@@ -9361,8 +9380,11 @@ components:
           description: Null once the post was removed.
         postStatus:
           nullable: true
-          allOf:
-            - $ref: '#/components/schemas/FeedPostStatus'
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+            - null
         demandId:
           type: string
           format: uuid
@@ -9806,8 +9828,12 @@ components:
           description: Null once the offer was deleted.
         offerStatus:
           nullable: true
-          allOf:
-            - $ref: '#/components/schemas/ProduceOfferStatus'
+          type: string
+          enum:
+            - DRAFT
+            - OPEN
+            - CLOSED
+            - null
         requesterId:
           type: string
           format: uuid
@@ -9893,8 +9919,13 @@ components:
         pieceStatus:
           nullable: true
           description: 'Seller order requests: the supplier piece''s status on the seller''s order, once accepted.'
-          allOf:
-            - $ref: '#/components/schemas/OrderPieceStatus'
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - RECEIVED
+            - CANCELLED
+            - null
         exceedsAvailable:
           type: boolean
           description: >-
@@ -9905,6 +9936,7 @@ components:
           enum:
             - FAILED
             - SHORTFALL
+            - null
           nullable: true
           description: >-
             Requests on a crop sold before harvest: FAILED when the crop failed, SHORTFALL when it
@@ -10520,6 +10552,7 @@ components:
             - RISE
             - FALL
             - NO_CHANGE
+            - null
           nullable: true
           description: Forecast water level trend.
         changeMinM:
@@ -10645,6 +10678,7 @@ components:
             - RISE
             - FALL
             - NO_CHANGE
+            - null
           nullable: true
         river:
           type: string
@@ -10822,6 +10856,7 @@ components:
             - 30
             - 90
             - 365
+            - null
           nullable: true
           description: 'Days until the token stops working. null: it never expires (until you revoke it).'
       required:
