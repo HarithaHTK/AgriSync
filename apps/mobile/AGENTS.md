@@ -20,6 +20,7 @@ The project uses Flutter 3.50 and Dart 3.14.
 
 - Material is a separate package. Import `package:material_ui/material_ui.dart`, **never**
   `package:flutter/material.dart`. For Cupertino, use `package:cupertino_ui/cupertino_ui.dart`.
+- `GlobalMaterialLocalizations` also comes from `material_ui`, not `flutter_localizations`.
 - Riverpod is 3.x and go_router is 18.x. Older tutorials don't match.
 - If you aren't sure an API exists, read the package source in `~/.pub-cache/hosted/pub.dev/<package>-<version>/`.
 - Add packages with `flutter pub add <name>`. Don't write version numbers from memory.
@@ -44,6 +45,7 @@ The visual rules are strict: no gradients, no emojis, no decoration. See "Never 
 flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001    # Android emulator
 flutter run --dart-define=API_BASE_URL=http://localhost:3001   # iOS simulator
+flutter gen-l10n                                               # after editing lib/l10n/app_en.arb
 ./tool/check.sh                                                # format, analyze, test
 ```
 

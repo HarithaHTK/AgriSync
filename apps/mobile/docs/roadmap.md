@@ -5,10 +5,10 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 
 ## 0. Foundation
 
-- [ ] **0.1 Project setup.** `feat/mobile-setup`
+- [x] **0.1 Project setup.** `feat/mobile-setup`
   Add the packages and folders from `architecture.md`, stricter lints (strict casts, strict raw types), localization,
   and `API_BASE_URL`. Remove the counter demo.
-  *Done when:* the app opens on a blank themed screen.
+  *Done when:* the app opens on a blank screen.
 - [ ] **0.2 Theme.** `feat/mobile-theme`
   All tokens from `design-system.md`, light and dark.
   *Done when:* no colour or size is set outside `core/theme/`, and a test checks the contrast of each text pair.

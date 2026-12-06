@@ -1,0 +1,5 @@
+{
+  "@@locale": "en",
+  "appName": "AgriSync",
+  "@appName": { "description": "Product name. Don't translate." }
+}
