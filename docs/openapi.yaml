@@ -3909,6 +3909,49 @@ paths:
       summary: Reject a request on your offer
       tags:
         - produce offers
+  /api/weather:
+    get:
+      description: >-
+        Current conditions and a 10-day forecast from the Google Weather API for the places in one
+        view of the Weather map: your locations, your traders' locations, or one point per district
+        across the market. Places within about 1 km share a forecast; forecasts are cached for 30
+        minutes.
+      operationId: get
+      parameters:
+        - name: view
+          required: true
+          in: query
+          description: >-
+            mine: your saved locations. traders: your traders' locations. market: one point per
+            district across the market.
+          schema:
+            type: string
+            enum:
+              - mine
+              - traders
+              - market
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherResponse'
+        '400':
+          description: Unknown view.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '502':
+          description: Google couldn't be reached for any of the places.
+        '503':
+          description: GOOGLE_WEATHER_API_KEY isn't set.
+      security:
+        - agrisync_session: []
+      summary: Weather for the map
+      tags:
+        - weather
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -9827,3 +9870,157 @@ components:
           example: Already promised to another buyer
           maxLength: 300
           description: Shown to the requester.
+    WeatherNow:
+      type: object
+      properties:
+        condition:
+          type: string
+          nullable: true
+          example: PARTLY_CLOUDY
+        description:
+          type: string
+          nullable: true
+          example: Partly cloudy
+        iconUri:
+          type: string
+          nullable: true
+          description: Add ".svg", or "_dark.svg" on dark backgrounds.
+        isDaytime:
+          type: boolean
+          nullable: true
+        temperature:
+          type: number
+          nullable: true
+          example: 29.4
+          description: °C
+        feelsLike:
+          type: number
+          nullable: true
+          description: °C
+        humidity:
+          type: number
+          nullable: true
+          description: '%'
+        rainChance:
+          type: number
+          nullable: true
+          description: Chance of rain, %
+        windKph:
+          type: number
+          nullable: true
+        windDirection:
+          type: string
+          nullable: true
+          example: SOUTH_WEST
+      description: Current conditions (metric).
+      required:
+        - condition
+        - description
+        - iconUri
+        - isDaytime
+        - temperature
+        - feelsLike
+        - humidity
+        - rainChance
+        - windKph
+        - windDirection
+    WeatherDay:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-12-07'
+          description: Local date.
+        condition:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        iconUri:
+          type: string
+          nullable: true
+          description: Daytime icon.
+        maxTemp:
+          type: number
+          nullable: true
+          description: °C
+        minTemp:
+          type: number
+          nullable: true
+          description: °C
+        rainChance:
+          type: number
+          nullable: true
+          description: Higher of the day and night chance of rain, %
+        rainMm:
+          type: number
+          nullable: true
+          description: Day + night precipitation, mm
+        humidity:
+          type: number
+          nullable: true
+          description: '%'
+        windKph:
+          type: number
+          nullable: true
+      description: One day of the forecast (metric).
+      required:
+        - date
+        - condition
+        - description
+        - iconUri
+        - maxTemp
+        - minTemp
+        - rainChance
+        - rainMm
+        - humidity
+        - windKph
+    WeatherPoint:
+      type: object
+      properties:
+        key:
+          type: string
+          example: 7.87,80.65
+          description: >-
+            Coordinates rounded to 2 decimals ("lat,lng") for mine and traders; "district:<name>"
+            for market.
+        label:
+          type: string
+          example: Home farm
+        latitude:
+          type: number
+        longitude:
+          type: number
+        now:
+          nullable: true
+          description: Null when Google couldn't be reached for this place.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/WeatherNow'
+        days:
+          description: Up to 10 days, starting today.
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherDay'
+      description: Weather at one place on the map.
+      required:
+        - key
+        - label
+        - latitude
+        - longitude
+        - now
+        - days
+    WeatherResponse:
+      type: object
+      properties:
+        fetchedAt:
+          type: string
+          format: date-time
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherPoint'
+      required:
+        - fetchedAt
+        - points

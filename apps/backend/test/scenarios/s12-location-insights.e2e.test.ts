@@ -38,7 +38,9 @@ describe("S12 location insights", () => {
 
     const market = await me.get("/locations/market");
     for (const l of market) for (const k of PRIVATE_KEYS) assert.ok(!(k in l), `market location has no ${k}`);
-    assert.ok(!market.some((l: any) => l.latitude === 7.11 && l.longitude === 80.11), "your own locations aren't in the market view");
+    // Earlier runs may have left locations at the same spot, so compare what you see with what someone else sees there.
+    const atMine = (rows: any[]) => rows.filter((l) => l.latitude === 7.11 && l.longitude === 80.11).length;
+    assert.equal(atMine(await supplier.get("/locations/market")), atMine(market) + 1, "your own locations aren't in your market view");
     const s = market.find((l: any) => l.latitude === 7.87 && l.longitude === 80.65 && l.side === "SELLER");
     assert.ok(s, "the supplier's location is rounded and marked SELLER");
     assert.deepEqual([s.city, s.district, s.province], ["Dambulla", "Matale", "Central"]);
@@ -68,5 +70,15 @@ describe("S12 location insights", () => {
     assert.deepEqual([l.latitude, l.longitude], [7.87, 80.65]);
     for (const k of PRIVATE_KEYS) assert.ok(!(k in l), `trader location has no ${k}`);
     assert.deepEqual(await stranger.get("/locations/traders"), [], "nobody else sees them");
+  });
+
+  it("S12.3 weather needs a known view, and says so when Google isn't set up", async () => {
+    const s = await register("w3", "SELLER");
+    assert.equal((await s.raw("GET", "/weather?view=bogus")).status, 400);
+    assert.equal((await s.raw("GET", "/weather")).status, 400);
+    const r = await s.raw("GET", "/weather?view=mine");
+    // Never calls Google here: with no saved locations there is nothing to look up.
+    if (r.status === 503) assert.match(JSON.stringify(r.body), /GOOGLE_WEATHER_API_KEY/);
+    else assert.deepEqual([r.status, r.body.points], [200, []]);
   });
 });

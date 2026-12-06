@@ -185,6 +185,18 @@ It runs on Google Maps Platform in your GCP project, through Google's official R
 
 The key is a browser key, so it is visible in the page by design; the referrer and API restrictions are what protect it. Without a key the Locations page still lists, deletes and re-defaults saved locations and explains what's missing.
 
+## Weather (Insights → Weather)
+
+Insights → **Weather** maps your saved locations, your traders' locations (the ones who use AgriSync) or the whole market (buyers and sellers per district, no names), with the weather marked on each pin: **Now**, or any of the next **10 days** (Google's forecast limit). Backend: `GET /api/locations/traders`, `GET /api/locations/market` and `GET /api/weather?view=mine|traders|market`.
+
+Weather comes from the [Google Weather API](https://developers.google.com/maps/documentation/weather), called by the backend only:
+
+1. In the same GCP project, enable **Weather API**.
+2. Create a second API key, restricted to the **Weather API** (and optionally to your server's IP). Don't referrer-restrict it: the backend, not the browser, calls Google.
+3. Put it in the root `.env` as `GOOGLE_WEATHER_API_KEY=…` and restart the backend.
+
+Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
+
 ## Health check: `GET /api/health`
 
 If the portal shows **"All systems operational"**, then:

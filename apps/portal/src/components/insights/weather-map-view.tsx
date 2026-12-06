@@ -9,7 +9,8 @@ import { SelectButton } from "primereact/selectbutton";
 import { Tag } from "primereact/tag";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { MarketLocation, MarketSide, TraderLocation, UserLocation } from "@/lib/types";
+import { useTheme } from "@/lib/theme";
+import type { MarketLocation, MarketSide, TraderLocation, UserLocation, WeatherPoint, WeatherResponse } from "@/lib/types";
 import { FALLBACK_CENTER } from "../locations/geo";
 import { SectionCard } from "../section-card";
 
@@ -40,9 +41,17 @@ interface Point {
   title: string;
   colors?: { background: string; border: string };
   z: number;
+  /** Which weather point it shows ("lat,lng" rounded to 2 decimals, as the API keys them); market pins show none. */
+  weatherKey?: string;
 }
 
-type Remote<T> = { status: "idle" | "loading" | "error" } | { status: "ready"; data: T };
+/** "Now" or a forecast date (YYYY-MM-DD). */
+type Forecast = "now" | string;
+
+/** Same rounding as the API, so a pin finds the forecast for its ~1 km square. */
+const weatherKeyOf = (lat: number, lng: number) => `${(Math.round(lat * 100) / 100).toFixed(2)},${(Math.round(lng * 100) / 100).toFixed(2)}`;
+
+type Remote<T> = { status: "idle" | "loading" } | { status: "error"; message?: string } | { status: "ready"; data: T };
 
 /**
  * Insights → Weather: a map of Sri Lanka with your saved locations, and switches to see your traders' locations or the
@@ -68,6 +77,13 @@ export function WeatherMapView({
   const [listOpen, setListOpen] = useState(false);
   const showList = listOpen || !apiKey;
   const listRef = useRef<HTMLDivElement>(null);
+  const [theme] = useTheme();
+  const [weather, setWeather] = useState<Record<View, Remote<WeatherResponse>>>({
+    mine: { status: "idle" },
+    traders: { status: "idle" },
+    market: { status: "idle" },
+  });
+  const [forecast, setForecast] = useState<Forecast>("now");
 
   // Load traders / market on first open (and again after a failure, when switching back).
   useEffect(() => {
@@ -78,6 +94,15 @@ export function WeatherMapView({
     };
     if (view === "traders") load("/api/locations/traders", traders, setTraders);
     if (view === "market") load("/api/locations/market", market, setMarket);
+    // Weather for this view, alongside its locations (cached per view; retried after a failure).
+    const w = weather[view];
+    if (w.status !== "ready" && w.status !== "loading") {
+      const v = view;
+      setWeather((prev) => ({ ...prev, [v]: { status: "loading" } }));
+      apiRequest<WeatherResponse>("GET", `/api/weather?view=${v}`).then((r) =>
+        setWeather((prev) => ({ ...prev, [v]: r.ok ? { status: "ready", data: r.data } : { status: "error", message: r.errors.join(" ") } })),
+      );
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- react to the view switch only
   }, [view]);
 
@@ -99,6 +124,7 @@ export function WeatherMapView({
         title: l.name,
         colors: l.isDefault ? MINE_DEFAULT : undefined,
         z: l.isDefault ? 1 : 0,
+        weatherKey: weatherKeyOf(l.latitude, l.longitude),
       }));
     if (view === "traders")
       return traderRows.map((l, i) => ({
@@ -108,6 +134,7 @@ export function WeatherMapView({
         title: `${l.traderName} (${SIDE_LABELS[l.side]})`,
         colors: SIDE_COLORS[l.side],
         z: 0,
+        weatherKey: weatherKeyOf(l.latitude, l.longitude),
       }));
     return marketRows.map((l, i) => ({
       key: `m${i}`,
@@ -127,6 +154,24 @@ export function WeatherMapView({
     const p = points.find((x) => x.key === selected);
     return p ? { key: selected, points: [p] } : null;
   }, [selected, districts, points]);
+
+  const w = weather[view];
+  const weatherPoints = w.status === "ready" ? w.data.points : [];
+  const weatherByKey = useMemo(() => new globalThis.Map(weatherPoints.map((p) => [p.key, p])), [weatherPoints]);
+  // The picker offers Now plus whatever days Google returned (up to 10), taken from the first place that has them.
+  const forecastDays = useMemo(() => weatherPoints.find((p) => p.days.length)?.days.map((d) => d.date) ?? [], [weatherPoints]);
+  const forecastOptions = useMemo(
+    () => [{ label: "Now", value: "now" }, ...forecastDays.map((d, i) => ({ label: dayLabel(d, i), value: d }))],
+    [forecastDays],
+  );
+  // A day the current view doesn't have (yet) shows as Now.
+  const shownForecast: Forecast = forecast === "now" || forecastDays.includes(forecast) ? forecast : "now";
+  const dark = theme === "dark";
+  const readingFor = (key: string | undefined) => {
+    const wp = key ? weatherByKey.get(key) : undefined;
+    return wp ? readingOf(wp, shownForecast, dark) : null;
+  };
+  const weatherSetupMissing = w.status === "error" && /GOOGLE_WEATHER_API_KEY/.test(w.message ?? "") && !/refused/.test(w.message ?? "");
 
   const switchView = (v: View) => {
     setView(v);
@@ -157,6 +202,14 @@ export function WeatherMapView({
           severity="error"
           className="w-full justify-content-start"
           text={`Couldn't load ${view === "traders" ? "your traders' locations" : "the market's locations"}. Switch views to try again.`}
+        />
+      )}
+
+      {w.status === "error" && (
+        <Message
+          severity={weatherSetupMissing ? "info" : "warn"}
+          className="w-full justify-content-start"
+          text={weatherSetupMissing ? "Weather isn't set up yet: add GOOGLE_WEATHER_API_KEY to the .env file. The map still works." : w.message || "Couldn't load the weather. Switch views to try again."}
         />
       )}
 
@@ -197,6 +250,28 @@ export function WeatherMapView({
           )}
         </div>
 
+        {(w.status === "loading" || forecastDays.length > 0) && (
+          <div className="weather-forecast flex align-items-center gap-2 mb-3">
+            <span className="text-sm font-medium flex-shrink-0">
+              <i className="pi pi-cloud mr-2" aria-hidden />
+              Weather
+            </span>
+            {w.status === "loading" ? (
+              <ProgressSpinner style={{ width: "1.25rem", height: "1.25rem" }} strokeWidth="5" aria-label="Loading the weather" />
+            ) : (
+              <div className="weather-forecast-options">
+                <SelectButton
+                  value={shownForecast}
+                  options={forecastOptions}
+                  allowEmpty={false}
+                  onChange={(e) => setForecast(e.value as Forecast)}
+                  aria-label="Show the weather for"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         <div className={`location-split weather-split ${apiKey ? "" : "location-split-no-map"} ${showList ? "" : "weather-split-collapsed"}`}>
           <div ref={listRef} id="weather-location-list" className="location-list" hidden={!showList}>
             {loading ? (
@@ -220,6 +295,7 @@ export function WeatherMapView({
                         </span>
                         <small className="line-height-3">{l.address}</small>
                       </span>
+                      <WeatherBadge reading={readingFor(weatherKeyOf(l.latitude, l.longitude))} />
                     </Row>
                   ))}
                 </ul>
@@ -243,6 +319,7 @@ export function WeatherMapView({
                         </span>
                         <small className="text-color-secondary">{place(l)}</small>
                       </span>
+                      <WeatherBadge reading={readingFor(weatherKeyOf(l.latitude, l.longitude))} />
                     </Row>
                   ))}
                 </ul>
@@ -264,6 +341,7 @@ export function WeatherMapView({
                         {d.buyers} buyer{d.buyers === 1 ? "" : "s"} · {d.sellers} seller{d.sellers === 1 ? "" : "s"}
                       </small>
                     </span>
+                    <WeatherBadge reading={readingFor(`district:${d.district}`)} />
                   </Row>
                 ))}
               </ul>
@@ -284,23 +362,52 @@ export function WeatherMapView({
                 {points.map((p) => {
                   const isSelected = focus?.points.length === 1 && focus.key === p.key;
                   const colors = isSelected ? SELECTED : p.colors;
+                  const reading = readingFor(p.weatherKey);
                   return (
                     <AdvancedMarker
                       key={p.key}
                       position={{ lat: p.lat, lng: p.lng }}
-                      title={p.title}
+                      title={reading ? `${p.title}: ${reading.title}` : p.title}
                       onClick={view === "market" ? undefined : () => setSelected(p.key)}
-                      zIndex={isSelected ? 2 : p.z}
+                      zIndex={isSelected ? 3 : p.z}
                     >
-                      <Pin background={colors?.background} borderColor={colors?.border} glyphColor="#fff" scale={isSelected ? 1.2 : view === "market" ? 0.8 : 1} />
+                      {reading ? (
+                        <WeatherChip reading={reading} border={colors?.border ?? DEFAULT_PIN.border} selected={isSelected} />
+                      ) : (
+                        <Pin background={colors?.background} borderColor={colors?.border} glyphColor="#fff" scale={isSelected ? 1.2 : view === "market" ? 0.8 : 1} />
+                      )}
                     </AdvancedMarker>
                   );
                 })}
+                {/* Market: one weather chip per district, at the centre of its locations. */}
+                {view === "market" &&
+                  weatherPoints.map((wp) => {
+                    const reading = readingOf(wp, shownForecast, dark);
+                    if (!reading) return null;
+                    const id = `d:${wp.label}`;
+                    return (
+                      <AdvancedMarker
+                        key={wp.key}
+                        position={{ lat: wp.latitude, lng: wp.longitude }}
+                        title={`${wp.label}: ${reading.title}`}
+                        onClick={() => setSelected(id)}
+                        zIndex={selected === id ? 3 : 2}
+                      >
+                        <WeatherChip reading={reading} label={wp.label} border={selected === id ? SELECTED.border : "#52525c"} selected={selected === id} />
+                      </AdvancedMarker>
+                    );
+                  })}
                 <FitToPoints points={points} focus={focus} />
               </Map>
             </div>
           )}
         </div>
+        {w.status === "ready" && weatherPoints.length > 0 && (
+          <small className="block mt-2 text-color-secondary">
+            Weather by Google · updated {new Date(w.data.fetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            {view === "market" && " · one forecast per district"}
+          </small>
+        )}
       </SectionCard>
     </div>
   );
@@ -400,4 +507,80 @@ function fit(map: google.maps.Map, points: Point[], emptyZoom: number, singleZoo
     points.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
     map.fitBounds(bounds, 48);
   }
+}
+
+/** Google Maps' default pin colours, for chips on pins that have no colour of their own. */
+const DEFAULT_PIN = { background: "#ea4335", border: "#b31412" };
+
+interface Reading {
+  icon: string | null;
+  /** Short text on the chip: "29°" now, "31° / 24°" for a day. */
+  temp: string;
+  rain: number | null;
+  /** Tooltip: description, temperatures, rain, wind. */
+  title: string;
+}
+
+const deg = (n: number | null) => (n === null ? "–" : `${Math.round(n)}°`);
+
+/** What a place's weather looks like for the chosen time; null when Google had nothing for it. */
+function readingOf(wp: WeatherPoint, forecast: Forecast, dark: boolean): Reading | null {
+  const icon = (uri: string | null) => (uri ? `${uri}${dark ? "_dark" : ""}.svg` : null);
+  if (forecast === "now") {
+    const n = wp.now;
+    if (!n) return null;
+    const parts = [
+      n.description,
+      n.temperature !== null && `${deg(n.temperature)}C${n.feelsLike !== null ? ` (feels ${deg(n.feelsLike)})` : ""}`,
+      n.rainChance !== null && `${n.rainChance}% chance of rain`,
+      n.humidity !== null && `${n.humidity}% humidity`,
+      n.windKph !== null && `wind ${Math.round(n.windKph)} km/h`,
+    ];
+    return { icon: icon(n.iconUri), temp: deg(n.temperature), rain: n.rainChance, title: parts.filter(Boolean).join(" · ") };
+  }
+  const d = wp.days.find((x) => x.date === forecast);
+  if (!d) return null;
+  const parts = [
+    d.description,
+    `${deg(d.maxTemp)} / ${deg(d.minTemp)}`,
+    d.rainChance !== null && `${d.rainChance}% chance of rain${d.rainMm ? ` (${d.rainMm} mm)` : ""}`,
+    d.windKph !== null && `wind up to ${Math.round(d.windKph)} km/h`,
+  ];
+  return { icon: icon(d.iconUri), temp: `${deg(d.maxTemp)} / ${deg(d.minTemp)}`, rain: d.rainChance, title: parts.filter(Boolean).join(" · ") };
+}
+
+/** "Today", "Tomorrow", then "Tue 8". Dates are the location's local dates, so they're read without a time zone shift. */
+function dayLabel(date: string, index: number): string {
+  if (index === 0) return "Today";
+  if (index === 1) return "Tomorrow";
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString([], { weekday: "short", day: "numeric" });
+}
+
+/** The weather marked on the map: icon and temperature in a pill whose border keeps the pin's colour. */
+function WeatherChip({ reading, border, label, selected }: { reading: Reading; border: string; label?: string; selected?: boolean }) {
+  return (
+    <span className={`weather-chip ${selected ? "weather-chip-selected" : ""}`} style={{ borderColor: border }}>
+      {reading.icon && <img src={reading.icon} alt="" width={22} height={22} />}
+      <span className="weather-chip-temp">{reading.temp}</span>
+      {label && <span className="weather-chip-label">{label}</span>}
+    </span>
+  );
+}
+
+/** The same weather, compact, on a list row. */
+function WeatherBadge({ reading }: { reading: Reading | null }) {
+  if (!reading) return null;
+  return (
+    <span className="weather-badge ml-auto flex align-items-center gap-1 flex-shrink-0 text-sm" title={reading.title}>
+      {reading.icon && <img src={reading.icon} alt="" width={20} height={20} />}
+      <span className="font-medium">{reading.temp}</span>
+      {reading.rain !== null && (
+        <span className="text-color-secondary">
+          <i className="pi pi-cloud text-xs mr-1" aria-hidden />
+          {reading.rain}%
+        </span>
+      )}
+    </span>
+  );
 }

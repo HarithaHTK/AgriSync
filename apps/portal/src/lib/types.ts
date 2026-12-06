@@ -1074,6 +1074,49 @@ export interface TraderLocation extends MarketLocation {
   traderName: string;
 }
 
+/** Current conditions from GET /api/weather (metric). `iconUri` has no extension: add ".svg" or "_dark.svg". */
+export interface WeatherNow {
+  condition: string | null;
+  description: string | null;
+  iconUri: string | null;
+  isDaytime: boolean | null;
+  temperature: number | null;
+  feelsLike: number | null;
+  humidity: number | null;
+  rainChance: number | null;
+  windKph: number | null;
+  windDirection: string | null;
+}
+
+/** One forecast day (local date YYYY-MM-DD). */
+export interface WeatherDay {
+  date: string;
+  condition: string | null;
+  description: string | null;
+  iconUri: string | null;
+  maxTemp: number | null;
+  minTemp: number | null;
+  rainChance: number | null;
+  rainMm: number | null;
+  humidity: number | null;
+  windKph: number | null;
+}
+
+/** Weather at one place: key is "lat,lng" rounded to 2 decimals (mine, traders) or "district:<name>" (market). */
+export interface WeatherPoint {
+  key: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  now: WeatherNow | null;
+  days: WeatherDay[];
+}
+
+export interface WeatherResponse {
+  fetchedAt: string;
+  points: WeatherPoint[];
+}
+
 export interface UserLocation {
   id: string;
   name: string;
