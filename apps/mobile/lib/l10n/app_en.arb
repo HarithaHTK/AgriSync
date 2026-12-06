@@ -1,47 +1,146 @@
 {
   "@@locale": "en",
   "appName": "AgriSync",
-  "@appName": { "description": "Product name. Don't translate." },
+  "@appName": {
+    "description": "Product name. Don't translate."
+  },
   "tryAgain": "Try again",
-  "@tryAgain": { "description": "Button that repeats a failed load." },
+  "@tryAgain": {
+    "description": "Button that repeats a failed load."
+  },
   "notNow": "Not now",
-  "@notNow": { "description": "Button that closes a confirmation without doing anything." },
+  "@notNow": {
+    "description": "Button that closes a confirmation without doing anything."
+  },
   "loading": "Loading",
-  "@loading": { "description": "Read by screen readers while a list loads." },
+  "@loading": {
+    "description": "Read by screen readers while a list loads."
+  },
   "chooseDate": "Choose a date",
-  "@chooseDate": { "description": "Shown in an empty date field." },
+  "@chooseDate": {
+    "description": "Shown in an empty date field."
+  },
   "optionalField": "{label} (optional)",
   "@optionalField": {
     "description": "Label of a field that can be left empty.",
-    "placeholders": { "label": { "type": "String" } }
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
   },
   "money": "Rs. {amount}",
   "@money": {
     "description": "An amount in Sri Lankan rupees, already formatted.",
-    "placeholders": { "amount": { "type": "String" } }
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "quantityWithUnit": "{quantity} {unit}",
   "@quantityWithUnit": {
     "description": "Such as 120 kg.",
-    "placeholders": { "quantity": { "type": "String" }, "unit": { "type": "String" } }
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "pricePerUnit": "{price} per {unit}",
   "@pricePerUnit": {
     "description": "Such as Rs. 90.00 per kg.",
-    "placeholders": { "price": { "type": "String" }, "unit": { "type": "String" } }
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "failureConnection": "Can't reach the server. Check your connection and try again.",
-  "@failureConnection": { "description": "No connection, or the server took too long." },
+  "@failureConnection": {
+    "description": "No connection, or the server took too long."
+  },
   "failureInvalid": "Check what you entered and try again.",
-  "@failureInvalid": { "description": "The server refused a form without saying why." },
+  "@failureInvalid": {
+    "description": "The server refused a form without saying why."
+  },
   "failureSignedOut": "Sign in to continue.",
-  "@failureSignedOut": { "description": "The session ended." },
+  "@failureSignedOut": {
+    "description": "The session ended."
+  },
   "failureNotAllowed": "You don't have access to this.",
-  "@failureNotAllowed": { "description": "The user's role or account may not see or do this." },
+  "@failureNotAllowed": {
+    "description": "The user's role or account may not see or do this."
+  },
   "failureNotFound": "This is no longer available.",
-  "@failureNotFound": { "description": "The item was deleted or never existed." },
+  "@failureNotFound": {
+    "description": "The item was deleted or never existed."
+  },
   "failureConflict": "This has changed. Check it and try again.",
-  "@failureConflict": { "description": "Someone else acted first, and the server didn't explain." },
+  "@failureConflict": {
+    "description": "Someone else acted first, and the server didn't explain."
+  },
   "failureServer": "Something went wrong. Try again.",
-  "@failureServer": { "description": "A fault on the server or in the app." }
+  "@failureServer": {
+    "description": "A fault on the server or in the app."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Button that closes a message."
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen."
+  },
+  "emailLabel": "Email",
+  "@emailLabel": {
+    "description": "Label of the email field."
+  },
+  "passwordLabel": "Password",
+  "@passwordLabel": {
+    "description": "Label of the password field."
+  },
+  "signInAction": "Sign in",
+  "@signInAction": {
+    "description": "Button that signs in."
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Tooltip of the button that shows the typed password."
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Tooltip of the button that hides the typed password."
+  },
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": {
+    "description": "Link under the password field."
+  },
+  "forgotPasswordTitle": "Forgot your password?",
+  "@forgotPasswordTitle": {
+    "description": "Title of the message shown by the link."
+  },
+  "forgotPasswordBody": "An AgriSync admin can reset it for you. Ask them, then sign in with the new password.",
+  "@forgotPasswordBody": {
+    "description": "Tells people how to get a new password. It must not name an email address or phone number."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that ends the session."
+  },
+  "signedInAs": "Signed in as {name}",
+  "@signedInAs": {
+    "description": "Shows who is signed in.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

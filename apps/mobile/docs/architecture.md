@@ -130,14 +130,20 @@ class OrdersRepository {
 
 ## Sign-in and session
 
-The backend currently accepts only the `agrisync_session` cookie. Roadmap task B1 adds bearer tokens; do it before the
-mobile sign-in.
+Sign-in sends `client: MOBILE`, so the backend returns a bearer token in the body instead of setting the portal's cookie
+(roadmap task B1). Mobile sessions last 30 days and the server renews them while the app is used.
 
-- Keep the token in `flutter_secure_storage`. Never log it or put it in ordinary preferences.
-- A dio interceptor adds `Authorization: Bearer <token>`.
-- On start: no token goes to `/login`; otherwise call `GET /api/auth/me`. A network failure is not a sign-out.
-- A 401 on any call clears the token and all cached user data, then goes to `/login`. The exception is the sign-in call
-  itself, where 401 means a wrong email or password: show the server's message.
+- **Where:** `core/auth/session_store.dart` keeps the token and the last user the server returned in
+  `flutter_secure_storage`. Never log the token or put it in ordinary preferences.
+- **Adding it to requests:** `AuthInterceptor` adds `Authorization: Bearer <token>`.
+- **On start:** no token goes to `/login`; otherwise `GET /api/auth/me`. A network failure or server fault is not a
+  sign-out: the app carries on as the saved user. With a token but no saved user and no connection, the start screen
+  offers a retry.
+- **A 401 on any call** clears the token and goes to `/login`, but only if that token is still the saved one, so a late
+  answer for an old session can't end a new one. The sign-in call itself is the exception: 401 means a wrong email or
+  password, and the screen shows the server's message.
+- **Signing out** tells the server, and clears the phone even if the server can't be reached.
+- `sessionProvider` (`core/auth/session_controller.dart`) holds the signed-in `User?`. The router redirects on it.
 
 ## Errors
 

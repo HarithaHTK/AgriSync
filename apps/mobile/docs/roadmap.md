@@ -30,7 +30,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   Sessions last 7 days with no renewal; propose a longer or renewing session for mobile. The MCP server already uses
   bearer tokens (`agsk_…`, `agso_…`) that may only read insights: they must not work as a mobile session.
   *Done when:* the portal works as before, and tests cover both ways of signing in.
-- [ ] **1.1 Sign in and session.** `feat/mobile-sign-in`
+- [x] **1.1 Sign in and session.** `feat/mobile-sign-in`
   Needs B1. Email and password. "Forgot password?" says an AgriSync admin can reset it, with no email address or phone
   number.
   *Done when:* the session survives a restart, a 401 returns to sign-in, and opening the app offline doesn't sign out.

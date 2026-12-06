@@ -65,4 +65,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failureServer => 'Something went wrong. Try again.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get signInAction => 'Sign in';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Forgot your password?';
+
+  @override
+  String get forgotPasswordBody =>
+      'An AgriSync admin can reset it for you. Ask them, then sign in with the new password.';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String signedInAs({required String name}) {
+    return 'Signed in as $name';
+  }
 }
