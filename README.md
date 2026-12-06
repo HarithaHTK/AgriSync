@@ -172,6 +172,19 @@ through the `/api` rewrite, so the cookie lives on the portal's origin.
 handler, and import `AuthModule` in its module; `@CurrentUser()` injects the user. The backend is the source of
 truth: the portal's page checks only decide where to redirect.
 
+## Google Maps (saved locations)
+
+Avatar menu → **Locations** lets every user save places on a Google Map: the map opens on their current position (browser geolocation), they drag the pin, click the map or search an address, name it, and save. One location is the default. Backend: `GET/POST /api/locations`, `PATCH/DELETE /api/locations/:id` (table `user_locations`).
+
+It runs on Google Maps Platform in your GCP project, through Google's official React library [`@vis.gl/react-google-maps`](https://visgl.github.io/react-google-maps/):
+
+1. In the [Cloud Console](https://console.cloud.google.com/google/maps-apis), pick the project (billing enabled) and enable **Maps JavaScript API**, **Places API (New)** (address search) and **Geocoding API** (address from the pin).
+2. **Keys & Credentials → Create credentials → API key.** Restrict it to **Websites** (`http://localhost:3000/*` and your production URLs) and to those three APIs.
+3. Optional: **Map management → Create Map ID** (JavaScript, vector) for your own map styling. Without one the portal uses Google's `DEMO_MAP_ID`.
+4. Put them in the root `.env`: `GOOGLE_MAPS_API_KEY=…` and optionally `GOOGLE_MAPS_MAP_ID=…`. Restart the portal after changing them (they are read at runtime, so no rebuild is needed).
+
+The key is a browser key, so it is visible in the page by design; the referrer and API restrictions are what protect it. Without a key the Locations page still lists, deletes and re-defaults saved locations and explains what's missing.
+
 ## Health check: `GET /api/health`
 
 If the portal shows **"All systems operational"**, then:

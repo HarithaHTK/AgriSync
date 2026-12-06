@@ -9,7 +9,7 @@ import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, PROFILE_HREF } from "@/lib/nav";
+import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
 
@@ -245,7 +245,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
 
 /**
  * Avatar (green ring) opening the profile panel from the design: user header with role badge,
- * a Profile link, Dark Mode switch, and Logout.
+ * Profile and Locations links, Dark Mode switch, and Logout.
  */
 function UserMenu({ user }: { user: User }) {
   const router = useRouter();
@@ -303,6 +303,15 @@ function UserMenu({ user }: { user: User }) {
         >
           <i className="pi pi-user text-color-secondary" aria-hidden />
           <span className="flex-1">Profile</span>
+          <i className="pi pi-angle-right text-color-secondary" aria-hidden />
+        </Link>
+        <Link
+          href={LOCATIONS_HREF[user.role]}
+          className="app-user-panel-row app-user-panel-link flex align-items-center gap-3 no-underline"
+          onClick={() => panel.current?.hide()}
+        >
+          <i className="pi pi-map-marker text-color-secondary" aria-hidden />
+          <span className="flex-1">Locations</span>
           <i className="pi pi-angle-right text-color-secondary" aria-hidden />
         </Link>
 

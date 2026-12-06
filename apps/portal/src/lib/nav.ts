@@ -130,3 +130,11 @@ export const PROFILE_HREF: Record<Role, string> = {
   SELLER: "/seller/profile",
   SUPPLIER: "/supplier/profile",
 };
+
+/** Each portal's saved-locations page, opened from the avatar menu. */
+export const LOCATIONS_HREF: Record<Role, string> = {
+  ADMIN: "/admin/locations",
+  BUYER: "/dashboard/locations",
+  SELLER: "/seller/locations",
+  SUPPLIER: "/supplier/locations",
+};

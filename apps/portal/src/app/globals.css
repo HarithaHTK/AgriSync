@@ -292,3 +292,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .split-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex-shrink: 0; }
 .money-compare { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; border: 1px solid var(--ds-border); border-radius: 8px; }
 .week-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border: 1px solid var(--ds-border); border-radius: 999px; font-size: .875rem; white-space: nowrap; }
+
+/* Saved locations (Google Maps) */
+.location-map { width: 100%; border: 1px solid var(--ds-border); border-radius: 10px; overflow: hidden; }
+.location-map-overview { height: 18rem; }
+.location-map-picker { height: 22rem; }
+@media (max-width: 640px) { .location-map-picker { height: 16rem; } }
+.location-search { width: 100%; color-scheme: light dark; }
+.location-row { padding: .75rem; border: 1px solid var(--ds-border); border-radius: 8px; }
+.location-row-selected { border-color: var(--primary-color); }
+.location-row-main { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }

@@ -239,6 +239,112 @@ paths:
       summary: Delete a user (admin only)
       tags:
         - admin
+  /api/locations:
+    get:
+      description: Default first, then by name.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserLocation'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Your saved locations
+      tags:
+        - locations
+    post:
+      description: >-
+        Your first location becomes your default. Saving with `isDefault: true` moves the default
+        here.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLocationRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocation'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Save a location
+      tags:
+        - locations
+  /api/locations/{id}:
+    patch:
+      description: >-
+        `isDefault: true` makes it your default. The default moves only by choosing another one, so
+        `false` on it is ignored.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLocationRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocation'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such location of yours.
+      security:
+        - agrisync_session: []
+      summary: Edit a location
+      tags:
+        - locations
+    delete:
+      description: Deleting your default makes your oldest remaining location the default.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such location of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete a location
+      tags:
+        - locations
   /api/consumption:
     get:
       description: >-
@@ -4002,6 +4108,109 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    UserLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Home farm
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla, Sri Lanka
+        latitude:
+          type: number
+          example: 7.8731
+        longitude:
+          type: number
+          example: 80.7718
+        placeId:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      description: A place you saved.
+      required:
+        - id
+        - name
+        - address
+        - latitude
+        - longitude
+        - placeId
+        - isDefault
+        - createdAt
+        - updatedAt
+    CreateLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Home farm
+          maxLength: 100
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla, Sri Lanka
+          maxLength: 300
+        latitude:
+          type: number
+          example: 7.8731
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          example: 80.7718
+          minimum: -180
+          maximum: 180
+        placeId:
+          type: string
+          description: Google Maps place id, when the address came from Places or the geocoder.
+          nullable: true
+        isDefault:
+          type: boolean
+          description: Make this your default location. Your first location is the default automatically.
+      description: A place to save, pinned on the map.
+      required:
+        - name
+        - address
+        - latitude
+        - longitude
+    UpdateLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Home farm
+          maxLength: 100
+        address:
+          type: string
+          example: 12 Temple Rd, Dambulla, Sri Lanka
+          maxLength: 300
+        latitude:
+          type: number
+          example: 7.8731
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          example: 80.7718
+          minimum: -180
+          maximum: 180
+        placeId:
+          type: string
+          description: Google Maps place id, when the address came from Places or the geocoder.
+          nullable: true
+        isDefault:
+          type: boolean
+          description: Make this your default location. Your first location is the default automatically.
+      description: Fields to change; omitted fields stay as they are.
     ConsumptionPeriod:
       type: string
       enum:

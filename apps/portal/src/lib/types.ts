@@ -1052,3 +1052,16 @@ export interface ProducePlan {
   createdAt: string;
   updatedAt: string;
 }
+
+/** A place the user saved on the map. Exactly one is the default once they have any. */
+export interface UserLocation {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  placeId: string | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

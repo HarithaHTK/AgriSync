@@ -61,6 +61,7 @@ model User {
   tradeRequests      TradeRequest[]
   traderOf           Trader[]            @relation("TraderOf")
   producePlans       ProducePlan[]
+  locations          UserLocation[]
 
   @@map("users")
 }
@@ -925,4 +926,23 @@ model ProducePlan {
   @@index([userId, status])
   @@index([productId])
   @@map("produce_plans")
+}
+
+/// A place a user saved on the map (farm, shop, warehouse…). At most one per user is the default; the service keeps that true.
+model UserLocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  /// Google Maps place id, when the address came from Places search or the geocoder.
+  placeId   String?  @map("place_id")
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("user_locations")
 }
