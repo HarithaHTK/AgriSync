@@ -1,0 +1,123 @@
+# Roadmap
+
+Work from top to bottom. Each task is meant for one agent session and one pull request. Tick it when it meets "A task is
+done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follows each title.
+
+## 0. Foundation
+
+- [ ] **0.1 Project setup.** `feat/mobile-setup`
+  Add the packages and folders from `architecture.md`, stricter lints (strict casts, strict raw types), localization,
+  and `API_BASE_URL`. Remove the counter demo.
+  *Done when:* the app opens on a blank themed screen.
+- [ ] **0.2 Theme.** `feat/mobile-theme`
+  All tokens from `design-system.md`, light and dark.
+  *Done when:* no colour or size is set outside `core/theme/`, and a test checks the contrast of each text pair.
+- [ ] **0.3 Shared widgets.** `feat/mobile-shared-widgets`
+  Main button with a busy state, status chip, list row, label and value pair, empty state, error with retry, loading
+  rows, quantity field, date field, confirm sheet. Add a debug-only gallery screen showing them all.
+  *Done when:* **the owner has approved gallery screenshots in light and dark.** Don't start feature screens before
+  this.
+- [ ] **0.4 API client.** `feat/mobile-api-client`
+  Generator config, generated code, dio setup, `AppFailure`, formatting helpers.
+  *Done when:* tests cover every row of the error table, and both string and list messages.
+
+## 1. Account
+
+- [ ] **B1 Bearer tokens.** `feat/api-bearer-tokens`
+  Let `AuthGuard` accept `Authorization: Bearer` as well as the cookie, and give the app its token at sign-in and
+  registration without exposing it in the portal's responses. Sign-out and change password must work with either.
+  Sessions last 7 days with no renewal; propose a longer or renewing session for mobile.
+  *Done when:* the portal works as before, and tests cover both ways of signing in.
+- [ ] **1.1 Sign in and session.** `feat/mobile-sign-in`
+  Needs B1. Email and password. "Forgot password?" says to contact the AgriSync admin. *Owner:* give the contact
+  details to show.
+  *Done when:* the session survives a restart, a 401 returns to sign-in, and opening the app offline doesn't sign out.
+- [ ] **1.2 Register.** `feat/mobile-register`
+  Name, email, password, and buyer, seller or supplier, each explained in one line.
+- [ ] **1.3 Role tabs, More and Profile.** `feat/mobile-role-tabs`
+  Tabs from `product-scope.md`. Admins see the web portal message.
+
+## 2. Supplier can sell
+
+The first version worth putting in a farmer's hands.
+
+- [ ] **2.1 Market: needs.** `feat/mobile-market-needs`
+  List, search by product, detail, send a supply request.
+- [ ] **2.2 My requests.** `feat/mobile-my-requests`
+  Both kinds of request in one list, with withdraw.
+- [ ] **2.3 My produce.** `feat/mobile-my-produce`
+  List, add a crop, update its status, record a harvest.
+  *Done when:* a short harvest asks for confirmation before sending `confirmShortfall`.
+- [ ] **2.4 My offers.** `feat/mobile-my-offers`
+  Sell a crop before harvest; edit and close offers.
+- [ ] **2.5 Requests received.** `feat/mobile-requests-received`
+  Accept and reject for both kinds of request.
+  *Done when:* a request someone else already handled shows the server's message and refreshes.
+- [ ] **2.6 My stocks.** `feat/mobile-my-stocks`
+  Lots, inspect, sell from a lot, discard. Find a lot by typing its code.
+- [ ] **2.7 Orders.** `feat/mobile-orders`
+  List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.
+- [ ] **2.8 Home.** `feat/mobile-home`
+  The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
+- [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
+  going on.
+
+## 3. Seller can source
+
+- [ ] **3.1 Market: produce.** `feat/mobile-market-produce`
+  Stock and upcoming harvests; request part of an offer for an order or for stock.
+- [ ] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
+  Progress, add a supplier piece, ask the market for the rest.
+- [ ] **3.3 Receiving.** `feat/mobile-receiving`
+  Incoming supply, into stock or straight to an order.
+
+## 4. Buyer can buy
+
+- [ ] **4.1 Demands.** `feat/mobile-demands`
+  Create, choose who sees it, publish, follow progress.
+- [ ] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
+  Adds the buyer's path to 3.1.
+- [ ] **4.3 Receive and inspect.** `feat/mobile-buyer-receiving`
+  Mark as supplied, then go straight to inspecting the new lot.
+
+## 5. Ready for daily use
+
+- [ ] **B2 Notifications API.** `feat/api-notifications`
+  Device registration, stored notifications, inbox endpoints, sending through Firebase. Write a spec first. Events:
+  request received, accepted or rejected; order or piece cancelled; crop failed or short.
+  *Owner:* create the Firebase project.
+- [ ] **5.1 Notifications.** `feat/mobile-notifications`
+  Push and inbox. Tapping one opens the right screen. Ask for permission after the first request is sent, not at first
+  launch. Needs B2.
+- [ ] **B3 Paging.** `feat/api-paging`
+  Optional paging on feed, offers, orders, lots, requests and demands. Without the new parameters the response stays
+  the same, so the portal keeps working.
+- [ ] **5.2 Offline viewing.** `feat/mobile-offline-viewing`
+  Saved copies of the main lists, as in `architecture.md`.
+- [ ] **B4 Safe repeats.** `feat/api-idempotency`
+  An idempotency key on calls that create or accept something, and a fix for OUT-02 (duplicate requests) in
+  `docs/qa/bug-report.md`.
+- [ ] **B5 Date checks on the server.** `fix/api-date-checks`
+  Fixes OUT-04, so the app doesn't need its own rules.
+- [ ] **5.3 Locations.** `feat/mobile-locations`
+  Save a place using the phone's position. *Owner:* Google Maps key restricted to the app.
+
+## 6. Release on Android
+
+- [ ] **B6 Account deletion.** `feat/api-account-deletion`
+  Users can't delete their own account today, and Google Play requires it for apps that offer sign-up. Refuse while
+  the person has an order, as seller or as buyer, that isn't delivered or cancelled, and list what is open. Write a
+  spec first: deleting must not remove records other people rely on.
+- [ ] **6.1 Delete account screen.** `feat/mobile-delete-account`
+  In Profile, with the open orders listed when it's refused. Needs B6.
+- [ ] **B7 Minimum app version.** `feat/api-min-app-version`
+  An endpoint that lets old versions ask the user to update.
+- [ ] **6.2 Release build.** `chore/mobile-release`
+  Icon, name, signing, HTTPS address, privacy policy, crash reporting.
+  *Owner:* confirm the app id. It is `com.agrisync.agrisync` and can't change once published.
+
+## When someone needs it
+
+- [ ] **Scan lot codes.** `feat/mobile-scan-lots`
+  Add a QR code to the portal's printed label and a scanner to My stocks. Do this only once people are known to print
+  and use the labels. Until then, they type the code (2.6).

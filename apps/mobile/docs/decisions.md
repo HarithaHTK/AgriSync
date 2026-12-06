@@ -1,0 +1,26 @@
+# Decisions
+
+Newest at the bottom. To change one, add a new entry that replaces it. **Owner** means the product owner confirmed it;
+**Proposed** means it is the working default and can be challenged.
+
+| # | Date | Decision | Why | Status |
+|---|---|---|---|---|
+| M1 | 2026-12-06 | One app for all three roles; suppliers and sellers first | Most screens are shared, and they work away from a desk | Owner |
+| M2 | 2026-12-06 | Android first, iOS later from the same code | Most likely phone for the first users | Owner |
+| M3 | 2026-12-06 | English at launch, all text in ARB files | Sinhala and Tamil can be added without rework | Owner |
+| M4 | 2026-12-06 | Offline viewing only; every action needs a connection | The server checks quantities and locks records when people act | Owner |
+| M5 | 2026-12-06 | Push notifications in the first release | Requests and cancellations are urgent, and nothing alerts people today | Owner |
+| M6 | 2026-12-06 | Mobile work may change the backend, with additive changes only | The portal uses the same API | Owner |
+| M7 | 2026-12-06 | One shared login per buyer organisation | Several users per organisation needs a data-model change | Owner |
+| M8 | 2026-12-06 | No photos and no payments in the first release | The backend has no file storage or payment records | Owner |
+| M9 | 2026-12-06 | Primary colour is green from the logo, darkened to `#347614` | Brand; the exact logo green is too light behind white text | Owner (green), Proposed (shade) |
+| M10 | 2026-12-06 | Light and dark themes, following the phone | Cheap now, costly to add later | Owner |
+| M11 | 2026-12-06 | No CI; `tool/check.sh` is run locally before every commit | Owner's preference | Owner |
+| M12 | 2026-12-06 | Plain interface: no gradients, emojis or decoration; short flows | Owner's direction; suits the users | Owner |
+| M13 | 2026-12-06 | Riverpod, go_router, and a client generated from OpenAPI | Little boilerplate, and agents can't invent API fields | Proposed |
+| M14 | 2026-12-06 | No domain layer in the app | The backend holds the rules | Proposed |
+| M15 | 2026-12-06 | The phone's own font | Familiar, no download, covers Sinhala and Tamil | Proposed |
+| M16 | 2026-12-06 | Sign in with email and password only; no phone number sign-in in the first release | The users have email | Owner |
+| M17 | 2026-12-06 | An admin resets forgotten passwords; no self-service reset in the first release | Already works on the web portal | Owner |
+| M18 | 2026-12-06 | An account can't be deleted until its orders are delivered or cancelled | Other people depend on open orders | Owner |
+| M19 | 2026-12-06 | One branch and one pull request per roadmap task | Owner asked for clear branches | Owner |

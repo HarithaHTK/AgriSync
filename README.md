@@ -7,6 +7,7 @@ pnpm-workspaces monorepo:
 | `apps/backend` | NestJS API (`BACKEND_PORT`, default 3001), Prisma ORM |
 | `apps/backend/prisma` | `schema.prisma` + SQL migrations (source of truth for the DB schema) |
 | `apps/portal`  | Next.js (App Router) frontend (`PORTAL_PORT`, default 3000): **only renders data** |
+| `apps/mobile`  | Flutter app (Android first); see `apps/mobile/README.md` |
 | `docs/openapi.yaml` | API contract, generated from the backend code (`pnpm openapi`) |
 | `docker-compose.yml` | PostgreSQL 16 container |
 
