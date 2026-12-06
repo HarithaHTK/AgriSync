@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import type {
   AuthResponseDto,
   ChangePasswordDto,
+  ClientType,
   LoginDto,
   RegisterDto,
   UpdateProfileDto,
@@ -45,6 +46,8 @@ export const homeFor = (role: User["role"]) => HOMES[role];
 export interface IssuedSession {
   token: string;
   expiresAt: Date;
+  /** True when the token goes in the response body (mobile) instead of a cookie (portal). */
+  inBody: boolean;
   response: AuthResponseDto;
 }
 
@@ -78,7 +81,7 @@ export class AuthService {
         }
         return created;
       });
-      return this.issueSession(user);
+      return this.issueSession(user, dto.client);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
         throw new ConflictException("An account with this email already exists.");
@@ -91,7 +94,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     const ok = await verifyPassword(dto.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) throw new UnauthorizedException("Invalid email or password.");
-    return this.issueSession(user);
+    return this.issueSession(user, dto.client);
   }
 
   async logout(token: string | undefined): Promise<void> {
@@ -136,8 +139,11 @@ export class AuthService {
     }
   }
 
-  /** Returns the user for a valid, unexpired session token, or null. */
-  async userForToken(token: string | undefined): Promise<User | null> {
+  /**
+   * Returns the user for a valid, unexpired session token, or null. With `renew` (bearer tokens), a session in the
+   * second half of its mobile lifetime is extended to a full one.
+   */
+  async userForToken(token: string | undefined, renew = false): Promise<User | null> {
     if (!token) return null;
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
@@ -148,18 +154,30 @@ export class AuthService {
       await this.prisma.session.delete({ where: { id: session.id } }).catch(() => {});
       return null;
     }
+    if (renew) {
+      const ttlMs = this.config.get("auth.mobileSessionTtlHours", { infer: true }) * 3600_000;
+      if (session.expiresAt.getTime() - Date.now() < ttlMs / 2) {
+        await this.prisma.session
+          .update({ where: { id: session.id }, data: { expiresAt: new Date(Date.now() + ttlMs) } })
+          .catch(() => {});
+      }
+    }
     return session.user;
   }
 
-  private async issueSession(user: User): Promise<IssuedSession> {
+  private async issueSession(user: User, client?: ClientType): Promise<IssuedSession> {
+    const inBody = client === "MOBILE";
     const token = randomBytes(32).toString("base64url");
-    const ttlMs = this.config.get("auth.sessionTtlHours", { infer: true }) * 3600_000;
+    const hours = this.config.get(inBody ? "auth.mobileSessionTtlHours" : "auth.sessionTtlHours", { infer: true });
+    const ttlMs = hours * 3600_000;
     const expiresAt = new Date(Date.now() + ttlMs);
     await this.prisma.$transaction([
       // Opportunistic cleanup of this user's expired sessions.
       this.prisma.session.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } }),
       this.prisma.session.create({ data: { tokenHash: hashToken(token), userId: user.id, expiresAt } }),
     ]);
-    return { token, expiresAt, response: { user: toUserDto(user), redirectTo: homeFor(user.role) } };
+    const response: AuthResponseDto = { user: toUserDto(user), redirectTo: homeFor(user.role) };
+    if (inBody) Object.assign(response, { token, expiresAt: expiresAt.toISOString() });
+    return { token, expiresAt, inBody, response };
   }
 }

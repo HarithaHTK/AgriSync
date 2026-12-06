@@ -172,6 +172,10 @@ so changing `ADMIN_PASSWORD` later has no effect; set it before the first start.
 **Sessions**: login sets an httpOnly `agrisync_session` cookie holding a random token; only its SHA-256 is stored
 (`sessions` table), so logout revokes it server-side. Passwords are hashed with scrypt. The portal calls the backend
 through the `/api` rewrite, so the cookie lives on the portal's origin.
+The mobile app signs in with `client: "MOBILE"` in the login or register body. It gets the token in the response
+(`token`, `expiresAt`) and no cookie, then sends `Authorization: Bearer <token>`. The same `AuthGuard` accepts either.
+Mobile sessions last 30 days (`MOBILE_SESSION_TTL_HOURS`) and renew: a request in the second half of the lifetime
+extends it to a full one. MCP tokens (`agsk_…`, `agso_…`) live in other tables and are not sessions.
 
 **Protecting endpoints**: add `@UseGuards(AuthGuard)` (signed in) plus `@Roles("ADMIN")` (role) to a controller or
 handler, and import `AuthModule` in its module; `@CurrentUser()` injects the user. The backend is the source of

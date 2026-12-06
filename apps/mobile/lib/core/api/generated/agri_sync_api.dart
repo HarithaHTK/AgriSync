@@ -5,6 +5,7 @@ import 'package:dio/dio.dart' as transport;
 import 'exports.dart'
     as clients
     show
+        AssistantClient,
         AuthClient,
         ConsumptionClient,
         FeedClient,
@@ -39,6 +40,9 @@ final class AgriSyncApi {
   AgriSyncApi(this._client);
   final transport.Dio _client;
 
+  late final clients.AssistantClient assistant = clients.AssistantClient(
+    _client,
+  );
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.ConsumptionClient consumption = clients.ConsumptionClient(
     _client,
