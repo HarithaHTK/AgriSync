@@ -11,4 +11,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appName => 'AgriSync';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get loading => 'Loading';
+
+  @override
+  String get chooseDate => 'Choose a date';
+
+  @override
+  String optionalField({required String label}) {
+    return '$label (optional)';
+  }
 }

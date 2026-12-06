@@ -1,5 +1,18 @@
 {
   "@@locale": "en",
   "appName": "AgriSync",
-  "@appName": { "description": "Product name. Don't translate." }
+  "@appName": { "description": "Product name. Don't translate." },
+  "tryAgain": "Try again",
+  "@tryAgain": { "description": "Button that repeats a failed load." },
+  "notNow": "Not now",
+  "@notNow": { "description": "Button that closes a confirmation without doing anything." },
+  "loading": "Loading",
+  "@loading": { "description": "Read by screen readers while a list loads." },
+  "chooseDate": "Choose a date",
+  "@chooseDate": { "description": "Shown in an empty date field." },
+  "optionalField": "{label} (optional)",
+  "@optionalField": {
+    "description": "Label of a field that can be left empty.",
+    "placeholders": { "label": { "type": "String" } }
+  }
 }

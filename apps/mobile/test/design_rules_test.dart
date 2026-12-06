@@ -52,7 +52,7 @@ void main() {
   forbid(
     'spacing and corners come from the theme',
     RegExp(
-      r'EdgeInsets\.\w+\([^)]*\b[1-9]|SizedBox\((height|width): [1-9]|circular\([1-9]',
+      r'EdgeInsets(Directional)?\.\w+\([^)]*\b[1-9]|SizedBox\((height|width): [1-9]|circular\([1-9]',
     ),
     except: theme,
   );

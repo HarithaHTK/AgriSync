@@ -55,7 +55,7 @@ Status colours, as background / text:
 | `warning` | `#FEF3C7` / `#92400E` | `#451A03` / `#FCD34D` |
 | `danger` | `#FEE2E2` / `#991B1B` | `#450A0A` / `#FCA5A5` |
 | `info` | `#DBEAFE` / `#1E40AF` | `#172554` / `#93C5FD` |
-| `neutral` | `#F4F4F5` / `#3F3F46` | `#27272A` / `#D4D4D8` |
+| `neutral` | `#E4E4E7` / `#3F3F46` | `#27272A` / `#D4D4D8` |
 
 **Keeping buttons and success apart:** both are green, so solid green always means "tap here". Success only ever appears
 as a pale chip with a text label.

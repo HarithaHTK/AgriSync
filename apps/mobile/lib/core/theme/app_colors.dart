@@ -50,7 +50,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: ToneColors(background: Color(0xFFFEF3C7), text: Color(0xFF92400E)),
     danger: ToneColors(background: Color(0xFFFEE2E2), text: Color(0xFF991B1B)),
     info: ToneColors(background: Color(0xFFDBEAFE), text: Color(0xFF1E40AF)),
-    neutral: ToneColors(background: Color(0xFFF4F4F5), text: Color(0xFF3F3F46)),
+    neutral: ToneColors(background: Color(0xFFE4E4E7), text: Color(0xFF3F3F46)),
   );
 
   static const dark = AppColors(

@@ -62,7 +62,10 @@ The API must be running (`pnpm dev` at the repo root). Demo sign-ins are in the 
 - [ ] Docs are updated if behaviour or a decision changed, and the task is ticked in `docs/roadmap.md`.
 
 Screenshots: `adb exec-out screencap -p > shot.png` (Android) or `xcrun simctl io booted screenshot shot.png` (iOS).
-Don't commit them.
+Don't commit them. To open one screen of an installed debug build directly:
+`adb shell am start -n com.agrisync.agrisync/.MainActivity --es route /gallery/list` (stop the app first).
+
+`/gallery` shows every shared widget in debug builds. Add new ones to it; a test opens each page at 200% text.
 
 ## Stop and ask the owner when
 

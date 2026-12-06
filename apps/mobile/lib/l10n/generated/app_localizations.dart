@@ -99,6 +99,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AgriSync'**
   String get appName;
+
+  /// Button that repeats a failed load.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// Button that closes a confirmation without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// Read by screen readers while a list loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// Shown in an empty date field.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get chooseDate;
+
+  /// Label of a field that can be left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (optional)'**
+  String optionalField({required String label});
 }
 
 class _AppLocalizationsDelegate

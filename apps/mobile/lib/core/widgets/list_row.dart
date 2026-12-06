@@ -1,0 +1,66 @@
+import 'package:agrisync/core/theme/app_colors.dart';
+import 'package:agrisync/core/theme/app_sizes.dart';
+import 'package:agrisync/core/theme/app_text.dart';
+import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// One item in a list: a heading, up to two muted lines and a status. The whole
+/// row opens the item. Put a [Divider] between rows.
+class ListRow extends StatelessWidget {
+  const ListRow({
+    required this.title,
+    required this.onTap,
+    this.lines = const [],
+    this.status,
+    super.key,
+  }) : assert(lines.length <= 2, 'Show the rest on the detail screen.');
+
+  final String title;
+  final List<String> lines;
+  final StatusChip? status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.touch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.screen,
+              vertical: Space.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The status moves below a title that needs the whole width.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  children: [
+                    Text(title, style: AppText.heading),
+                    ?status,
+                  ],
+                ),
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      line,
+                      style: AppText.small.copyWith(color: colors.textMuted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

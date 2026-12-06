@@ -15,6 +15,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 - [ ] **0.3 Shared widgets.** `feat/mobile-shared-widgets`
   Main button with a busy state, status chip, list row, label and value pair, empty state, error with retry, loading
   rows, quantity field, date field, confirm sheet. Add a debug-only gallery screen showing them all.
+  Built on 2026-12-06; waiting for the owner's approval.
   *Done when:* **the owner has approved gallery screenshots in light and dark.** Don't start feature screens before
   this.
 - [ ] **0.4 API client.** `feat/mobile-api-client`
