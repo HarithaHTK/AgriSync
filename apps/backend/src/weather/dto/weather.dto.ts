@@ -1,8 +1,9 @@
 import { ApiProperty, ApiSchema } from "@nestjs/swagger";
 import { IsIn } from "class-validator";
+import { MAP_VIEWS, type MapView } from "../../common/map-views.js";
 
-export const WEATHER_VIEWS = ["mine", "traders", "market"] as const;
-export type WeatherView = (typeof WEATHER_VIEWS)[number];
+export const WEATHER_VIEWS = MAP_VIEWS;
+export type WeatherView = MapView;
 
 export class WeatherQueryDto {
   @ApiProperty({

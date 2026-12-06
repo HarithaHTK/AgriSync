@@ -1117,6 +1117,54 @@ export interface WeatherResponse {
   points: WeatherPoint[];
 }
 
+export type FloodSeverity = "EXTREME" | "SEVERE" | "ABOVE_NORMAL" | "NO_FLOODING" | "UNKNOWN";
+export type FloodTrend = "RISE" | "FALL" | "NO_CHANGE";
+
+/** Latest flood status at the river gauge nearest a place (GET /api/floods). */
+export interface FloodStatus {
+  severity: FloodSeverity;
+  trend: FloodTrend | null;
+  changeMinM: number | null;
+  changeMaxM: number | null;
+  forecastStart: string | null;
+  forecastEnd: string | null;
+  issuedAt: string | null;
+  gaugeId: string;
+  river: string | null;
+  siteName: string | null;
+  distanceKm: number;
+}
+
+export interface FloodPoint {
+  /** Same keys as WeatherPoint. */
+  key: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  /** Null when no forecast gauge is within 25 km. */
+  status: FloodStatus | null;
+  /** Predicted severity per local date, when the gauge's forecast and thresholds are available. */
+  days: { date: string; severity: FloodSeverity }[];
+}
+
+/** A gauge in Sri Lanka with a flood warning. */
+export interface FloodAlert {
+  gaugeId: string;
+  latitude: number;
+  longitude: number;
+  severity: FloodSeverity;
+  trend: FloodTrend | null;
+  river: string | null;
+  siteName: string | null;
+  forecastEnd: string | null;
+}
+
+export interface FloodResponse {
+  fetchedAt: string;
+  points: FloodPoint[];
+  alerts: FloodAlert[];
+}
+
 export interface UserLocation {
   id: string;
   name: string;

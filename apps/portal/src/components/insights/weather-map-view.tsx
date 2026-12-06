@@ -11,7 +11,18 @@ import { Tag } from "primereact/tag";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
-import type { MarketLocation, MarketSide, TraderLocation, UserLocation, WeatherPoint, WeatherResponse } from "@/lib/types";
+import type {
+  FloodAlert,
+  FloodPoint,
+  FloodResponse,
+  FloodSeverity,
+  MarketLocation,
+  MarketSide,
+  TraderLocation,
+  UserLocation,
+  WeatherPoint,
+  WeatherResponse,
+} from "@/lib/types";
 import { FALLBACK_CENTER } from "../locations/geo";
 import { SectionCard } from "../section-card";
 
@@ -94,6 +105,28 @@ export function WeatherMapView({
       /* storage blocked: keep the default */
     }
   }, []);
+  // Flood warnings are off by default; turning them on is remembered in this browser.
+  const [floodOn, setFloodOn] = useState(false);
+  const [floods, setFloods] = useState<Record<View, Remote<FloodResponse>>>({
+    mine: { status: "idle" },
+    traders: { status: "idle" },
+    market: { status: "idle" },
+  });
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(FLOOD_PREF_KEY) === "on") setFloodOn(true);
+    } catch {
+      /* storage blocked: keep the default */
+    }
+  }, []);
+  const toggleFloods = (on: boolean) => {
+    setFloodOn(on);
+    try {
+      localStorage.setItem(FLOOD_PREF_KEY, on ? "on" : "off");
+    } catch {
+      /* storage blocked: the choice lasts until the page is left */
+    }
+  };
   const toggleWeather = (on: boolean) => {
     setWeatherOn(on);
     try {
@@ -121,8 +154,17 @@ export function WeatherMapView({
         setWeather((prev) => ({ ...prev, [v]: r.ok ? { status: "ready", data: r.data } : { status: "error", message: r.errors.join(" ") } })),
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to the view switch and the weather toggle only
-  }, [view, weatherOn]);
+    // Flood warnings for this view, the same way.
+    const f = floods[view];
+    if (floodOn && f.status !== "ready" && f.status !== "loading") {
+      const v = view;
+      setFloods((prev) => ({ ...prev, [v]: { status: "loading" } }));
+      apiRequest<FloodResponse>("GET", `/api/floods?view=${v}`).then((r) =>
+        setFloods((prev) => ({ ...prev, [v]: r.ok ? { status: "ready", data: r.data } : { status: "error", message: r.errors.join(" ") } })),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to the view switch and the toggles only
+  }, [view, weatherOn, floodOn]);
 
   useEffect(() => {
     if (!selected) return;
@@ -177,8 +219,17 @@ export function WeatherMapView({
   const w: Remote<WeatherResponse> = weatherOn ? weather[view] : { status: "idle" };
   const weatherPoints = w.status === "ready" ? w.data.points : [];
   const weatherByKey = useMemo(() => new globalThis.Map(weatherPoints.map((p) => [p.key, p])), [weatherPoints]);
-  // The picker offers Now plus whatever days Google returned (up to 10), taken from the first place that has them.
-  const forecastDays = useMemo(() => weatherPoints.find((p) => p.days.length)?.days.map((d) => d.date) ?? [], [weatherPoints]);
+  const f: Remote<FloodResponse> = floodOn ? floods[view] : { status: "idle" };
+  const floodPoints = f.status === "ready" ? f.data.points : [];
+  const floodAlerts = f.status === "ready" ? f.data.alerts : [];
+  const floodByKey = useMemo(() => new globalThis.Map(floodPoints.map((p) => [p.key, p])), [floodPoints]);
+  // The picker offers Now plus the days Google forecasts: the weather's (up to 10) or, with weather off, the flood
+  // prediction's (capped at 10).
+  const forecastDays = useMemo(() => {
+    const weatherDays = weatherPoints.find((p) => p.days.length)?.days.map((d) => d.date) ?? [];
+    if (weatherDays.length) return weatherDays;
+    return [...new Set(floodPoints.flatMap((p) => p.days.map((d) => d.date)))].sort().slice(0, 10);
+  }, [weatherPoints, floodPoints]);
   const forecastOptions = useMemo(
     () => [{ label: "Now", value: "now" }, ...forecastDays.map((d, i) => ({ label: dayLabel(d, i), value: d }))],
     [forecastDays],
@@ -190,6 +241,15 @@ export function WeatherMapView({
     const wp = key ? weatherByKey.get(key) : undefined;
     return wp ? readingOf(wp, shownForecast, dark) : null;
   };
+  const floodFor = (key: string | undefined) => {
+    const fp = key ? floodByKey.get(key) : undefined;
+    return fp ? floodReadingOf(fp, shownForecast) : null;
+  };
+  const floodWarnings = floodPoints.filter((p) => {
+    const r = floodReadingOf(p, shownForecast);
+    return r && WARNING_SEVERITIES.includes(r.severity);
+  }).length;
+  const floodNotEnabled = f.status === "error" && /waitlist|aren't set up/.test(f.message ?? "");
   const weatherSetupMissing = w.status === "error" && /GOOGLE_MAPS_API_KEY/.test(w.message ?? "") && !/refused/.test(w.message ?? "");
 
   const switchView = (v: View) => {
@@ -229,6 +289,14 @@ export function WeatherMapView({
           severity={weatherSetupMissing ? "info" : "warn"}
           className="w-full justify-content-start"
           text={weatherSetupMissing ? "Weather isn't set up yet: add GOOGLE_MAPS_API_KEY to the .env file." : w.message || "Couldn't load the weather. Switch views to try again."}
+        />
+      )}
+
+      {f.status === "error" && (
+        <Message
+          severity={floodNotEnabled ? "info" : "warn"}
+          className="w-full justify-content-start"
+          text={f.message || "Couldn't load flood warnings. Switch views to try again."}
         />
       )}
 
@@ -275,7 +343,12 @@ export function WeatherMapView({
             Weather
           </label>
           <InputSwitch inputId="weather-toggle" checked={weatherOn} onChange={(e) => toggleWeather(!!e.value)} className="flex-shrink-0 mr-2" />
-          {w.status === "loading" ? (
+          <label htmlFor="flood-toggle" className="flex align-items-center gap-2 text-sm font-medium flex-shrink-0 cursor-pointer">
+            <i className="pi pi-exclamation-triangle" aria-hidden />
+            Floods
+          </label>
+          <InputSwitch inputId="flood-toggle" checked={floodOn} onChange={(e) => toggleFloods(!!e.value)} className="flex-shrink-0 mr-2" />
+          {w.status === "loading" || f.status === "loading" ? (
             <ProgressSpinner style={{ width: "1.25rem", height: "1.25rem" }} strokeWidth="5" aria-label="Loading the weather" />
           ) : (
             forecastDays.length > 0 && (
@@ -285,12 +358,28 @@ export function WeatherMapView({
                   options={forecastOptions}
                   allowEmpty={false}
                   onChange={(e) => setForecast(e.value as Forecast)}
-                  aria-label="Show the weather for"
+                  aria-label="Show the forecast for"
                 />
               </div>
             )
           )}
         </div>
+
+        {f.status === "ready" && (
+          <div className="flex flex-wrap align-items-center gap-3 mb-3 text-sm">
+            <span className={floodWarnings ? "font-medium" : "text-color-secondary"}>
+              <i className="pi pi-exclamation-triangle mr-2" style={{ color: floodWarnings ? FLOOD_COLORS.SEVERE : undefined }} aria-hidden />
+              {floodPoints.length === 0
+                ? "No places to check for floods in this view."
+                : floodWarnings
+                  ? `${floodWarnings} of ${floodPoints.length} ${view === "market" ? "districts are" : "places are"} near a flood warning${shownForecast === "now" ? "" : " that day"}.`
+                  : `No flood warnings near ${view === "market" ? "these districts" : "these places"}${shownForecast === "now" ? " right now" : " that day"}.`}
+              {floodAlerts.length > 0 && ` ${floodAlerts.length} river gauge${floodAlerts.length === 1 ? "" : "s"} in Sri Lanka ${floodAlerts.length === 1 ? "has" : "have"} a warning.`}
+            </span>
+            {(floodWarnings > 0 || floodAlerts.length > 0) &&
+              WARNING_SEVERITIES.map((sev) => <Legend key={sev} colors={{ background: FLOOD_COLORS[sev], border: FLOOD_COLORS[sev] }} label={FLOOD_LABELS[sev]} />)}
+          </div>
+        )}
 
         <div className={`location-split weather-split ${apiKey ? "" : "location-split-no-map"} ${showList ? "" : "weather-split-collapsed"}`}>
           <div ref={listRef} id="weather-location-list" className="location-list" hidden={!showList}>
@@ -315,7 +404,7 @@ export function WeatherMapView({
                         </span>
                         <small className="line-height-3">{l.address}</small>
                       </span>
-                      <WeatherBadge reading={readingFor(weatherKeyOf(l.latitude, l.longitude))} />
+                      <PlaceConditions weather={readingFor(weatherKeyOf(l.latitude, l.longitude))} flood={floodFor(weatherKeyOf(l.latitude, l.longitude))} />
                     </Row>
                   ))}
                 </ul>
@@ -339,7 +428,7 @@ export function WeatherMapView({
                         </span>
                         <small className="text-color-secondary">{place(l)}</small>
                       </span>
-                      <WeatherBadge reading={readingFor(weatherKeyOf(l.latitude, l.longitude))} />
+                      <PlaceConditions weather={readingFor(weatherKeyOf(l.latitude, l.longitude))} flood={floodFor(weatherKeyOf(l.latitude, l.longitude))} />
                     </Row>
                   ))}
                 </ul>
@@ -361,7 +450,7 @@ export function WeatherMapView({
                         {d.buyers} buyer{d.buyers === 1 ? "" : "s"} · {d.sellers} seller{d.sellers === 1 ? "" : "s"}
                       </small>
                     </span>
-                    <WeatherBadge reading={readingFor(`district:${d.district}`)} />
+                    <PlaceConditions weather={readingFor(`district:${d.district}`)} flood={floodFor(`district:${d.district}`)} />
                   </Row>
                 ))}
               </ul>
@@ -383,40 +472,64 @@ export function WeatherMapView({
                   const isSelected = focus?.points.length === 1 && focus.key === p.key;
                   const colors = isSelected ? SELECTED : p.colors;
                   const reading = readingFor(p.weatherKey);
+                  const flood = floodFor(p.weatherKey);
+                  const warn = flood && WARNING_SEVERITIES.includes(flood.severity) ? flood : null;
                   return (
                     <AdvancedMarker
                       key={p.key}
                       position={{ lat: p.lat, lng: p.lng }}
-                      title={reading ? `${p.title}: ${reading.title}` : p.title}
+                      title={[p.title, reading?.title, warn?.title].filter(Boolean).join(": ")}
                       onClick={view === "market" ? undefined : () => setSelected(p.key)}
                       zIndex={isSelected ? 3 : p.z}
                     >
-                      {reading ? (
-                        <WeatherChip reading={reading} border={colors?.border ?? DEFAULT_PIN.border} selected={isSelected} />
-                      ) : (
-                        <Pin background={colors?.background} borderColor={colors?.border} glyphColor="#fff" scale={isSelected ? 1.2 : view === "market" ? 0.8 : 1} />
-                      )}
+                      <span className="flood-wrap">
+                        {reading ? (
+                          <WeatherChip reading={reading} border={colors?.border ?? DEFAULT_PIN.border} selected={isSelected} />
+                        ) : (
+                          <Pin background={colors?.background} borderColor={colors?.border} glyphColor="#fff" scale={isSelected ? 1.2 : view === "market" ? 0.8 : 1} />
+                        )}
+                        {warn && <FloodBadge severity={warn.severity} />}
+                      </span>
                     </AdvancedMarker>
                   );
                 })}
-                {/* Market: one weather chip per district, at the centre of its locations. */}
+                {/* Market: one chip per district, at the centre of its locations, with its weather and/or flood warning. */}
                 {view === "market" &&
-                  weatherPoints.map((wp) => {
-                    const reading = readingOf(wp, shownForecast, dark);
-                    if (!reading) return null;
-                    const id = `d:${wp.label}`;
+                  districtMarkers(weatherPoints, floodPoints).map(({ key, label, latitude, longitude, weather: wp, flood: fp }) => {
+                    const reading = wp ? readingOf(wp, shownForecast, dark) : null;
+                    const flood = fp ? floodReadingOf(fp, shownForecast) : null;
+                    const warn = flood && WARNING_SEVERITIES.includes(flood.severity) ? flood : null;
+                    if (!reading && !warn) return null;
+                    const id = `d:${label}`;
                     return (
                       <AdvancedMarker
-                        key={wp.key}
-                        position={{ lat: wp.latitude, lng: wp.longitude }}
-                        title={`${wp.label}: ${reading.title}`}
+                        key={key}
+                        position={{ lat: latitude, lng: longitude }}
+                        title={[label, reading?.title, warn?.title].filter(Boolean).join(": ")}
                         onClick={() => setSelected(id)}
                         zIndex={selected === id ? 3 : 2}
                       >
-                        <WeatherChip reading={reading} label={wp.label} border={selected === id ? SELECTED.border : "#52525c"} selected={selected === id} />
+                        <span className="flood-wrap">
+                          {reading ? (
+                            <WeatherChip reading={reading} label={label} border={selected === id ? SELECTED.border : "#52525c"} selected={selected === id} />
+                          ) : (
+                            <span className="weather-chip" style={{ borderColor: selected === id ? SELECTED.border : "#52525c" }}>
+                              <span className="weather-chip-label">{label}</span>
+                            </span>
+                          )}
+                          {warn && <FloodBadge severity={warn.severity} />}
+                        </span>
                       </AdvancedMarker>
                     );
                   })}
+                {/* Every river gauge in Sri Lanka with a warning right now. */}
+                {floodAlerts.map((a) => (
+                  <AdvancedMarker key={`g:${a.gaugeId}`} position={{ lat: a.latitude, lng: a.longitude }} title={alertTitle(a)} zIndex={1}>
+                    <span className="flood-alert-marker" style={{ background: FLOOD_COLORS[a.severity] }} aria-label={alertTitle(a)}>
+                      <i className="pi pi-exclamation-triangle" aria-hidden />
+                    </span>
+                  </AdvancedMarker>
+                ))}
                 <FitToPoints points={points} focus={focus} />
               </Map>
             </div>
@@ -426,6 +539,12 @@ export function WeatherMapView({
           <small className="block mt-2 text-color-secondary">
             Weather by Google · updated {new Date(w.data.fetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             {view === "market" && " · one forecast per district"}
+          </small>
+        )}
+        {f.status === "ready" && (
+          <small className="block mt-1 text-color-secondary">
+            Flood forecasts by Google Flood Hub · river gauges within 25 km · updated{" "}
+            {new Date(f.data.fetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
           </small>
         )}
       </SectionCard>
@@ -529,8 +648,100 @@ function fit(map: google.maps.Map, points: Point[], emptyZoom: number, singleZoo
   }
 }
 
-/** localStorage key for the weather on/off choice ("on" / "off"). */
+/** localStorage keys for the weather and flood on/off choices ("on" / "off"). */
 const WEATHER_PREF_KEY = "agrisync.weatherMap";
+const FLOOD_PREF_KEY = "agrisync.floodMap";
+
+const WARNING_SEVERITIES: FloodSeverity[] = ["EXTREME", "SEVERE", "ABOVE_NORMAL"];
+const FLOOD_COLORS: Record<FloodSeverity, string> = {
+  EXTREME: "#7f1d1d",
+  SEVERE: "#dc2626",
+  ABOVE_NORMAL: "#f59e0b",
+  NO_FLOODING: "#16a34a",
+  UNKNOWN: "#71717a",
+};
+const FLOOD_LABELS: Record<FloodSeverity, string> = {
+  EXTREME: "Extreme flood risk",
+  SEVERE: "Severe flood risk",
+  ABOVE_NORMAL: "Above normal",
+  NO_FLOODING: "No flooding",
+  UNKNOWN: "Unknown",
+};
+const TREND_LABELS = { RISE: "rising", FALL: "falling", NO_CHANGE: "steady" } as const;
+
+interface FloodReading {
+  severity: FloodSeverity;
+  /** Whether this is a prediction for the chosen day (vs the latest status). */
+  predicted: boolean;
+  title: string;
+}
+
+/** A place's flood outlook for the chosen time: the day's prediction when there is one, else the latest status. */
+function floodReadingOf(fp: FloodPoint, forecast: Forecast): FloodReading | null {
+  const s = fp.status;
+  if (!s) return null;
+  const where = [s.river, s.siteName].filter(Boolean).join(", ") || "nearest river gauge";
+  const day = forecast === "now" ? undefined : fp.days.find((d) => d.date === forecast);
+  if (day) return { severity: day.severity, predicted: true, title: `${FLOOD_LABELS[day.severity]} predicted (${where}, ${s.distanceKm} km away)` };
+  const parts = [
+    FLOOD_LABELS[s.severity],
+    s.trend && `water ${TREND_LABELS[s.trend]}`,
+    s.changeMinM !== null && s.changeMaxM !== null && `${s.changeMinM} to ${s.changeMaxM} m expected`,
+    s.forecastEnd && `forecast to ${new Date(s.forecastEnd).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}`,
+    `${where}, ${s.distanceKm} km away`,
+  ];
+  return { severity: s.severity, predicted: false, title: parts.filter(Boolean).join(" · ") };
+}
+
+const alertTitle = (a: FloodAlert) =>
+  [
+    FLOOD_LABELS[a.severity],
+    [a.river, a.siteName].filter(Boolean).join(", ") || "River gauge",
+    a.trend && `water ${TREND_LABELS[a.trend]}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Market districts that have weather, a flood outlook, or both. */
+function districtMarkers(weather: WeatherPoint[], floods: FloodPoint[]) {
+  const by = new globalThis.Map<string, { key: string; label: string; latitude: number; longitude: number; weather?: WeatherPoint; flood?: FloodPoint }>();
+  for (const w of weather) by.set(w.key, { key: w.key, label: w.label, latitude: w.latitude, longitude: w.longitude, weather: w });
+  for (const f of floods) {
+    const d = by.get(f.key);
+    if (d) d.flood = f;
+    else by.set(f.key, { key: f.key, label: f.label, latitude: f.latitude, longitude: f.longitude, flood: f });
+  }
+  return [...by.values()];
+}
+
+/** A small warning badge on a pin or chip near a flood warning. */
+function FloodBadge({ severity }: { severity: FloodSeverity }) {
+  return (
+    <span className="flood-badge" style={{ background: FLOOD_COLORS[severity] }} aria-label={FLOOD_LABELS[severity]}>
+      <i className="pi pi-exclamation-triangle" aria-hidden />
+    </span>
+  );
+}
+
+/** Weather and flood outlook on a list row. */
+function PlaceConditions({ weather, flood }: { weather: Reading | null; flood: FloodReading | null }) {
+  if (!weather && !flood) return null;
+  return (
+    <span className="ml-auto flex flex-column align-items-end gap-1 flex-shrink-0">
+      <WeatherBadge reading={weather} />
+      {flood && (
+        <Tag
+          value={FLOOD_LABELS[flood.severity]}
+          icon={WARNING_SEVERITIES.includes(flood.severity) ? "pi pi-exclamation-triangle" : undefined}
+          rounded
+          className="text-xs"
+          style={{ background: FLOOD_COLORS[flood.severity] }}
+          title={flood.title}
+        />
+      )}
+    </span>
+  );
+}
 
 /** Google Maps' default pin colours, for chips on pins that have no colour of their own. */
 const DEFAULT_PIN = { background: "#ea4335", border: "#b31412" };

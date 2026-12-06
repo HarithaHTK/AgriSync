@@ -330,6 +330,17 @@ html { scroll-padding-top: 4.5rem; }
 }
 .weather-chip-selected { transform: scale(1.15); }
 .weather-chip-label { font-weight: 500; color: var(--text-color-secondary); }
+.flood-wrap { position: relative; display: inline-flex; }
+.flood-badge {
+  position: absolute; top: -.4rem; right: -.4rem; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: .6rem;
+  border: 2px solid var(--surface-card, #fff); box-shadow: 0 1px 3px rgb(0 0 0 / .3);
+}
+.flood-alert-marker {
+  width: 1.4rem; height: 1.4rem; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  font-size: .7rem; transform: rotate(45deg); border: 2px solid #fff; border-radius: 4px; box-shadow: 0 1px 4px rgb(0 0 0 / .35);
+}
+.flood-alert-marker > i { transform: rotate(-45deg); }
 .location-map-picker { height: 30rem; }
 @media (max-width: 991px) { .location-map-picker { height: 18rem; } }
 .location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }

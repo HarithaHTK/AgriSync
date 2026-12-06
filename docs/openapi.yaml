@@ -3952,6 +3952,52 @@ paths:
       summary: Weather for the map
       tags:
         - weather
+  /api/floods:
+    get:
+      description: >-
+        Flood warnings and predictions from the Google Flood Forecasting API (Flood Hub) for the
+        places in one view of the Weather map: each place's nearest river gauge within 25 km, with
+        its latest severity, trend and forecast window, and a per-day predicted severity when the
+        gauge's forecast and thresholds are available. Also every gauge in Sri Lanka with a warning.
+        Cached for 30 minutes.
+      operationId: get
+      parameters:
+        - name: view
+          required: true
+          in: query
+          description: >-
+            mine: your saved locations. traders: your traders' locations. market: one point per
+            district across the market.
+          schema:
+            type: string
+            enum:
+              - mine
+              - traders
+              - market
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloodResponse'
+        '400':
+          description: Unknown view.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '502':
+          description: Google couldn't be reached.
+        '503':
+          description: >-
+            GOOGLE_MAPS_API_KEY isn't set, or the Flood Forecasting API isn't enabled for the
+            project (it's waitlist-only).
+      security:
+        - agrisync_session: []
+      summary: Flood warnings for the map
+      tags:
+        - floods
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -10024,3 +10070,183 @@ components:
       required:
         - fetchedAt
         - points
+    FloodStatus:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum:
+            - EXTREME
+            - SEVERE
+            - ABOVE_NORMAL
+            - NO_FLOODING
+            - UNKNOWN
+        trend:
+          type: string
+          enum:
+            - RISE
+            - FALL
+            - NO_CHANGE
+          nullable: true
+          description: Forecast water level trend.
+        changeMinM:
+          type: number
+          nullable: true
+          description: Expected change in water level, metres (lower bound).
+        changeMaxM:
+          type: number
+          nullable: true
+          description: Expected change in water level, metres (upper bound).
+        forecastStart:
+          type: string
+          nullable: true
+          format: date-time
+          description: Start of the forecast window.
+        forecastEnd:
+          type: string
+          nullable: true
+          format: date-time
+          description: End of the forecast window.
+        issuedAt:
+          type: string
+          nullable: true
+          format: date-time
+        gaugeId:
+          type: string
+        river:
+          type: string
+          nullable: true
+          example: Kelani Ganga
+        siteName:
+          type: string
+          nullable: true
+        distanceKm:
+          type: number
+          example: 4.2
+          description: Distance from the place to the gauge, km.
+      description: Latest flood status at the river gauge nearest a place.
+      required:
+        - severity
+        - trend
+        - changeMinM
+        - changeMaxM
+        - forecastStart
+        - forecastEnd
+        - issuedAt
+        - gaugeId
+        - river
+        - siteName
+        - distanceKm
+    FloodDay:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-12-08'
+        severity:
+          type: string
+          enum:
+            - EXTREME
+            - SEVERE
+            - ABOVE_NORMAL
+            - NO_FLOODING
+            - UNKNOWN
+      description: Predicted flood severity on one local date.
+      required:
+        - date
+        - severity
+    FloodPoint:
+      type: object
+      properties:
+        key:
+          type: string
+          example: 7.87,80.65
+          description: 'Same keys as GET /weather: "lat,lng" (2 decimals) or "district:<name>".'
+        label:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        status:
+          nullable: true
+          description: Null when no forecast gauge is within 25 km.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/FloodStatus'
+        days:
+          description: Predicted severity per day from the gauge forecast; empty when unavailable.
+          type: array
+          items:
+            $ref: '#/components/schemas/FloodDay'
+      description: Flood outlook at one place on the map.
+      required:
+        - key
+        - label
+        - latitude
+        - longitude
+        - status
+        - days
+    FloodAlert:
+      type: object
+      properties:
+        gaugeId:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        severity:
+          type: string
+          enum:
+            - EXTREME
+            - SEVERE
+            - ABOVE_NORMAL
+            - NO_FLOODING
+            - UNKNOWN
+        trend:
+          type: string
+          enum:
+            - RISE
+            - FALL
+            - NO_CHANGE
+          nullable: true
+        river:
+          type: string
+          nullable: true
+        siteName:
+          type: string
+          nullable: true
+        forecastEnd:
+          type: string
+          nullable: true
+          format: date-time
+      description: A river gauge in Sri Lanka with a flood warning.
+      required:
+        - gaugeId
+        - latitude
+        - longitude
+        - severity
+        - trend
+        - river
+        - siteName
+        - forecastEnd
+    FloodResponse:
+      type: object
+      properties:
+        fetchedAt:
+          type: string
+          format: date-time
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/FloodPoint'
+        alerts:
+          description: Every gauge in Sri Lanka with a warning (above normal or worse), worst first.
+          type: array
+          items:
+            $ref: '#/components/schemas/FloodAlert'
+      required:
+        - fetchedAt
+        - points
+        - alerts

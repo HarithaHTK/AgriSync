@@ -1,7 +1,8 @@
 /** Unit tests for turning Google Weather API responses into our shapes, and for grouping map points (run after `nest build`). */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normaliseDays, normaliseNow, placesByDistrict, placesByPosition, pointKey } from "../../dist/weather/normalise.js";
+import { placesByDistrict, placesByPosition, pointKey } from "../../dist/common/map-places.js";
+import { normaliseDays, normaliseNow } from "../../dist/weather/normalise.js";
 
 describe("weather normalise", () => {
   it("current conditions keep only what the map shows", () => {

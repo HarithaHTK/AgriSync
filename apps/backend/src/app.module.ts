@@ -5,6 +5,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { ConsumptionModule } from "./consumption/consumption.module.js";
 import { configuration } from "./config/configuration.js";
 import { FeedModule } from "./feed/feed.module.js";
+import { FloodsModule } from "./floods/floods.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LocationsModule } from "./locations/locations.module.js";
 import { MarketModule } from "./market/market.module.js";
@@ -51,6 +52,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     OffersModule,
     StockModule,
     WeatherModule,
+    FloodsModule,
   ],
 })
 export class AppModule {}

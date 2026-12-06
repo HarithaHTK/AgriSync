@@ -4,22 +4,19 @@ import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { LocationsService } from "../locations/locations.service.js";
 import type { WeatherPointDto, WeatherResponseDto, WeatherView } from "./dto/weather.dto.js";
+import type { MapPlace } from "../common/map-places.js";
+import { placesForView } from "../common/map-views.js";
 import {
   normaliseDays,
   normaliseNow,
-  placesByDistrict,
-  placesByPosition,
   type GoogleCurrentConditions,
   type GoogleForecastDays,
   type WeatherDay,
   type WeatherNow,
-  type WeatherPlace,
 } from "./normalise.js";
 
 /** Google's daily forecast goes 10 days ahead. */
 export const FORECAST_DAYS = 10;
-const MAX_POINTS = 60;
-const MAX_DISTRICTS = 30;
 const CACHE_MS = 30 * 60 * 1000;
 const TIMEOUT_MS = 8000;
 const PARALLEL = 5;
@@ -50,7 +47,7 @@ export class WeatherService {
     const { apiKey } = this.config.get("weather", { infer: true });
     if (!apiKey) throw new ServiceUnavailableException("Weather isn't set up: add GOOGLE_MAPS_API_KEY to the .env file.");
 
-    const places = await this.places(user, view);
+    const places = await placesForView(this.locations, user, view);
     const points: WeatherPointDto[] = [];
     let failed = 0;
     let refused = false;
@@ -78,20 +75,8 @@ export class WeatherService {
     return { fetchedAt: new Date().toISOString(), points };
   }
 
-  private async places(user: User, view: WeatherView): Promise<WeatherPlace[]> {
-    if (view === "mine") {
-      const rows = await this.locations.list(user);
-      return placesByPosition(rows.map((l) => ({ latitude: l.latitude, longitude: l.longitude, label: l.name })), MAX_POINTS);
-    }
-    if (view === "traders") {
-      const rows = await this.locations.listTraderLocations(user);
-      return placesByPosition(rows.map((l) => ({ latitude: l.latitude, longitude: l.longitude, label: l.traderName })), MAX_POINTS);
-    }
-    return placesByDistrict(await this.locations.listMarketLocations(user), MAX_DISTRICTS);
-  }
-
   /** Cached per place key; a failed lookup is dropped from the cache so the next request retries. */
-  private forecast(p: WeatherPlace): Promise<Forecast> {
+  private forecast(p: MapPlace): Promise<Forecast> {
     const cacheKey = `${p.latitude.toFixed(2)},${p.longitude.toFixed(2)}`;
     const hit = this.cache.get(cacheKey);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
@@ -105,7 +90,7 @@ export class WeatherService {
     return value;
   }
 
-  private async call<T>(path: string, p: WeatherPlace, extra: Record<string, string> = {}): Promise<T> {
+  private async call<T>(path: string, p: MapPlace, extra: Record<string, string> = {}): Promise<T> {
     const { apiKey, baseUrl } = this.config.get("weather", { infer: true });
     const portalUrl = this.config.get("portalUrl", { infer: true });
     const qs = new URLSearchParams({

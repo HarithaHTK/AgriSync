@@ -81,4 +81,17 @@ describe("S12 location insights", () => {
     if (r.status === 503) assert.match(JSON.stringify(r.body), /GOOGLE_MAPS_API_KEY/);
     else assert.deepEqual([r.status, r.body.points], [200, []]);
   });
+
+  it("S12.4 floods need a known view, and say so when the Flood Forecasting API isn't enabled", async () => {
+    const s = await register("f4", "BUYER");
+    assert.equal((await s.raw("GET", "/floods?view=bogus")).status, 400);
+    const r = await s.raw("GET", "/floods?view=mine");
+    // The API is waitlist-only: without access the backend answers 503 with how to enable it.
+    if (r.status === 503) assert.match(JSON.stringify(r.body), /GOOGLE_MAPS_API_KEY|Flood Forecasting API/);
+    else {
+      assert.equal(r.status, 200);
+      assert.deepEqual(r.body.points, [], "no saved locations, no points");
+      assert.ok(Array.isArray(r.body.alerts));
+    }
+  });
 });

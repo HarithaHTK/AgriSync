@@ -19,6 +19,12 @@ export const configuration = () => ({
     apiKey: process.env.GOOGLE_MAPS_API_KEY?.trim() || null,
     baseUrl: (process.env.GOOGLE_WEATHER_BASE_URL ?? "https://weather.googleapis.com/v1").replace(/\/$/, ""),
   },
+  // Google Flood Forecasting API (Flood Hub), same key and Referer as weather. The API is waitlist-only: until Google
+  // approves the project it answers 403 and the map says flood data isn't enabled yet.
+  floods: {
+    apiKey: process.env.GOOGLE_MAPS_API_KEY?.trim() || null,
+    baseUrl: (process.env.GOOGLE_FLOODS_BASE_URL ?? "https://floodforecasting.googleapis.com/v1").replace(/\/$/, ""),
+  },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {
     email: (process.env.ADMIN_EMAIL ?? "admin@agrisync.com").trim().toLowerCase(),
