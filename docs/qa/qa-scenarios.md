@@ -183,6 +183,9 @@ credentials (README → AI assistant); S14.4 then also checks the greeting, a ch
 | UI-A3 | Dashboard brief and a markdown answer (responses stubbed in the browser) | Brief card with headline + Market / Business / Stocks; Ask more sends a follow-up without the greeting; list, bold, italic and code render | PASS (Playwright) |
 | UI-A4 | `/seller/insights/market` | Header says "Looking at: Market insights" | PASS |
 | UI-A5 | Close the dashboard brief, reload, click the sparkle icon | Card shrinks to a sparkle icon; stays closed after reload with no brief request (no Gemini call); icon reopens it, loads the brief and focuses its close button | PASS (Playwright, brief stubbed) |
+| S14.6 | `GET /assistant/market-brief` without a session, as admin, with the assistant off | 401, 403, 503 | PASS |
+| S13.1+ | `list_market_offers` / `list_market_demands` over MCP as a new seller | Totals match `/api/offers?status=OPEN` and `/api/feed?status=OPEN` (open, not expired, still needed); no ids, requests or history; a bad `availability` is a tool error | PASS |
+| UI-A6 | Market page as seller+1 and buyer+1 (brief stubbed) | Market brief above the tabs with demand, supply, prices, opportunities and watch; closes to a sparkle icon that stays after reload with no request; reopening loads it and focuses close; the dashboard brief keeps its own state | PASS (Playwright) |
 | Build | `next build` of the portal | Compiles | PASS |
 
 ---

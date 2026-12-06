@@ -213,6 +213,8 @@ Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude
 | `get_business_finance` | Business | `StockService.finance` (+ `OrdersService.list` for sellers and suppliers) |
 | `get_stock_insights`, `list_stock_lots` | Stocks | `StockService.insights`, `StockService.listLots` |
 | `get_market_insights` | Market | `MarketService.insights` |
+| `list_market_demands` | Market page | `FeedService.listFeed` (open posts you can see, compacted; filter `product`, `limit`) |
+| `list_market_offers` | Market page | `OffersService.listMarket` (open offers from others, compacted; `availability`: now, upcoming; `product`, `limit`) |
 | `get_weather`, `get_flood_warnings` | Weather | `WeatherService.forView`, `FloodsService.forView` (`view`: mine, traders, market, country) |
 
 **Two ways to sign in**, both scoped to `insights:read` and to one user (admins can't use it):
@@ -240,6 +242,8 @@ Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom r
 - **Knows the open page.** Each message carries the page's path. The backend works out what the page shows (`assistant/page-context.ts`, for example "Order details (orderId=…)" or "Market insights") and which tools fit it. The client never sends prompt text of its own.
 - **Reads your own data.** It uses Gemini function calling with the same read-only tools as the [MCP server](#mcp-server-avatar-menu--mcp-server) (`insights-tools/`). They run as the signed-in user, so it sees exactly what that user sees and can't change anything. Admins get the chat without data tools.
 - **Greets you after sign-in.** The first page after signing in opens the assistant with a short greeting that offers help (`POST /api/assistant/greeting`). It falls back to a fixed line if Gemini is unavailable.
+- **Market brief.** The Market page starts with a **Market brief**: what's needed, what's for sale and coming, prices, 2–4 opportunities for you (advice depends on whether you're a buyer, seller or supplier) and a risk to watch (`GET /api/assistant/market-brief`). It's written from the same market tools the MCP server offers (`get_market_insights`, `list_market_demands`, `list_market_offers`) and cached like the daily brief.
+- **Closing a brief.** Both briefs close to a sparkle icon and open again from it, remembered per browser. A closed brief isn't fetched, so it costs no Gemini call.
 - **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
 
 Chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.

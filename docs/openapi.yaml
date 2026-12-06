@@ -4535,6 +4535,32 @@ paths:
       summary: Today's brief on market, business and stocks
       tags:
         - assistant
+  /api/assistant/market-brief:
+    get:
+      description: >-
+        Demand, supply, prices, opportunities for you and a risk to watch, written from the same
+        market tools the MCP server offers (market insights, open demands, open offers). Cached per
+        user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: marketBrief
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketBrief'
+        '401':
+          description: Not signed in.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for the Market page
+      tags:
+        - assistant
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -11132,3 +11158,42 @@ components:
         - market
         - business
         - stocks
+    MarketBrief:
+      type: object
+      properties:
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: 'Carrots are short: buyers still need 860 kg this week.'
+        demand:
+          type: string
+          description: What is needed most, by product.
+        supply:
+          type: string
+          description: What is for sale now and what is coming.
+        prices:
+          type: string
+          description: Asking prices in LKR.
+        opportunities:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: 'A detailed AI brief for the Market page: demand, supply, prices and what to do.'
+      required:
+        - date
+        - generatedAt
+        - headline
+        - demand
+        - supply
+        - prices
+        - opportunities
+        - watch
