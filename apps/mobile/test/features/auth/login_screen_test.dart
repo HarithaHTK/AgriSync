@@ -141,6 +141,9 @@ void main() {
     (tester) async {
       await open(tester);
 
+      // The logo pushes the link below the fold on a small phone.
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
       await tester.tap(find.text('Forgot password?'));
       await tester.pumpAndSettle();
 

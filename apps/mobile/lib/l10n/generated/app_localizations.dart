@@ -261,6 +261,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signed in as {name}'**
   String signedInAs({required String name});
+
+  /// Tagline under the logo. The same line as on the web portal's sign-in page.
+  ///
+  /// In en, this message translates to:
+  /// **'From farm to buyer, in sync'**
+  String get brandTagline;
+
+  /// One-line description under the tagline. {audience} is shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'A demand-driven agricultural supply chain platform connecting {audience} in one place.'**
+  String brandDescription({required String audience});
+
+  /// Who the platform connects. Shown in bold inside the description.
+  ///
+  /// In en, this message translates to:
+  /// **'growers and buyers'**
+  String get brandAudience;
 }
 
 class _AppLocalizationsDelegate

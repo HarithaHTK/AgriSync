@@ -2,6 +2,7 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
 import 'package:agrisync/features/auth/application/login_controller.dart';
@@ -64,6 +65,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Space.lg,
             children: [
+              const BrandHeader(),
+              const SizedBox(height: Space.sm),
               FormErrors(messages: login.failure?.messages(l10n) ?? const []),
               LabeledField(
                 label: l10n.emailLabel,

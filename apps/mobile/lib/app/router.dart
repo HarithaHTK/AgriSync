@@ -16,8 +16,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     refreshListenable: changed,
     redirect: (context, state) {
-      final session = ref.read(sessionProvider);
       final where = state.matchedLocation;
+      // The widget gallery is for developers and needs no sign-in.
+      if (kDebugMode && where.startsWith('/gallery')) return null;
+      final session = ref.read(sessionProvider);
       // Still checking the saved sign-in, or unable to: wait on the start
       // screen, which shows a spinner or a retry.
       if (session.isLoading || session.hasError) {

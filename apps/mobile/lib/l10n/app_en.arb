@@ -142,5 +142,22 @@
         "type": "String"
       }
     }
+  },
+  "brandTagline": "From farm to buyer, in sync",
+  "@brandTagline": {
+    "description": "Tagline under the logo. The same line as on the web portal's sign-in page."
+  },
+  "brandDescription": "A demand-driven agricultural supply chain platform connecting {audience} in one place.",
+  "@brandDescription": {
+    "description": "One-line description under the tagline. {audience} is shown in bold.",
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  },
+  "brandAudience": "growers and buyers",
+  "@brandAudience": {
+    "description": "Who the platform connects. Shown in bold inside the description."
   }
 }

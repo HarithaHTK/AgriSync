@@ -104,4 +104,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String signedInAs({required String name}) {
     return 'Signed in as $name';
   }
+
+  @override
+  String get brandTagline => 'From farm to buyer, in sync';
+
+  @override
+  String brandDescription({required String audience}) {
+    return 'A demand-driven agricultural supply chain platform connecting $audience in one place.';
+  }
+
+  @override
+  String get brandAudience => 'growers and buyers';
 }
