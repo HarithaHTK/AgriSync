@@ -2,6 +2,7 @@
 
 import { AdvancedMarker, APIProvider, Map, Pin, useMap } from "@vis.gl/react-google-maps";
 import Link from "next/link";
+import { Button } from "primereact/button";
 import { Message } from "primereact/message";
 import { ProgressSpinner } from "primereact/progressspinner";
 import { SelectButton } from "primereact/selectbutton";
@@ -63,6 +64,9 @@ export function WeatherMapView({
   const [traders, setTraders] = useState<Remote<TraderLocation[]>>({ status: "idle" });
   const [market, setMarket] = useState<Remote<MarketLocation[]>>({ status: "idle" });
   const [selected, setSelected] = useState<string | null>(null);
+  // The list is folded away by default so the map gets the whole width; without a map it is always shown.
+  const [listOpen, setListOpen] = useState(false);
+  const showList = listOpen || !apiKey;
   const listRef = useRef<HTMLDivElement>(null);
 
   // Load traders / market on first open (and again after a failure, when switching back).
@@ -132,6 +136,7 @@ export function WeatherMapView({
   const loading = (view === "traders" && traders.status === "loading") || (view === "market" && market.status === "loading");
   const failed = (view === "traders" && traders.status === "error") || (view === "market" && market.status === "error");
   const sideRows = view === "traders" ? traderRows : view === "market" ? marketRows : [];
+  const listCount = view === "mine" ? mine.length : view === "traders" ? traderRows.length : districts.length;
   const buyers = sideRows.filter((l) => l.side === "BUYER").length;
   const sellers = sideRows.length - buyers;
 
@@ -177,10 +182,23 @@ export function WeatherMapView({
               {view === "market" && <span>Approximate positions; no names are shown.</span>}
             </>
           )}
+          {apiKey && (
+            <Button
+              type="button"
+              label={`${listOpen ? "Hide" : "Show"} ${view === "market" ? "districts" : "list"} (${listCount})`}
+              icon={listOpen ? "pi pi-chevron-left" : "pi pi-list"}
+              size="small"
+              outlined
+              className="ml-auto"
+              aria-expanded={listOpen}
+              aria-controls="weather-location-list"
+              onClick={() => setListOpen((o) => !o)}
+            />
+          )}
         </div>
 
-        <div className={`location-split ${apiKey ? "" : "location-split-no-map"}`}>
-          <div ref={listRef} className="location-list">
+        <div className={`location-split weather-split ${apiKey ? "" : "location-split-no-map"} ${showList ? "" : "weather-split-collapsed"}`}>
+          <div ref={listRef} id="weather-location-list" className="location-list" hidden={!showList}>
             {loading ? (
               <div className="flex justify-content-center py-5">
                 <ProgressSpinner style={{ width: "2.5rem", height: "2.5rem" }} strokeWidth="4" />

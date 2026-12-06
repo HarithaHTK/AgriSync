@@ -315,6 +315,10 @@ html { scroll-padding-top: 4.5rem; }
   .location-split .location-map-overview { order: -1; height: 18rem; }
   .location-list { height: auto; max-height: 26rem; }
 }
+/* Insights → Weather: the location list folds away so the map takes the full width (and a little more height). */
+.weather-split { --location-split-height: clamp(26rem, calc(100vh - 15rem), 52rem); }
+.weather-split-collapsed { grid-template-columns: minmax(0, 1fr); }
+.weather-split-collapsed .location-list { display: none; }
 .location-map-picker { height: 30rem; }
 @media (max-width: 991px) { .location-map-picker { height: 18rem; } }
 .location-readonly.p-inputtext { background: var(--ds-muted); color: var(--text-color); cursor: default; }
