@@ -1,11 +1,13 @@
 import 'package:agrisync/core/api/api_providers.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/retry_reads_interceptor.dart';
+import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/core/config/app_config.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/auth_fakes.dart';
 import '../../helpers/fake_server.dart';
 
 void main() {
@@ -13,6 +15,7 @@ void main() {
   Dio dioFor(FakeServer server) {
     final container = ProviderContainer(
       overrides: [
+        keyValueStorageProvider.overrideWithValue(MemoryStorage()),
         appConfigProvider.overrideWithValue(
           AppConfig(apiBaseUrl: Uri.parse('http://test:3001')),
         ),

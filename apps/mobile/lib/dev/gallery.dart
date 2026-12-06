@@ -4,6 +4,7 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
@@ -27,6 +28,7 @@ final galleryRoute = GoRoute(
     GoRoute(path: 'form', builder: (context, state) => const _SampleForm()),
     GoRoute(path: 'buttons', builder: (context, state) => const _Buttons()),
     GoRoute(path: 'states', builder: (context, state) => const _States()),
+    GoRoute(path: 'brand', builder: (context, state) => const _Brand()),
   ],
 );
 
@@ -39,6 +41,7 @@ class _GalleryHome extends StatelessWidget {
     ('Sample form', 'Sending a supply request', 'form'),
     ('Buttons and statuses', 'Every kind, and the busy state', 'buttons'),
     ('Loading, empty and error', 'What a list shows without data', 'states'),
+    ('Logo and tagline', 'The header of the sign-in screen', 'brand'),
   ];
 
   @override
@@ -304,6 +307,21 @@ class _Buttons extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Logo and tagline')),
+      body: ListView(
+        padding: const EdgeInsets.all(Space.screen),
+        children: const [BrandHeader()],
       ),
     );
   }

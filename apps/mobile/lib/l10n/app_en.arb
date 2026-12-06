@@ -1,47 +1,355 @@
 {
   "@@locale": "en",
   "appName": "AgriSync",
-  "@appName": { "description": "Product name. Don't translate." },
+  "@appName": {
+    "description": "Product name. Don't translate."
+  },
   "tryAgain": "Try again",
-  "@tryAgain": { "description": "Button that repeats a failed load." },
+  "@tryAgain": {
+    "description": "Button that repeats a failed load."
+  },
   "notNow": "Not now",
-  "@notNow": { "description": "Button that closes a confirmation without doing anything." },
+  "@notNow": {
+    "description": "Button that closes a confirmation without doing anything."
+  },
   "loading": "Loading",
-  "@loading": { "description": "Read by screen readers while a list loads." },
+  "@loading": {
+    "description": "Read by screen readers while a list loads."
+  },
   "chooseDate": "Choose a date",
-  "@chooseDate": { "description": "Shown in an empty date field." },
+  "@chooseDate": {
+    "description": "Shown in an empty date field."
+  },
   "optionalField": "{label} (optional)",
   "@optionalField": {
     "description": "Label of a field that can be left empty.",
-    "placeholders": { "label": { "type": "String" } }
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
   },
   "money": "Rs. {amount}",
   "@money": {
     "description": "An amount in Sri Lankan rupees, already formatted.",
-    "placeholders": { "amount": { "type": "String" } }
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "quantityWithUnit": "{quantity} {unit}",
   "@quantityWithUnit": {
     "description": "Such as 120 kg.",
-    "placeholders": { "quantity": { "type": "String" }, "unit": { "type": "String" } }
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "pricePerUnit": "{price} per {unit}",
   "@pricePerUnit": {
     "description": "Such as Rs. 90.00 per kg.",
-    "placeholders": { "price": { "type": "String" }, "unit": { "type": "String" } }
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
   },
   "failureConnection": "Can't reach the server. Check your connection and try again.",
-  "@failureConnection": { "description": "No connection, or the server took too long." },
+  "@failureConnection": {
+    "description": "No connection, or the server took too long."
+  },
   "failureInvalid": "Check what you entered and try again.",
-  "@failureInvalid": { "description": "The server refused a form without saying why." },
+  "@failureInvalid": {
+    "description": "The server refused a form without saying why."
+  },
   "failureSignedOut": "Sign in to continue.",
-  "@failureSignedOut": { "description": "The session ended." },
+  "@failureSignedOut": {
+    "description": "The session ended."
+  },
   "failureNotAllowed": "You don't have access to this.",
-  "@failureNotAllowed": { "description": "The user's role or account may not see or do this." },
+  "@failureNotAllowed": {
+    "description": "The user's role or account may not see or do this."
+  },
   "failureNotFound": "This is no longer available.",
-  "@failureNotFound": { "description": "The item was deleted or never existed." },
+  "@failureNotFound": {
+    "description": "The item was deleted or never existed."
+  },
   "failureConflict": "This has changed. Check it and try again.",
-  "@failureConflict": { "description": "Someone else acted first, and the server didn't explain." },
+  "@failureConflict": {
+    "description": "Someone else acted first, and the server didn't explain."
+  },
   "failureServer": "Something went wrong. Try again.",
-  "@failureServer": { "description": "A fault on the server or in the app." }
+  "@failureServer": {
+    "description": "A fault on the server or in the app."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Button that closes a message."
+  },
+  "signInTitle": "Sign in to AgriSync",
+  "@signInTitle": {
+    "description": "Title of the sign-in card. The same as on the web portal."
+  },
+  "emailLabel": "Email",
+  "@emailLabel": {
+    "description": "Label of the email field."
+  },
+  "passwordLabel": "Password",
+  "@passwordLabel": {
+    "description": "Label of the password field."
+  },
+  "continueAction": "Continue",
+  "@continueAction": {
+    "description": "Button that sends the sign-in or register form."
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Tooltip of the button that shows the typed password."
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Tooltip of the button that hides the typed password."
+  },
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": {
+    "description": "Link under the password field."
+  },
+  "forgotPasswordTitle": "Forgot your password?",
+  "@forgotPasswordTitle": {
+    "description": "Title of the message shown by the link."
+  },
+  "forgotPasswordBody": "An AgriSync admin can reset it for you. Ask them, then sign in with the new password.",
+  "@forgotPasswordBody": {
+    "description": "Tells people how to get a new password. It must not name an email address or phone number."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that ends the session."
+  },
+  "brandTagline": "From farm to buyer, in sync",
+  "@brandTagline": {
+    "description": "Tagline under the logo. The same line as on the web portal's sign-in page."
+  },
+  "brandDescription": "A demand-driven agricultural supply chain platform connecting {audience} in one place.",
+  "@brandDescription": {
+    "description": "One-line description under the tagline. {audience} is shown in bold.",
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  },
+  "brandAudience": "growers and buyers",
+  "@brandAudience": {
+    "description": "Who the platform connects. Shown in bold inside the description."
+  },
+  "emailHint": "Your email",
+  "@emailHint": {
+    "description": "Shown in the empty email field."
+  },
+  "passwordHint": "Your password",
+  "@passwordHint": {
+    "description": "Shown in the empty password field."
+  },
+  "signUpTitle": "Sign up to AgriSync",
+  "@signUpTitle": {
+    "description": "Title of the register card. The same as on the web portal."
+  },
+  "noAccount": "Don't have an account?",
+  "@noAccount": {
+    "description": "Before the link to the register screen."
+  },
+  "signUpLink": "Sign up",
+  "@signUpLink": {
+    "description": "Link that opens the register screen."
+  },
+  "haveAccount": "Already have an account?",
+  "@haveAccount": {
+    "description": "Before the link back to sign-in."
+  },
+  "signInLink": "Sign in",
+  "@signInLink": {
+    "description": "Link that goes back to sign-in."
+  },
+  "accountTypeQuestion": "What best describes you?",
+  "@accountTypeQuestion": {
+    "description": "Above the buyer, seller and supplier choices."
+  },
+  "accountBuyer": "Buyer",
+  "@accountBuyer": {
+    "description": "Account type."
+  },
+  "accountBuyerHint": "I want to buy produce",
+  "@accountBuyerHint": {
+    "description": "One line explaining the buyer account."
+  },
+  "accountSeller": "Seller",
+  "@accountSeller": {
+    "description": "Account type."
+  },
+  "accountSellerHint": "I want to sell produce",
+  "@accountSellerHint": {
+    "description": "One line explaining the seller account."
+  },
+  "accountSupplier": "Supplier",
+  "@accountSupplier": {
+    "description": "Account type."
+  },
+  "accountSupplierHint": "I grow or produce goods",
+  "@accountSupplierHint": {
+    "description": "One line explaining the supplier account."
+  },
+  "firstNameLabel": "First name",
+  "@firstNameLabel": {
+    "description": "Label of the first name field."
+  },
+  "lastNameLabel": "Last name",
+  "@lastNameLabel": {
+    "description": "Label of the last name field."
+  },
+  "confirmPasswordLabel": "Confirm password",
+  "@confirmPasswordLabel": {
+    "description": "Label of the second password field."
+  },
+  "confirmPasswordHint": "Confirm your password",
+  "@confirmPasswordHint": {
+    "description": "Shown in the empty second password field."
+  },
+  "agreeTo": "I agree to the",
+  "@agreeTo": {
+    "description": "Followed by the Privacy Policy link, next to a checkbox."
+  },
+  "privacyPolicy": "Privacy Policy",
+  "@privacyPolicy": {
+    "description": "Name of the policy, used as a link."
+  },
+  "privacyUnavailable": "The Privacy Policy page isn't available yet.",
+  "@privacyUnavailable": {
+    "description": "Shown when the link is tapped, until the policy is written."
+  },
+  "chooseAccountType": "Choose whether you are a buyer, seller or supplier.",
+  "@chooseAccountType": {
+    "description": "No account type was chosen."
+  },
+  "agreeRequired": "Please agree to the Privacy Policy.",
+  "@agreeRequired": {
+    "description": "The checkbox wasn't ticked."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Tab and screen title."
+  },
+  "navMarket": "Market",
+  "@navMarket": {
+    "description": "Tab and screen title."
+  },
+  "navProduce": "My produce",
+  "@navProduce": {
+    "description": "Tab and screen title."
+  },
+  "navDemands": "Demands",
+  "@navDemands": {
+    "description": "Tab and screen title."
+  },
+  "navOrders": "Orders",
+  "@navOrders": {
+    "description": "Tab, More row and screen title."
+  },
+  "navStocks": "My stocks",
+  "@navStocks": {
+    "description": "Tab, More row and screen title."
+  },
+  "navMore": "More",
+  "@navMore": {
+    "description": "Tab and screen title."
+  },
+  "navRequests": "My requests",
+  "@navRequests": {
+    "description": "More row and screen title."
+  },
+  "navOffers": "My offers",
+  "@navOffers": {
+    "description": "More row and screen title."
+  },
+  "navLocations": "Locations",
+  "@navLocations": {
+    "description": "More row and screen title."
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "More row and screen title."
+  },
+  "signOutTitle": "Sign out?",
+  "@signOutTitle": {
+    "description": "Title of the sign-out confirmation."
+  },
+  "signOutFact": "You'll need your email and password to sign in again.",
+  "@signOutFact": {
+    "description": "What signing out means."
+  },
+  "adminUsePortal": "Admin work is done on the web portal.",
+  "@adminUsePortal": {
+    "description": "Shown to administrators instead of the app."
+  },
+  "accountType": "Account type",
+  "@accountType": {
+    "description": "Label on the profile screen."
+  },
+  "accountAdmin": "Admin",
+  "@accountAdmin": {
+    "description": "Account type."
+  },
+  "saveChanges": "Save changes",
+  "@saveChanges": {
+    "description": "Button that saves the profile."
+  },
+  "profileSaved": "Profile saved",
+  "@profileSaved": {
+    "description": "Message after saving."
+  },
+  "emailChangeNeedsPassword": "Needed to change your email.",
+  "@emailChangeNeedsPassword": {
+    "description": "Under the label of the current password field on the profile."
+  },
+  "changePassword": "Change password",
+  "@changePassword": {
+    "description": "Button and screen title."
+  },
+  "currentPasswordLabel": "Current password",
+  "@currentPasswordLabel": {
+    "description": "Label."
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "Label."
+  },
+  "confirmNewPasswordLabel": "Confirm new password",
+  "@confirmNewPasswordLabel": {
+    "description": "Label."
+  },
+  "newPasswordHint": "At least 8 characters",
+  "@newPasswordHint": {
+    "description": "Shown in the empty new password field."
+  },
+  "passwordChanged": "Password changed. Your other devices are signed out.",
+  "@passwordChanged": {
+    "description": "Message after changing the password."
+  },
+  "notInAppYet": "{name} isn't in the app yet. Use the web portal for now.",
+  "@notInAppYet": {
+    "description": "A screen that is still to be built. {name} is its title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

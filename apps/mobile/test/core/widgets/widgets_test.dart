@@ -1,5 +1,6 @@
 import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
@@ -33,6 +34,30 @@ void main() {
       await tester.tap(find.text('Send'));
       expect(taps, 0);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+  });
+
+  group('BrandHeader', () {
+    for (final dark in [false, true]) {
+      testWidgets('shows the logo and the tagline (dark: $dark)', (
+        tester,
+      ) async {
+        await tester.pumpApp(const BrandHeader(), dark: dark);
+        expect(find.text('From farm to buyer, in sync'), findsOneWidget);
+        expect(find.bySemanticsLabel('AgriSync'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'connecting growers and buyers in one place.',
+            findRichText: true,
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('fits at 200% text', (tester) async {
+      await tester.pumpApp(const BrandHeader(), textScale: 2);
+      expect(tester.takeException(), isNull);
     });
   });
 
