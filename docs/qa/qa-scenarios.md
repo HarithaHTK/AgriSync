@@ -186,6 +186,9 @@ credentials (README → AI assistant); S14.4 then also checks the greeting, a ch
 | S14.6 | `GET /assistant/market-brief` without a session, as admin, with the assistant off | 401, 403, 503 | PASS |
 | S13.1+ | `list_market_offers` / `list_market_demands` over MCP as a new seller | Totals match `/api/offers?status=OPEN` and `/api/feed?status=OPEN` (open, not expired, still needed); no ids, requests or history; a bad `availability` is a tool error | PASS |
 | UI-A6 | Market page as seller+1 and buyer+1 (brief stubbed) | Market brief above the tabs with demand, supply, prices, opportunities and watch; closes to a sparkle icon that stays after reload with no request; reopening loads it and focuses close; the dashboard brief keeps its own state | PASS (Playwright) |
+| S14.7 | `GET /assistant/insights-brief/:tab` without a session, as admin, with a bad tab (`orders`), with the assistant off (each tab) | 401, 403, 400, 503 | |
+| S14.4+ | Seller, Gemini configured: `insights-brief` for business, stocks, market, weather | `tab`, headline, three sections (key, label, text), ≤ 4 actions, watch; second call returns the same `generatedAt` | |
+| UI-A7 | Each Insights tab as buyer+1, seller+1 and supplier+1 | Brief above the tab with headline, three sections, What to do and Watch out; closes to a sparkle icon per tab that stays after reload with no request; other briefs keep their own state | |
 | Build | `next build` of the portal | Compiles | PASS |
 
 ---
