@@ -17,7 +17,8 @@ const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
 /**
  * Signed-in layout (dashboard design in images/): a sidebar the same color as the page with a right
- * border, grouped menu, and a collapse button on its edge; a borderless top bar with the avatar menu.
+ * border, grouped menu, and a collapse button on its edge; a top bar with quick links and the avatar menu that stays
+ * at the top while the page scrolls (a hairline border appears once content scrolls under it).
  * On md+ the sidebar is docked and can collapse to icons (remembered per browser); on small screens
  * it slides in over the page.
  */
@@ -44,6 +45,15 @@ export function AppShell({
 
   // Close the mobile drawer after navigating.
   useEffect(() => setMobileOpen(false), [pathname]);
+
+  // The top bar is sticky; show its bottom border once the page has scrolled under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   function toggleCollapsed() {
     setCollapsed((c) => {
@@ -94,7 +104,7 @@ export function AppShell({
       </Sidebar>
 
       <div className="flex-1 flex flex-column min-w-0">
-        <header className="app-topbar flex align-items-center gap-2 px-3 md:px-5">
+        <header className={`app-topbar flex align-items-center gap-2 px-3 md:px-5 ${scrolled ? "app-topbar-scrolled" : ""}`}>
           <Button
             type="button"
             icon="pi pi-bars"
