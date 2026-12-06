@@ -10,6 +10,9 @@ export const configuration = () => ({
   },
   auth: {
     sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 24 * 7),
+    // Mobile sessions (bearer token) last longer and renew while the app is used: each request in the second half of
+    // the lifetime pushes the expiry out again, so someone who opens the app at least monthly stays signed in.
+    mobileSessionTtlHours: Number(process.env.MOBILE_SESSION_TTL_HOURS ?? 24 * 30),
     // Send the session cookie only over HTTPS. Defaults to on in production.
     secureCookies: (process.env.SECURE_COOKIES ?? String(process.env.NODE_ENV === "production")) === "true",
   },
@@ -31,6 +34,18 @@ export const configuration = () => ({
     publicUrl: (process.env.MCP_PUBLIC_URL ?? process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`).replace(/\/$/, ""),
     accessTokenTtlMinutes: Number(process.env.MCP_ACCESS_TOKEN_TTL_MINUTES ?? 60),
     refreshTokenTtlDays: Number(process.env.MCP_REFRESH_TOKEN_TTL_DAYS ?? 30),
+  },
+  // In-portal AI assistant on Gemini (Google Gen AI SDK). Vertex AI on a GCP project when GOOGLE_GENAI_USE_VERTEXAI is
+  // true (credentials: GOOGLE_APPLICATION_CREDENTIALS_JSON, a service-account key as JSON text, else Application
+  // Default Credentials); otherwise the Gemini API with GEMINI_API_KEY. Neither set: the assistant is off.
+  assistant: {
+    vertex: (process.env.GOOGLE_GENAI_USE_VERTEXAI ?? "").trim().toLowerCase() === "true",
+    project: process.env.GOOGLE_CLOUD_PROJECT?.trim() || null,
+    location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global",
+    credentialsJson: process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON?.trim() || null,
+    apiKey: process.env.GEMINI_API_KEY?.trim() || null,
+    model: process.env.ASSISTANT_MODEL?.trim() || "gemini-3.8-flash",
+    briefCacheMinutes: Number(process.env.ASSISTANT_BRIEF_CACHE_MINUTES ?? 30),
   },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {

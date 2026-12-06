@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiBearerAuth,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -14,7 +15,7 @@ import {
 import type { Request, Response } from "express";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
-import { AuthGuard, CurrentUser, readCookie } from "./auth.guard.js";
+import { AuthGuard, CurrentUser, readSessionToken } from "./auth.guard.js";
 import { AuthService, homeFor, type IssuedSession, SESSION_COOKIE, toUserDto } from "./auth.service.js";
 import {
   AuthResponseDto,
@@ -38,7 +39,7 @@ export class AuthController {
     summary: "Create a portal account and sign in",
     description: "Creates a BUYER, SELLER or SUPPLIER account.",
   })
-  @ApiCreatedResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie." })
+  @ApiCreatedResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`." })
   @ApiBadRequestResponse({ description: "Validation failed." })
   @ApiConflictResponse({ description: "Email already registered." })
   async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response): Promise<AuthResponseDto> {
@@ -48,7 +49,7 @@ export class AuthController {
   @Post("login")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Sign in with email and password" })
-  @ApiOkResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie." })
+  @ApiOkResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`." })
   @ApiUnauthorizedResponse({ description: "Invalid email or password." })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<AuthResponseDto> {
     return this.withCookie(res, await this.auth.login(dto));
@@ -59,13 +60,14 @@ export class AuthController {
   @ApiOperation({ summary: "Sign out (revokes the session and clears the cookie)" })
   @ApiNoContentResponse()
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.auth.logout(readCookie(req, SESSION_COOKIE));
+    await this.auth.logout(readSessionToken(req).token);
     res.clearCookie(SESSION_COOKIE, this.cookieOptions());
   }
 
   @Get("me")
   @UseGuards(AuthGuard)
   @ApiCookieAuth(SESSION_COOKIE)
+  @ApiBearerAuth()
   @ApiOperation({ summary: "The signed-in user" })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiUnauthorizedResponse({ description: "Not signed in." })
@@ -76,6 +78,7 @@ export class AuthController {
   @Patch("me")
   @UseGuards(AuthGuard)
   @ApiCookieAuth(SESSION_COOKIE)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: "Update your profile",
     description: "Changes your first name, last name or email. Changing the email needs `currentPassword`. Role can't be changed.",
@@ -92,12 +95,13 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(AuthGuard)
   @ApiCookieAuth(SESSION_COOKIE)
+  @ApiBearerAuth()
   @ApiOperation({ summary: "Change your password", description: "Signs out your other sessions; this one stays signed in." })
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: "Validation failed, or the current password is wrong." })
   @ApiUnauthorizedResponse({ description: "Not signed in." })
   async changePassword(@CurrentUser() user: User, @Req() req: Request, @Body() dto: ChangePasswordDto): Promise<void> {
-    await this.auth.changePassword(user, readCookie(req, SESSION_COOKIE), dto);
+    await this.auth.changePassword(user, readSessionToken(req).token, dto);
   }
 
   private cookieOptions() {
@@ -110,7 +114,8 @@ export class AuthController {
   }
 
   private withCookie(res: Response, session: IssuedSession): AuthResponseDto {
-    res.cookie(SESSION_COOKIE, session.token, { ...this.cookieOptions(), expires: session.expiresAt });
+    // The mobile app gets its token in the body, so no cookie is set for it.
+    if (!session.inBody) res.cookie(SESSION_COOKIE, session.token, { ...this.cookieOptions(), expires: session.expiresAt });
     return session.response;
   }
 }

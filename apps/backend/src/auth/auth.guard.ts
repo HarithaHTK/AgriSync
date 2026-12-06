@@ -24,6 +24,19 @@ export function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
+export interface SessionToken {
+  token: string | undefined;
+  /** True when it came from `Authorization: Bearer` (mobile), false when from the cookie (portal). */
+  bearer: boolean;
+}
+
+/** The session token of a request: `Authorization: Bearer` if sent, otherwise the cookie. */
+export function readSessionToken(req: Request): SessionToken {
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "");
+  if (m) return { token: m[1], bearer: true };
+  return { token: readCookie(req, SESSION_COOKIE), bearer: false };
+}
+
 const ROLES_KEY = "roles";
 /** Restricts a route (or controller) to the given roles. Implies authentication. */
 export const Roles = (...roles: RoleName[]) => SetMetadata(ROLES_KEY, roles);
@@ -33,7 +46,7 @@ export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user!,
 );
 
-/** Requires a valid session cookie; enforces @Roles(...) when present. */
+/** Requires a valid session (cookie or bearer token); enforces @Roles(...) when present. */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -43,7 +56,8 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
-    const user = await this.auth.userForToken(readCookie(req, SESSION_COOKIE));
+    const { token, bearer } = readSessionToken(req);
+    const user = await this.auth.userForToken(token, bearer);
     if (!user) throw new UnauthorizedException("Not signed in.");
     req.user = user;
 

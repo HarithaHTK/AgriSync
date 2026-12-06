@@ -24,7 +24,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 
 ## 1. Account
 
-- [ ] **B1 Bearer tokens.** `feat/api-bearer-tokens`
+- [x] **B1 Bearer tokens.** `feat/api-bearer-tokens`
   Let `AuthGuard` accept `Authorization: Bearer` as well as the cookie, and give the app its token at sign-in and
   registration without exposing it in the portal's responses. Sign-out and change password must work with either.
   Sessions last 7 days with no renewal; propose a longer or renewing session for mobile. The MCP server already uses

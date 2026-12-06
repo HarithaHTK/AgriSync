@@ -12,6 +12,10 @@ import {
   type ValidationOptions,
 } from "class-validator";
 
+/** Kinds of client that can sign in. Omitted means the portal, which keeps its session in a cookie. */
+export const CLIENT_TYPES = ["MOBILE"] as const;
+export type ClientType = (typeof CLIENT_TYPES)[number];
+
 export const ROLES = ["ADMIN", "BUYER", "SELLER", "SUPPLIER"] as const;
 export type RoleName = (typeof ROLES)[number];
 
@@ -53,6 +57,17 @@ export class LoginDto {
   @MinLength(1, { message: "Enter your password." })
   @IsString({ message: "Enter your password." })
   password: string;
+
+  @ApiPropertyOptional({
+    enum: CLIENT_TYPES,
+    enumName: "ClientType",
+    description:
+      "Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and no cookie is set. " +
+      "Send the token as `Authorization: Bearer <token>`. Leave it out for the portal.",
+  })
+  @IsOptional()
+  @IsIn(CLIENT_TYPES)
+  client?: ClientType;
 }
 
 // Validators run bottom-up and stop at the first failure (stopAtFirstError), so the most basic
@@ -113,6 +128,17 @@ export class RegisterDto {
   @MaxLength(100)
   @IsString()
   inviteToken?: string;
+
+  @ApiPropertyOptional({
+    enum: CLIENT_TYPES,
+    enumName: "ClientType",
+    description:
+      "Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and no cookie is set. " +
+      "Send the token as `Authorization: Bearer <token>`. Leave it out for the portal.",
+  })
+  @IsOptional()
+  @IsIn(CLIENT_TYPES)
+  client?: ClientType;
 }
 
 @ApiSchema({ name: "User", description: "A portal account (never includes the password hash)." })
@@ -146,6 +172,17 @@ export class AuthResponseDto {
     example: "/dashboard",
   })
   redirectTo: string;
+
+  @ApiPropertyOptional({
+    description: "Session token for the mobile app. Only present when the request sent `client: MOBILE`. Never sent to the portal.",
+  })
+  token?: string;
+
+  @ApiPropertyOptional({
+    format: "date-time",
+    description: "When the token expires. Each request in the second half of its life renews it. Only present with `token`.",
+  })
+  expiresAt?: string;
 }
 
 // Role is deliberately absent: the global ValidationPipe forbids unknown fields, so sending `role` is a 400.

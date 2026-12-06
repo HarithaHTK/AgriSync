@@ -13,7 +13,8 @@ export function createOpenApiDocument(app: INestApplication, serverUrl?: string)
     .addTag("health", "Service status of the backend, database and portal")
     .addTag("auth", "Portal registration, login and session")
     .addTag("admin", "Admin portal (ADMIN role only)")
-    .addCookieAuth("agrisync_session");
+    .addCookieAuth("agrisync_session")
+    .addBearerAuth({ type: "http", scheme: "bearer", description: "Session token from sign-in with `client: MOBILE`." });
   if (serverUrl) builder.addServer(serverUrl);
   const document = SwaggerModule.createDocument(app, builder.build(), {
     // Use the handler name as operationId (e.g. "getHealth") instead of "HealthController_getHealth".

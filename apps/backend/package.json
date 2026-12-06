@@ -16,6 +16,7 @@
     "test:e2e": "node --test --test-concurrency=1 \"test/scenarios/*.e2e.test.ts\""
   },
   "dependencies": {
+    "@google/genai": "3.6.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nestjs/common": "12.6.3",
     "@nestjs/config": "12.1.1",
