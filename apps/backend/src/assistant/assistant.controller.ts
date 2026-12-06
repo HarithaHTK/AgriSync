@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -20,10 +21,17 @@ import {
   AssistantGreetingRequestDto,
   AssistantStatusDto,
   DailyBriefDto,
+  INSIGHTS_BRIEF_TABS,
+  InsightsBriefDto,
+  type InsightsBriefTab,
   MarketBriefDto,
 } from "./dto/assistant.dto.js";
 
 const NOT_SET_UP = { description: "The AI assistant isn't set up on this server (no Gemini configuration)." };
+const TAB_ENUM = Object.fromEntries(INSIGHTS_BRIEF_TABS.map((t) => [t, t]));
+const parseTab = new ParseEnumPipe(TAB_ENUM, {
+  exceptionFactory: () => new BadRequestException(`Tab must be one of: ${INSIGHTS_BRIEF_TABS.join(", ")}.`),
+});
 const GEMINI_FAILED = { description: "Gemini didn't answer; try again." };
 
 /** The in-portal AI assistant (Gemini): chat that knows the open page, a sign-in greeting, and the daily brief. */
@@ -91,5 +99,23 @@ export class AssistantController {
   @ApiBadGatewayResponse(GEMINI_FAILED)
   marketBrief(@CurrentUser() user: User): Promise<MarketBriefDto> {
     return this.assistant.marketBrief(user);
+  }
+
+  @Get("insights-brief/:tab")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "A detailed brief for one Insights tab",
+    description:
+      "Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's MCP insights tools: " +
+      "business (get_business_finance), stocks (get_stock_insights, list_stock_lots), market (get_market_insights), " +
+      "weather (get_weather, get_flood_warnings for your places). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
+  })
+  @ApiParam({ name: "tab", enum: INSIGHTS_BRIEF_TABS })
+  @ApiOkResponse({ type: InsightsBriefDto })
+  @ApiBadRequestResponse({ description: "Unknown tab." })
+  @ApiServiceUnavailableResponse(NOT_SET_UP)
+  @ApiBadGatewayResponse(GEMINI_FAILED)
+  insightsBrief(@CurrentUser() user: User, @Param("tab", parseTab) tab: InsightsBriefTab): Promise<InsightsBriefDto> {
+    return this.assistant.insightsBrief(user, tab);
   }
 }

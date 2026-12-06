@@ -103,3 +103,25 @@ export class MarketBriefDto {
   @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) opportunities: string[];
   @ApiProperty({ description: "A risk to watch." }) watch: string;
 }
+
+/** The Insights tabs that have a brief, in menu order. */
+export const INSIGHTS_BRIEF_TABS = ["business", "stocks", "market", "weather"] as const;
+export type InsightsBriefTab = (typeof INSIGHTS_BRIEF_TABS)[number];
+
+@ApiSchema({ name: "InsightsBriefSection" })
+export class InsightsBriefSectionDto {
+  @ApiProperty({ example: "sales", description: "Stable key for the section, e.g. to pick an icon." }) key: string;
+  @ApiProperty({ example: "Sales & profit" }) label: string;
+  @ApiProperty({ description: "Two or three sentences." }) text: string;
+}
+
+@ApiSchema({ name: "InsightsBrief", description: "A detailed AI brief for one Insights tab: three sections, what to do and a risk to watch." })
+export class InsightsBriefDto {
+  @ApiProperty({ enum: INSIGHTS_BRIEF_TABS }) tab: InsightsBriefTab;
+  @ApiProperty({ example: "Monday, 7 December 2026" }) date: string;
+  @ApiProperty({ format: "date-time" }) generatedAt: string;
+  @ApiProperty({ example: "Carrot stock earned LKR 42,000 profit this month, but 18% was wasted." }) headline: string;
+  @ApiProperty({ type: [InsightsBriefSectionDto], description: "Three sections, fixed per tab." }) sections: InsightsBriefSectionDto[];
+  @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) actions: string[];
+  @ApiProperty({ description: "A risk to watch." }) watch: string;
+}

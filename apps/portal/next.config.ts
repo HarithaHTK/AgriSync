@@ -8,6 +8,9 @@ try {
 const backendUrl = process.env.BACKEND_URL ?? `http://localhost:${process.env.BACKEND_PORT ?? 3001}`;
 
 const nextConfig: NextConfig = {
+  // AI calls (chat with tool rounds, briefs) can take over a minute; Next's rewrite proxy cuts off at 30 s by default
+  // and the portal then sees "socket hang up".
+  experimental: { proxyTimeout: 120_000 },
   // The portal calls /api/* on its own origin; Next forwards it to the NestJS backend. /.well-known/oauth-* are the
   // MCP server's OAuth discovery documents, which AI tools look for at the root of the origin they connect to.
   async rewrites() {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
 import { SellerSalesPanel } from "@/components/insights/seller-sales-panel";
+import { InsightsBrief } from "@/components/insights/insights-brief";
 import { PageHeader } from "@/components/page-header";
 import { InsightsPanel } from "@/components/stock/insights-panel";
 import { backendFetch, requireSeller } from "@/lib/session";
@@ -28,6 +29,7 @@ export default async function SellerBusinessPage() {
         subtitle="What your orders earn and cost, and where the money for your stock goes. Amounts are quantity × unit price."
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Business" }]}
       />
+      <InsightsBrief tab="business" />
       <div className="flex flex-column gap-4">
         <section>
           <h2 className="mt-0 mb-3 text-xl">Sales</h2>

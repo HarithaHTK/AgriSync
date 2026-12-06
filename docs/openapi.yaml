@@ -4564,6 +4564,45 @@ paths:
       summary: A detailed brief for the Market page
       tags:
         - assistant
+  /api/assistant/insights-brief/{tab}:
+    get:
+      description: >-
+        Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's
+        MCP insights tools: business (get_business_finance), stocks (get_stock_insights,
+        list_stock_lots), market (get_market_insights), weather (get_weather, get_flood_warnings for
+        your places). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: insightsBrief
+      parameters:
+        - name: tab
+          required: true
+          in: path
+          schema:
+            enum:
+              - business
+              - stocks
+              - market
+              - weather
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightsBrief'
+        '400':
+          description: Unknown tab.
+        '401':
+          description: Not signed in.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for one Insights tab
+      tags:
+        - assistant
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -11272,4 +11311,62 @@ components:
         - supply
         - prices
         - opportunities
+        - watch
+    InsightsBriefSection:
+      type: object
+      properties:
+        key:
+          type: string
+          example: sales
+          description: Stable key for the section, e.g. to pick an icon.
+        label:
+          type: string
+          example: Sales & profit
+        text:
+          type: string
+          description: Two or three sentences.
+      required:
+        - key
+        - label
+        - text
+    InsightsBrief:
+      type: object
+      properties:
+        tab:
+          type: string
+          enum:
+            - business
+            - stocks
+            - market
+            - weather
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: Carrot stock earned LKR 42,000 profit this month, but 18% was wasted.
+        sections:
+          description: Three sections, fixed per tab.
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightsBriefSection'
+        actions:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: 'A detailed AI brief for one Insights tab: three sections, what to do and a risk to watch.'
+      required:
+        - tab
+        - date
+        - generatedAt
+        - headline
+        - sections
+        - actions
         - watch
