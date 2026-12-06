@@ -68,6 +68,8 @@ database. Results and the QA record are in `docs/qa/`.
 | `auth/` | Register/login/logout/me, session cookie, `AuthGuard` + `@Roles()`, default-admin seed |
 | `admin/` | Admin-only user management: `GET /api/admin/users`, `PATCH` / `DELETE /api/admin/users/:id` |
 | `mcp/` | MCP server (`/api/mcp`), personal tokens, OAuth 2.1 (`mcp/oauth/`); see [MCP server](#mcp-server-avatar-menu--mcp-server) |
+| `insights-tools/` | The read-only insights tools shared by the MCP server and the AI assistant |
+| `assistant/` | AI assistant on Gemini (`/api/assistant`); see [AI assistant](#ai-assistant-gemini-on-gcp) |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
 New features go in their own module (`src/<feature>/<feature>.module.ts`) and are added to `AppModule`.
@@ -230,6 +232,28 @@ Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude
 - `/api/mcp`, the token, registration and revocation endpoints and the discovery documents allow any origin, without cookies. The consent endpoints only accept the portal.
 
 The MCP endpoint is stateless Streamable HTTP (POST only, JSON responses). The portal forwards `/api/*` and `/.well-known/oauth-*` to the backend, so in production set `MCP_PUBLIC_URL` (defaults to `PORTAL_URL`) to the public https origin. It is the OAuth issuer and part of the resource URL tokens are bound to. Try it with `npx @modelcontextprotocol/inspector` pointed at `http://localhost:3000/api/mcp`.
+
+## AI assistant (Gemini on GCP)
+
+Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom right):
+
+- **Knows the open page.** Each message carries the page's path. The backend works out what the page shows (`assistant/page-context.ts`, for example "Order details (orderId=…)" or "Market insights") and which tools fit it. The client never sends prompt text of its own.
+- **Reads your own data.** It uses Gemini function calling with the same read-only tools as the [MCP server](#mcp-server-avatar-menu--mcp-server) (`insights-tools/`). They run as the signed-in user, so it sees exactly what that user sees and can't change anything. Admins get the chat without data tools.
+- **Greets you after sign-in.** The first page after signing in opens the assistant with a short greeting that offers help (`POST /api/assistant/greeting`). It falls back to a fixed line if Gemini is unavailable.
+- **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
+
+Chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
+
+It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@google/genai`), on **Vertex AI** in your GCP project, or on a Gemini API key:
+
+1. **Vertex AI (recommended).** In the [Cloud Console](https://console.cloud.google.com/vertex-ai), pick the project (billing enabled) and enable the **Vertex AI API**.
+   - Locally: run `gcloud auth application-default login`, then set `GOOGLE_GENAI_USE_VERTEXAI=true` and `GOOGLE_CLOUD_PROJECT=<project-id>` in the root `.env`.
+   - Deployed (Vercel, which has no Google identity): create a service account with the **Vertex AI User** role (`roles/aiplatform.user`) and a JSON key, then paste the key as one line into `GOOGLE_APPLICATION_CREDENTIALS_JSON`. The project is taken from the key if `GOOGLE_CLOUD_PROJECT` isn't set. On Cloud Run or GKE, use the attached service account instead (Application Default Credentials) and leave the variable unset.
+   - `GOOGLE_CLOUD_LOCATION` defaults to `global`.
+2. **Gemini API key (fallback).** Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. It is used only when `GOOGLE_GENAI_USE_VERTEXAI` isn't `true`.
+3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`). Restart the backend after changing any of these.
+
+The backend logs which one it uses on startup (`AI assistant on Vertex AI with …`).
 
 ## Health check: `GET /api/health`
 
