@@ -9,7 +9,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   Add the packages and folders from `architecture.md`, stricter lints (strict casts, strict raw types), localization,
   and `API_BASE_URL`. Remove the counter demo.
   *Done when:* the app opens on a blank screen.
-- [ ] **0.2 Theme.** `feat/mobile-theme`
+- [x] **0.2 Theme.** `feat/mobile-theme`
   All tokens from `design-system.md`, light and dark.
   *Done when:* no colour or size is set outside `core/theme/`, and a test checks the contrast of each text pair.
 - [ ] **0.3 Shared widgets.** `feat/mobile-shared-widgets`

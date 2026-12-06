@@ -26,6 +26,9 @@ farmer has to stop and work it out, it is wrong.
 - Animation beyond the platform's normal transitions
 - `ColorScheme.fromSeed`: it tints every surface. Set the scheme from the tokens below.
 
+`test/design_rules_test.dart` finds the breaches that are visible in code: gradients, emojis, blur, shadows, and colours, text
+styles or spacing set outside `lib/core/theme/`. Fix the code, not the test. The rest needs your eyes.
+
 ## Colour
 
 Greys do most of the work. Green marks the main action and the selected item.
@@ -68,6 +71,7 @@ Use the phone's own font. It is familiar, adds nothing to the download and cover
 | `title` | 22 / 28 | 600 | Screen title, the key figure on a detail screen |
 | `heading` | 17 / 24 | 600 | Section heading, main line of a list row |
 | `body` | 16 / 24 | 400 | Text, fields |
+| `button` | 16 / 24 | 600 | Buttons |
 | `label` | 14 / 20 | 500 | Field labels, chips |
 | `small` | 14 / 20 | 400 | Secondary lines |
 
