@@ -1,0 +1,36 @@
+import 'package:flutter/widgets.dart';
+
+/// Gaps and padding.
+abstract final class Space {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+
+  /// Distance from content to the edge of the screen.
+  static const double screen = lg;
+}
+
+/// Corner radii.
+abstract final class Corners {
+  /// Buttons, fields and chips.
+  static const control = BorderRadius.all(Radius.circular(8));
+
+  /// Cards.
+  static const card = BorderRadius.all(Radius.circular(12));
+
+  /// Bottom sheets.
+  static const sheet = BorderRadius.vertical(top: Radius.circular(12));
+}
+
+abstract final class Sizes {
+  /// Smallest height and width of anything that can be tapped.
+  static const double touch = 48;
+
+  static const double button = 52;
+  static const double icon = 24;
+  static const double spinner = 20;
+  static const double progressBar = 8;
+}

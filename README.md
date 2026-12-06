@@ -7,6 +7,7 @@ pnpm-workspaces monorepo:
 | `apps/backend` | NestJS API (`BACKEND_PORT`, default 3001), Prisma ORM |
 | `apps/backend/prisma` | `schema.prisma` + SQL migrations (source of truth for the DB schema) |
 | `apps/portal`  | Next.js (App Router) frontend (`PORTAL_PORT`, default 3000): **only renders data** |
+| `apps/mobile`  | Flutter app (Android first); see `apps/mobile/README.md` |
 | `docs/openapi.yaml` | API contract, generated from the backend code (`pnpm openapi`) |
 | `docker-compose.yml` | PostgreSQL 16 container |
 
@@ -51,7 +52,8 @@ Target one app with `--filter`, e.g. `pnpm --filter @agrisync/backend add zod`.
 | `pnpm --filter @agrisync/backend test:e2e` | Supply-chain scenarios against the **running** app (`pnpm dev` first) as the demo users (`apps/backend/test/scenarios`) |
 
 The scenarios sign in as `buyer+N` / `seller+N` / `supplier+N@demo.com` (password `Demo@12345`; override with
-`DEMO_PASSWORD`, target another backend with `BACKEND_URL`). They write uniquely named test data into the dev
+`DEMO_PASSWORD`). To target another backend, set `BACKEND_URL` **and** `DATABASE_URL`: some scenarios also change dates
+directly in the database, by default the dev one on port 5432. They write uniquely named test data into the dev
 database. Results and the QA record are in `docs/qa/`.
 
 ## Backend layout (`apps/backend/src`)

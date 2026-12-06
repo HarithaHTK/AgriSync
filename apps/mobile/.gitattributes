@@ -1,0 +1,3 @@
+# Collapsed in GitHub pull requests.
+lib/core/api/generated/** linguist-generated=true
+lib/l10n/generated/** linguist-generated=true

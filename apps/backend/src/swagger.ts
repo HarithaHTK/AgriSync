@@ -1,5 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from "@nestjs/swagger";
+import { fixNullableEnums } from "./common/openapi-nullable.js";
 
 export const SWAGGER_PATH = "api/docs";
 
@@ -14,10 +15,11 @@ export function createOpenApiDocument(app: INestApplication, serverUrl?: string)
     .addTag("admin", "Admin portal (ADMIN role only)")
     .addCookieAuth("agrisync_session");
   if (serverUrl) builder.addServer(serverUrl);
-  return SwaggerModule.createDocument(app, builder.build(), {
+  const document = SwaggerModule.createDocument(app, builder.build(), {
     // Use the handler name as operationId (e.g. "getHealth") instead of "HealthController_getHealth".
     operationIdFactory: (_controller, method) => method,
   });
+  return fixNullableEnums(document);
 }
 
 /**

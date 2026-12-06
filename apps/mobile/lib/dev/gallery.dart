@@ -1,0 +1,340 @@
+// Debug builds only. Sample text here is not translated.
+import 'package:agrisync/core/theme/app_colors.dart';
+import 'package:agrisync/core/theme/app_sizes.dart';
+import 'package:agrisync/core/theme/app_text.dart';
+import 'package:agrisync/core/widgets/action_scaffold.dart';
+import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/confirm_sheet.dart';
+import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/loading_rows.dart';
+import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/number_field.dart';
+import 'package:agrisync/core/widgets/progress_line.dart';
+import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Every shared widget, plus three sample screens that show them together.
+final galleryRoute = GoRoute(
+  path: '/gallery',
+  builder: (context, state) => const _GalleryHome(),
+  routes: [
+    GoRoute(path: 'list', builder: (context, state) => const _SampleList()),
+    GoRoute(path: 'detail', builder: (context, state) => const _SampleDetail()),
+    GoRoute(path: 'form', builder: (context, state) => const _SampleForm()),
+    GoRoute(path: 'buttons', builder: (context, state) => const _Buttons()),
+    GoRoute(path: 'states', builder: (context, state) => const _States()),
+  ],
+);
+
+class _GalleryHome extends StatelessWidget {
+  const _GalleryHome();
+
+  static const _pages = [
+    ('Sample list', 'Requests waiting for an answer', 'list'),
+    ('Sample detail', 'One request, with accept and reject', 'detail'),
+    ('Sample form', 'Sending a supply request', 'form'),
+    ('Buttons and statuses', 'Every kind, and the busy state', 'buttons'),
+    ('Loading, empty and error', 'What a list shows without data', 'states'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Widget gallery')),
+      body: ListView.separated(
+        itemCount: _pages.length,
+        separatorBuilder: (context, index) => const Divider(),
+        itemBuilder: (context, index) {
+          final (title, line, path) = _pages[index];
+          return ListRow(
+            title: title,
+            lines: [line],
+            onTap: () => context.go('/gallery/$path'),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SampleList extends StatelessWidget {
+  const _SampleList();
+
+  @override
+  Widget build(BuildContext context) {
+    const rows = [
+      (
+        'Tomatoes',
+        '120 kg at Rs. 90.00 per kg',
+        'Nimal Perera, Thu, 3 Dec',
+        StatusChip(label: 'Awaiting review', tone: StatusTone.warning),
+      ),
+      (
+        'Carrots',
+        '80 kg at Rs. 210.00 per kg',
+        'Kamala Silva, Fri, 4 Dec',
+        StatusChip(label: 'Awaiting review', tone: StatusTone.warning),
+      ),
+      (
+        'Green beans',
+        '45.5 kg at Rs. 340.00 per kg',
+        'Hill Country Growers, Fri, 4 Dec',
+        StatusChip(label: 'Accepted', tone: StatusTone.success),
+      ),
+      (
+        'Organic red onions from Dambulla, large',
+        '300 kg at Rs. 185.00 per kg',
+        'Dambulla Farmers Cooperative Society, Mon, 7 Dec',
+        StatusChip(label: 'Accepted', tone: StatusTone.success),
+      ),
+      (
+        'Leeks',
+        '60 kg at Rs. 160.00 per kg',
+        'Ruwan Fernando, Tue, 8 Dec',
+        StatusChip(label: 'Rejected', tone: StatusTone.danger),
+      ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Requests received')),
+      body: ListView.separated(
+        itemCount: rows.length,
+        separatorBuilder: (context, index) => const Divider(),
+        itemBuilder: (context, index) {
+          final (title, terms, who, status) = rows[index];
+          return ListRow(
+            title: title,
+            lines: [terms, who],
+            status: status,
+            onTap: () => context.go('/gallery/detail'),
+          );
+        },
+      ),
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: 0,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              label: 'Market',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grass_outlined),
+              label: 'My produce',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              label: 'Orders',
+            ),
+            NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SampleDetail extends StatelessWidget {
+  const _SampleDetail();
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionScaffold(
+      title: 'Request',
+      actions: [
+        AppButton.primary(
+          label: 'Accept request',
+          onPressed: () => showConfirmSheet(
+            context,
+            title: 'Accept this request?',
+            facts: const [
+              '120 kg of tomatoes from Nimal Perera at Rs. 90.00 per kg, '
+                  'on Thu, 3 Dec.',
+              "You'll still need 40 kg.",
+            ],
+            confirmLabel: 'Accept request',
+          ),
+        ),
+        AppButton.danger(
+          label: 'Reject',
+          onPressed: () => showConfirmSheet(
+            context,
+            title: 'Reject this request?',
+            facts: const ['Nimal Perera will see that you rejected it.'],
+            confirmLabel: 'Reject request',
+            danger: true,
+          ),
+        ),
+      ],
+      children: const [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          children: [
+            Text('Tomatoes, 120 kg', style: AppText.title),
+            StatusChip(label: 'Awaiting review', tone: StatusTone.warning),
+          ],
+        ),
+        SizedBox(height: Space.lg),
+        DetailRow(label: 'From', value: 'Nimal Perera'),
+        DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
+        DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
+        DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
+        SizedBox(height: Space.xl),
+        Text('Your demand', style: AppText.heading),
+        SizedBox(height: Space.sm),
+        ProgressLine(label: '40 of 200 kg arranged', value: 0.2),
+      ],
+    );
+  }
+}
+
+class _SampleForm extends StatefulWidget {
+  const _SampleForm();
+
+  @override
+  State<_SampleForm> createState() => _SampleFormState();
+}
+
+class _SampleFormState extends State<_SampleForm> {
+  final _quantity = TextEditingController(text: '80');
+  final _price = TextEditingController();
+  DateTime? _day = DateTime(2026, 12, 10);
+  List<String> _errors = const [];
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    if (_price.text.isEmpty) {
+      setState(() => _errors = const ['Enter your price per kg.']);
+      return;
+    }
+    setState(() => _errors = const []);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Request sent')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionScaffold(
+      title: 'Supply tomatoes',
+      actions: [AppButton.primary(label: 'Send request', onPressed: _send)],
+      children: [
+        Text(
+          'Green Valley Hotel still needs 80 kg by Thu, 10 Dec.',
+          style: AppText.body.copyWith(color: context.colors.textMuted),
+        ),
+        const SizedBox(height: Space.xl),
+        if (_errors.isNotEmpty) ...[
+          FormErrors(messages: _errors),
+          const SizedBox(height: Space.lg),
+        ],
+        NumberField.quantity(
+          label: 'How much can you supply?',
+          controller: _quantity,
+          unit: 'kg',
+        ),
+        const SizedBox(height: Space.lg),
+        NumberField.money(
+          label: 'Your price',
+          controller: _price,
+          unit: 'Rs. per kg',
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: Space.lg),
+        DateField(
+          label: 'Delivery day',
+          value: _day,
+          firstDate: DateTime(2026, 12),
+          lastDate: DateTime(2027, 12),
+          onChanged: (day) => setState(() => _day = day),
+        ),
+      ],
+    );
+  }
+}
+
+class _Buttons extends StatelessWidget {
+  const _Buttons();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Buttons and statuses')),
+      body: ListView(
+        padding: const EdgeInsets.all(Space.screen),
+        children: [
+          AppButton.primary(label: 'Main action', onPressed: () {}),
+          const SizedBox(height: Space.md),
+          AppButton.primary(label: 'Sending', onPressed: () {}, busy: true),
+          const SizedBox(height: Space.md),
+          const AppButton.primary(label: 'Not available', onPressed: null),
+          const SizedBox(height: Space.md),
+          AppButton.secondary(label: 'Other action', onPressed: () {}),
+          const SizedBox(height: Space.md),
+          AppButton.danger(label: 'Cancel order', onPressed: () {}),
+          const SizedBox(height: Space.xl),
+          const Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              StatusChip(label: 'Delivered', tone: StatusTone.success),
+              StatusChip(label: 'Use soon', tone: StatusTone.warning),
+              StatusChip(label: 'Failed', tone: StatusTone.danger),
+              StatusChip(label: 'In progress', tone: StatusTone.info),
+              StatusChip(label: 'Withdrawn', tone: StatusTone.neutral),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _States extends StatelessWidget {
+  const _States();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Loading, empty and error')),
+      body: ListView(
+        children: [
+          const LoadingRows(count: 3),
+          const SizedBox(height: Space.lg),
+          EmptyState(
+            message:
+                'No orders yet. Orders appear here when a buyer accepts your '
+                'request.',
+            actionLabel: 'See what buyers need',
+            onAction: () {},
+          ),
+          const Divider(),
+          ErrorState(
+            message:
+                "Can't reach the server. Check your connection and try again.",
+            onRetry: () {},
+          ),
+        ],
+      ),
+    );
+  }
+}

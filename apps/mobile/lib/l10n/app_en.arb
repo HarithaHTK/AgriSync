@@ -1,0 +1,47 @@
+{
+  "@@locale": "en",
+  "appName": "AgriSync",
+  "@appName": { "description": "Product name. Don't translate." },
+  "tryAgain": "Try again",
+  "@tryAgain": { "description": "Button that repeats a failed load." },
+  "notNow": "Not now",
+  "@notNow": { "description": "Button that closes a confirmation without doing anything." },
+  "loading": "Loading",
+  "@loading": { "description": "Read by screen readers while a list loads." },
+  "chooseDate": "Choose a date",
+  "@chooseDate": { "description": "Shown in an empty date field." },
+  "optionalField": "{label} (optional)",
+  "@optionalField": {
+    "description": "Label of a field that can be left empty.",
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "money": "Rs. {amount}",
+  "@money": {
+    "description": "An amount in Sri Lankan rupees, already formatted.",
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "quantityWithUnit": "{quantity} {unit}",
+  "@quantityWithUnit": {
+    "description": "Such as 120 kg.",
+    "placeholders": { "quantity": { "type": "String" }, "unit": { "type": "String" } }
+  },
+  "pricePerUnit": "{price} per {unit}",
+  "@pricePerUnit": {
+    "description": "Such as Rs. 90.00 per kg.",
+    "placeholders": { "price": { "type": "String" }, "unit": { "type": "String" } }
+  },
+  "failureConnection": "Can't reach the server. Check your connection and try again.",
+  "@failureConnection": { "description": "No connection, or the server took too long." },
+  "failureInvalid": "Check what you entered and try again.",
+  "@failureInvalid": { "description": "The server refused a form without saying why." },
+  "failureSignedOut": "Sign in to continue.",
+  "@failureSignedOut": { "description": "The session ended." },
+  "failureNotAllowed": "You don't have access to this.",
+  "@failureNotAllowed": { "description": "The user's role or account may not see or do this." },
+  "failureNotFound": "This is no longer available.",
+  "@failureNotFound": { "description": "The item was deleted or never existed." },
+  "failureConflict": "This has changed. Check it and try again.",
+  "@failureConflict": { "description": "Someone else acted first, and the server didn't explain." },
+  "failureServer": "Something went wrong. Try again.",
+  "@failureServer": { "description": "A fault on the server or in the app." }
+}
