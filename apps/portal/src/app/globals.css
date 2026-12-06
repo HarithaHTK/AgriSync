@@ -443,3 +443,16 @@ html { scroll-padding-top: 4.5rem; }
 }
 .daily-brief-headline { font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
 .daily-brief-icon { color: var(--primary-color); margin-top: .2rem; }
+/* Closed brief: just its sparkle icon; click to open it again. */
+.daily-brief-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card)); color: var(--primary-color); font-size: 1.1rem;
+  transition: background .15s ease, border-color .15s ease;
+}
+.daily-brief-pill:hover { background: color-mix(in srgb, var(--primary-color) 18%, var(--surface-card)); border-color: var(--primary-color); }
+.daily-brief-pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.daily-brief, .daily-brief-pill { animation: daily-brief-in .18s ease-out; }
+@keyframes daily-brief-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .daily-brief, .daily-brief-pill { animation: none; transition: none; } }

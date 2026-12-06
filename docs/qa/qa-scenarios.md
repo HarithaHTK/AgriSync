@@ -182,6 +182,7 @@ credentials (README → AI assistant); S14.4 then also checks the greeting, a ch
 | UI-A2 | Ask while Gemini fails | Error shown, question put back in the input | PASS (Playwright) |
 | UI-A3 | Dashboard brief and a markdown answer (responses stubbed in the browser) | Brief card with headline + Market / Business / Stocks; Ask more sends a follow-up without the greeting; list, bold, italic and code render | PASS (Playwright) |
 | UI-A4 | `/seller/insights/market` | Header says "Looking at: Market insights" | PASS |
+| UI-A5 | Close the dashboard brief, reload, click the sparkle icon | Card shrinks to a sparkle icon; stays closed after reload with no brief request (no Gemini call); icon reopens it, loads the brief and focuses its close button | PASS (Playwright, brief stubbed) |
 | Build | `next build` of the portal | Compiles | PASS |
 
 ---
