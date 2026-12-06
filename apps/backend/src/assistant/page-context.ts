@@ -62,33 +62,41 @@ const PAGES: Page[] = [
   {
     pattern: /^produce$/,
     title: "My stocks",
-    description: "The user's stock lots: quantities, quality, expiry, and releasing stock to the market.",
-    tools: ["list_stock_lots", "get_stock_insights"],
+    description:
+      "The user's stock lots: quantities, quality, expiry, supply on its way, waste, and the stock they have on the market. " +
+      "An AI brief at the top sums it up.",
+    tools: ["list_stock_lots", "get_stock_insights", "list_my_offers"],
   },
   {
     pattern: /^my-produce$/,
     title: "My produce",
-    description: "What the supplier grows or produces and plans to harvest, offered to buyers ahead of time.",
-    tools: ["get_market_insights"],
+    description:
+      "What the supplier grows or produces and plans to harvest, offered to buyers ahead of time, and how much buyers " +
+      "already committed to. An AI brief at the top sums it up.",
+    tools: ["list_my_produce_plans", "list_my_offers", "get_market_insights"],
   },
   {
     pattern: /^orders\/([^/]+)$/,
     param: "orderId",
     title: "Order details",
     description: "One order: its items, quantities, prices, delivery terms and status, with actions to move it along.",
-    tools: ["get_business_finance"],
+    tools: ["list_my_orders", "get_business_finance"],
   },
   {
     pattern: /^orders$/,
     title: "Orders",
-    description: "Orders the user has placed or received, with their status.",
-    tools: ["get_business_finance"],
+    description:
+      "Orders the user has to fill and deliver (accepted selling requests, on the market and off it): status, delivery " +
+      "dates, what's assigned or still to source, and margin. An AI brief at the top sums it up.",
+    tools: ["list_my_orders", "get_business_finance"],
   },
   {
     pattern: /^requests$/,
     title: "My requests",
-    description: "Supply and trade requests the user has sent to suppliers or traders, and their responses.",
-    tools: [],
+    description:
+      "The user's requests, selling and buying, on the market and off it with their traders, and their responses; " +
+      "others' requests waiting for the user's reply too. An AI brief at the top sums it up.",
+    tools: ["list_my_requests"],
   },
   {
     pattern: /^supply-demand$/,

@@ -21,7 +21,7 @@ const config = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("Insights tools for AI", () => {
-  it("lists the eight read-only tools", () => {
+  it("lists the twelve read-only tools", () => {
     assert.deepEqual(
       INSIGHTS_TOOLS.map((t) => t.name),
       [
@@ -31,12 +31,21 @@ describe("Insights tools for AI", () => {
         "get_market_insights",
         "list_market_demands",
         "list_market_offers",
+        "list_my_orders",
+        "list_my_offers",
+        "list_my_requests",
+        "list_my_produce_plans",
         "get_weather",
         "get_flood_warnings",
       ],
     );
     assert.ok(isInsightsTool("get_weather"));
     assert.ok(!isInsightsTool("delete_everything"));
+  });
+
+  it("puts the selling tools on the Selling tab", () => {
+    const selling = INSIGHTS_TOOLS.filter((t) => t.tab === "Selling").map((t) => t.name);
+    assert.deepEqual(selling, ["list_my_orders", "list_my_offers", "list_my_requests", "list_my_produce_plans"]);
   });
 
   it("gives JSON Schema for tools with input and none for the rest", () => {
@@ -51,6 +60,12 @@ describe("Insights tools for AI", () => {
     assert.equal(offers.properties.limit.maximum, 100);
     assert.equal(offers.properties.product.type, "string");
     assert.deepEqual(Object.keys(toolJsonSchema("list_market_demands").properties).sort(), ["limit", "product"]);
+    assert.deepEqual(toolJsonSchema("list_my_orders").properties.status.enum, ["IN_PROGRESS", "READY", "DELIVERED", "CANCELLED"]);
+    const requests = toolJsonSchema("list_my_requests");
+    assert.deepEqual(requests.properties.side.enum, ["selling", "buying"]);
+    assert.deepEqual(requests.properties.place.enum, ["market", "off_market"]);
+    assert.ok(requests.properties.status.enum.includes("PENDING"));
+    assert.deepEqual(Object.keys(toolJsonSchema("list_my_produce_plans").properties).sort(), ["limit", "product"]);
   });
 
   it("turns HTTP errors into readable messages and ignores others", () => {

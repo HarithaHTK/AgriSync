@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { ForbiddenException, Injectable, Logger } from "@nestjs/common";
 import { z } from "zod";
 import { FeedService } from "../feed/feed.service.js";
 import { FloodsService } from "../floods/floods.service.js";
@@ -6,9 +6,13 @@ import type { User } from "../generated/prisma/client.js";
 import { MarketService } from "../market/market.service.js";
 import { OffersService } from "../offers/offers.service.js";
 import { OrdersService } from "../orders/orders.service.js";
+import { ProducePlansService } from "../produce-plans/produce-plans.service.js";
 import { StockService } from "../stock/stock.service.js";
+import { SupplyRequestsService } from "../supply-requests/supply-requests.service.js";
+import { TradeRequestsService } from "../trade-requests/trade-requests.service.js";
 import { WeatherService } from "../weather/weather.service.js";
 import { demandListing, offerListing } from "./market-listings.js";
+import { myOfferListing, orderListing, planListing, requestListing } from "./selling-listings.js";
 import { errorMessage, isInsightsTool, TOOL_INPUTS, type InsightsToolName } from "./insights-tools.js";
 
 /** What a tool call returns: its data, or an error message the AI can read and pass on. */
@@ -31,6 +35,9 @@ export class InsightsToolsService {
     private readonly floods: FloodsService,
     private readonly feed: FeedService,
     private readonly offers: OffersService,
+    private readonly supplyRequests: SupplyRequestsService,
+    private readonly tradeRequests: TradeRequestsService,
+    private readonly plans: ProducePlansService,
   ) {}
 
   /** Runs one tool for a user. Unknown tools, bad input and service errors come back as { ok: false }. */
@@ -70,6 +77,23 @@ export class InsightsToolsService {
         return demandListing(await this.feed.listFeed(user, { status: "OPEN" }), args.product, args.limit);
       case "list_market_offers":
         return offerListing(await this.offers.listMarket(user, { status: "OPEN", availability: args.availability }), args.product, args.limit);
+      case "list_my_orders":
+        return orderListing(await this.orders.list(user), args.status, args.product, args.limit);
+      case "list_my_offers":
+        return myOfferListing(await this.offers.listMine(user), args.product, args.limit);
+      case "list_my_requests": {
+        const [supplySent, supplyReceived, offerSent, offerReceived, trades] = await Promise.all([
+          this.supplyRequests.listMine(user),
+          this.supplyRequests.listForBuyer(user),
+          this.offers.listSent(user),
+          this.offers.listReceived(user),
+          this.tradeRequests.list(user, {}),
+        ]);
+        return requestListing({ supplySent, supplyReceived, offerSent, offerReceived, trades }, args);
+      }
+      case "list_my_produce_plans":
+        if (user.role !== "SUPPLIER") throw new ForbiddenException("Produce plans are for suppliers (producers and growers) only.");
+        return planListing(await this.plans.list(user), args.product, args.limit);
       case "get_weather":
         return this.weather.forView(user, args.view ?? "mine");
       case "get_flood_warnings":
