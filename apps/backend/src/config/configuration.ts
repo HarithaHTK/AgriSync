@@ -25,6 +25,13 @@ export const configuration = () => ({
     apiKey: process.env.GOOGLE_MAPS_API_KEY?.trim() || null,
     baseUrl: (process.env.GOOGLE_FLOODS_BASE_URL ?? "https://floodforecasting.googleapis.com/v1").replace(/\/$/, ""),
   },
+  // MCP server (/api/mcp) for users' own AI tools. publicUrl is the origin AI tools reach it on: the portal, which
+  // forwards /api/* and /.well-known/* to this backend. It is the OAuth issuer and part of the MCP resource URL.
+  mcp: {
+    publicUrl: (process.env.MCP_PUBLIC_URL ?? process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`).replace(/\/$/, ""),
+    accessTokenTtlMinutes: Number(process.env.MCP_ACCESS_TOKEN_TTL_MINUTES ?? 60),
+    refreshTokenTtlDays: Number(process.env.MCP_REFRESH_TOKEN_TTL_DAYS ?? 30),
+  },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {
     email: (process.env.ADMIN_EMAIL ?? "admin@agrisync.com").trim().toLowerCase(),

@@ -13,6 +13,6 @@ import { StockService } from "./stock.service.js";
   imports: [AuthModule, StockLotsModule, FeedModule, OfferSyncModule, SupplyDemandModule, ProducePlansModule],
   controllers: [StockController],
   providers: [StockService, SellerStockService],
-  exports: [SellerStockService],
+  exports: [SellerStockService, StockService],
 })
 export class StockModule {}

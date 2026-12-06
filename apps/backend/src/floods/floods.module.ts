@@ -8,5 +8,6 @@ import { FloodsService } from "./floods.service.js";
   imports: [AuthModule, LocationsModule],
   controllers: [FloodsController],
   providers: [FloodsService],
+  exports: [FloodsService],
 })
 export class FloodsModule {}
