@@ -67,6 +67,7 @@ database. Results and the QA record are in `docs/qa/`.
 | `health/` | `GET /api/health`: controller, service, response DTOs |
 | `auth/` | Register/login/logout/me, session cookie, `AuthGuard` + `@Roles()`, default-admin seed |
 | `admin/` | Admin-only user management: `GET /api/admin/users`, `PATCH` / `DELETE /api/admin/users/:id` |
+| `mcp/` | MCP server (`/api/mcp`), personal tokens, OAuth 2.1 (`mcp/oauth/`); see [MCP server](#mcp-server-avatar-menu--mcp-server) |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
 New features go in their own module (`src/<feature>/<feature>.module.ts`) and are added to `AppModule`.
@@ -94,9 +95,9 @@ to refresh the committed `docs/openapi.yaml`.
 | `app/` | App Router: `layout.tsx`, `page.tsx`, `globals.css` |
 | `components/` | UI components (`"use client"` only where needed) |
 | `lib/` | Data hooks + API types (mirror `docs/openapi.yaml`); `session.ts` = server-side session checks |
-| `proxy.ts` | Optimistic redirect to `/login` when there is no session cookie |
+| `proxy.ts` | Optimistic redirect to `/login?next=…` when there is no session cookie |
 
-`next.config.ts` rewrites `/api/*` to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`).
+`next.config.ts` rewrites `/api/*` (and the MCP server's `/.well-known/oauth-*` documents) to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`).
 `scripts/next.mjs` starts `next dev` / `next start` on `PORTAL_PORT` (the Next CLI can't read the root `.env` itself).
 
 ## Database
@@ -198,6 +199,37 @@ Weather comes from the [Google Weather API](https://developers.google.com/maps/d
 **Floods** (switch on the map, off by default) come from the [Google Flood Forecasting API](https://developers.google.com/flood-forecasting) (Flood Hub, which covers Sri Lanka), with the same key. `GET /api/floods?view=…` gives each place the nearest river gauge within 25 km: its latest severity (extreme / severe / above normal / no flooding), whether the water is rising, the forecast window, and a predicted severity per day when the gauge's forecast and thresholds are available. It also marks every gauge in Sri Lanka with a warning. The API is **waitlist-only**: apply on that page, send Google your Cloud project ID when asked, then enable **Flood Forecasting API** in the project and add it to the key's API restrictions. Until then the map says flood forecasts aren't enabled yet.
 
 A **My places / Whole country** option chooses where weather and floods are shown: on the current view's pins, or on all 25 districts of Sri Lanka, each at the centre of its cities (`?view=country`; for floods, the worst river gauge within 30 km of each district centre). Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
+
+## MCP server (avatar menu → MCP server)
+
+Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude Desktop / claude.ai, Cursor, VS Code, ChatGPT, …) to their insights over the [Model Context Protocol](https://modelcontextprotocol.io). The **MCP server** page in the avatar menu shows the server URL (`<MCP_PUBLIC_URL>/api/mcp`, the portal's own origin by default), ready-to-paste setup for each tool, the user's personal tokens and the apps they connected.
+
+**Tools** (all read-only, each calling the same service as the matching Insights tab, as the token's user):
+
+| Tool | Insights tab | Backend service |
+| --- | --- | --- |
+| `get_business_finance` | Business | `StockService.finance` (+ `OrdersService.list` for sellers and suppliers) |
+| `get_stock_insights`, `list_stock_lots` | Stocks | `StockService.insights`, `StockService.listLots` |
+| `get_market_insights` | Market | `MarketService.insights` |
+| `get_weather`, `get_flood_warnings` | Weather | `WeatherService.forView`, `FloodsService.forView` (`view`: mine, traders, market, country) |
+
+**Two ways to sign in**, both scoped to `insights:read` and to one user (admins can't use it):
+
+- **Personal token** (`agsk_…`): created on the MCP server page and shown once. Sent as `Authorization: Bearer <token>`. It can expire after 30, 90 or 365 days, or never. Example: `claude mcp add --transport http agrisync http://localhost:3000/api/mcp --header "Authorization: Bearer agsk_…"`.
+- **OAuth 2.1**: tools that support it only need the URL. The flow:
+  1. A request to `/api/mcp` without a token gets a 401 whose `WWW-Authenticate` header points to `/.well-known/oauth-protected-resource/api/mcp` (RFC 9728).
+  2. From there the tool finds `/.well-known/oauth-authorization-server` (RFC 8414) and registers itself at `/api/oauth/register` (RFC 7591).
+  3. It sends the user to `/api/oauth/authorize`, which forwards them to the portal's `/oauth/consent` page (signing in first if needed) to choose **Allow** or **Deny**.
+  4. The tool exchanges the code at `/api/oauth/token` with PKCE (S256 only).
+  5. Access tokens (`agso_…`) last 1 hour. Refresh tokens (`agsr_…`) last 30 days and rotate on every use. Replaying an old refresh token, or reusing a code, revokes the whole connection.
+
+**Security:**
+- Only SHA-256 hashes of tokens and codes are stored (tables `mcp_tokens`, `oauth_clients`, `oauth_codes`).
+- Revoking a token or disconnecting an app takes effect on the next request.
+- Redirect URIs must be https, http on loopback (any port), or an app's own scheme, and must match exactly what the client registered.
+- `/api/mcp`, the token, registration and revocation endpoints and the discovery documents allow any origin, without cookies. The consent endpoints only accept the portal.
+
+The MCP endpoint is stateless Streamable HTTP (POST only, JSON responses). The portal forwards `/api/*` and `/.well-known/oauth-*` to the backend, so in production set `MCP_PUBLIC_URL` (defaults to `PORTAL_URL`) to the public https origin. It is the OAuth issuer and part of the resource URL tokens are bound to. Try it with `npx @modelcontextprotocol/inspector` pointed at `http://localhost:3000/api/mcp`.
 
 ## Health check: `GET /api/health`
 

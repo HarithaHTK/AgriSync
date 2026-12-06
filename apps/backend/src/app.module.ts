@@ -9,6 +9,7 @@ import { FloodsModule } from "./floods/floods.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LocationsModule } from "./locations/locations.module.js";
 import { MarketModule } from "./market/market.module.js";
+import { McpModule } from "./mcp/mcp.module.js";
 import { OffersModule } from "./offers/offers.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
@@ -53,6 +54,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     StockModule,
     WeatherModule,
     FloodsModule,
+    McpModule,
   ],
 })
 export class AppModule {}

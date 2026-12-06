@@ -55,7 +55,16 @@ const NOT_YET = {
  * Posts to /api/auth/{login,register}; the backend sets the session cookie and says where to go.
  * "Remember me" and the privacy checkbox are controlled and have no `name`, so they are never sent.
  */
-export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: string; preview: InvitePreview } }) {
+export function AuthForm({
+  mode,
+  invite,
+  next,
+}: {
+  mode: Mode;
+  invite?: { token: string; preview: InvitePreview };
+  /** Where to go after signing in instead of the user's home (already checked with safeReturnTo). */
+  next?: string | null;
+}) {
   const router = useRouter();
   const copy = COPY[mode];
   const [errors, setErrors] = useState<string[]>([]);
@@ -99,7 +108,7 @@ export function AuthForm({ mode, invite }: { mode: Mode; invite?: { token: strin
         setErrors(Array.isArray(msg) ? msg : [msg]);
         return;
       }
-      router.replace((data as AuthResponse).redirectTo);
+      router.replace(next ?? (data as AuthResponse).redirectTo);
       router.refresh();
     } catch {
       setErrors(["Can't reach the server. Please try again."]);

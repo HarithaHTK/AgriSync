@@ -44,8 +44,8 @@ export const requireSupplier = () => requireRole("SUPPLIER");
 /** Admin portal pages (/admin). The backend enforces this again on every admin API call. */
 export const requireAdmin = () => requireRole("ADMIN");
 
-/** Login/register pages: send already signed-in users to their home. */
-export async function redirectIfSignedIn(): Promise<void> {
+/** Login/register pages: send already signed-in users on to `next` (a safe local path) or their home. */
+export async function redirectIfSignedIn(next?: string | null): Promise<void> {
   const session = await getSession();
-  if (session) redirect(session.redirectTo);
+  if (session) redirect(next ?? session.redirectTo);
 }

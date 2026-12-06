@@ -4002,6 +4002,435 @@ paths:
       summary: Flood warnings for the map
       tags:
         - floods
+  /api/mcp:
+    post:
+      description: >-
+        JSON-RPC for the Model Context Protocol: point an AI tool here. Authorization: Bearer with a
+        personal token (MCP server page) or an OAuth access token. Tools are read-only and see only
+        your own insights.
+      operationId: handle
+      parameters: []
+      responses:
+        '200':
+          description: JSON-RPC response.
+        '401':
+          description: Missing, invalid, expired or revoked token. WWW-Authenticate points to OAuth discovery.
+      security:
+        - bearer: []
+      summary: MCP endpoint (Streamable HTTP)
+      tags:
+        - mcp
+    get:
+      description: 'Always 405: this server doesn''t open event streams.'
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      summary: Not used (stateless MCP server)
+      tags:
+        - mcp
+    delete:
+      description: 'Always 405: there are no sessions to end.'
+      operationId: delete
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      summary: Not used (stateless MCP server)
+      tags:
+        - mcp
+  /api/mcp/info:
+    get:
+      description: What to give your AI tool, and what it can read.
+      operationId: info
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpInfo'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: MCP server URL and tools
+      tags:
+        - mcp
+  /api/mcp/tokens:
+    get:
+      description: Your personal tokens and the AI tools you connected with OAuth.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpAccess'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Your MCP access
+      tags:
+        - mcp
+    post:
+      description: Read-only access to your insights. The token is shown only once.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMcpTokenRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedMcpToken'
+        '400':
+          description: Invalid name or expiry, or too many tokens.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Create a personal token
+      tags:
+        - mcp
+  /api/mcp/tokens/{id}:
+    delete:
+      description: AI tools using it stop working at once.
+      operationId: revoke
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Revoked.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such token of yours.
+      security:
+        - agrisync_session: []
+      summary: Revoke a personal token
+      tags:
+        - mcp
+  /api/mcp/connections/{clientId}:
+    delete:
+      description: Revokes every OAuth token that tool has for you.
+      operationId: disconnect
+      parameters:
+        - name: clientId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Disconnected.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such connection.
+      security:
+        - agrisync_session: []
+      summary: Disconnect an AI tool
+      tags:
+        - mcp
+  /api/oauth/register:
+    post:
+      description: 'RFC 7591. Clients are public: no secret, PKCE S256 required. Returns the client_id to use.'
+      operationId: register
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - redirect_uris
+              properties:
+                client_name:
+                  type: string
+                  example: Claude
+                redirect_uris:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - https://claude.ai/api/mcp/auth_callback
+                grant_types:
+                  type: array
+                  items:
+                    type: string
+                response_types:
+                  type: array
+                  items:
+                    type: string
+                token_endpoint_auth_method:
+                  type: string
+                  example: none
+      responses:
+        '400':
+          description: 'OAuth error: invalid_redirect_uri or invalid_client_metadata.'
+      summary: Register an AI tool (OAuth dynamic client registration)
+      tags:
+        - mcp
+  /api/oauth/authorize:
+    get:
+      description: >-
+        Checks the request and sends the browser to the portal's consent page, where the user signs
+        in and allows or denies the tool. Requires response_type=code and PKCE (S256).
+      operationId: authorize
+      parameters: []
+      responses:
+        '302':
+          description: To the consent page, or back to the AI tool with an error.
+      summary: Start connecting an AI tool (OAuth authorization endpoint)
+      tags:
+        - mcp
+  /api/oauth/authorize/consent:
+    get:
+      description: The AI tool's name, where it'll send you back, and what it can read.
+      operationId: consent
+      parameters:
+        - name: client_id
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: redirect_uri
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: response_type
+          required: true
+          in: query
+          schema:
+            example: code
+            type: string
+        - name: code_challenge
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: code_challenge_method
+          required: true
+          in: query
+          schema:
+            example: S256
+            type: string
+        - name: state
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: scope
+          required: false
+          in: query
+          schema:
+            example: insights:read
+            type: string
+        - name: resource
+          required: false
+          in: query
+          description: The MCP server URL (RFC 8707).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthConsentDetails'
+        '400':
+          description: The authorization request isn't valid.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: What the consent page shows
+      tags:
+        - mcp
+  /api/oauth/authorize/decision:
+    post:
+      description: >-
+        From the consent page. Allowing issues a one-time code (valid 5 minutes) for the tool to
+        exchange for tokens.
+      operationId: decision
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthDecisionRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthDecision'
+        '400':
+          description: The authorization request isn't valid.
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: Allow or deny an AI tool
+      tags:
+        - mcp
+  /api/oauth/token:
+    post:
+      description: >-
+        grant_type=authorization_code (code, code_verifier, client_id, redirect_uri) or
+        refresh_token (refresh_token, client_id). Refresh tokens rotate: each one works once, and
+        reusing an old one disconnects the tool.
+      operationId: token
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - grant_type
+                - client_id
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                    - authorization_code
+                    - refresh_token
+                client_id:
+                  type: string
+                code:
+                  type: string
+                code_verifier:
+                  type: string
+                redirect_uri:
+                  type: string
+                refresh_token:
+                  type: string
+                resource:
+                  type: string
+                scope:
+                  type: string
+          application/json:
+            schema:
+              type: object
+              required:
+                - grant_type
+                - client_id
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                    - authorization_code
+                    - refresh_token
+                client_id:
+                  type: string
+                code:
+                  type: string
+                code_verifier:
+                  type: string
+                redirect_uri:
+                  type: string
+                refresh_token:
+                  type: string
+                resource:
+                  type: string
+                scope:
+                  type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: number
+                    example: 3600
+                  refresh_token:
+                    type: string
+                  scope:
+                    type: string
+                    example: insights:read
+        '400':
+          description: >-
+            OAuth error `{ error, error_description }`: invalid_request, invalid_grant (bad, expired
+            or reused code / refresh token, PKCE mismatch), invalid_scope, invalid_target,
+            unsupported_grant_type.
+      summary: Get or refresh tokens (OAuth token endpoint)
+      tags:
+        - mcp
+  /api/oauth/revoke:
+    post:
+      description: Access or refresh token. Revokes the whole connection.
+      operationId: revoke
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                token_type_hint:
+                  type: string
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                token_type_hint:
+                  type: string
+      responses:
+        '200':
+          description: Revoked, or the token was unknown.
+      summary: Revoke a token (RFC 7009)
+      tags:
+        - mcp
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -10256,3 +10685,248 @@ components:
         - fetchedAt
         - points
         - alerts
+    McpTool:
+      type: object
+      properties:
+        name:
+          type: string
+          example: get_market_insights
+        title:
+          type: string
+          example: Market insights
+        description:
+          type: string
+        tab:
+          type: string
+          example: Market
+          description: The Insights tab the same data appears on.
+      required:
+        - name
+        - title
+        - description
+        - tab
+    McpInfo:
+      type: object
+      properties:
+        url:
+          type: string
+          example: https://agrisync.example/api/mcp
+          description: The URL to give your AI tool.
+        scope:
+          type: string
+          example: insights:read
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpTool'
+      required:
+        - url
+        - scope
+        - tools
+    McpToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          example: agsk_Xy3q9Lm
+          description: Start of the token, to tell tokens apart.
+        scope:
+          type: string
+          example: insights:read
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          nullable: true
+          format: date-time
+        expiresAt:
+          type: string
+          nullable: true
+          format: date-time
+          description: 'null: never expires.'
+        expired:
+          type: boolean
+          description: True once the expiry date has passed.
+      description: A personal access token for the MCP server. The secret is never shown again.
+      required:
+        - id
+        - name
+        - prefix
+        - scope
+        - createdAt
+        - lastUsedAt
+        - expiresAt
+        - expired
+    McpConnection:
+      type: object
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Claude
+        redirectHosts:
+          description: Where the tool asked to be sent back after you allowed it.
+          type: array
+          items:
+            type: string
+        scope:
+          type: string
+          example: insights:read
+        connectedAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          nullable: true
+          format: date-time
+      description: An AI tool connected with OAuth.
+      required:
+        - clientId
+        - name
+        - redirectHosts
+        - scope
+        - connectedAt
+        - lastUsedAt
+    McpAccess:
+      type: object
+      properties:
+        tokens:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpToken'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpConnection'
+      required:
+        - tokens
+        - connections
+    CreateMcpTokenRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Claude Code on my laptop
+          maxLength: 60
+        expiresInDays:
+          type: number
+          enum:
+            - 30
+            - 90
+            - 365
+          nullable: true
+          description: 'Days until the token stops working. null: it never expires (until you revoke it).'
+      required:
+        - name
+    CreatedMcpToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          example: agsk_Xy3q9Lm
+          description: Start of the token, to tell tokens apart.
+        scope:
+          type: string
+          example: insights:read
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          nullable: true
+          format: date-time
+        expiresAt:
+          type: string
+          nullable: true
+          format: date-time
+          description: 'null: never expires.'
+        expired:
+          type: boolean
+          description: True once the expiry date has passed.
+        token:
+          type: string
+          description: 'The token itself. Shown only this once: copy it into your AI tool now.'
+      required:
+        - id
+        - name
+        - prefix
+        - scope
+        - createdAt
+        - lastUsedAt
+        - expiresAt
+        - expired
+        - token
+    OAuthConsentDetails:
+      type: object
+      properties:
+        clientName:
+          type: string
+          example: Claude
+        redirectHost:
+          type: string
+          example: claude.ai
+        scopes:
+          example:
+            - insights:read
+          type: array
+          items:
+            type: string
+      description: What the consent page shows before the user allows an AI tool.
+      required:
+        - clientName
+        - redirectHost
+        - scopes
+    OAuthDecisionRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+        redirect_uri:
+          type: string
+        response_type:
+          type: string
+          example: code
+        code_challenge:
+          type: string
+        code_challenge_method:
+          type: string
+          example: S256
+        state:
+          type: string
+        scope:
+          type: string
+          example: insights:read
+        resource:
+          type: string
+          description: The MCP server URL (RFC 8707).
+        approve:
+          type: boolean
+          description: 'true: Allow. false: Deny.'
+      required:
+        - client_id
+        - redirect_uri
+        - response_type
+        - code_challenge
+        - code_challenge_method
+        - approve
+    OAuthDecision:
+      type: object
+      properties:
+        redirectTo:
+          type: string
+          description: 'Send the browser here: back to the AI tool, with a code (allowed) or an error (denied).'
+      required:
+        - redirectTo

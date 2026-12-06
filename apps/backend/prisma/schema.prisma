@@ -62,6 +62,8 @@ model User {
   traderOf           Trader[]            @relation("TraderOf")
   producePlans       ProducePlan[]
   locations          UserLocation[]
+  mcpTokens          McpToken[]
+  oauthCodes         OAuthCode[]
 
   @@map("users")
 }
@@ -953,4 +955,69 @@ model UserLocation {
 
   @@index([userId])
   @@map("user_locations")
+}
+
+/// How an MCP access token was issued: created by the user on the MCP server page, or by an OAuth connection.
+enum McpTokenKind {
+  PERSONAL
+  OAUTH
+}
+
+/// Read-only access to a user's insights over MCP (/api/mcp). Only SHA-256 hashes of the secrets are stored.
+/// OAUTH tokens also carry a rotating refresh token; reusing an already-rotated refresh token revokes the whole family.
+model McpToken {
+  id               String       @id @default(uuid()) @db.Uuid
+  userId           String       @map("user_id") @db.Uuid
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind             McpTokenKind
+  name             String
+  /// The first characters of the token, shown so the user can tell tokens apart.
+  prefix           String
+  tokenHash        String       @unique @map("token_hash")
+  scope            String
+  clientId         String?      @map("client_id") @db.Uuid
+  client           OAuthClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// Groups an OAuth grant's rotated tokens, so refresh-token reuse can revoke all of them.
+  familyId         String?      @map("family_id") @db.Uuid
+  refreshTokenHash String?      @unique @map("refresh_token_hash")
+  expiresAt        DateTime?    @map("expires_at") @db.Timestamptz(6)
+  refreshExpiresAt DateTime?    @map("refresh_expires_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime?    @map("last_used_at") @db.Timestamptz(6)
+  revokedAt        DateTime?    @map("revoked_at") @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("mcp_tokens")
+}
+
+/// AI tools that registered themselves for OAuth (RFC 7591 dynamic client registration). Public clients: PKCE, no secret.
+model OAuthClient {
+  id           String      @id @default(uuid()) @db.Uuid
+  name         String
+  redirectUris String[]    @map("redirect_uris")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  tokens       McpToken[]
+  codes        OAuthCode[]
+
+  @@map("oauth_clients")
+}
+
+/// Short-lived, single-use OAuth authorization codes, issued when a user allows an AI tool on the consent page.
+model OAuthCode {
+  id            String      @id @default(uuid()) @db.Uuid
+  codeHash      String      @unique @map("code_hash")
+  clientId      String      @map("client_id") @db.Uuid
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String      @map("user_id") @db.Uuid
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri   String      @map("redirect_uri")
+  codeChallenge String      @map("code_challenge")
+  scope         String
+  resource      String
+  expiresAt     DateTime    @map("expires_at") @db.Timestamptz(6)
+  usedAt        DateTime?   @map("used_at") @db.Timestamptz(6)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("oauth_codes")
 }
