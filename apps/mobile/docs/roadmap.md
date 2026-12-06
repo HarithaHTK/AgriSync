@@ -12,10 +12,10 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 - [x] **0.2 Theme.** `feat/mobile-theme`
   All tokens from `design-system.md`, light and dark.
   *Done when:* no colour or size is set outside `core/theme/`, and a test checks the contrast of each text pair.
-- [ ] **0.3 Shared widgets.** `feat/mobile-shared-widgets`
+- [x] **0.3 Shared widgets.** `feat/mobile-shared-widgets`
   Main button with a busy state, status chip, list row, label and value pair, empty state, error with retry, loading
   rows, quantity field, date field, confirm sheet. Add a debug-only gallery screen showing them all.
-  Built on 2026-12-06; waiting for the owner's approval.
+  Approved by the owner.
   *Done when:* **the owner has approved gallery screenshots in light and dark.** Don't start feature screens before
   this.
 - [ ] **0.4 API client.** `feat/mobile-api-client`
@@ -30,8 +30,8 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
   Sessions last 7 days with no renewal; propose a longer or renewing session for mobile.
   *Done when:* the portal works as before, and tests cover both ways of signing in.
 - [ ] **1.1 Sign in and session.** `feat/mobile-sign-in`
-  Needs B1. Email and password. "Forgot password?" says to contact the AgriSync admin. *Owner:* give the contact
-  details to show.
+  Needs B1. Email and password. "Forgot password?" says an AgriSync admin can reset it, with no email address or phone
+  number.
   *Done when:* the session survives a restart, a 401 returns to sign-in, and opening the app offline doesn't sign out.
 - [ ] **1.2 Register.** `feat/mobile-register`
   Name, email, password, and buyer, seller or supplier, each explained in one line.

@@ -13,7 +13,7 @@ Newest at the bottom. To change one, add a new entry that replaces it. **Owner**
 | M6 | 2026-12-06 | Mobile work may change the backend, with additive changes only | The portal uses the same API | Owner |
 | M7 | 2026-12-06 | One shared login per buyer organisation | Several users per organisation needs a data-model change | Owner |
 | M8 | 2026-12-06 | No photos and no payments in the first release | The backend has no file storage or payment records | Owner |
-| M9 | 2026-12-06 | Primary colour is green from the logo, darkened to `#347614` | Brand; the exact logo green is too light behind white text | Owner (green), Proposed (shade) |
+| M9 | 2026-12-06 | Primary colour is green from the logo, darkened to `#347614` | Brand; the exact logo green is too light behind white text | Owner |
 | M10 | 2026-12-06 | Light and dark themes, following the phone | Cheap now, costly to add later | Owner |
 | M11 | 2026-12-06 | No CI; `tool/check.sh` is run locally before every commit | Owner's preference | Owner |
 | M12 | 2026-12-06 | Plain interface: no gradients, emojis or decoration; short flows | Owner's direction; suits the users | Owner |
@@ -24,3 +24,6 @@ Newest at the bottom. To change one, add a new entry that replaces it. **Owner**
 | M17 | 2026-12-06 | An admin resets forgotten passwords; no self-service reset in the first release | Already works on the web portal | Owner |
 | M18 | 2026-12-06 | An account can't be deleted until its orders are delivered or cancelled | Other people depend on open orders | Owner |
 | M19 | 2026-12-06 | One branch and one pull request per roadmap task | Owner asked for clear branches | Owner |
+| M20 | 2026-12-06 | The look in the widget gallery is approved; feature screens reuse those widgets | Keeps every screen consistent | Owner |
+| M21 | 2026-12-06 | "Forgot password?" shows no email address or phone number | Owner's preference | Owner |
+| M22 | 2026-12-06 | Agents push task branches; the owner opens and merges every pull request | Owner decides when work reaches `main` | Owner |

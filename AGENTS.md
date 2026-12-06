@@ -31,9 +31,10 @@ AgriSync is an agricultural marketplace linking buyers (hotels, supermarkets), s
 - **Names:** `<type>/<short-name>`, with type `feat`, `fix`, `chore` or `docs`. Mobile branches start with `mobile-`, and
   roadmap tasks list their branch name: `feat/mobile-theme`. Backend work for the app is `feat/api-<short-name>`.
 - **Commits:** `<type>(<scope>): <what changed>`, with scope `backend`, `portal` or `mobile`. Each commit passes its checks.
-- **Depending on unmerged work:** branch from that branch and say so in the pull request. Merge in order, oldest first.
+- **Depending on unmerged work:** branch from that branch and tell the owner. Merge in order, oldest first.
 - **Before starting,** run `git status`. If there are changes you didn't make, stop and ask. Don't stash or discard them.
-- **Ask the owner before** pushing, opening or merging a pull request, force-pushing, or deleting a branch.
+- **Push finished task branches, then stop.** The owner opens and merges the pull requests. Don't open one yourself.
+- **Ask the owner before** force-pushing, or deleting a branch.
 
 ## Commands
 
