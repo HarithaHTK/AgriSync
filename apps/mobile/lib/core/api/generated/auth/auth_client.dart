@@ -117,9 +117,17 @@ class AuthClient {
         {"url": "http://localhost:3001"},
       ],
       "openapi.security": [
+        {"bearer": []},
         {"agrisync_session": []},
       ],
-      "openapi.securitySchemes": {},
+      "openapi.securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "Session token from sign-in with `client: MOBILE`.",
+        },
+      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -148,9 +156,17 @@ class AuthClient {
         {"url": "http://localhost:3001"},
       ],
       "openapi.security": [
+        {"bearer": []},
         {"agrisync_session": []},
       ],
-      "openapi.securitySchemes": {},
+      "openapi.securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "Session token from sign-in with `client: MOBILE`.",
+        },
+      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -187,9 +203,17 @@ class AuthClient {
         {"url": "http://localhost:3001"},
       ],
       "openapi.security": [
+        {"bearer": []},
         {"agrisync_session": []},
       ],
-      "openapi.securitySchemes": {},
+      "openapi.securitySchemes": {
+        "bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "Session token from sign-in with `client: MOBILE`.",
+        },
+      },
     },
     CancelToken? cancelToken,
     Options? options,

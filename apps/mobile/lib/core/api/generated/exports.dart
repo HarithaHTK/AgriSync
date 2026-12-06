@@ -4,6 +4,7 @@ export 'auth/auth_client.dart';
 export 'auth/models/account_type.dart';
 export 'auth/models/auth_response.dart';
 export 'auth/models/change_password_request.dart';
+export 'auth/models/client_type.dart';
 export 'auth/models/login_request.dart';
 export 'auth/models/register_request.dart';
 export 'auth/models/role.dart';

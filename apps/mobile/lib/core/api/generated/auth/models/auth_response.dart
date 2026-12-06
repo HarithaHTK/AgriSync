@@ -9,12 +9,22 @@ class AuthResponse {
 
     /// Where the portal should send this user: /admin for admins, /seller for sellers, /supplier for suppliers, /dashboard for buyers.
     required this.redirectTo,
+
+    /// Session token for the mobile app. Only present when the request sent `client: MOBILE`. Never sent to the portal.
+    this.token,
+
+    /// When the token expires. Each request in the second half of its life renews it. Only present with `token`.
+    this.expiresAt,
     this.additionalProperties = const {},
   });
 
   factory AuthResponse.fromJson(Map<String, Object?> json) => AuthResponse(
     user: User.fromJson(json["user"] as Map<String, Object?>),
     redirectTo: json["redirectTo"] as String,
+    token: json.containsKey("token") ? json["token"] as String : null,
+    expiresAt: json.containsKey("expiresAt")
+        ? DateTime.parse(json["expiresAt"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -27,7 +37,18 @@ class AuthResponse {
   /// Where the portal should send this user: /admin for admins, /seller for sellers, /supplier for suppliers, /dashboard for buyers.
   final String redirectTo;
 
-  static const _knownKeys = <String>{"user", "redirectTo"};
+  /// Session token for the mobile app. Only present when the request sent `client: MOBILE`. Never sent to the portal.
+  final String? token;
+
+  /// When the token expires. Each request in the second half of its life renews it. Only present with `token`.
+  final DateTime? expiresAt;
+
+  static const _knownKeys = <String>{
+    "user",
+    "redirectTo",
+    "token",
+    "expiresAt",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -36,5 +57,8 @@ class AuthResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "user": this.user.toJson(),
     "redirectTo": this.redirectTo,
+    if (this.token != null) "token": this.token,
+    if (this.expiresAt != null)
+      "expiresAt": this.expiresAt?.toUtc().toIso8601String(),
   };
 }

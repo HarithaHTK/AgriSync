@@ -37,7 +37,7 @@ paths:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
         '201':
-          description: Signed in; sets the session cookie.
+          description: Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`.
           content:
             application/json:
               schema:
@@ -61,7 +61,7 @@ paths:
               $ref: '#/components/schemas/LoginRequest'
       responses:
         '200':
-          description: Signed in; sets the session cookie.
+          description: Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`.
           content:
             application/json:
               schema:
@@ -95,6 +95,7 @@ paths:
         '401':
           description: Not signed in.
       security:
+        - bearer: []
         - agrisync_session: []
       summary: The signed-in user
       tags:
@@ -125,6 +126,7 @@ paths:
         '409':
           description: Email already registered.
       security:
+        - bearer: []
         - agrisync_session: []
       summary: Update your profile
       tags:
@@ -148,6 +150,7 @@ paths:
         '401':
           description: Not signed in.
       security:
+        - bearer: []
         - agrisync_session: []
       summary: Change your password
       tags:
@@ -4451,6 +4454,11 @@ components:
       type: apiKey
       in: cookie
       name: agrisync_session
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+      description: 'Session token from sign-in with `client: MOBILE`.'
   schemas:
     Status:
       type: string
@@ -4551,6 +4559,14 @@ components:
         - SELLER
         - SUPPLIER
       description: Buyer, seller or supplier (someone who grows or produces goods).
+    ClientType:
+      type: string
+      enum:
+        - MOBILE
+      description: >-
+        Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and no
+        cookie is set. Send the token as `Authorization: Bearer <token>`. Leave it out for the
+        portal.
     RegisterRequest:
       type: object
       properties:
@@ -4581,6 +4597,13 @@ components:
           description: >-
             Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller
             with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and
+            no cookie is set. Send the token as `Authorization: Bearer <token>`. Leave it out for
+            the portal.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
       required:
         - firstName
         - lastName
@@ -4636,6 +4659,17 @@ components:
             Where the portal should send this user: /admin for admins, /seller for sellers,
             /supplier for suppliers, /dashboard for buyers.
           example: /dashboard
+        token:
+          type: string
+          description: >-
+            Session token for the mobile app. Only present when the request sent `client: MOBILE`.
+            Never sent to the portal.
+        expiresAt:
+          type: string
+          format: date-time
+          description: >-
+            When the token expires. Each request in the second half of its life renews it. Only
+            present with `token`.
       required:
         - user
         - redirectTo
@@ -4648,6 +4682,13 @@ components:
         password:
           type: string
           example: Password@123
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and
+            no cookie is set. Send the token as `Authorization: Bearer <token>`. Leave it out for
+            the portal.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
       required:
         - email
         - password
