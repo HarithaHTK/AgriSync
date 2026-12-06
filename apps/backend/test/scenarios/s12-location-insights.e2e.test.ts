@@ -94,4 +94,21 @@ describe("S12 location insights", () => {
       assert.ok(Array.isArray(r.body.alerts));
     }
   });
+
+  it("S12.5 whole-country coverage is one point per district for weather and floods", async () => {
+    const s = await register("c5", "SUPPLIER");
+    const w = await s.raw("GET", "/weather?view=country");
+    if (w.status === 503) assert.match(JSON.stringify(w.body), /GOOGLE_MAPS_API_KEY/);
+    else {
+      assert.equal(w.status, 200);
+      assert.equal(w.body.points.length, 25);
+      assert.ok(w.body.points.every((p: any) => p.key.startsWith("district:")));
+    }
+    const f = await s.raw("GET", "/floods?view=country");
+    if (f.status === 503) assert.match(JSON.stringify(f.body), /GOOGLE_MAPS_API_KEY|Flood Forecasting API/);
+    else {
+      assert.equal(f.status, 200);
+      assert.equal(f.body.points.length, 25);
+    }
+  });
 });

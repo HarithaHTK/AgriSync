@@ -44,3 +44,28 @@ export function placesByDistrict(rows: { latitude: number; longitude: number; di
     .slice(0, max)
     .map(([name, d]) => ({ key: `district:${name}`, label: name, latitude: coarse(d.lat / d.n), longitude: coarse(d.lng / d.n) }));
 }
+
+/**
+ * One place per district at the centre of its cities (whole-country coverage), keyed "district:<name>" like the market,
+ * in name order. Districts with no city coordinates are skipped.
+ */
+export function districtCentroids(
+  districts: { id: number; name: string }[],
+  cities: { districtId: number; lat: number | null; lng: number | null }[],
+): MapPlace[] {
+  const sums = new Map<number, { n: number; lat: number; lng: number }>();
+  for (const c of cities) {
+    if (c.lat === null || c.lng === null) continue;
+    const s = sums.get(c.districtId) ?? { n: 0, lat: 0, lng: 0 };
+    s.n++;
+    s.lat += c.lat;
+    s.lng += c.lng;
+    sums.set(c.districtId, s);
+  }
+  return districts
+    .flatMap((d) => {
+      const s = sums.get(d.id);
+      return s ? [{ key: `district:${d.name}`, label: d.name, latitude: coarse(s.lat / s.n), longitude: coarse(s.lng / s.n) }] : [];
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
+}

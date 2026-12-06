@@ -114,6 +114,24 @@ export function nearestStatus(
   return best && { ...best, distanceKm: Math.round(best.distanceKm * 10) / 10 };
 }
 
+/** The worst status within `maxKm` (nearest wins a tie), with its distance; for a district, where the worst nearby river matters. */
+export function worstStatusWithin(
+  lat: number,
+  lng: number,
+  statuses: FloodStatus[],
+  maxKm: number,
+): { status: FloodStatus; distanceKm: number } | null {
+  let best: { status: FloodStatus; distanceKm: number } | null = null;
+  for (const s of statuses) {
+    const d = haversineKm(lat, lng, s.latitude, s.longitude);
+    if (d > maxKm) continue;
+    if (!best || RANK[s.severity] > RANK[best.status.severity] || (RANK[s.severity] === RANK[best.status.severity] && d < best.distanceKm)) {
+      best = { status: s, distanceKm: d };
+    }
+  }
+  return best && { ...best, distanceKm: Math.round(best.distanceKm * 10) / 10 };
+}
+
 /** YYYY-MM-DD of an instant in a time zone. */
 export function localDate(iso: string, timeZone: string): string | null {
   const t = Date.parse(iso);

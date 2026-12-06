@@ -1,7 +1,8 @@
 /** Unit tests for turning Google Weather API responses into our shapes, and for grouping map points (run after `nest build`). */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { placesByDistrict, placesByPosition, pointKey } from "../../dist/common/map-places.js";
+import { districtCentroids, placesByDistrict, placesByPosition, pointKey } from "../../dist/common/map-places.js";
+import { SRI_LANKA_BOUNDS, SRI_LANKA_REGIONS } from "../../dist/locations/regions.js";
 import { normaliseDays, normaliseNow } from "../../dist/weather/normalise.js";
 
 describe("weather normalise", () => {
@@ -100,5 +101,31 @@ describe("weather places", () => {
     );
     assert.deepEqual(places[0], { key: "district:Colombo", label: "Colombo", latitude: 6.85, longitude: 79.95 });
     assert.deepEqual(places.slice(1).map((p) => p.key), ["district:Kandy", "district:Unknown district"]);
+  });
+
+  it("whole-country coverage is one point per district, at the centre of its cities", () => {
+    const places = districtCentroids(
+      [
+        { id: 2, name: "Kandy" },
+        { id: 1, name: "Colombo" },
+        { id: 3, name: "Nowhere" },
+      ],
+      [
+        { districtId: 1, lat: 6.9, lng: 79.8 },
+        { districtId: 1, lat: 6.8, lng: 80.0 },
+        { districtId: 2, lat: 7.29, lng: 80.63 },
+        { districtId: 2, lat: null, lng: null },
+      ],
+    );
+    assert.deepEqual(places, [
+      { key: "district:Colombo", label: "Colombo", latitude: 6.85, longitude: 79.9 },
+      { key: "district:Kandy", label: "Kandy", latitude: 7.29, longitude: 80.63 },
+    ]);
+    const all = districtCentroids(SRI_LANKA_REGIONS.districts, SRI_LANKA_REGIONS.cities);
+    assert.equal(all.length, 25);
+    for (const p of all) {
+      assert.ok(p.latitude >= SRI_LANKA_BOUNDS.minLat && p.latitude <= SRI_LANKA_BOUNDS.maxLat, `${p.label} latitude`);
+      assert.ok(p.longitude >= SRI_LANKA_BOUNDS.minLng && p.longitude <= SRI_LANKA_BOUNDS.maxLng, `${p.label} longitude`);
+    }
   });
 });

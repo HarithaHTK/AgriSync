@@ -6,7 +6,8 @@ import { FLOOD_SEVERITIES, FLOOD_TRENDS, type FloodSeverity, type FloodTrend } f
 export class FloodQueryDto {
   @ApiProperty({
     enum: MAP_VIEWS,
-    description: "mine: your saved locations. traders: your traders' locations. market: one point per district across the market.",
+    description: "mine: your saved locations. traders: your traders' locations. market: one point per district across the market. " +
+      "country: all 25 districts of Sri Lanka, at the centre of each.",
   })
   @IsIn(MAP_VIEWS, { message: "view must be mine, traders or market." })
   view: MapView;
@@ -39,7 +40,7 @@ export class FloodPointDto {
   @ApiProperty() label: string;
   @ApiProperty() latitude: number;
   @ApiProperty() longitude: number;
-  @ApiProperty({ type: FloodStatusDto, nullable: true, description: "Null when no forecast gauge is within 25 km." }) status: FloodStatusDto | null;
+  @ApiProperty({ type: FloodStatusDto, nullable: true, description: "Null when no forecast gauge is close enough (25 km; for country districts, the worst gauge within 30 km)." }) status: FloodStatusDto | null;
   @ApiProperty({ type: [FloodDayDto], description: "Predicted severity per day from the gauge forecast; empty when unavailable." })
   days: FloodDayDto[];
 }

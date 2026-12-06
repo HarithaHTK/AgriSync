@@ -197,7 +197,7 @@ Weather comes from the [Google Weather API](https://developers.google.com/maps/d
 
 **Floods** (switch on the map, off by default) come from the [Google Flood Forecasting API](https://developers.google.com/flood-forecasting) (Flood Hub, which covers Sri Lanka), with the same key. `GET /api/floods?view=…` gives each place the nearest river gauge within 25 km: its latest severity (extreme / severe / above normal / no flooding), whether the water is rising, the forecast window, and a predicted severity per day when the gauge's forecast and thresholds are available. It also marks every gauge in Sri Lanka with a warning. The API is **waitlist-only**: apply on that page, send Google your Cloud project ID when asked, then enable **Flood Forecasting API** in the project and add it to the key's API restrictions. Until then the map says flood forecasts aren't enabled yet.
 
-Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
+A **My places / Whole country** option chooses where weather and floods are shown: on the current view's pins, or on all 25 districts of Sri Lanka, each at the centre of its cities (`?view=country`; for floods, the worst river gauge within 30 km of each district centre). Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
 
 ## Health check: `GET /api/health`
 

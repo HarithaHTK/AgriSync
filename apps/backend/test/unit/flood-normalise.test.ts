@@ -1,7 +1,7 @@
 /** Unit tests for the Google Flood Forecasting helpers (run after `nest build`). Fixtures follow the documented shapes. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { haversineKm, localDate, nearestStatus, normaliseStatus, predictDays, severityOf } from "../../dist/floods/normalise.js";
+import { haversineKm, localDate, nearestStatus, normaliseStatus, predictDays, severityOf, worstStatusWithin } from "../../dist/floods/normalise.js";
 
 const status = (gaugeId: string, latitude: number, longitude: number, severity = "SEVERE") =>
   normaliseStatus({ gaugeId, gaugeLocation: { latitude, longitude }, severity })!;
@@ -57,6 +57,21 @@ describe("nearest gauge", () => {
     assert.equal(n.status.gaugeId, "nearer");
     assert.ok(n.distanceKm < 2);
     assert.equal(nearestStatus(8.5, 81.2, gauges, 25), null);
+  });
+});
+
+describe("worst gauge for a district", () => {
+  it("prefers a worse gauge farther away, nearest wins a tie, ignores gauges outside the radius", () => {
+    const gauges = [
+      status("near-amber", 6.93, 79.87, "ABOVE_NORMAL"),
+      status("far-severe", 7.05, 79.95, "SEVERE"),
+      status("farther-severe", 7.1, 80.0, "SEVERE"),
+      status("outside-extreme", 7.6, 80.6, "EXTREME"),
+    ];
+    const w = worstStatusWithin(6.9271, 79.8612, gauges, 30)!;
+    assert.equal(w.status.gaugeId, "far-severe");
+    assert.ok(w.distanceKm > 10 && w.distanceKm < 30);
+    assert.equal(worstStatusWithin(9.6, 80.0, gauges, 30), null);
   });
 });
 

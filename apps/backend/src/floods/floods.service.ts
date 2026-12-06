@@ -8,6 +8,7 @@ import type { FloodAlertDto, FloodPointDto, FloodResponseDto } from "./dto/flood
 import {
   localDate,
   nearestStatus,
+  worstStatusWithin,
   normaliseStatus,
   predictDays,
   WARNING_SEVERITIES,
@@ -23,6 +24,8 @@ const REGION = "LK";
 const TIME_ZONE = "Asia/Colombo";
 /** A place uses the nearest forecast gauge this close. */
 const MAX_GAUGE_KM = 25;
+/** A whole district (country coverage) shows the worst gauge this close to its centre. */
+const MAX_DISTRICT_GAUGE_KM = 30;
 const STATUS_TTL = 30 * 60 * 1000;
 /** Google asks not to keep gauge metadata for more than a day. */
 const GAUGES_TTL = 12 * 60 * 60 * 1000;
@@ -70,7 +73,9 @@ export class FloodsService {
     }
 
     const places = await placesForView(this.locations, user, view);
-    const matched = places.map((p) => ({ place: p, near: nearestStatus(p.latitude, p.longitude, statuses, MAX_GAUGE_KM) }));
+    const match = (lat: number, lng: number) =>
+      view === "country" ? worstStatusWithin(lat, lng, statuses, MAX_DISTRICT_GAUGE_KM) : nearestStatus(lat, lng, statuses, MAX_GAUGE_KM);
+    const matched = places.map((p) => ({ place: p, near: match(p.latitude, p.longitude) }));
     const predictions = await this.predictionsFor([...new Set(matched.flatMap((m) => (m.near ? [m.near.status.gaugeId] : [])))]);
 
     const points: FloodPointDto[] = matched.map(({ place, near }) => ({

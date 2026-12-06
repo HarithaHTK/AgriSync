@@ -8,7 +8,8 @@ export type WeatherView = MapView;
 export class WeatherQueryDto {
   @ApiProperty({
     enum: WEATHER_VIEWS,
-    description: "mine: your saved locations. traders: your traders' locations. market: one point per district across the market.",
+    description: "mine: your saved locations. traders: your traders' locations. market: one point per district across the market. " +
+      "country: all 25 districts of Sri Lanka, at the centre of each.",
   })
   @IsIn(WEATHER_VIEWS, { message: "view must be mine, traders or market." })
   view: WeatherView;
