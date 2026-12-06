@@ -298,7 +298,42 @@ main { max-width: 1320px; margin: 0 auto; padding: 1rem 2rem 3rem; }
 .location-map-overview { height: 18rem; }
 .location-map-picker { height: 22rem; }
 @media (max-width: 640px) { .location-map-picker { height: 16rem; } }
-.location-search { width: 100%; color-scheme: light dark; }
+/*
+ * Google's Place Autocomplete element renders in its own shadow DOM and picks light/dark from `color-scheme`, not from
+ * our theme. Pin it to the app theme (data-theme on <html>, so it flips with the Dark Mode switch) and match PrimeReact's
+ * InputText: same surface, border, radius, hover/focus and font. Its prediction list is styled through ::part().
+ */
+.location-search {
+  width: 100%;
+  color-scheme: light;
+  background-color: var(--surface-0);
+  color: var(--text-color);
+  border: 1px solid var(--ds-control-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-family);
+  font-size: 1rem;
+  transition: border-color .2s, box-shadow .2s;
+  --gmp-mat-color-surface: var(--surface-0);
+  --gmp-mat-color-on-surface: var(--text-color);
+  --gmp-mat-color-on-surface-variant: var(--text-color-secondary);
+  --gmp-mat-color-outline-decorative: var(--ds-control-border);
+  --gmp-mat-color-primary: var(--primary-color);
+  --gmp-mat-font-family: var(--font-family);
+}
+:root[data-theme="dark"] .location-search { color-scheme: dark; }
+.location-search:hover { border-color: var(--primary-color); }
+.location-search:focus-within { border-color: var(--primary-color); box-shadow: var(--focus-ring); outline: 0; }
+.location-search::part(prediction-list) {
+  background-color: var(--surface-overlay, var(--surface-0));
+  color: var(--text-color);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--border-radius);
+}
+.location-search::part(prediction-item) { color: var(--text-color); font-family: var(--font-family); }
+.location-search::part(prediction-item):hover,
+.location-search::part(prediction-item-selected) { background-color: var(--ds-muted); }
+.location-search::part(prediction-item-main-text) { color: var(--text-color); }
+.location-search::part(prediction-item-match) { color: var(--primary-color); font-weight: 600; }
 .location-row { padding: .75rem; border: 1px solid var(--ds-border); border-radius: 8px; }
 .location-row-selected { border-color: var(--primary-color); }
 .location-row-main { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
