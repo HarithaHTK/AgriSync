@@ -6,7 +6,9 @@ import type { DemandDto, DemandStatusName } from "./dto/demand.dto.js";
 export const DEMAND_INCLUDE = {
   product: { select: { category: { select: { name: true } } } },
   portions: { orderBy: { dueDate: "asc" } },
-  supplies: { select: { quantity: true, portionId: true, status: true } },
+  supplies: {
+    select: { quantity: true, portionId: true, status: true, request: { select: { id: true } }, fromTrade: { select: { id: true } } },
+  },
 } as const satisfies Prisma.DemandInclude;
 export type DemandRow = Prisma.DemandGetPayload<{ include: typeof DEMAND_INCLUDE }>;
 

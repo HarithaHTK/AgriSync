@@ -28,30 +28,41 @@ import type {
 } from "./dto/offer.dto.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
+import { lockRow } from "../common/lock.js";
+import { isPreHarvest, planHeadroomMilli, planRiskOf } from "../produce-plans/plan-capacity.js";
 
 const PARTY = { select: { firstName: true, lastName: true, role: true } } as const;
 
+/** A plan's state as needed to tell whether deals on its future harvest are at risk. */
+const PLAN_RISK_SELECT = {
+  select: { status: true, harvestedQuantity: true, offers: { select: { taken: true } } },
+} as const satisfies Prisma.ProduceOffer$producePlanArgs;
+
 const OFFER_REQUEST_INCLUDE = {
-  offer: { select: { status: true, available: true } },
+  offer: { select: { status: true, available: true, producePlan: PLAN_RISK_SELECT } },
   requester: PARTY,
   poster: PARTY,
   supplyRequest: { select: { order: { select: { id: true } }, piece: { select: { status: true } } } },
 } as const satisfies Prisma.OfferRequestInclude;
 type OfferRequestRow = Prisma.OfferRequestGetPayload<{ include: typeof OFFER_REQUEST_INCLUDE }>;
 
-const OFFER_INCLUDE = { user: PARTY } as const satisfies Prisma.ProduceOfferInclude;
+const OFFER_INCLUDE = {
+  user: PARTY,
+  producePlan: { select: { status: true, harvestFrom: true, harvestUntil: true, expectedQuantity: true } },
+} as const satisfies Prisma.ProduceOfferInclude;
 type OfferRow = Prisma.ProduceOfferGetPayload<{ include: typeof OFFER_INCLUDE }>;
 
 const MINE_INCLUDE = {
   ...OFFER_INCLUDE,
   requests: { orderBy: { createdAt: "desc" }, include: OFFER_REQUEST_INCLUDE },
-  stockLot: { select: { id: true, code: true } },
+  stockLot: { select: { id: true, code: true, bestBefore: true } },
 } as const satisfies Prisma.ProduceOfferInclude;
 type MineRow = Prisma.ProduceOfferGetPayload<{ include: typeof MINE_INCLUDE }>;
 
 /**
- * Whose offers each role can request. Sellers and suppliers buy from sellers and suppliers, either for one of their
- * orders or for their own stock.
+ * Whose offers each role can request: everyone can buy from everyone. Buyers request for one of their demands (which
+ * is how a buyer's excess stock reaches another buyer); sellers and suppliers for one of their orders, a stock demand
+ * or their own stock. See docs/qa/business-rule-decisions.md.
  */
 const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
   BUYER: ["BUYER", "SELLER", "SUPPLIER"],
@@ -61,6 +72,9 @@ const REQUESTABLE_FOR: Partial<Record<User["role"], OfferPosterRole[]>> = {
 
 const today = () => toIso(new Date());
 const isExpired = (o: { availableUntil: Date | null }) => !!o.availableUntil && toIso(o.availableUntil) < today();
+/** Not on hand yet: a crop still in the ground, or produce only available from a later day. */
+const isUpcoming = (o: { availableFrom: Date; producePlan: { status: string } | null }) =>
+  (!!o.producePlan && isPreHarvest(o.producePlan.status)) || toIso(o.availableFrom) > today();
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : role === "BUYER" ? "BUYER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
 const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
@@ -94,6 +108,10 @@ function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
     supplyRequestId: r.supplyRequestId,
     dealOrderId: r.supplyRequest?.order?.id ?? null,
     pieceStatus: r.supplyRequest?.piece?.status ?? null,
+    planRisk:
+      (r.status === "ACCEPTED" || r.status === "PENDING") && r.offer?.producePlan
+        ? planRiskOf(r.offer.producePlan, r.offer.producePlan.offers)
+        : null,
     exceedsAvailable:
       posterView && r.status === "PENDING" && !!r.offer && milli(r.quantity.toNumber()) > milli(r.offer.available.toNumber()),
     decidedAt: r.decidedAt?.toISOString() ?? null,
@@ -126,6 +144,15 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     requests,
     fromLot: "stockLot" in o && o.stockLot ? { id: o.stockLot.id, code: o.stockLot.code } : null,
     producePlanId: o.producePlanId,
+    plan: o.producePlan
+      ? {
+          status: o.producePlan.status,
+          harvestFrom: toIso(o.producePlan.harvestFrom),
+          harvestUntil: o.producePlan.harvestUntil ? toIso(o.producePlan.harvestUntil) : null,
+          expectedQuantity: o.producePlan.expectedQuantity.toNumber(),
+        }
+      : null,
+    upcoming: isUpcoming(o),
     closedAt: o.closedAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
@@ -170,7 +197,10 @@ export class OffersService {
       orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
       include: OFFER_INCLUDE,
     });
-    return rows.map(toOfferDto);
+    const offers = rows.map(toOfferDto);
+    if (query.availability === "now") return offers.filter((o) => !o.upcoming);
+    if (query.availability === "upcoming") return offers.filter((o) => o.upcoming);
+    return offers;
   }
 
   async listMine(user: User): Promise<ProduceOfferDto[]> {
@@ -192,15 +222,14 @@ export class OffersService {
     checkDates(dto.availableFrom, dto.availableUntil);
     if (dto.fromRequestId && dto.producePlanId) throw new BadRequestException("Choose a stock purchase or a produce plan, not both.");
     if (dto.producePlanId) {
-      const plan = await this.prisma.producePlan.findFirst({ where: { id: dto.producePlanId, userId: user.id } });
-      if (!plan) throw new BadRequestException("Choose one of your produce plans.");
-      if (plan.status === "HARVESTED" || plan.status === "FAILED") {
-        throw new BadRequestException(`This plan is ${plan.status.toLowerCase()}; sell its stock from My stocks instead.`);
-      }
-      if (dto.unit !== plan.unit) throw new BadRequestException(`This plan is in ${plan.unit}; sell it in ${plan.unit}.`);
-      if (milli(dto.quantity) > milli(plan.expectedQuantity.toNumber())) {
-        throw new BadRequestException(`You expect ${plan.expectedQuantity.toNumber()} ${plan.unit}; sell that much or less.`);
-      }
+      const planId = dto.producePlanId;
+      // Locked so two offers made at once can't both fit in what's left of the harvest.
+      const created = await this.prisma.$transaction(async (tx) => {
+        await lockRow(tx, "produce_plans", planId);
+        await this.checkPlanOffer(tx, user, planId, { offerId: null, unit: dto.unit, quantity: dto.quantity, availableFrom: dto.availableFrom });
+        return this.insert(tx, user, dto);
+      });
+      return toOfferDto(created);
     }
     if (!dto.fromRequestId) return toOfferDto(await this.insert(this.prisma, user, dto));
     const created = await this.prisma.$transaction(async (tx) => {
@@ -219,6 +248,40 @@ export class OffersService {
       return offer;
     });
     return toOfferDto(created);
+  }
+
+  /**
+   * The rules for selling a crop before harvest: the plan is still growing, the offer is in the plan's unit, isn't on
+   * sale before the harvest starts, and all the plan's offers together promise no more than the expected harvest
+   * (see plan-capacity.ts). Call with the plan row locked.
+   */
+  private async checkPlanOffer(
+    tx: Prisma.TransactionClient,
+    user: User,
+    planId: string,
+    o: { offerId: string | null; unit: string; quantity: number; availableFrom: string; closing?: boolean },
+  ) {
+    const plan = await tx.producePlan.findFirst({
+      where: { id: planId, userId: user.id },
+      include: { offers: { select: { id: true, status: true, quantity: true, taken: true } } },
+    });
+    if (!plan) throw new BadRequestException("Choose one of your produce plans.");
+    if (plan.status === "HARVESTED" || plan.status === "FAILED") {
+      throw new BadRequestException(`This crop is ${plan.status.toLowerCase()}; sell its stock from My stocks instead.`);
+    }
+    if (o.unit !== plan.unit) throw new BadRequestException(`This plan is in ${plan.unit}; sell it in ${plan.unit}.`);
+    if (o.availableFrom < toIso(plan.harvestFrom)) {
+      throw new BadRequestException(`This crop is harvested from ${toIso(plan.harvestFrom)}; it can't be on sale before then.`);
+    }
+    if (o.closing) return;
+    const headroom = planHeadroomMilli(plan.expectedQuantity, plan.offers, o.offerId);
+    if (milli(o.quantity) > headroom) {
+      const expected = plan.expectedQuantity.toNumber();
+      throw new BadRequestException(
+        `You expect to harvest ${expected} ${plan.unit} and your other offers of this crop already promise ` +
+          `${(milli(expected) - headroom) / 1000} ${plan.unit}; offer at most ${headroom / 1000} ${plan.unit} here.`,
+      );
+    }
   }
 
   private insert(db: Prisma.TransactionClient | PrismaService, user: User, dto: CreateProduceOfferDto): Promise<MineRow> {
@@ -268,6 +331,11 @@ export class OffersService {
     if (dto.unit && dto.unit !== offer.unit && offer.requests.length) {
       throw new BadRequestException("This offer already has requests, so its unit can't change. Close it and post a new one.");
     }
+    // Perishable stock from a lot is only on sale until the lot's best-before.
+    const bestBefore = offer.stockLot?.bestBefore ? toIso(offer.stockLot.bestBefore) : null;
+    if (bestBefore && dto.availableUntil !== undefined && (!until || until > bestBefore)) {
+      throw new BadRequestException(`This stock is best before ${bestBefore}; it can be on sale until then at the latest.`);
+    }
 
     const closing = dto.status === "CLOSED" && offer.status === "OPEN";
     if (dto.status === "CLOSED" && offer.status === "DRAFT") throw new BadRequestException("This produce isn't on the market yet.");
@@ -290,8 +358,20 @@ export class OffersService {
       throw new BadRequestException("Add it to the market first; then you can change who sees it.");
     }
     const dropped = visibleTo ? offer.visibleTo.filter((r) => !visibleTo.includes(r as (typeof visibleTo)[number])) : [];
+    // An offer of a crop not yet harvested: whatever it promises must still fit the plan (see checkPlanOffer).
+    const planId = offer.producePlanId;
+    const checkPlan =
+      !!planId &&
+      !closing &&
+      (reopening ||
+        (offer.status !== "CLOSED" &&
+          (milli(quantity) !== milli(offer.quantity.toNumber()) || from !== toIso(offer.availableFrom) || (!!dto.unit && dto.unit !== offer.unit))));
 
     await this.prisma.$transaction(async (tx) => {
+      if (checkPlan) {
+        await lockRow(tx, "produce_plans", planId!);
+        await this.checkPlanOffer(tx, user, planId!, { offerId: id, unit: dto.unit ?? offer.unit, quantity, availableFrom: from });
+      }
       if (closing) await this.sync.cancelPending(tx, id);
       if (dropped.length && !closing) {
         await tx.offerRequest.updateMany({
@@ -594,12 +674,31 @@ export class OffersService {
    */
   async accept(user: User, id: string): Promise<OfferRequestDto> {
     await this.prisma.$transaction(async (tx) => {
-      const req = await tx.offerRequest.findFirst({ where: { id, posterId: user.id }, include: { offer: true } });
+      // Locked first (the offer, then the request: see lockRow), so a double-click, a racing withdraw or another
+      // accept on the same offer sees the outcome of the other call: no double accept, no deadlock.
+      const head = await tx.offerRequest.findFirst({ where: { id, posterId: user.id }, select: { offerId: true } });
+      if (head?.offerId) await lockRow(tx, "produce_offers", head.offerId);
+      await lockRow(tx, "offer_requests", id);
+      const req = await tx.offerRequest.findFirst({
+        where: { id, posterId: user.id },
+        include: { offer: { include: { producePlan: { select: { status: true } } } }, requester: { select: { role: true } } },
+      });
       if (!req) throw new NotFoundException("Offer request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
       const offer = req.offer;
       if (!offer) throw new BadRequestException("The offer was removed. Reject this request instead.");
       if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed. Reopen it first, or reject the request.");
+      // The request may have been sent while the offer was still fresh: what's past its end date (or a lot's
+      // best-before, which the end date follows) can't be sold any more.
+      if (isExpired(offer)) {
+        throw new BadRequestException("This offer's available-until day has passed, so it can't be sold any more. Reject the request.");
+      }
+      if (!offer.visibleTo.includes(req.requester.role)) {
+        throw new BadRequestException("You no longer show this offer to the requester. Reject the request instead.");
+      }
+      if (offer.producePlan && !isPreHarvest(offer.producePlan.status) && offer.producePlan.status !== "HARVESTED") {
+        throw new BadRequestException("This crop failed, so its harvest can't be sold. Reject the request.");
+      }
 
       const { count } = await tx.produceOffer.updateMany({
         where: { id: offer.id, status: "OPEN", available: { gte: req.quantity } },

@@ -46,6 +46,8 @@ export const isOrderEditable = (o: SellerOrder) =>
 export function buyerProblem(o: SellerOrder): string | null {
   if (o.status === "DELIVERED" || o.status === "CANCELLED") return null;
   if (o.source === "MANUAL") return null; // Off-market: no buyer records to check.
+  // A supplier's order for its piece of a seller's order: the seller's piece is what to check.
+  if (o.buyerPieceStatus) return o.buyerPieceStatus === "CANCELLED" ? "The seller cancelled this part of their order. Cancel this order too." : null;
   if (o.buyerSupplyStatus === null) return "The buyer removed this supply from their records. Contact them before sourcing more, then cancel the order.";
   if (o.buyerSupplyStatus === "CANCELLED") return "The buyer cancelled this supply. Contact them before sourcing more, then cancel the order.";
   return null;

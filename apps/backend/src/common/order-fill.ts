@@ -20,6 +20,7 @@ export const ORDER_STOCK_INCLUDE = {
 type FillRow = {
   pieces: { id?: string; quantity: Prisma.Decimal; status: string; stockLot?: { id: string } | null }[];
   stockAllocations?: { covered: Prisma.Decimal }[];
+  request?: { quantity: Prisma.Decimal; offerRequest?: { offer: { stockLotId: string | null } | null } | null } | null;
 };
 
 /** A piece that counts toward its order: not cancelled and not received into stock. */
@@ -34,5 +35,13 @@ export const piecesMilli = (o: FillRow, exceptPieceId: string | null = null) =>
     .filter((p) => countsTowardOrder(p) && (exceptPieceId === null || p.id !== exceptPieceId))
     .reduce((n, p) => n + milli(p.quantity.toNumber()), 0);
 
-/** Everything assigned to the order, in milli-units: pieces plus stock from the seller's own lots. */
-export const assignedMilli = (o: FillRow, exceptPieceId: string | null = null) => piecesMilli(o, exceptPieceId) + fromStockMilli(o);
+/**
+ * A deal on a market post made from a stock lot (e.g. a buyer selling excess): its stock was set aside from the lot when
+ * it was posted (a MARKET release), so the whole order is already sourced. In milli-units.
+ */
+export const fromMarketPostMilli = (o: FillRow) =>
+  o.request?.offerRequest?.offer?.stockLotId ? milli(o.request.quantity.toNumber()) : 0;
+
+/** Everything assigned to the order, in milli-units: pieces, stock from the owner's lots, and stock set aside on a market post. */
+export const assignedMilli = (o: FillRow, exceptPieceId: string | null = null) =>
+  piecesMilli(o, exceptPieceId) + fromStockMilli(o) + fromMarketPostMilli(o);

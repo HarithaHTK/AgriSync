@@ -158,6 +158,14 @@ export function ProducePlansView({ plans, products }: { plans: ProducePlan[]; pr
               <span className="flex flex-column gap-1 align-items-start">
                 <Tag value={PLAN_STATUS_LABELS[p.status]} icon={PLAN_STATUS_ICONS[p.status]} severity={PLAN_STATUS_SEVERITY[p.status]} />
                 {p.statusNote && <small className="text-color-secondary">{p.statusNote}</small>}
+                {p.risk && (
+                  <Tag
+                    value={p.risk === "FAILED" ? "Sold, crop failed" : "Harvest short of sales"}
+                    icon="pi pi-exclamation-triangle"
+                    severity="danger"
+                    title={`${formatQty(p.committed)} ${p.unit} was sold before harvest. Cancel those orders or source elsewhere.`}
+                  />
+                )}
                 {p.lot && (
                   <Link href="/supplier/produce?tab=in-stock" className="text-sm no-underline">
                     In stock as {p.lot.code}
@@ -244,6 +252,7 @@ export function ProducePlansView({ plans, products }: { plans: ProducePlan[]; pr
           summary={[
             { label: "Crop", value: modal.plan.product },
             { label: "Expected", value: `${formatQty(modal.plan.expectedQuantity)} ${modal.plan.unit}` },
+            { label: "Sold before harvest", value: `${formatQty(modal.plan.committed)} ${modal.plan.unit}` },
             { label: "Harvest", value: harvestWindow(modal.plan) },
           ]}
           note={

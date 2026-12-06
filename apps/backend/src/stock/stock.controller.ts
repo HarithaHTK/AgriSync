@@ -154,7 +154,7 @@ export class StockController {
     summary: "Check which lots cover a need",
     description:
       "Uses lots that are inspected, still within best-before on the day it's needed (default today; a later day " +
-      "plans ahead) and not empty, smallest batch first (ties: earliest best-before). Also reports supplies expected " +
+      "plans ahead) and not empty, earliest best-before first (FEFO; ties: stocked first). Also reports supplies expected " +
       "by that day. Changes nothing.",
   })
   @ApiCreatedResponse({ type: AllocationPlanDto })

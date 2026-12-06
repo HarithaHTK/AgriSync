@@ -15,7 +15,7 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 }
 
 /**
- * The buyer's stock from the supply & demand chain: allocate what's needed (smallest batch first), lots in stock with
+ * The buyer's stock from the supply & demand chain: allocate what's needed (earliest best-before first), lots in stock with
  * their quality records, supplies on their way, and how stock has behaved. Extra produce for sale is the last tab.
  */
 export default async function BuyerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {

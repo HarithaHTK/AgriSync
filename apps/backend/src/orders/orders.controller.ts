@@ -134,7 +134,7 @@ export class OrdersController {
     summary: "Check which of your lots would cover (part of) an order",
     description:
       "Lots of the order's product and unit that are inspected and within best-before on the order's day. Without " +
-      "lotIds: smallest batch first. With lotIds: those lots, in that order. Changes nothing.",
+      "lotIds: first-expiry-first-out (FEFO), then first-in-first-out. With lotIds: those lots, in that order. Changes nothing.",
   })
   @ApiCreatedResponse({ type: OrderStockPlanDto })
   @ApiBadRequestResponse({ description: "Validation failed, or a chosen lot can't be used." })

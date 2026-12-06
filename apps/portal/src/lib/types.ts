@@ -364,6 +364,10 @@ export interface SellerOrder {
   date: string;
   /** The buyer's supply for this order; null when the buyer deleted it. */
   buyerSupplyStatus: SupplyStatus | null;
+  /** Supplier orders: the piece of the seller's order it fills, as it stands on the seller's side. */
+  buyerPieceStatus: OrderPieceStatus | null;
+  /** Orders for a crop sold before harvest: it failed, or was harvested short. */
+  planRisk: PlanRisk | null;
   pieces: OrderPiece[];
   /** Stock from the seller's own lots assigned to this order. */
   stock: OrderStock[];
@@ -512,8 +516,21 @@ export interface OfferRequest {
   pieceStatus: OrderPieceStatus | null;
   /** Poster view: the offer no longer has this much available. */
   exceedsAvailable: boolean;
+  /** Deals on a crop sold before harvest: it failed, or was harvested short of what was sold. */
+  planRisk: PlanRisk | null;
   decidedAt: string | null;
   createdAt: string;
+}
+
+/** Why deals on a crop sold before harvest are at risk. */
+export type PlanRisk = "FAILED" | "SHORTFALL";
+
+/** The crop a pre-harvest offer sells: its status and harvest window. */
+export interface OfferPlan {
+  status: ProducePlanStatus;
+  harvestFrom: string;
+  harvestUntil: string | null;
+  expectedQuantity: number;
 }
 
 /** Produce a seller or supplier published to the market. */
@@ -549,6 +566,10 @@ export interface ProduceOffer {
   fromLot: { id: string; code: string } | null;
   /** The produce plan it's selling before harvest (suppliers), if any. */
   producePlanId: string | null;
+  /** The crop it sells before harvest, if any. */
+  plan: OfferPlan | null;
+  /** Not on hand yet: a crop still in the ground, or available only from a later day. */
+  upcoming: boolean;
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -631,7 +652,7 @@ export interface AllocationDemand {
   post: { status: FeedPostStatus; visibleTo: MarketRole[] } | null;
 }
 
-/** Which lots cover a need, smallest batch first. */
+/** Which lots cover a need, earliest best-before first. */
 export interface AllocationPlan {
   product: string;
   unit: string | null;
@@ -766,6 +787,8 @@ export interface StockFinanceLot extends StockMoneySplit {
   stockedAt: string;
   state: StockLotState;
   unitPrice: number;
+  /** False when no purchase price is recorded (e.g. own harvest): its money figures are understated. */
+  costKnown: boolean;
 }
 
 /** Money flow of all lots of one product, plus what its incoming supplies will cost. */
@@ -797,6 +820,8 @@ export interface StockFinance {
     toPayAgreed: number;
     toPayPending: number;
     unpricedIncoming: number;
+    /** Lots with no known purchase price (valued at 0). */
+    unpricedLots: number;
   };
   byProduct: StockFinanceProduct[];
   lots: StockFinanceLot[];
@@ -1018,6 +1043,10 @@ export interface ProducePlan {
   harvestedAt: string | null;
   /** The stock lot its harvest became. */
   lot: { id: string; code: string } | null;
+  /** How much of the harvest buyers and sellers already committed to. */
+  committed: number;
+  /** Deals on this crop are at risk. */
+  risk: PlanRisk | null;
   /** Market posts made from it. */
   offers: { id: string; status: ProduceOfferStatus; quantity: number; unitPrice: number; available: number; taken: number; pendingRequests: number }[];
   createdAt: string;

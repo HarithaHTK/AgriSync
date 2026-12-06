@@ -11,7 +11,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "openapi": "nest build && node dist/scripts/export-openapi.js"
+    "openapi": "nest build && node dist/scripts/export-openapi.js",
+    "test": "nest build && node --test \"test/unit/*.test.ts\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/scenarios/*.e2e.test.ts\""
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",

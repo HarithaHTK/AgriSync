@@ -755,7 +755,7 @@ model StockRelease {
   @@map("stock_releases")
 }
 
-/// One release from stock: a need for a product covered from lots (smallest batch first). Its releases are the
+/// One release from stock: a need for a product covered from lots (earliest best-before first, then stocked first: FEFO/FIFO). Its releases are the
 /// release plan, in the order the lots were used. `code` identifies the release, e.g. on a downloaded plan.
 model StockAllocation {
   id           String         @id @default(uuid()) @db.Uuid

@@ -7,13 +7,33 @@ import { normalizeVisibleTo } from "../common/visible-to.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
 import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
-import { assignedMilli, countsTowardOrder, fromStockMilli } from "../common/order-fill.js";
+import { assignedMilli, countsTowardOrder, fromMarketPostMilli, fromStockMilli } from "../common/order-fill.js";
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms } from "../common/order-terms.js";
+import { lockRow } from "../common/lock.js";
+import { planRiskOf } from "../produce-plans/plan-capacity.js";
+import { LOT_COST_SELECT, lotUnitCost } from "../stock/lot-cost.js";
 import type { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
 
 const ORDER_INCLUDE = {
   ...ORDER_TERMS_INCLUDE,
+  // Orders from a deal on a crop sold before harvest: the plan, to flag the order at risk (see plan-capacity.ts).
+  request: {
+    include: {
+      ...ORDER_TERMS_INCLUDE.request.include,
+      offerRequest: {
+        select: {
+          offer: {
+            select: {
+              stockLotId: true,
+              stockLot: { select: { code: true, ...LOT_COST_SELECT } },
+              producePlan: { select: { status: true, harvestedQuantity: true, offers: { select: { taken: true } } } },
+            },
+          },
+        },
+      },
+    },
+  },
   fromTrade: { select: { id: true } },
   pieces: { orderBy: [{ date: "asc" }, { createdAt: "asc" }], include: { stockLot: { select: { id: true, code: true } } } },
   stockAllocations: {
@@ -28,9 +48,7 @@ const ORDER_INCLUDE = {
             select: {
               code: true,
               supplierName: true,
-              offerRequest: { select: { unitPrice: true } },
-              piece: { select: { unitPrice: true } },
-              tradeRequest: { select: { unitPrice: true } },
+              ...LOT_COST_SELECT,
             },
           },
         },
@@ -62,13 +80,8 @@ const toPieceDto = (p: PieceRow): OrderPieceDto => ({
   createdAt: p.createdAt.toISOString(),
 });
 
-type PricedLot = {
-  offerRequest: { unitPrice: Prisma.Decimal } | null;
-  piece: { unitPrice: Prisma.Decimal | null } | null;
-  tradeRequest: { unitPrice: Prisma.Decimal | null } | null;
-} | null;
-/** What the seller paid per unit for a lot's stock, when known: the purchase's (market or off-market) or the piece's price. */
-const lotPrice = (lot: PricedLot) => lot?.offerRequest?.unitPrice ?? lot?.tradeRequest?.unitPrice ?? lot?.piece?.unitPrice ?? null;
+/** What the seller paid per unit for a lot's stock, when known (see lot-cost.ts). */
+const lotPrice = lotUnitCost;
 
 function toOrderDto(o: OrderRow): OrderDto {
   const r = orderTerms(o);
@@ -77,11 +90,14 @@ function toOrderDto(o: OrderRow): OrderDto {
   // Pieces received into stock count through the stock assigned from their lots, not as pieces (no double count).
   const active = o.pieces.filter(countsTowardOrder);
   const stockLines = o.stockAllocations.flatMap((a) => a.releases);
-  const fromStock = fromStockMilli(o);
+  // Stock from the owner's lots: assigned to the order, or set aside on the market post the deal came from.
+  const fromStock = fromStockMilli(o) + fromMarketPostMilli(o);
   const assigned = assignedMilli(o);
   const received = active.filter((p) => p.status === "RECEIVED").reduce((n, p) => n + milli(p.quantity.toNumber()), 0) + fromStock;
   const pieceCost = active.reduce((n, p) => n + (p.unitPrice ? p.quantity.toNumber() * p.unitPrice.toNumber() : 0), 0);
-  const stockCost = stockLines.reduce((n, r) => n + r.quantity.toNumber() * (lotPrice(r.lot)?.toNumber() ?? 0), 0);
+  const postLot = o.request?.offerRequest?.offer?.stockLot ?? null;
+  const postCost = postLot ? quantity * (lotPrice(postLot)?.toNumber() ?? 0) : 0;
+  const stockCost = stockLines.reduce((n, r) => n + r.quantity.toNumber() * (lotPrice(r.lot)?.toNumber() ?? 0), 0) + postCost;
   const cost = money(pieceCost + stockCost);
   const revenue = money(quantity * unitPrice);
   const start = toIso(r.periodStart);
@@ -105,6 +121,11 @@ function toOrderDto(o: OrderRow): OrderDto {
     unitPrice,
     date: toIso(r.date),
     buyerSupplyStatus: r.supply?.status ?? null,
+    buyerPieceStatus: r.piece?.status ?? null,
+    planRisk: (() => {
+      const plan = o.request?.offerRequest?.offer?.producePlan;
+      return plan && o.status !== "CANCELLED" && o.status !== "DELIVERED" ? planRiskOf(plan, plan.offers) : null;
+    })(),
     pieces: o.pieces.map(toPieceDto),
     stock: o.stockAllocations.map((a) => ({
       id: a.id,
@@ -127,7 +148,8 @@ function toOrderDto(o: OrderRow): OrderDto {
     revenue,
     cost,
     margin: money(revenue - cost),
-    costIncomplete: active.some((p) => p.unitPrice === null) || stockLines.some((r) => lotPrice(r.lot) === null),
+    costIncomplete:
+      active.some((p) => p.unitPrice === null) || stockLines.some((r) => lotPrice(r.lot) === null) || (!!postLot && lotPrice(postLot) === null),
     post: o.feedPost ? { id: o.feedPost.id, status: o.feedPost.status, visibleTo: normalizeVisibleTo(o.feedPost.visibleTo) } : null,
     pendingRequests: o._count.supplierRequests,
     deliveredAt: o.deliveredAt?.toISOString() ?? null,
@@ -210,23 +232,38 @@ export class OrdersService {
     return row;
   }
 
-  /** Changes status and/or notes. DELIVERED marks a market buyer's supply SUPPLIED in the same transaction. */
+  /**
+   * Changes status and/or notes, under a lock on the order so a racing deliver and cancel can't both win.
+   * DELIVERED needs the whole quantity sourced (pieces + stock) and marks a market buyer's supply SUPPLIED.
+   * CANCELLED unwinds everything the order set in motion (see cancelCascade).
+   */
   async update(seller: User, id: string, dto: UpdateOrderDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
-    const status = dto.status;
-    if (status && status !== order.status) {
-      if (order.status === "DELIVERED") throw new BadRequestException("This order is already delivered.");
-      if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled.");
-    }
-
+    await this.find(seller, id);
     await this.prisma.$transaction(async (tx) => {
-      if (status === "DELIVERED" && order.status !== "DELIVERED") await this.deliver(tx, order);
-      if (status === "CANCELLED" && order.status !== "CANCELLED") await this.stockLots.cancelForOrder(tx, id, "Order cancelled");
+      const order = await this.locked(tx, seller, id);
+      const status = dto.status;
+      const changing = !!status && status !== order.status;
+      if (changing) {
+        if (order.status === "DELIVERED") throw new BadRequestException("This order is already delivered.");
+        if (order.status === "CANCELLED") throw new BadRequestException("This order is cancelled.");
+      }
+      if (changing && status === "DELIVERED") {
+        const terms = orderTerms(order);
+        const short = milli(terms.quantity.toNumber()) - assignedMilli(order);
+        if (short > 0) {
+          throw new BadRequestException(
+            `Only ${fromMilli(assignedMilli(order))} of ${terms.quantity.toNumber()} ${terms.unit} is sourced (suppliers + your stock). ` +
+              `Source the other ${fromMilli(short)} ${terms.unit} before delivering.`,
+          );
+        }
+        await this.deliver(tx, order);
+      }
+      if (changing && status === "CANCELLED") await this.cancelCascade(tx, order);
       await tx.sellerOrder.update({
         where: { id },
         data: {
           ...(status ? { status } : {}),
-          ...(status === "DELIVERED" && order.status !== "DELIVERED" ? { deliveredAt: new Date() } : {}),
+          ...(changing && status === "DELIVERED" ? { deliveredAt: new Date() } : {}),
           ...(dto.notes !== undefined ? { notes: dto.notes || null } : {}),
         },
       });
@@ -236,12 +273,76 @@ export class OrdersService {
     return this.get(seller, id);
   }
 
+  /** Locks the order (see lockRow) and reads it fresh inside the transaction. */
+  private async locked(tx: Prisma.TransactionClient, seller: User, id: string): Promise<OrderRow> {
+    await lockRow(tx, "seller_orders", id);
+    const row = await tx.sellerOrder.findFirst({ where: { id, sellerId: seller.id }, include: ORDER_INCLUDE });
+    if (!row) throw new NotFoundException("Order not found.");
+    return row;
+  }
+
+  /**
+   * Cancelling an order unwinds what it set in motion, so nobody keeps counting on it:
+   * - stock assigned from the seller's lots goes back into the lots;
+   * - the buyer's supply is cancelled, so their demand (and feed post) reopens for other sellers;
+   * - pieces not yet received are cancelled, and each supplier's own order for its piece with them (returning the
+   *   supplier's stock); offers they came from get their quantity back through the offer sync;
+   * - a supplier cancelling its order for a piece cancels that piece on the seller's order, reopening it there.
+   */
+  private async cancelCascade(tx: Prisma.TransactionClient, order: OrderRow) {
+    await this.stockLots.cancelForOrder(tx, order.id, "Order cancelled");
+    const supplyId = order.request?.supplyId;
+    if (supplyId) {
+      const supply = await tx.supply.findUnique({
+        where: { id: supplyId },
+        include: { demand: { select: { productId: true, productName: true, unit: true } } },
+      });
+      if (supply && supply.status !== "CANCELLED" && supply.status !== "SUPPLIED") {
+        await this.supplyDemand.applySupplyStatus(tx, supply.userId, supply, { status: "CANCELLED" });
+      }
+    }
+    for (const p of order.pieces.filter((p) => p.status === "PENDING" || p.status === "CONFIRMED")) {
+      await tx.orderPiece.update({ where: { id: p.id }, data: { status: "CANCELLED" } });
+      await this.cancelSupplierOrderForPiece(tx, p.id);
+    }
+    const piece = order.request?.piece;
+    if (piece && (piece.status === "PENDING" || piece.status === "CONFIRMED")) {
+      const p = await tx.orderPiece.update({ where: { id: piece.id }, data: { status: "CANCELLED" }, select: { orderId: true } });
+      await this.feed.syncOrder(tx, p.orderId);
+      await this.offers.syncForOrder(tx, p.orderId);
+    }
+  }
+
+  /** The supplier's own order for a piece the seller cancelled or removed: cancelled too, its stock returned. */
+  private async cancelSupplierOrderForPiece(tx: Prisma.TransactionClient, pieceId: string) {
+    const sup = await tx.sellerOrder.findFirst({
+      where: { request: { pieceId }, status: { in: ["IN_PROGRESS", "READY"] } },
+      select: { id: true },
+    });
+    if (!sup) return;
+    await lockRow(tx, "seller_orders", sup.id);
+    await this.stockLots.cancelForOrder(tx, sup.id, "The seller cancelled this part of their order");
+    await tx.sellerOrder.update({ where: { id: sup.id }, data: { status: "CANCELLED" } });
+    await this.feed.syncOrder(tx, sup.id);
+  }
+
   /**
    * Market orders: marks the buyer's supply SUPPLIED, dated the agreed day or today if that's still ahead. Off-market
    * orders have no buyer records to update.
    */
   private async deliver(tx: Prisma.TransactionClient, order: OrderRow) {
     if (!order.request) return;
+    const piece = order.request.piece;
+    if (piece) {
+      // A supplier delivering its piece of a seller's order: the seller confirms receipt on their side (into stock
+      // or straight on to their buyer). Traceability: the seller's lot for the piece notes the supplier's lots.
+      if (piece.status === "CANCELLED") throw new BadRequestException("The seller cancelled this part of their order.");
+      const codes = [...new Set(order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)).filter(Boolean))];
+      if (codes.length) {
+        await tx.orderPiece.update({ where: { id: piece.id }, data: { notes: `From supplier lots: ${codes.join(", ")}` } });
+      }
+      return;
+    }
     const supplyId = order.request.supplyId;
     const supply = supplyId
       ? await tx.supply.findUnique({
@@ -260,8 +361,12 @@ export class OrdersService {
       status: "SUPPLIED",
       date: agreed > today ? today : agreed,
     });
-    // Traceability: the buyer's new lot notes which of the seller's lots the stock came from.
-    const codes = [...new Set(order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)).filter(Boolean))];
+    // Traceability: the buyer's new lot notes which of the seller's lots the stock came from (assigned, or the lot the
+    // market post was made from).
+    const postLot = order.request.offerRequest?.offer?.stockLot?.code;
+    const codes = [
+      ...new Set([...order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)), postLot].filter(Boolean)),
+    ];
     if (codes.length) {
       await tx.stockLot.updateMany({ where: { supplyId: supply.id, notes: null }, data: { notes: `From seller lots: ${codes.join(", ")}` } });
     }
@@ -270,11 +375,13 @@ export class OrdersService {
   // ---- Pieces ----
 
   async addPiece(seller: User, id: string, dto: CreateOrderPieceDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
-    this.checkEditable(order);
+    await this.find(seller, id);
     if (!isRealDate(dto.date)) throw new BadRequestException("Choose a valid date.");
-    this.checkCapacity(order, null, dto.quantity);
     await this.prisma.$transaction(async (tx) => {
+      // Locked so two pieces added at once can't both fit in what's left of the order.
+      const order = await this.locked(tx, seller, id);
+      this.checkEditable(order);
+      this.checkCapacity(order, null, dto.quantity);
       await tx.orderPiece.create({
         data: {
           orderId: id,
@@ -293,20 +400,20 @@ export class OrdersService {
   }
 
   async updatePiece(seller: User, id: string, pieceId: string, dto: UpdateOrderPieceDto): Promise<OrderDto> {
-    const order = await this.find(seller, id);
-    const piece = order.pieces.find((p) => p.id === pieceId);
-    if (!piece) throw new NotFoundException("Piece not found.");
-    this.checkEditable(order);
+    await this.find(seller, id);
     if (dto.date !== undefined && !isRealDate(dto.date)) throw new BadRequestException("Choose a valid date.");
-
-    const status = dto.status ?? piece.status;
-    const quantityChanged = dto.quantity !== undefined && milli(dto.quantity) !== milli(piece.quantity.toNumber());
-    // A piece received into stock is undone (back to not received, or cancelled) by taking its lot back out of stock.
-    const undoStock = !!piece.stockLot && (status !== "RECEIVED" || quantityChanged);
-    if (status !== "CANCELLED") this.checkCapacity(order, pieceId, dto.quantity ?? piece.quantity.toNumber(), undoStock);
-
     const { date, supplierPhone, notes, ...fields } = dto;
     await this.prisma.$transaction(async (tx) => {
+      const order = await this.locked(tx, seller, id);
+      const piece = order.pieces.find((p) => p.id === pieceId);
+      if (!piece) throw new NotFoundException("Piece not found.");
+      this.checkEditable(order);
+      const status = dto.status ?? piece.status;
+      const quantityChanged = dto.quantity !== undefined && milli(dto.quantity) !== milli(piece.quantity.toNumber());
+      // A piece received into stock is undone (back to not received, or cancelled) by taking its lot back out of stock.
+      const undoStock = !!piece.stockLot && (status !== "RECEIVED" || quantityChanged);
+      if (status !== "CANCELLED") this.checkCapacity(order, pieceId, dto.quantity ?? piece.quantity.toNumber(), undoStock);
+      if (status === "CANCELLED" && piece.status !== "CANCELLED") await this.cancelSupplierOrderForPiece(tx, pieceId);
       if (undoStock) await this.undoReceivedIntoStock(tx, id, pieceId);
       await tx.orderPiece.update({
         where: { id: pieceId },
@@ -324,11 +431,13 @@ export class OrdersService {
   }
 
   async removePiece(seller: User, id: string, pieceId: string): Promise<OrderDto> {
-    const order = await this.find(seller, id);
-    const piece = order.pieces.find((p) => p.id === pieceId);
-    if (!piece) throw new NotFoundException("Piece not found.");
-    this.checkEditable(order);
+    await this.find(seller, id);
     await this.prisma.$transaction(async (tx) => {
+      const order = await this.locked(tx, seller, id);
+      const piece = order.pieces.find((p) => p.id === pieceId);
+      if (!piece) throw new NotFoundException("Piece not found.");
+      this.checkEditable(order);
+      await this.cancelSupplierOrderForPiece(tx, pieceId);
       if (piece.stockLot) await this.undoReceivedIntoStock(tx, id, pieceId);
       await tx.orderPiece.delete({ where: { id: pieceId } });
       await this.feed.syncOrder(tx, id);

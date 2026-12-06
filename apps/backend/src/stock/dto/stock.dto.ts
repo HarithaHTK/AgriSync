@@ -151,7 +151,7 @@ export class InspectStockLotDto {
   description:
     "How much of a product you need. Choose it by productId (from /api/products) or by product name for supplies " +
     "on demands without a product. Lots that are inspected, still within best-before on the needed day and not empty are used, " +
-    "smallest batch first (ties: earliest best-before), so big batches stay whole and easy to sell.",
+    "earliest best-before first (ties: stocked first), so less goes to waste.",
 })
 export class AllocateStockDto {
   @ApiPropertyOptional({ format: "uuid" })
@@ -379,7 +379,7 @@ export class StockAllocationDto {
   cancelledAt: string | null;
   @ApiProperty({ type: String, nullable: true }) cancelReason: string | null;
   @ApiProperty({ format: "date-time" }) releasedAt: string;
-  @ApiProperty({ type: [StockAllocationLineDto], description: "In the order the lots were used (smallest batch first)." })
+  @ApiProperty({ type: [StockAllocationLineDto], description: "In the order the lots were used (earliest best-before first)." })
   lines: StockAllocationLineDto[];
 }
 
@@ -503,7 +503,9 @@ export class StockFinanceLotDto extends StockMoneySplitDto {
   @ApiProperty() supplierName: string;
   @ApiProperty({ format: "date" }) stockedAt: string;
   @ApiProperty({ enum: STOCK_LOT_STATES }) state: StockLotStateName;
-  @ApiProperty({ description: "What was paid per unit (the supply's price)." }) unitPrice: number;
+  @ApiProperty({ description: "What was paid per unit (the supply's, purchase's or piece's price); 0 when unknown." }) unitPrice: number;
+  @ApiProperty({ description: "False when no purchase price is recorded (e.g. own harvest): its money figures are understated." })
+  costKnown: boolean;
 }
 
 @ApiSchema({ name: "StockFinanceProduct", description: "Money flow of all lots of one product." })
@@ -535,6 +537,7 @@ export class StockFinanceTotalsDto {
   @ApiProperty({ description: "To pay for AGREED supplies." }) toPayAgreed: number;
   @ApiProperty({ description: "To pay for PENDING supplies." }) toPayPending: number;
   @ApiProperty({ description: "Incoming supplies with no price set yet (not in the to-pay totals)." }) unpricedIncoming: number;
+  @ApiProperty({ description: "Lots with no known purchase price (valued at 0 in these totals)." }) unpricedLots: number;
 }
 
 @ApiSchema({ name: "StockFinance", description: "How money moves through your stock: paid, to pay, wasted and earned." })
@@ -616,6 +619,11 @@ export class ReceiveStockDto {
   @Min(0.001, { message: "Quantity must be more than 0." })
   @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much arrived (up to 3 decimals)." })
   quantity?: number;
+
+  @ApiPropertyOptional({ description: "PRODUCE: confirm a harvest smaller than what was already sold before harvest (otherwise 409)." })
+  @IsOptional()
+  @IsBoolean({ message: "confirmShortfall must be true or false." })
+  confirmShortfall?: boolean;
 }
 
 @ApiSchema({ name: "ReceiveStockResult" })
@@ -629,7 +637,7 @@ export class ReceiveStockResultDto {
   name: "AssignOrderStockRequest",
   description:
     "Assign stock from your lots to an order. Without lotIds, lots are chosen like a release: inspected, within " +
-    "best-before on the order's day, smallest batch first. With lotIds, only those lots are used, in that order.",
+    "best-before on the order's day, earliest best-before first. With lotIds, only those lots are used, in that order.",
 })
 export class AssignOrderStockDto {
   @ApiProperty({ example: 40 })

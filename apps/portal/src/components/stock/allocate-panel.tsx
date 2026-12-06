@@ -30,8 +30,7 @@ const NAME_PREFIX = "name:";
 
 /**
  * Choose a product, the day it's needed (today, or later to plan ahead) and how much; the plan covers it from lots
- * that are checked and still within best-before on that day, smallest batch first, so big batches stay whole and
- * are easy to sell if not needed.
+ * that are checked and still within best-before on that day, earliest best-before first, so less goes to waste.
  */
 export function AllocatePanel({
   products,
@@ -240,8 +239,8 @@ export function AllocatePanel({
           </div>
           <small className="text-color-secondary line-height-3">
             Uses lots that passed the quality check and are still within best-before on the day you need it. Pick a later
-            day to plan ahead. The smallest batch is used first, then the next smallest, so big batches stay whole and are
-            easy to sell if they aren&apos;t needed.
+            day to plan ahead. The lot that goes off first is used first (then the one stocked first), so less goes to
+            waste.
           </small>
         </form>
       </SectionCard>

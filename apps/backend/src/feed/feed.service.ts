@@ -32,8 +32,13 @@ const ORDER_INCLUDE = {
 } as const satisfies Prisma.SellerOrderInclude;
 type OrderRow = Prisma.SellerOrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
 
-/** Whether a user of this role can request to supply a post shown to these roles (anyone with stock to sell). */
-export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][]) => role !== "ADMIN" && visibleTo.includes(role);
+/**
+ * Whether a user of this role can request to supply a post shown to these roles. Buyers only *view* other buyers'
+ * demands (market intelligence); supplying a demand is for sellers and suppliers. On a seller's order post, whoever the
+ * seller shows it to can offer.
+ */
+export const canRequestOn = (role: User["role"], visibleTo: readonly User["role"][], source: "DEMAND" | "ORDER" = "DEMAND") =>
+  role !== "ADMIN" && visibleTo.includes(role) && !(source === "DEMAND" && role === "BUYER");
 
 
 type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf>["data"] };
@@ -42,14 +47,18 @@ type Snapshot = { status: FeedPostStatusName; data: ReturnType<typeof snapshotOf
 const remainingOf = (quantity: number, arranged: number) => fromMilli(Math.max(0, milli(quantity) - milli(arranged)));
 
 /**
- * What counts as taken on the feed: AGREED and SUPPLIED supplies. PENDING ones are still only being discussed,
- * so sellers can still offer that quantity. Returns the total and per-portion amounts (in the demand's unit).
+ * What counts as taken on the feed: AGREED and SUPPLIED supplies, and PENDING ones the buyer committed to by accepting
+ * a seller's request (or an off-market deal). A PENDING supply the buyer only noted down themselves is still being
+ * discussed, so sellers can still offer that quantity. Returns the total and per-portion amounts (in the demand's unit).
  */
+const isCommitted = (s: DemandRow["supplies"][number]) =>
+  s.status === "AGREED" || s.status === "SUPPLIED" || (s.status === "PENDING" && (!!s.request || !!s.fromTrade));
+
 function arrangedOf(row: DemandRow): { total: number; byPortion: Map<string, number> } {
   let total = 0;
   const byPortion = new Map<string, number>();
   for (const s of row.supplies) {
-    if (s.status !== "AGREED" && s.status !== "SUPPLIED") continue;
+    if (!isCommitted(s)) continue;
     const q = milli(s.quantity.toNumber());
     total += q;
     if (s.portionId) byPortion.set(s.portionId, (byPortion.get(s.portionId) ?? 0) + q);
