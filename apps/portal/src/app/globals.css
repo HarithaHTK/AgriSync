@@ -473,12 +473,11 @@ html { scroll-padding-top: 4.5rem; }
 .daily-brief-icon { color: var(--primary-color); margin-top: .2rem; }
 .brief-list { margin: 0; padding-left: 1.1rem; }
 .brief-list li + li { margin-top: .25rem; }
-/* Closed brief: its sparkle icon, "saying" a one-line speech bubble above it; click either to open the brief again. */
+/* Closed brief: its sparkle icon and a one-line badge beside it; click either to open the brief again. */
 .daily-brief-reopen {
   --bubble-bg: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
   --bubble-border: color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
-  /* Bubble on top, icon below it (the icon comes first in the markup for screen readers' sake: it's hidden). */
-  display: inline-flex; flex-direction: column-reverse; align-items: flex-start; max-width: 100%;
+  display: inline-flex; align-items: center; gap: .5rem; max-width: 100%;
   padding: 0; border: 0; background: none; cursor: pointer; font: inherit; text-align: left;
 }
 .daily-brief-reopen:hover { --bubble-bg: color-mix(in srgb, var(--primary-color) 18%, var(--surface-card)); --bubble-border: var(--primary-color); }
@@ -490,22 +489,19 @@ html { scroll-padding-top: 4.5rem; }
   transition: background .15s ease, border-color .15s ease;
 }
 .daily-brief-reopen:focus-visible .daily-brief-pill { box-shadow: var(--focus-ring); }
-/* Up and to the right of the icon, leaving room below for the tail to reach it. */
-.daily-brief-bubble {
-  position: relative; display: block; box-sizing: border-box; max-width: calc(100% - 2rem); margin: 0 0 .5rem 2rem; padding: .45rem .85rem;
-  border-radius: 12px; border: 1px solid var(--bubble-border); background: var(--bubble-bg);
-  color: var(--primary-color); font-size: .9rem; font-weight: 500;
+/* One line, cut with … on narrow screens. */
+.daily-brief-badge {
+  min-width: 0; padding: .3rem .75rem; border-radius: 999px;
+  border: 1px solid var(--bubble-border); background: var(--bubble-bg);
+  color: var(--primary-color); font-size: .85rem; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: background .15s ease, border-color .15s ease;
 }
-/* One line, cut with … on narrow screens (the tail sits outside the bubble, so only the text clips). */
-.daily-brief-bubble-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Speech-bubble tails (components/assistant/speech-tail.tsx): colours follow the bubble's --bubble-bg / --bubble-border. */
 .speech-tail { position: absolute; top: calc(100% - 1px); overflow: visible; }
 .speech-tail-flip { transform: scaleX(-1); }
 .speech-tail .fill { fill: var(--bubble-bg); transition: fill .15s ease; }
 .speech-tail .stroke { fill: none; stroke: var(--bubble-border); stroke-width: 1; transition: stroke .15s ease; }
-/* Starts on the bubble's bottom edge (overlapping its border by 1px, so the base is open) and curves down-left. */
-.daily-brief-bubble-tail { left: 3px; }
 .daily-brief, .daily-brief-reopen { animation: daily-brief-in .18s ease-out; }
 @keyframes daily-brief-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .daily-brief, .daily-brief-reopen, .daily-brief-pill, .daily-brief-bubble { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .daily-brief, .daily-brief-reopen, .daily-brief-pill, .daily-brief-badge { animation: none; transition: none; } }
