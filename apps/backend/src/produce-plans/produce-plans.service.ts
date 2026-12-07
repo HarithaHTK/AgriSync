@@ -7,7 +7,9 @@ import { StockLotsService } from "../stock/stock-lots.service.js";
 import { milli } from "../supply-demand/demand.mapper.js";
 import { lockRow } from "../common/lock.js";
 import { planPromisedMilli, planRiskOf, planTakenMilli } from "./plan-capacity.js";
+import { produceInsights } from "./produce-insights.js";
 import type {
+  ProduceInsightsDto,
   CreateProducePlanDto,
   ProducePlanDto,
   ProducePlanStatusName,
@@ -90,6 +92,11 @@ export class ProducePlansService {
       orderBy: [{ harvestFrom: "desc" }, { createdAt: "desc" }],
     });
     return rows.map(toPlanDto);
+  }
+
+  /** The supplier's produce at a glance (per product, per status, and the 8-week harvest outlook). */
+  async insights(user: User): Promise<ProduceInsightsDto> {
+    return produceInsights(await this.list(user));
   }
 
   async create(user: User, dto: CreateProducePlanDto): Promise<ProducePlanDto> {

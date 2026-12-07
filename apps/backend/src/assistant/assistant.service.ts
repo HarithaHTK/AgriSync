@@ -73,6 +73,19 @@ const BRIEF_SCHEMA = {
   required: ["headline", "market", "business", "stocks"],
 } as const;
 
+/** A supplier's daily brief: the same, plus their produce (in the order their dashboard shows it). */
+const SUPPLIER_BRIEF_SCHEMA = {
+  type: "object",
+  properties: {
+    headline: BRIEF_SCHEMA.properties.headline,
+    market: BRIEF_SCHEMA.properties.market,
+    produce: { type: "string", description: "1–2 sentences on my produce: harvests coming, how much is sold ahead, crops at risk." },
+    business: BRIEF_SCHEMA.properties.business,
+    stocks: BRIEF_SCHEMA.properties.stocks,
+  },
+  required: ["headline", "market", "produce", "business", "stocks"],
+} as const;
+
 const MARKET_BRIEF_SCHEMA = {
   type: "object",
   properties: {
@@ -165,6 +178,30 @@ const INSIGHTS_BRIEFS: Record<InsightsBriefTab, SectionBriefConfig> = {
       BUYER: "As a buyer, focus on securing products that are short, and on where prices or supply make buying ahead sensible.",
       SELLER: "As a seller, focus on short products they could source and sell, and oversupplied ones to avoid stocking.",
       SUPPLIER: "As a supplier (producer), focus on what to grow or harvest for the gaps ahead, and oversupplied products to avoid.",
+    },
+  },
+  produce: {
+    title: "produce",
+    tools: [
+      { name: "list_my_produce_plans" },
+      { name: "get_weather", args: { view: "mine" } },
+      { name: "get_flood_warnings", args: { view: "mine" } },
+    ],
+    about:
+      "my produce plans (crop status, planting and harvest dates, expected and harvested quantity, how much buyers " +
+      "committed to, crops at risk, and their offers on the market), and the weather at my saved places (current " +
+      "conditions and a 10-day forecast) with river flood warnings near them",
+    sections: [
+      { key: "pipeline", label: "Growing & harvests ahead", description: "2–3 sentences: what's growing by product and status, and what comes to harvest over the next weeks, with dates and expected quantities." },
+      { key: "sold", label: "Sold ahead", description: "2–3 sentences: how much of the coming harvest is committed to buyers, what's still uncommitted, and what's on the market, by product." },
+      { key: "results", label: "Yields & risks", description: "2–3 sentences: harvested quantities against what was expected, failed or short crops and the deals they affect, and weather or flood threats (naming places and days)." },
+    ],
+    focus: {
+      BUYER: "",
+      SELLER: "",
+      SUPPLIER:
+        "As a supplier (producer), focus on selling uncommitted harvests ahead of time, improving yields, handling crops " +
+        "at risk, and planning harvests and crop protection around the weather.",
     },
   },
   weather: {
@@ -467,19 +504,22 @@ export class AssistantService {
       kind: "daily",
       name: "today's brief",
       request: async () => {
-        const [business, stocks, market] = await Promise.all([
+        // Suppliers' dashboards also show their produce, so their brief covers it too.
+        const supplier = user.role === "SUPPLIER";
+        const [business, stocks, market, produce] = await Promise.all([
           this.tools.run(user, "get_business_finance"),
           this.tools.run(user, "get_stock_insights"),
           this.tools.run(user, "get_market_insights"),
+          supplier ? this.tools.run(user, "list_my_produce_plans") : null,
         ]);
         const data = (o: typeof business) => (o.ok ? truncate(o.data) : { unavailable: o.error });
         return {
           contents: userTurn(
             "Write my daily brief from this AgriSync data (JSON). Be specific: name products and give numbers " +
               "(LKR, quantities, %). If a section has no data, say so in a friendly way and suggest a next step.\n\n" +
-              JSON.stringify({ business: data(business), stocks: data(stocks), market: data(market) }),
+              JSON.stringify({ business: data(business), stocks: data(stocks), market: data(market), ...(produce ? { produce: data(produce) } : {}) }),
           ),
-          config: this.briefConfig(user, "/dashboard", BRIEF_SCHEMA),
+          config: this.briefConfig(user, "/dashboard", supplier ? SUPPLIER_BRIEF_SCHEMA : BRIEF_SCHEMA),
         };
       },
       toDto: (p) => ({
@@ -488,6 +528,7 @@ export class AssistantService {
         market: text(p.market),
         business: text(p.business),
         stocks: text(p.stocks),
+        ...(user.role === "SUPPLIER" ? { produce: text(p.produce) } : {}),
       }),
     });
   }
@@ -528,6 +569,7 @@ export class AssistantService {
   }
 
   insightsBriefJob(user: User, tab: InsightsBriefTab): BriefJob<InsightsBriefDto> {
+    if (tab === "produce" && user.role !== "SUPPLIER") throw new ForbiddenException("Produce insights are for suppliers only.");
     const job = this.sectionBriefJob(user, INSIGHTS_BRIEFS[tab], `insights/${tab}`);
     return { ...job, kind: `insights-${tab}`, toDto: (p) => ({ tab, ...job.toDto(p) }) };
   }

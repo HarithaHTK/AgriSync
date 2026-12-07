@@ -117,11 +117,13 @@ export class AssistantController {
     description:
       "Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's MCP insights tools: " +
       "business (get_business_finance), stocks (get_stock_insights, list_stock_lots), market (get_market_insights), " +
-      "weather (get_weather, get_flood_warnings for your places). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
+      "weather (get_weather, get_flood_warnings for your places), produce, suppliers only (list_my_produce_plans, " +
+      "get_weather, get_flood_warnings). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
   })
   @ApiParam({ name: "tab", enum: INSIGHTS_BRIEF_TABS })
   @ApiOkResponse({ type: InsightsBriefDto })
   @ApiBadRequestResponse({ description: "Unknown tab." })
+  @ApiForbiddenResponse({ description: "Admins, or produce for anyone but a supplier." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
   insightsBrief(@CurrentUser() user: User, @Param("tab", parseTab) tab: InsightsBriefTab): Promise<InsightsBriefDto> {

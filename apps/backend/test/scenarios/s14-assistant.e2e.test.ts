@@ -92,8 +92,13 @@ describe("S14 AI assistant", () => {
     assert.equal((await buyer.raw("GET", "/assistant/selling-brief/produce")).status, 403);
   });
 
-  it("S14.7 rejects an unknown Insights tab", async () => {
+  it("S14.7 rejects an unknown Insights tab, and Produce insights for anyone but a supplier", async () => {
     const seller = await as("seller", 1);
+    const buyer = await as("buyer", 1);
+    for (const s of [seller, buyer]) {
+      assert.equal((await s.raw("GET", "/assistant/insights-brief/produce")).status, 403);
+      assert.equal((await s.raw("GET", "/assistant/insights-brief/produce/stream")).status, 403);
+    }
     assert.equal((await seller.raw("GET", "/assistant/insights-brief/orders")).status, 400);
     assert.equal((await seller.raw("GET", "/assistant/insights-brief/orders/stream")).status, 400);
   });

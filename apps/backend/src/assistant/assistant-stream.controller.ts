@@ -95,6 +95,7 @@ export class AssistantStreamController {
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The event stream." })
   @ApiBadRequestResponse({ description: "Unknown tab." })
+  @ApiForbiddenResponse({ description: "Admins, or produce for anyone but a supplier." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   insightsBrief(
     @CurrentUser() user: User,

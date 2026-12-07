@@ -2925,6 +2925,31 @@ paths:
       summary: Plan a crop
       tags:
         - produce-plans
+  /api/produce-plans/insights:
+    get:
+      description: >-
+        Worked out from your produce plans: per product (in its unit) what's growing, committed,
+        uncommitted, on the market, harvested (with yield against what was expected), failed or at
+        risk; plans per status; and what comes to harvest in each of the next 8 weeks (Sri Lanka
+        time).
+      operationId: insights
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProduceInsights'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Your produce at a glance
+      tags:
+        - produce-plans
   /api/produce-plans/{id}:
     patch:
       operationId: update
@@ -4570,7 +4595,8 @@ paths:
         Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's
         MCP insights tools: business (get_business_finance), stocks (get_stock_insights,
         list_stock_lots), market (get_market_insights), weather (get_weather, get_flood_warnings for
-        your places). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+        your places), produce, suppliers only (list_my_produce_plans, get_weather,
+        get_flood_warnings). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: insightsBrief
       parameters:
         - name: tab
@@ -4582,6 +4608,7 @@ paths:
               - stocks
               - market
               - weather
+              - produce
             type: string
       responses:
         '200':
@@ -4594,6 +4621,8 @@ paths:
           description: Unknown tab.
         '401':
           description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
         '502':
           description: Gemini didn't answer; try again.
         '503':
@@ -4742,6 +4771,7 @@ paths:
               - stocks
               - market
               - weather
+              - produce
             type: string
       responses:
         '200':
@@ -4750,6 +4780,8 @@ paths:
           description: Unknown tab.
         '401':
           description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
         '503':
           description: The AI assistant isn't set up on this server (no Gemini configuration).
       security:
@@ -9322,6 +9354,142 @@ components:
         - offers
         - createdAt
         - updatedAt
+    ProduceProductInsight:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Tomatoes
+        unit:
+          type: string
+          example: kg
+        plans:
+          type: number
+          description: Plans for this product, in any status.
+        growing:
+          type: number
+          description: Plans still to harvest (planned, planted or growing).
+        harvested:
+          type: number
+        failed:
+          type: number
+        atRisk:
+          type: number
+          description: Plans whose deals are at risk (failed, or harvested short of what was committed).
+        expected:
+          type: number
+          description: Expected quantity of the plans still to harvest.
+        committed:
+          type: number
+          description: Of that, what buyers and sellers already committed to.
+        uncommitted:
+          type: number
+          description: Expected but not yet committed to anyone.
+        onMarket:
+          type: number
+          description: Still available on your open market posts made from these plans.
+        harvestedQuantity:
+          type: number
+          description: Quantity harvested so far.
+        yieldPct:
+          type: number
+          nullable: true
+          description: Harvested as a % of what those plans expected; null before any harvest.
+        nextHarvest:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest harvest start among plans still to harvest.
+      description: One product's produce plans at a glance, in its unit.
+      required:
+        - product
+        - unit
+        - plans
+        - growing
+        - harvested
+        - failed
+        - atRisk
+        - expected
+        - committed
+        - uncommitted
+        - onMarket
+        - harvestedQuantity
+        - yieldPct
+        - nextHarvest
+    ProduceStatusCounts:
+      type: object
+      properties:
+        PLANNED:
+          type: number
+        PLANTED:
+          type: number
+        GROWING:
+          type: number
+        HARVESTED:
+          type: number
+        FAILED:
+          type: number
+      description: How many of your plans are in each status.
+      required:
+        - PLANNED
+        - PLANTED
+        - GROWING
+        - HARVESTED
+        - FAILED
+    ProduceOutlookItem:
+      type: object
+      properties:
+        product:
+          type: string
+        unit:
+          type: string
+        expected:
+          type: number
+          description: Expected quantity whose harvest starts this week.
+        committed:
+          type: number
+          description: Of that, what's committed.
+      required:
+        - product
+        - unit
+        - expected
+        - committed
+    ProduceOutlookWeek:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+          description: First day of the week (weeks start today, Sri Lanka time).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceOutlookItem'
+      required:
+        - weekStart
+        - items
+    ProduceInsights:
+      type: object
+      properties:
+        products:
+          description: Per product and unit, most expected first.
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceProductInsight'
+        statuses:
+          $ref: '#/components/schemas/ProduceStatusCounts'
+        outlook:
+          description: >-
+            The next 8 weeks: what comes to harvest each week. A crop still growing past its harvest
+            start counts in the first week.
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceOutlookWeek'
+      description: A supplier's produce at a glance, worked out from their produce plans.
+      required:
+        - products
+        - statuses
+        - outlook
     CreateProducePlanRequest:
       type: object
       properties:
@@ -11471,6 +11639,11 @@ components:
           type: string
         stocks:
           type: string
+        produce:
+          type: string
+          description: >-
+            Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at
+            risk).
       description: Today's AI brief on the market, business and stocks, for the dashboard.
       required:
         - date
@@ -11545,6 +11718,7 @@ components:
             - stocks
             - market
             - weather
+            - produce
         date:
           type: string
           example: Monday, 7 December 2026
