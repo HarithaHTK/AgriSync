@@ -4595,7 +4595,20 @@ paths:
     get:
       description: Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: brief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4621,7 +4634,20 @@ paths:
         market tools the MCP server offers (market insights, open demands, open offers). Cached per
         user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: marketBrief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4661,6 +4687,19 @@ paths:
               - weather
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4703,6 +4742,19 @@ paths:
               - requests
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4764,9 +4816,22 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the DailyBrief written so far (missing
         fields are empty), sent while it's written; `done` — the whole DailyBrief, last event. A
-        cached brief comes as `done` only.
+        cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: brief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4787,9 +4852,22 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the MarketBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole MarketBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: marketBrief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4810,7 +4888,7 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the InsightsBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole InsightsBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: insightsBrief
       parameters:
         - name: tab
@@ -4824,6 +4902,19 @@ paths:
               - weather
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4848,7 +4939,7 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the SellingBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole SellingBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: sellingBrief
       parameters:
         - name: page
@@ -4861,6 +4952,19 @@ paths:
               - requests
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.

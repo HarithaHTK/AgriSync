@@ -33,6 +33,8 @@ const MAX_TOOL_ROUNDS = 5;
 /** Tool results larger than this are cut before going to the model, to bound cost. */
 const MAX_TOOL_CHARS = 60_000;
 const TIME_ZONE = "Asia/Colombo";
+/** A brief written this recently is returned as is even when a new one is asked for. */
+const REFRESH_MIN_MS = 30_000;
 const TOOL_OFF = "The user turned off this data for this chat.";
 const NO_ANSWER = "Sorry, I couldn't come up with an answer to that. Could you rephrase it?";
 
@@ -528,23 +530,23 @@ export class AssistantService {
   }
 
   /** Today's brief on market, business and stocks for the dashboard. Cached per user for a while to bound cost. */
-  dailyBrief(user: User): Promise<DailyBriefDto> {
-    return this.brief(user, this.dailyBriefJob(user));
+  dailyBrief(user: User, refresh = false): Promise<DailyBriefDto> {
+    return this.brief(user, this.dailyBriefJob(user), refresh);
   }
 
   /** A more detailed brief for the Market page: demand, supply, prices, and what this user could do. Cached likewise. */
-  marketBrief(user: User): Promise<MarketBriefDto> {
-    return this.brief(user, this.marketBriefJob(user));
+  marketBrief(user: User, refresh = false): Promise<MarketBriefDto> {
+    return this.brief(user, this.marketBriefJob(user), refresh);
   }
 
   /** A detailed brief for one Insights tab, written from that tab's MCP insights tools. Cached likewise. */
-  insightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    return this.brief(user, this.insightsBriefJob(user, tab));
+  insightsBrief(user: User, tab: InsightsBriefTab, refresh = false): Promise<InsightsBriefDto> {
+    return this.brief(user, this.insightsBriefJob(user, tab), refresh);
   }
 
   /** A detailed brief for one Selling page, written from that page's MCP tools. Cached likewise. */
-  sellingBrief(user: User, page: SellingBriefPage): Promise<SellingBriefDto> {
-    return this.brief(user, this.sellingBriefJob(user, page));
+  sellingBrief(user: User, page: SellingBriefPage, refresh = false): Promise<SellingBriefDto> {
+    return this.brief(user, this.sellingBriefJob(user, page), refresh);
   }
 
   dailyBriefJob(user: User): BriefJob<DailyBriefDto> {
@@ -638,9 +640,9 @@ export class AssistantService {
     return { ...job, kind: `selling-${page}`, toDto: (p) => ({ page, ...job.toDto(p) }) };
   }
 
-  /** A brief, from the cache or written now. */
-  brief<T>(user: User, job: BriefJob<T>): Promise<T> {
-    return this.cachedBrief(job.kind, user, async () => this.parseBrief(job, (await this.generate(await job.request())).text ?? ""));
+  /** A brief, from the cache or written now (`refresh`: written again, see cachedBrief). */
+  brief<T>(user: User, job: BriefJob<T>, refresh = false): Promise<T> {
+    return this.cachedBrief(job.kind, user, async () => this.parseBrief(job, (await this.generate(await job.request())).text ?? ""), refresh);
   }
 
   /**
@@ -648,7 +650,7 @@ export class AssistantService {
    * `done` with the whole brief. A cached brief, or one another request is already writing, comes as `done` only.
    * The brief is finished and cached even if the client leaves, so it isn't paid for twice.
    */
-  async briefStream<T>(user: User, job: BriefJob<T>, sink: SseSink): Promise<void> {
+  async briefStream<T>(user: User, job: BriefJob<T>, sink: SseSink, refresh = false): Promise<void> {
     const brief = await this.cachedBrief(job.kind, user, async () => {
       let json = "";
       for await (const part of this.stream(await job.request())) {
@@ -658,18 +660,24 @@ export class AssistantService {
         if (isRecord(partial)) sink.send("partial", job.toDto(partial));
       }
       return this.parseBrief(job, json);
-    });
+    }, refresh);
     sink.send("done", brief);
   }
 
-  /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
-  private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
+  /**
+   * One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build.
+   * `refresh` (the card's regenerate button) rebuilds it now, unless it was written in the last REFRESH_MIN_MS, so
+   * repeated presses don't each cost a Gemini call.
+   */
+  private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>, refresh = false): Promise<T> {
     this.gemini.assertEnabled();
     // The account-wide data switches are part of the key: changing them never serves a brief built from data now off.
     const key = `${kind}:${user.id}:${[...user.aiDisabledSources].sort().join(",")}`;
     const day = dayKey();
     const cached = this.briefs.get(key);
-    if (cached && cached.day === day && Date.now() - cached.at < this.briefTtlMs) return cached.data as T;
+    const age = cached ? Date.now() - cached.at : Infinity;
+    const fresh = cached !== undefined && cached.day === day && age < this.briefTtlMs;
+    if (fresh && (!refresh || age < REFRESH_MIN_MS)) return cached.data as T;
     let pending = this.briefsInFlight.get(key) as Promise<T> | undefined;
     if (!pending) {
       pending = build().finally(() => this.briefsInFlight.delete(key));

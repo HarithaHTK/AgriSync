@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -18,10 +18,12 @@ import type { User } from "../generated/prisma/client.js";
 import { AssistantService, type BriefJob } from "./assistant.service.js";
 import {
   AssistantChatDto,
+  BriefQueryDto,
   INSIGHTS_BRIEF_TABS,
   type InsightsBriefTab,
   SELLING_BRIEF_PAGES,
   type SellingBriefPage,
+  wantsRefresh,
 } from "./dto/assistant.dto.js";
 import { streamSse } from "./sse.js";
 
@@ -42,7 +44,7 @@ const CHAT_EVENTS =
   "that data tool; `done` {reply, toolsUsed} — the whole reply (as AssistantChatResponse), last event.";
 const BRIEF_EVENTS = (schema: string) =>
   `${STREAM_NOTE} Events: \`partial\` — the ${schema} written so far (missing fields are empty), sent while it's ` +
-  `written; \`done\` — the whole ${schema}, last event. A cached brief comes as \`done\` only.`;
+  `written; \`done\` — the whole ${schema}, last event. A cached brief comes as \`done\` only; \`refresh=true\` writes it again.`;
 
 /**
  * Streaming versions of the assistant's chat and briefs, so the portal can show text while Gemini writes it (and slow
@@ -74,8 +76,8 @@ export class AssistantStreamController {
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The event stream." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
-  brief(@CurrentUser() user: User, @Req() req: Request, @Res() res: Response): Promise<void> {
-    return this.streamBrief(user, this.assistant.dailyBriefJob(user), req, res);
+  brief(@CurrentUser() user: User, @Query() q: BriefQueryDto, @Req() req: Request, @Res() res: Response): Promise<void> {
+    return this.streamBrief(user, this.assistant.dailyBriefJob(user), q, req, res);
   }
 
   @Get("market-brief/stream")
@@ -84,8 +86,8 @@ export class AssistantStreamController {
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The event stream." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
-  marketBrief(@CurrentUser() user: User, @Req() req: Request, @Res() res: Response): Promise<void> {
-    return this.streamBrief(user, this.assistant.marketBriefJob(user), req, res);
+  marketBrief(@CurrentUser() user: User, @Query() q: BriefQueryDto, @Req() req: Request, @Res() res: Response): Promise<void> {
+    return this.streamBrief(user, this.assistant.marketBriefJob(user), q, req, res);
   }
 
   @Get("insights-brief/:tab/stream")
@@ -100,10 +102,11 @@ export class AssistantStreamController {
   insightsBrief(
     @CurrentUser() user: User,
     @Param("tab", parseTab) tab: InsightsBriefTab,
+    @Query() q: BriefQueryDto,
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    return this.streamBrief(user, this.assistant.insightsBriefJob(user, tab), req, res);
+    return this.streamBrief(user, this.assistant.insightsBriefJob(user, tab), q, req, res);
   }
 
   @Get("selling-brief/:page/stream")
@@ -118,13 +121,14 @@ export class AssistantStreamController {
   sellingBrief(
     @CurrentUser() user: User,
     @Param("page", parsePage) page: SellingBriefPage,
+    @Query() q: BriefQueryDto,
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    return this.streamBrief(user, this.assistant.sellingBriefJob(user, page), req, res);
+    return this.streamBrief(user, this.assistant.sellingBriefJob(user, page), q, req, res);
   }
 
-  private streamBrief<T>(user: User, job: BriefJob<T>, req: Request, res: Response): Promise<void> {
-    return streamSse(req, res, (sink) => this.assistant.briefStream(user, job, sink));
+  private streamBrief<T>(user: User, job: BriefJob<T>, q: BriefQueryDto, req: Request, res: Response): Promise<void> {
+    return streamSse(req, res, (sink) => this.assistant.briefStream(user, job, sink, wantsRefresh(q)));
   }
 }

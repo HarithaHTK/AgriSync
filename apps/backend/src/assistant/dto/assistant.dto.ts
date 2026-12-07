@@ -152,3 +152,22 @@ export class SellingBriefDto {
   @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) actions: string[];
   @ApiProperty({ description: "A risk to watch." }) watch: string;
 }
+
+const REFRESH_VALUES = ["true", "false", "1", "0"] as const;
+
+/** Query for the brief endpoints. */
+@ApiSchema({ name: "BriefQuery" })
+export class BriefQueryDto {
+  @ApiPropertyOptional({
+    enum: REFRESH_VALUES,
+    description:
+      "true: write the brief again instead of using the cached one (a brief written in the last 30 seconds is " +
+      "returned as is, so repeated presses don't cost extra).",
+  })
+  @IsOptional()
+  @IsIn(REFRESH_VALUES, { message: "refresh must be true or false." })
+  refresh?: (typeof REFRESH_VALUES)[number];
+}
+
+/** Whether a brief request asked for a new brief. */
+export const wantsRefresh = (q: BriefQueryDto | undefined) => q?.refresh === "true" || q?.refresh === "1";
