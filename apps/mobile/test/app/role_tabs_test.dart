@@ -1,0 +1,140 @@
+import 'package:agrisync/app/app.dart';
+import 'package:agrisync/app/splash_screen.dart';
+import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/auth/key_value_storage.dart';
+import 'package:agrisync/features/auth/data/auth_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/auth_fakes.dart';
+import '../helpers/pump.dart';
+
+void main() {
+  Future<void> signedInAs(
+    WidgetTester tester,
+    Role role, {
+    double textScale = 1,
+  }) async {
+    final repository = MockAuthRepository();
+    when(repository.me).thenAnswer((_) async => testUser(role: role));
+    tester.useSmallPhone(textScale: textScale);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (count, error) => null,
+        overrides: [
+          keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
+          authRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const AgriSyncApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(splashDuration);
+    await tester.pumpAndSettle();
+  }
+
+  List<String> tabs(WidgetTester tester) => [
+    for (final destination
+        in tester
+            .widget<NavigationBar>(find.byType(NavigationBar))
+            .destinations)
+      (destination as NavigationDestination).label,
+  ];
+
+  final expected = {
+    Role.supplier: (
+      ['Home', 'Market', 'My produce', 'Orders', 'More'],
+      ['My requests', 'My offers', 'My stocks', 'Locations', 'Profile'],
+    ),
+    Role.seller: (
+      ['Home', 'Market', 'Orders', 'My stocks', 'More'],
+      ['My requests', 'My offers', 'Locations', 'Profile'],
+    ),
+    Role.buyer: (
+      ['Home', 'Market', 'Demands', 'My stocks', 'More'],
+      ['My requests', 'My offers', 'Orders', 'Locations', 'Profile'],
+    ),
+  };
+
+  for (final MapEntry(key: role, value: (bar, more)) in expected.entries) {
+    final name = role.toJson().toLowerCase();
+
+    testWidgets('a $name has their tabs and More rows', (tester) async {
+      await signedInAs(tester, role);
+      expect(tabs(tester), bar);
+
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      for (final row in [...more, 'Sign out']) {
+        expect(find.text(row), findsWidgets, reason: row);
+      }
+    });
+
+    testWidgets('every tab and row of a $name opens and comes back', (
+      tester,
+    ) async {
+      await signedInAs(tester, role);
+      for (final tab in bar.take(4)) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(AppBar, tab), findsOneWidget);
+      }
+
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      for (final row in more) {
+        await tester.tap(find.text(row).last);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(AppBar, row), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(NavigationBar), findsOneWidget);
+      }
+    });
+  }
+
+  testWidgets('the sign-out sheet covers the tabs', (tester) async {
+    await signedInAs(tester, Role.supplier);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    // Under the sheet's barrier, so the tap closes the sheet and goes no
+    // further.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home').hitTestable(), findsNothing);
+  });
+
+  testWidgets('an admin is sent to the web portal', (tester) async {
+    await signedInAs(tester, Role.admin);
+    expect(find.text('Admin work is done on the web portal.'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('a role this version does not know is treated the same', (
+    tester,
+  ) async {
+    await signedInAs(tester, Role.fromJson('AUDITOR'));
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Sign out'), findsOneWidget);
+  });
+
+  testWidgets('the tabs fit at 200% text', (tester) async {
+    await signedInAs(tester, Role.supplier, textScale: 2);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
