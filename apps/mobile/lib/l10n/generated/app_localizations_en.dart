@@ -573,4 +573,206 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dealAtRiskHelp => 'This deal is at risk. Check with them.';
+
+  @override
+  String get clearDate => 'Clear date';
+
+  @override
+  String get cropPlanned => 'Planned';
+
+  @override
+  String get cropPlanted => 'Planted';
+
+  @override
+  String get cropGrowing => 'Growing';
+
+  @override
+  String get cropHarvested => 'Harvested';
+
+  @override
+  String get cropFailedStatus => 'Failed';
+
+  @override
+  String get soldCropFailed => 'Sold, crop failed';
+
+  @override
+  String cropRiskHelp({required String quantity}) {
+    return '$quantity was sold before harvest. Cancel those orders or find it elsewhere.';
+  }
+
+  @override
+  String get produceEmpty => 'No crops yet. Add what you expect to grow.';
+
+  @override
+  String get addCrop => 'Add crop';
+
+  @override
+  String quantityExpected({required String quantity}) {
+    return '$quantity expected';
+  }
+
+  @override
+  String quantityHarvested({required String quantity}) {
+    return '$quantity harvested';
+  }
+
+  @override
+  String harvestOn({required String when}) {
+    return 'Harvest $when';
+  }
+
+  @override
+  String harvestedOn({required String day}) {
+    return 'Harvested $day';
+  }
+
+  @override
+  String get cropGone => 'This crop is no longer in your list.';
+
+  @override
+  String get backToProduce => 'Back to My produce';
+
+  @override
+  String get updateCrop => 'Update crop';
+
+  @override
+  String get expectedLabel => 'Expected';
+
+  @override
+  String get harvestedLabel => 'Harvested';
+
+  @override
+  String get soldBeforeHarvestLabel => 'Sold before harvest';
+
+  @override
+  String get plantingLabel => 'Planting day';
+
+  @override
+  String get harvestLabel => 'Harvest';
+
+  @override
+  String get harvestedOnLabel => 'Harvested on';
+
+  @override
+  String get plantedOnLabel => 'Planted on';
+
+  @override
+  String get fieldLabel => 'Field or plot';
+
+  @override
+  String get stockLotLabel => 'Stock lot';
+
+  @override
+  String get onTheMarket => 'On the market';
+
+  @override
+  String offerSummary({
+    required String available,
+    required String price,
+    required String taken,
+  }) {
+    return '$available left at $price, $taken taken';
+  }
+
+  @override
+  String requestsAwaitingYou({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests awaiting you',
+      one: '1 request awaiting you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cropIsHarvested =>
+      'This crop is harvested. Its stock is under My stocks.';
+
+  @override
+  String get productLabel => 'Product';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String get expectedHarvestLabel => 'Expected harvest';
+
+  @override
+  String get harvestFromLabel => 'Harvest from';
+
+  @override
+  String get harvestUntilLabel => 'Harvest until';
+
+  @override
+  String get enterProduct => 'Enter the product.';
+
+  @override
+  String get enterExpected => 'Enter how much you expect to harvest.';
+
+  @override
+  String get chooseHarvestDay => 'Choose when you expect to harvest.';
+
+  @override
+  String get cropAdded => 'Crop added';
+
+  @override
+  String cropNow({required String status}) {
+    return 'Now: $status';
+  }
+
+  @override
+  String get harvestedQuantityLabel => 'How much you harvested';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get saveStatus => 'Save status';
+
+  @override
+  String get recordHarvest => 'Record harvest';
+
+  @override
+  String get enterHarvested => 'Enter how much you harvested.';
+
+  @override
+  String get harvestFact =>
+      'It goes into My stocks as a new lot, ready for its quality check. This can\'t be undone.';
+
+  @override
+  String harvestSoldFact({required String quantity}) {
+    return '$quantity was sold before harvest. Its offers close and those orders are filled from the lot.';
+  }
+
+  @override
+  String get shortHarvestTitle => 'Record a short harvest?';
+
+  @override
+  String get cropUpdated => 'Crop updated';
+
+  @override
+  String harvestRecorded({required String lot}) {
+    return 'Harvest recorded as lot $lot';
+  }
+
+  @override
+  String get markFailedTitle => 'Mark this crop as failed?';
+
+  @override
+  String markFailedFact({required String product}) {
+    return '$product will show as failed.';
+  }
+
+  @override
+  String get markFailedOffers =>
+      'Its offers on the market close and pending requests are cancelled.';
+
+  @override
+  String markFailedSold({required String quantity}) {
+    return '$quantity already sold stays as orders. Fill them from other stock or cancel them.';
+  }
+
+  @override
+  String get markFailed => 'Mark as failed';
 }

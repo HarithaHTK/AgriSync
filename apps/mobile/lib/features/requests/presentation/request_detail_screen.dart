@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
@@ -11,8 +10,7 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
-import 'package:agrisync/core/widgets/loading_rows.dart';
-import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/item_loader.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/requests/application/my_request.dart';
@@ -20,7 +18,6 @@ import 'package:agrisync/features/requests/application/requests_controller.dart'
 import 'package:agrisync/features/requests/presentation/widgets/request_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One of your requests, with the way to withdraw it.
@@ -32,29 +29,17 @@ class RequestDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final requests = ref.watch(myRequestsProvider);
-    for (final request in requests.value ?? const <MyRequest>[]) {
-      if (request.id == id) return _Request(request);
-    }
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navRequests)),
-      body: switch (requests) {
-        AsyncValue(isLoading: true) => const LoadingRows(count: 2),
-        AsyncValue(:final error?) => ErrorState(
-          message: AppFailure.from(error).messages(l10n).join('\n'),
-          onRetry: () => ref
-            ..invalidate(mySupplyRequestsProvider)
-            ..invalidate(myOfferRequestsProvider),
-        ),
-        _ => EmptyState(
-          message: l10n.requestGone,
-          actionLabel: l10n.backToRequests,
-          // Back keeps the tabs underneath; there is nothing to go back to
-          // only if the app was opened on this screen.
-          onAction: () =>
-              context.canPop() ? context.pop() : context.go('/requests'),
-        ),
-      },
+    return ItemLoader<MyRequest>(
+      title: l10n.navRequests,
+      items: ref.watch(myRequestsProvider),
+      matches: (request) => request.id == id,
+      builder: (context, request) => _Request(request),
+      onRetry: () => ref
+        ..invalidate(mySupplyRequestsProvider)
+        ..invalidate(myOfferRequestsProvider),
+      goneMessage: l10n.requestGone,
+      backLabel: l10n.backToRequests,
+      listPath: '/requests',
     );
   }
 }

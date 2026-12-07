@@ -1085,6 +1085,340 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This deal is at risk. Check with them.'**
   String get dealAtRiskHelp;
+
+  /// Tooltip of the button that removes a chosen day.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get clearDate;
+
+  /// Status of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get cropPlanned;
+
+  /// Status of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Planted'**
+  String get cropPlanted;
+
+  /// Status of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Growing'**
+  String get cropGrowing;
+
+  /// Status of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested'**
+  String get cropHarvested;
+
+  /// Status of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get cropFailedStatus;
+
+  /// A crop that failed after part was sold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold, crop failed'**
+  String get soldCropFailed;
+
+  /// What to do when buyers may not get what they bought.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} was sold before harvest. Cancel those orders or find it elsewhere.'**
+  String cropRiskHelp({required String quantity});
+
+  /// My produce is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No crops yet. Add what you expect to grow.'**
+  String get produceEmpty;
+
+  /// Button and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add crop'**
+  String get addCrop;
+
+  /// In a list of crops.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} expected'**
+  String quantityExpected({required String quantity});
+
+  /// In a list of crops.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} harvested'**
+  String quantityHarvested({required String quantity});
+
+  /// When a crop will be harvested: a day or a period.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest {when}'**
+  String harvestOn({required String when});
+
+  /// When a crop was harvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested {day}'**
+  String harvestedOn({required String day});
+
+  /// A crop that was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This crop is no longer in your list.'**
+  String get cropGone;
+
+  /// Button that returns to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My produce'**
+  String get backToProduce;
+
+  /// Button and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Update crop'**
+  String get updateCrop;
+
+  /// Label before the expected quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get expectedLabel;
+
+  /// Label before the harvested quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested'**
+  String get harvestedLabel;
+
+  /// Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold before harvest'**
+  String get soldBeforeHarvestLabel;
+
+  /// Label of the planting day.
+  ///
+  /// In en, this message translates to:
+  /// **'Planting day'**
+  String get plantingLabel;
+
+  /// Label before when the crop will be harvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest'**
+  String get harvestLabel;
+
+  /// Label of the day it was harvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested on'**
+  String get harvestedOnLabel;
+
+  /// Label of the day it was planted.
+  ///
+  /// In en, this message translates to:
+  /// **'Planted on'**
+  String get plantedOnLabel;
+
+  /// Label of where it grows.
+  ///
+  /// In en, this message translates to:
+  /// **'Field or plot'**
+  String get fieldLabel;
+
+  /// Label before the lot code a harvest became.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock lot'**
+  String get stockLotLabel;
+
+  /// Heading over a crop's offers.
+  ///
+  /// In en, this message translates to:
+  /// **'On the market'**
+  String get onTheMarket;
+
+  /// One offer of a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} left at {price}, {taken} taken'**
+  String offerSummary({
+    required String available,
+    required String price,
+    required String taken,
+  });
+
+  /// Requests on an offer that haven't been answered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 request awaiting you} other{{count} requests awaiting you}}'**
+  String requestsAwaitingYou({required int count});
+
+  /// Why a harvested crop can't be updated.
+  ///
+  /// In en, this message translates to:
+  /// **'This crop is harvested. Its stock is under My stocks.'**
+  String get cropIsHarvested;
+
+  /// Label of the product field.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get productLabel;
+
+  /// Label of the unit choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get unitLabel;
+
+  /// Label of the quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected harvest'**
+  String get expectedHarvestLabel;
+
+  /// Label of the first day of the harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest from'**
+  String get harvestFromLabel;
+
+  /// Label of the last day of the harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest until'**
+  String get harvestUntilLabel;
+
+  /// The product is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the product.'**
+  String get enterProduct;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you expect to harvest.'**
+  String get enterExpected;
+
+  /// No harvest day.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when you expect to harvest.'**
+  String get chooseHarvestDay;
+
+  /// Message after adding.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop added'**
+  String get cropAdded;
+
+  /// The crop's current status.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {status}'**
+  String cropNow({required String status});
+
+  /// Label of the quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'How much you harvested'**
+  String get harvestedQuantityLabel;
+
+  /// Label of a short update about a crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteLabel;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save status'**
+  String get saveStatus;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Record harvest'**
+  String get recordHarvest;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you harvested.'**
+  String get enterHarvested;
+
+  /// What recording a harvest does.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes into My stocks as a new lot, ready for its quality check. This can\'t be undone.'**
+  String get harvestFact;
+
+  /// What recording a harvest does to sales.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} was sold before harvest. Its offers close and those orders are filled from the lot.'**
+  String harvestSoldFact({required String quantity});
+
+  /// Title of the confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a short harvest?'**
+  String get shortHarvestTitle;
+
+  /// Message after saving a status.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop updated'**
+  String get cropUpdated;
+
+  /// Message after recording a harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest recorded as lot {lot}'**
+  String harvestRecorded({required String lot});
+
+  /// Title of the confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this crop as failed?'**
+  String get markFailedTitle;
+
+  /// What marking a crop failed does.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} will show as failed.'**
+  String markFailedFact({required String product});
+
+  /// What happens to offers.
+  ///
+  /// In en, this message translates to:
+  /// **'Its offers on the market close and pending requests are cancelled.'**
+  String get markFailedOffers;
+
+  /// What happens to sales.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} already sold stays as orders. Fill them from other stock or cancel them.'**
+  String markFailedSold({required String quantity});
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as failed'**
+  String get markFailed;
 }
 
 class _AppLocalizationsDelegate

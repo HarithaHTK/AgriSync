@@ -4,6 +4,7 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/produce_plans/data/produce_plans_repository.dart';
 import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/market_fakes.dart';
+import '../helpers/produce_fakes.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -27,6 +29,8 @@ void main() {
     when(requests.offerRequests).thenAnswer((_) async => []);
     when(market.openNeeds).thenAnswer((_) async => []);
     when(requests.supplyRequests).thenAnswer((_) async => []);
+    final produce = MockProducePlansRepository();
+    when(produce.list).thenAnswer((_) async => []);
     tester.useSmallPhone(textScale: textScale);
     await tester.pumpWidget(
       ProviderScope(
@@ -36,6 +40,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(repository),
           marketRepositoryProvider.overrideWithValue(market),
           requestsRepositoryProvider.overrideWithValue(requests),
+          producePlansRepositoryProvider.overrideWithValue(produce),
         ],
         child: const AgriSyncApp(),
       ),
