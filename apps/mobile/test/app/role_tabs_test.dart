@@ -3,12 +3,14 @@ import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
+import 'package:agrisync/features/market/data/market_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/auth_fakes.dart';
+import '../helpers/market_fakes.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -19,6 +21,9 @@ void main() {
   }) async {
     final repository = MockAuthRepository();
     when(repository.me).thenAnswer((_) async => testUser(role: role));
+    final market = MockMarketRepository();
+    when(market.openNeeds).thenAnswer((_) async => []);
+    when(market.myRequests).thenAnswer((_) async => []);
     tester.useSmallPhone(textScale: textScale);
     await tester.pumpWidget(
       ProviderScope(
@@ -26,6 +31,7 @@ void main() {
         overrides: [
           keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
           authRepositoryProvider.overrideWithValue(repository),
+          marketRepositoryProvider.overrideWithValue(market),
         ],
         child: const AgriSyncApp(),
       ),

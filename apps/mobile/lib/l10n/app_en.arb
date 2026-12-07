@@ -351,5 +351,214 @@
         "type": "String"
       }
     }
+  },
+  "dateRange": "{start} to {end}",
+  "@dateRange": {
+    "description": "A period of days.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "searchByProduct": "Search by product",
+  "@searchByProduct": {
+    "description": "Hint in the market's search field."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Tooltip of the button that empties the search field."
+  },
+  "marketEmpty": "Nothing needs supply right now. New needs appear here.",
+  "@marketEmpty": {
+    "description": "The market has no open needs."
+  },
+  "marketNoMatch": "Nothing matching \"{query}\" needs supply right now.",
+  "@marketNoMatch": {
+    "description": "The search found nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "stillNeeded": "{quantity} still needed",
+  "@stillNeeded": {
+    "description": "How much nobody has agreed to supply yet.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "posterNeedsBy": "{name}, needed {when}",
+  "@posterNeedsBy": {
+    "description": "Second line of a market row: who needs it and when.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAwaitingReview": "Awaiting review",
+  "@requestAwaitingReview": {
+    "description": "Status of a request that hasn't been answered."
+  },
+  "needGone": "This is no longer on the market.",
+  "@needGone": {
+    "description": "A need that closed or was removed."
+  },
+  "backToMarket": "Back to Market",
+  "@backToMarket": {
+    "description": "Button that returns to the list."
+  },
+  "requestToSupply": "Request to supply",
+  "@requestToSupply": {
+    "description": "Button and screen title."
+  },
+  "arrangedOf": "{arranged} of {total} arranged",
+  "@arrangedOf": {
+    "description": "Progress of a need.",
+    "placeholders": {
+      "arranged": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "neededLabel": "Needed",
+  "@neededLabel": {
+    "description": "Label before the day or period something is needed."
+  },
+  "postedByLabel": "Posted by",
+  "@postedByLabel": {
+    "description": "Label before the poster's name when their role isn't known."
+  },
+  "categoryLabel": "Category",
+  "@categoryLabel": {
+    "description": "Label of the product's category."
+  },
+  "notesLabel": "Notes",
+  "@notesLabel": {
+    "description": "Heading over the poster's notes."
+  },
+  "portionsTitle": "Portions",
+  "@portionsTitle": {
+    "description": "Heading over the parts a demand is delivered in."
+  },
+  "yourRequests": "Your requests",
+  "@yourRequests": {
+    "description": "Heading over your own requests for a need."
+  },
+  "requestSummary": "{quantity} at {price}, on {day}",
+  "@requestSummary": {
+    "description": "One of your requests.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "buyersViewOnly": "Buyer accounts can look, but can't offer to supply.",
+  "@buyersViewOnly": {
+    "description": "Why a buyer has no button."
+  },
+  "withdrawToChange": "To change your request, withdraw it in My requests first.",
+  "@withdrawToChange": {
+    "description": "Why there is no button after sending a request."
+  },
+  "nothingLeftToRequest": "Nothing is left to request here.",
+  "@nothingLeftToRequest": {
+    "description": "Why there is no button when every portion is covered."
+  },
+  "sendRequest": "Send request",
+  "@sendRequest": {
+    "description": "Button that sends a supply request."
+  },
+  "requestSent": "Request sent",
+  "@requestSent": {
+    "description": "Message after sending."
+  },
+  "posterNeeds": "{name} needs {quantity}, {when}",
+  "@posterNeeds": {
+    "description": "At the top of the request form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "portionQuestion": "Which portion can you supply?",
+  "@portionQuestion": {
+    "description": "Above the list of portions."
+  },
+  "choosePortion": "Choose which portion you'd supply.",
+  "@choosePortion": {
+    "description": "No portion was chosen."
+  },
+  "quantityLabel": "Quantity",
+  "@quantityLabel": {
+    "description": "Label of the quantity field."
+  },
+  "enterSupplyQuantity": "Enter how much you can supply.",
+  "@enterSupplyQuantity": {
+    "description": "The quantity is empty."
+  },
+  "yourPriceLabel": "Your price",
+  "@yourPriceLabel": {
+    "description": "Label of the price field."
+  },
+  "enterPrice": "Enter your price.",
+  "@enterPrice": {
+    "description": "The price is empty."
+  },
+  "rupeesPerUnit": "Rs. per {unit}",
+  "@rupeesPerUnit": {
+    "description": "Unit inside the price field.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryDayLabel": "Delivery day",
+  "@deliveryDayLabel": {
+    "description": "Label of the date field."
+  },
+  "moreDetails": "More details",
+  "@moreDetails": {
+    "description": "Opens the fields that can be left empty."
+  },
+  "messageLabel": "Message",
+  "@messageLabel": {
+    "description": "Label of the note sent with a request."
+  },
+  "buyerReviews": "The buyer reviews your request. If they accept, it becomes an order for you.",
+  "@buyerReviews": {
+    "description": "What sending means, for a buyer's demand."
+  },
+  "orderOwnerReviews": "They review your request. If they accept, you're added to their order as a supplier.",
+  "@orderOwnerReviews": {
+    "description": "What sending means, for a seller's or supplier's order."
   }
 }

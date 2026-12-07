@@ -567,6 +567,236 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} isn\'t in the app yet. Use the web portal for now.'**
   String notInAppYet({required String name});
+
+  /// A period of days.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String dateRange({required String start, required String end});
+
+  /// Hint in the market's search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by product'**
+  String get searchByProduct;
+
+  /// Tooltip of the button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// The market has no open needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs supply right now. New needs appear here.'**
+  String get marketEmpty;
+
+  /// The search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matching \"{query}\" needs supply right now.'**
+  String marketNoMatch({required String query});
+
+  /// How much nobody has agreed to supply yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still needed'**
+  String stillNeeded({required String quantity});
+
+  /// Second line of a market row: who needs it and when.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, needed {when}'**
+  String posterNeedsBy({required String name, required String when});
+
+  /// Status of a request that hasn't been answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting review'**
+  String get requestAwaitingReview;
+
+  /// A need that closed or was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer on the market.'**
+  String get needGone;
+
+  /// Button that returns to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Market'**
+  String get backToMarket;
+
+  /// Button and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to supply'**
+  String get requestToSupply;
+
+  /// Progress of a need.
+  ///
+  /// In en, this message translates to:
+  /// **'{arranged} of {total} arranged'**
+  String arrangedOf({required String arranged, required String total});
+
+  /// Label before the day or period something is needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get neededLabel;
+
+  /// Label before the poster's name when their role isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted by'**
+  String get postedByLabel;
+
+  /// Label of the product's category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get categoryLabel;
+
+  /// Heading over the poster's notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesLabel;
+
+  /// Heading over the parts a demand is delivered in.
+  ///
+  /// In en, this message translates to:
+  /// **'Portions'**
+  String get portionsTitle;
+
+  /// Heading over your own requests for a need.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get yourRequests;
+
+  /// One of your requests.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} at {price}, on {day}'**
+  String requestSummary({
+    required String quantity,
+    required String price,
+    required String day,
+  });
+
+  /// Why a buyer has no button.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer accounts can look, but can\'t offer to supply.'**
+  String get buyersViewOnly;
+
+  /// Why there is no button after sending a request.
+  ///
+  /// In en, this message translates to:
+  /// **'To change your request, withdraw it in My requests first.'**
+  String get withdrawToChange;
+
+  /// Why there is no button when every portion is covered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to request here.'**
+  String get nothingLeftToRequest;
+
+  /// Button that sends a supply request.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get sendRequest;
+
+  /// Message after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get requestSent;
+
+  /// At the top of the request form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs {quantity}, {when}'**
+  String posterNeeds({
+    required String name,
+    required String quantity,
+    required String when,
+  });
+
+  /// Above the list of portions.
+  ///
+  /// In en, this message translates to:
+  /// **'Which portion can you supply?'**
+  String get portionQuestion;
+
+  /// No portion was chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which portion you\'d supply.'**
+  String get choosePortion;
+
+  /// Label of the quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you can supply.'**
+  String get enterSupplyQuantity;
+
+  /// Label of the price field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get yourPriceLabel;
+
+  /// The price is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your price.'**
+  String get enterPrice;
+
+  /// Unit inside the price field.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs. per {unit}'**
+  String rupeesPerUnit({required String unit});
+
+  /// Label of the date field.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery day'**
+  String get deliveryDayLabel;
+
+  /// Opens the fields that can be left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get moreDetails;
+
+  /// Label of the note sent with a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get messageLabel;
+
+  /// What sending means, for a buyer's demand.
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer reviews your request. If they accept, it becomes an order for you.'**
+  String get buyerReviews;
+
+  /// What sending means, for a seller's or supplier's order.
+  ///
+  /// In en, this message translates to:
+  /// **'They review your request. If they accept, you\'re added to their order as a supplier.'**
+  String get orderOwnerReviews;
 }
 
 class _AppLocalizationsDelegate

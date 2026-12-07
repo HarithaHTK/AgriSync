@@ -263,4 +263,144 @@ class AppLocalizationsEn extends AppLocalizations {
   String notInAppYet({required String name}) {
     return '$name isn\'t in the app yet. Use the web portal for now.';
   }
+
+  @override
+  String dateRange({required String start, required String end}) {
+    return '$start to $end';
+  }
+
+  @override
+  String get searchByProduct => 'Search by product';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get marketEmpty =>
+      'Nothing needs supply right now. New needs appear here.';
+
+  @override
+  String marketNoMatch({required String query}) {
+    return 'Nothing matching \"$query\" needs supply right now.';
+  }
+
+  @override
+  String stillNeeded({required String quantity}) {
+    return '$quantity still needed';
+  }
+
+  @override
+  String posterNeedsBy({required String name, required String when}) {
+    return '$name, needed $when';
+  }
+
+  @override
+  String get requestAwaitingReview => 'Awaiting review';
+
+  @override
+  String get needGone => 'This is no longer on the market.';
+
+  @override
+  String get backToMarket => 'Back to Market';
+
+  @override
+  String get requestToSupply => 'Request to supply';
+
+  @override
+  String arrangedOf({required String arranged, required String total}) {
+    return '$arranged of $total arranged';
+  }
+
+  @override
+  String get neededLabel => 'Needed';
+
+  @override
+  String get postedByLabel => 'Posted by';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get portionsTitle => 'Portions';
+
+  @override
+  String get yourRequests => 'Your requests';
+
+  @override
+  String requestSummary({
+    required String quantity,
+    required String price,
+    required String day,
+  }) {
+    return '$quantity at $price, on $day';
+  }
+
+  @override
+  String get buyersViewOnly =>
+      'Buyer accounts can look, but can\'t offer to supply.';
+
+  @override
+  String get withdrawToChange =>
+      'To change your request, withdraw it in My requests first.';
+
+  @override
+  String get nothingLeftToRequest => 'Nothing is left to request here.';
+
+  @override
+  String get sendRequest => 'Send request';
+
+  @override
+  String get requestSent => 'Request sent';
+
+  @override
+  String posterNeeds({
+    required String name,
+    required String quantity,
+    required String when,
+  }) {
+    return '$name needs $quantity, $when';
+  }
+
+  @override
+  String get portionQuestion => 'Which portion can you supply?';
+
+  @override
+  String get choosePortion => 'Choose which portion you\'d supply.';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get enterSupplyQuantity => 'Enter how much you can supply.';
+
+  @override
+  String get yourPriceLabel => 'Your price';
+
+  @override
+  String get enterPrice => 'Enter your price.';
+
+  @override
+  String rupeesPerUnit({required String unit}) {
+    return 'Rs. per $unit';
+  }
+
+  @override
+  String get deliveryDayLabel => 'Delivery day';
+
+  @override
+  String get moreDetails => 'More details';
+
+  @override
+  String get messageLabel => 'Message';
+
+  @override
+  String get buyerReviews =>
+      'The buyer reviews your request. If they accept, it becomes an order for you.';
+
+  @override
+  String get orderOwnerReviews =>
+      'They review your request. If they accept, you\'re added to their order as a supplier.';
 }

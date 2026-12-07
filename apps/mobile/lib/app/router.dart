@@ -8,11 +8,15 @@ import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
+import 'package:agrisync/features/market/presentation/market_screen.dart';
+import 'package:agrisync/features/market/presentation/need_screen.dart';
+import 'package:agrisync/features/market/presentation/request_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _login = '/login';
 const _register = '/login/register';
@@ -34,7 +38,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Where a signed-in person starts.
   final start = menu == null ? '/' : menu.tabs.first.path;
 
+  // For screens that cover the tab bar.
+  final root = GlobalKey<NavigatorState>();
+
   final router = GoRouter(
+    navigatorKey: root,
     initialLocation: _splash,
     refreshListenable: changed,
     redirect: (context, state) {
@@ -77,11 +85,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               RoleShell(tabs: menu.tabs, shell: shell),
           branches: [
             for (final tab in menu.tabs)
-              StatefulShellBranch(routes: [_route(tab, menu)]),
+              StatefulShellBranch(routes: [_route(tab, menu, root)]),
           ],
         ),
         // Opened from More, over the tabs.
-        for (final item in menu.more) _route(item, menu),
+        for (final item in menu.more) _route(item, menu, root),
       ],
       if (kDebugMode) galleryRoute,
     ],
@@ -92,10 +100,15 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// The screen of a destination. Feature tasks replace [ComingScreen] here.
-GoRoute _route(Destination destination, RoleMenu menu) => GoRoute(
+GoRoute _route(
+  Destination destination,
+  RoleMenu menu,
+  GlobalKey<NavigatorState> root,
+) => GoRoute(
   path: destination.path,
   builder: (context, state) => switch (destination) {
     Destination.more => MoreScreen(items: menu.more),
+    Destination.market => const MarketScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
@@ -104,6 +117,21 @@ GoRoute _route(Destination destination, RoleMenu menu) => GoRoute(
       GoRoute(
         path: 'password',
         builder: (context, state) => const PasswordScreen(),
+      ),
+    if (destination == Destination.market)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            NeedScreen(id: state.pathParameters['id']!),
+        routes: [
+          // A form, so it covers the tab bar.
+          GoRoute(
+            path: 'request',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                RequestScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
   ],
 );
