@@ -403,4 +403,174 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get orderOwnerReviews =>
       'They review your request. If they accept, you\'re added to their order as a supplier.';
+
+  @override
+  String get requestAccepted => 'Accepted';
+
+  @override
+  String get requestRejected => 'Rejected';
+
+  @override
+  String get requestWithdrawn => 'Withdrawn';
+
+  @override
+  String get requestCancelled => 'Cancelled';
+
+  @override
+  String quantityAtPrice({required String quantity, required String price}) {
+    return '$quantity at $price';
+  }
+
+  @override
+  String youSupply({required String amount}) {
+    return 'Supply $amount';
+  }
+
+  @override
+  String youBuy({required String amount}) {
+    return 'Buy $amount';
+  }
+
+  @override
+  String toOnDay({required String name, required String day}) {
+    return 'To $name, on $day';
+  }
+
+  @override
+  String fromOnDay({required String name, required String day}) {
+    return 'From $name, on $day';
+  }
+
+  @override
+  String get requestsEmpty =>
+      'No requests yet. Requests you send from Market appear here.';
+
+  @override
+  String get openMarket => 'Open Market';
+
+  @override
+  String get requestGone => 'This request is no longer available.';
+
+  @override
+  String get backToRequests => 'Back to My requests';
+
+  @override
+  String get withdrawRequest => 'Withdraw request';
+
+  @override
+  String get withdrawTitle => 'Withdraw this request?';
+
+  @override
+  String withdrawSupplyFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return 'Your offer to supply $quantity of $product to $name at $price, on $day, will be withdrawn.';
+  }
+
+  @override
+  String withdrawOfferFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return 'Your request to buy $quantity of $product from $name at $price, on $day, will be withdrawn.';
+  }
+
+  @override
+  String get requestWithdrawnDone => 'Request withdrawn';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get portionDueLabel => 'Portion needed';
+
+  @override
+  String get onTheOrderLabel => 'On the order';
+
+  @override
+  String get sentLabel => 'Sent';
+
+  @override
+  String get reasonLabel => 'Reason given';
+
+  @override
+  String get yourMessageLabel => 'Your message';
+
+  @override
+  String get piecePending => 'Pending';
+
+  @override
+  String get pieceConfirmed => 'Confirmed';
+
+  @override
+  String get pieceReceived => 'Received';
+
+  @override
+  String get acceptedOntoOrder => 'You\'re a supplier on their order.';
+
+  @override
+  String get acceptedAsOrder =>
+      'Added to the buyer\'s supplies. It\'s now one of your orders.';
+
+  @override
+  String get acceptedIntoSupplies => 'Added to your supplies.';
+
+  @override
+  String get acceptedIntoOrder => 'Added to your order.';
+
+  @override
+  String get acceptedIntoStock => 'Bought for your stock.';
+
+  @override
+  String get theyRejected => 'They rejected this request.';
+
+  @override
+  String get youWithdrew => 'You withdrew this request.';
+
+  @override
+  String get cancelledOrderClosed =>
+      'They removed the post, or the order closed.';
+
+  @override
+  String get cancelledNotShared =>
+      'The buyer removed the post or stopped sharing it.';
+
+  @override
+  String get cancelledDemandGone => 'The buyer withdrew the demand.';
+
+  @override
+  String get cancelledGeneric => 'This request was cancelled.';
+
+  @override
+  String get postSinceClosed => 'The post has since closed.';
+
+  @override
+  String get cropFailed => 'Crop failed';
+
+  @override
+  String get cropFailedHelp =>
+      'The farmer\'s crop failed. Cancel, or find this elsewhere.';
+
+  @override
+  String get harvestShort => 'Harvest short';
+
+  @override
+  String get harvestShortHelp =>
+      'The harvest came in below what was sold. Agree what will be delivered, or find the rest elsewhere.';
+
+  @override
+  String get dealAtRisk => 'At risk';
+
+  @override
+  String get dealAtRiskHelp => 'This deal is at risk. Check with them.';
 }

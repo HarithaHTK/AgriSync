@@ -4,6 +4,7 @@ import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -20,14 +21,16 @@ const _request = SendSupplyRequestRequest(
 
 void main() {
   late MockMarketRepository market;
+  late MockRequestsRepository requests;
   late ProviderContainer container;
 
   setUpAll(() => registerFallbackValue(_request));
 
   setUp(() {
     market = MockMarketRepository();
+    requests = MockRequestsRepository();
     when(market.openNeeds).thenAnswer((_) async => [testNeed()]);
-    when(market.myRequests).thenAnswer((_) async => [testRequest()]);
+    when(requests.supplyRequests).thenAnswer((_) async => [testRequest()]);
     final auth = MockAuthRepository();
     when(auth.me).thenAnswer((_) async => testUser());
     container = ProviderContainer(
@@ -36,6 +39,7 @@ void main() {
         keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
         authRepositoryProvider.overrideWithValue(auth),
         marketRepositoryProvider.overrideWithValue(market),
+        requestsRepositoryProvider.overrideWithValue(requests),
       ],
     );
     addTearDown(container.dispose);
@@ -62,11 +66,12 @@ void main() {
     when(() => market.send(any())).thenAnswer((_) async {});
     await watchLists();
     clearInteractions(market);
+    clearInteractions(requests);
 
     expect(await send(), isTrue);
     await pumpEventQueue();
     verify(market.openNeeds).called(1);
-    verify(market.myRequests).called(1);
+    verify(requests.supplyRequests).called(1);
   });
 
   test('a refused request keeps the reason and refetches too', () async {
@@ -75,6 +80,7 @@ void main() {
     );
     await watchLists();
     clearInteractions(market);
+    clearInteractions(requests);
 
     expect(await send(), isFalse);
     await pumpEventQueue();
@@ -83,7 +89,7 @@ void main() {
       ['Already sent.'],
     );
     verify(market.openNeeds).called(1);
-    verify(market.myRequests).called(1);
+    verify(requests.supplyRequests).called(1);
   });
 
   test('a second tap while sending does nothing', () async {

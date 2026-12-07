@@ -16,9 +16,6 @@ class MarketRepository {
   Future<List<FeedPost>> openNeeds() =>
       apiCall(() => _api.feed.getFeed(status: FeedPostStatus.open));
 
-  Future<List<SupplyRequest>> myRequests() =>
-      apiCall(_api.supplyRequests.getSupplyRequestsMine);
-
   Future<void> send(SendSupplyRequestRequest request) =>
       apiCall(() => _api.supplyRequests.postSupplyRequests(body: request));
 }

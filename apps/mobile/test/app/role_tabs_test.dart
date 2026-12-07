@@ -4,6 +4,7 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,8 +23,10 @@ void main() {
     final repository = MockAuthRepository();
     when(repository.me).thenAnswer((_) async => testUser(role: role));
     final market = MockMarketRepository();
+    final requests = MockRequestsRepository();
+    when(requests.offerRequests).thenAnswer((_) async => []);
     when(market.openNeeds).thenAnswer((_) async => []);
-    when(market.myRequests).thenAnswer((_) async => []);
+    when(requests.supplyRequests).thenAnswer((_) async => []);
     tester.useSmallPhone(textScale: textScale);
     await tester.pumpWidget(
       ProviderScope(
@@ -32,6 +35,7 @@ void main() {
           keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
           authRepositoryProvider.overrideWithValue(repository),
           marketRepositoryProvider.overrideWithValue(market),
+          requestsRepositoryProvider.overrideWithValue(requests),
         ],
         child: const AgriSyncApp(),
       ),

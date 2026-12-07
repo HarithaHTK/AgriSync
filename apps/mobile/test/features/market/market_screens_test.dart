@@ -8,6 +8,7 @@ import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,7 @@ const _offlineText =
 
 void main() {
   late MockMarketRepository market;
+  late MockRequestsRepository requests;
 
   setUpAll(
     () => registerFallbackValue(
@@ -38,8 +40,9 @@ void main() {
 
   setUp(() {
     market = MockMarketRepository();
+    requests = MockRequestsRepository();
     when(market.openNeeds).thenAnswer((_) async => [testNeed()]);
-    when(market.myRequests).thenAnswer((_) async => []);
+    when(requests.supplyRequests).thenAnswer((_) async => []);
     when(() => market.send(any())).thenAnswer((_) async {});
   });
 
@@ -60,6 +63,7 @@ void main() {
           keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
           authRepositoryProvider.overrideWithValue(auth),
           marketRepositoryProvider.overrideWithValue(market),
+          requestsRepositoryProvider.overrideWithValue(requests),
         ],
         child: const AgriSyncApp(),
       ),
@@ -116,13 +120,13 @@ void main() {
     });
 
     testWidgets('marks a need you have asked about', (tester) async {
-      when(market.myRequests).thenAnswer((_) async => [testRequest()]);
+      when(requests.supplyRequests).thenAnswer((_) async => [testRequest()]);
       await openMarket(tester);
       expect(find.text('Awaiting review'), findsOneWidget);
     });
 
     testWidgets('shows the needs even if your requests fail', (tester) async {
-      when(market.myRequests).thenThrow(_offline);
+      when(requests.supplyRequests).thenThrow(_offline);
       await openMarket(tester);
       expect(find.text('Tomatoes'), findsOneWidget);
     });
@@ -199,7 +203,7 @@ void main() {
     });
 
     testWidgets('a pending request replaces the button', (tester) async {
-      when(market.myRequests).thenAnswer((_) async => [testRequest()]);
+      when(requests.supplyRequests).thenAnswer((_) async => [testRequest()]);
       await openMarket(tester);
       await tap(tester, find.text('Tomatoes'));
       expect(requestButton, findsNothing);

@@ -45,7 +45,7 @@ The first version worth putting in a farmer's hands.
 
 - [x] **2.1 Market: needs.** `feat/mobile-market-needs`
   List, search by product, detail, send a supply request.
-- [ ] **2.2 My requests.** `feat/mobile-my-requests`
+- [x] **2.2 My requests.** `feat/mobile-my-requests`
   Both kinds of request in one list, with withdraw.
 - [ ] **2.3 My produce.** `feat/mobile-my-produce`
   List, add a crop, update its status, record a harvest.

@@ -3,6 +3,7 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The open needs on the market.
@@ -28,7 +29,7 @@ final pendingRequestsProvider = Provider<Map<String, List<SupplyRequest>>>((
 ) {
   final byPost = <String, List<SupplyRequest>>{};
   for (final request
-      in ref.watch(myRequestsProvider).value ?? const <SupplyRequest>[]) {
+      in ref.watch(mySupplyRequestsProvider).value ?? const <SupplyRequest>[]) {
     final postId = request.postId;
     if (request.status == SupplyRequestStatus.pending && postId != null) {
       (byPost[postId] ??= []).add(request);
@@ -36,19 +37,6 @@ final pendingRequestsProvider = Provider<Map<String, List<SupplyRequest>>>((
   }
   return byPost;
 });
-
-final myRequestsProvider =
-    AsyncNotifierProvider<MyRequestsController, List<SupplyRequest>>(
-      MyRequestsController.new,
-    );
-
-class MyRequestsController extends AsyncNotifier<List<SupplyRequest>> {
-  @override
-  Future<List<SupplyRequest>> build() {
-    ref.watch(sessionProvider.select((session) => session.value?.id));
-    return ref.watch(marketRepositoryProvider).myRequests();
-  }
-}
 
 final sendRequestControllerProvider =
     NotifierProvider.autoDispose<SendRequestController, SendState>(
@@ -77,7 +65,7 @@ class SendRequestController extends Notifier<SendState> {
       // may have arrived.
       container
         ..invalidate(needsProvider)
-        ..invalidate(myRequestsProvider);
+        ..invalidate(mySupplyRequestsProvider);
     }
   }
 }
