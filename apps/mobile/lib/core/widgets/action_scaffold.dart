@@ -1,5 +1,5 @@
-import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
+import 'package:agrisync/core/widgets/action_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A detail or form screen: scrolling content with the main action fixed at
@@ -20,7 +20,6 @@ class ActionScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Column(
@@ -31,27 +30,7 @@ class ActionScaffold extends StatelessWidget {
               children: children,
             ),
           ),
-          if (actions.isNotEmpty)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border(top: BorderSide(color: colors.border)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.screen,
-                    vertical: Space.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: Space.sm,
-                    children: actions,
-                  ),
-                ),
-              ),
-            ),
+          if (actions.isNotEmpty) ActionBar(actions: actions),
         ],
       ),
     );

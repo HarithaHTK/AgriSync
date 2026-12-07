@@ -273,6 +273,7 @@ class _SampleFormState extends State<_SampleForm> {
           firstDate: DateTime(2026, 12),
           lastDate: DateTime(2027, 12),
           onChanged: (day) => setState(() => _day = day),
+          onCleared: () => setState(() => _day = null),
         ),
       ],
     );
