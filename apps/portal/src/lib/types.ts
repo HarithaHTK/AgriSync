@@ -1266,6 +1266,21 @@ export interface McpAccess {
   connections: McpConnection[];
 }
 
+/** A data tab and whether any AI may read it (MCP server page → AI data access). Mirrors AiDataSourceAccess. */
+export interface AiDataSourceAccess {
+  key: string;
+  label: string;
+  description: string;
+  /** The insights (MCP) tools that read this tab's data. */
+  tools: string[];
+  /** False: no AI (connected AI tools, the assistant, AI chat, briefs) may read it. */
+  enabled: boolean;
+}
+
+export interface AiDataAccess {
+  sources: AiDataSourceAccess[];
+}
+
 /** What the OAuth consent page shows. */
 export interface OAuthConsent {
   clientName: string;

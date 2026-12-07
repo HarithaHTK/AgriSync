@@ -4068,6 +4068,57 @@ paths:
       summary: Not used (stateless MCP server)
       tags:
         - mcp
+  /api/mcp/data-access:
+    get:
+      description: >-
+        The account-wide switches: a tab turned off here can't be read by AI tools connected over
+        MCP, the assistant, AI chat or AI briefs, whatever a chat's own settings say.
+      operationId: dataAccess
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Which data any AI may read
+      tags:
+        - mcp
+    put:
+      description: Applies at once to every AI, including tools already connected.
+      operationId: setDataAccess
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAiDataAccessRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '400':
+          description: Unknown data tabs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Choose which data any AI may read
+      tags:
+        - mcp
   /api/mcp/info:
     get:
       description: What to give your AI tool, and what it can read.
@@ -4544,7 +4595,20 @@ paths:
     get:
       description: Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: brief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4570,7 +4634,20 @@ paths:
         market tools the MCP server offers (market insights, open demands, open offers). Cached per
         user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: marketBrief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4610,6 +4687,19 @@ paths:
               - weather
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4652,6 +4742,19 @@ paths:
               - requests
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4713,9 +4816,22 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the DailyBrief written so far (missing
         fields are empty), sent while it's written; `done` — the whole DailyBrief, last event. A
-        cached brief comes as `done` only.
+        cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: brief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4736,9 +4852,22 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the MarketBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole MarketBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: marketBrief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4759,7 +4888,7 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the InsightsBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole InsightsBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: insightsBrief
       parameters:
         - name: tab
@@ -4773,6 +4902,19 @@ paths:
               - weather
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4797,7 +4939,7 @@ paths:
         opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
         with `:` are keep-alive comments. Events: `partial` — the SellingBrief written so far
         (missing fields are empty), sent while it's written; `done` — the whole SellingBrief, last
-        event. A cached brief comes as `done` only.
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
       operationId: sellingBrief
       parameters:
         - name: page
@@ -4810,6 +4952,19 @@ paths:
               - requests
               - produce
             type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: The event stream.
@@ -4824,6 +4979,172 @@ paths:
       security:
         - agrisync_session: []
       summary: A Selling page's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/chats:
+    get:
+      description: Most recently changed first, with the most chats allowed and the token limit per chat.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatList'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: My saved AI chats
+      tags:
+        - assistant-chats
+    post:
+      description: 'At most 5 chats per user: delete one to start another.'
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssistantChatRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '400':
+          description: Invalid title or data tabs.
+        '401':
+          description: Not signed in.
+        '409':
+          description: You already have 5 chats.
+      security:
+        - agrisync_session: []
+      summary: Start a new AI chat
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}:
+    get:
+      operationId: get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: One AI chat with its messages
+      tags:
+        - assistant-chats
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssistantChatRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatSummary'
+        '400':
+          description: Invalid title or data tabs, or neither sent.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Rename an AI chat, or choose which data tabs it may read
+      tags:
+        - assistant-chats
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete an AI chat and its messages
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}/messages/stream:
+    post:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, chat, limit, assistant set up) answer with normal HTTP errors before the
+        stream opens; a failure after that is sent as `error` {message} and ends the stream (the
+        message isn't kept, so it can be sent again). Lines starting with `:` are keep-alive
+        comments. Events: `delta` {text} — the next piece of the reply; `tool` {name} — the
+        assistant is reading that data tool; `limit` {message} — this turn used up the chat, which
+        now takes no more messages; `done` — AssistantChatTurn, last event. If the client leaves
+        part way, the reply so far is still saved.
+      operationId: send
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendAssistantChatMessageRequest'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Invalid message.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+        '409':
+          description: The chat has reached its maximum length, or the assistant is still answering in it.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Send a message in an AI chat; the reply is streamed as it's written
       tags:
         - assistant-stream
 info:
@@ -11297,6 +11618,71 @@ components:
         - fetchedAt
         - points
         - alerts
+    AssistantChatDataSourceKey:
+      type: string
+      enum:
+        - market
+        - business
+        - stocks
+        - weather
+        - produce
+        - offers
+        - orders
+        - requests
+    AiDataSourceAccess:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        label:
+          type: string
+          example: Market
+        description:
+          type: string
+          example: Market-wide supply and demand, open demand posts and offers for sale.
+        tools:
+          example:
+            - get_market_insights
+          description: The insights (MCP) tools that read this tab's data.
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+          description: 'False: no AI (connected AI tools, the assistant, AI chat, briefs) may read this tab.'
+      description: A data tab and whether any AI may read it.
+      required:
+        - key
+        - label
+        - description
+        - tools
+        - enabled
+    AiDataAccess:
+      type: object
+      properties:
+        sources:
+          description: The tabs this user's role has, in menu order.
+          type: array
+          items:
+            $ref: '#/components/schemas/AiDataSourceAccess'
+      description: >-
+        Which data tabs any AI may read for this user: the account-wide switches on the MCP server
+        page.
+      required:
+        - sources
+    UpdateAiDataAccessRequest:
+      type: object
+      properties:
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: 'The tabs no AI may read. Empty: all of them may be read.'
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+      required:
+        - disabledSources
     McpTool:
       type: object
       properties:
@@ -11796,3 +12182,227 @@ components:
         - sections
         - actions
         - watch
+    AssistantChatSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+      description: A saved AI chat, without its messages.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - disabledSources
+        - createdAt
+        - updatedAt
+    AssistantChatDataSource:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        label:
+          type: string
+          example: Market
+        description:
+          type: string
+          example: Market-wide supply and demand, open demand posts and offers for sale.
+        tools:
+          example:
+            - get_market_insights
+          description: The insights (MCP) tools that read this tab's data.
+          type: array
+          items:
+            type: string
+        blocked:
+          type: boolean
+          description: >-
+            True when the user turned this tab off for every AI on the MCP server page: no chat can
+            read it, whatever its own setting.
+      description: A portal tab whose data an AI chat can be allowed to read.
+      required:
+        - key
+        - label
+        - description
+        - tools
+        - blocked
+    AssistantChatList:
+      type: object
+      properties:
+        chats:
+          description: The user's chats, most recently changed first.
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatSummary'
+        maxChats:
+          type: number
+          example: 5
+          description: Most chats a user may have; at this many, creating one answers 409.
+        tokenLimit:
+          type: number
+          example: 200000
+          description: Most tokens one chat may grow to.
+        dataSources:
+          description: The data tabs a chat can read, for this user's role (none for admins).
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSource'
+      required:
+        - chats
+        - maxChats
+        - tokenLimit
+        - dataSources
+    CreateAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Planning next season
+          maxLength: 80
+          description: Defaults to "New chat"; the first message renames it.
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+    AssistantChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - user
+            - model
+          description: 'user: the person; model: the assistant.'
+        text:
+          type: string
+          description: The message (the assistant's replies use light markdown).
+        toolsUsed:
+          example:
+            - get_market_insights
+          description: Insights tools the assistant read to write this reply.
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - role
+        - text
+        - toolsUsed
+        - createdAt
+    AssistantChat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatMessage'
+      description: A saved AI chat with all its messages, oldest first.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - disabledSources
+        - createdAt
+        - updatedAt
+        - messages
+    UpdateAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Carrot prices
+          maxLength: 80
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+      description: Rename a chat and/or choose which data tabs it may read. Send at least one field.
+    SendAssistantChatMessageRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          example: How do I protect carrots from heavy rain?
+          maxLength: 4000
+      required:
+        - text

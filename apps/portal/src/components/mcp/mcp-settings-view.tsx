@@ -12,7 +12,8 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type FormEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { CreatedMcpToken, McpAccess, McpConnection, McpInfo, McpToken } from "@/lib/types";
+import type { AiDataAccess, CreatedMcpToken, McpAccess, McpConnection, McpInfo, McpToken } from "@/lib/types";
+import { AiDataAccessCard } from "./ai-data-access-card";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { FormErrors } from "../form-errors";
 import { SectionCard } from "../section-card";
@@ -79,10 +80,21 @@ function setupGuides(url: string, token: string) {
 /**
  * Avatar menu → MCP server: connect your own AI tool (Claude, Cursor, VS Code, ChatGPT…) to your insights. Shows the
  * server URL and setup for each tool, personal tokens (create, shown once; revoke), OAuth-connected apps (disconnect),
- * and the read-only tools the AI gets.
+ * the read-only tools the AI gets, and AI data access: which tabs any AI may read (the account-wide switches).
  */
-export function McpSettingsView({ info, initial }: { info: McpInfo | null; initial: McpAccess | null }) {
+export function McpSettingsView({
+  info,
+  initial,
+  initialDataAccess,
+}: {
+  info: McpInfo | null;
+  initial: McpAccess | null;
+  initialDataAccess: AiDataAccess | null;
+}) {
   const [access, setAccess] = useState<McpAccess>(initial ?? { tokens: [], connections: [] });
+  const [dataAccess, setDataAccess] = useState<AiDataAccess | null>(initialDataAccess);
+  // Tools of tabs turned off for every AI: shown as off in "What your AI tool can see".
+  const offTools = new Set((dataAccess?.sources ?? []).filter((s) => !s.enabled).flatMap((s) => s.tools));
   const [loadError, setLoadError] = useState(!info || !initial);
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreatedMcpToken | null>(null);
@@ -232,6 +244,12 @@ export function McpSettingsView({ info, initial }: { info: McpInfo | null; initi
       </div>
 
       <div className="col-12 lg:col-5 flex flex-column gap-3">
+        {dataAccess ? (
+          <AiDataAccessCard access={dataAccess} onChange={setDataAccess} />
+        ) : (
+          <Message severity="warn" className="w-full justify-content-start" text="AI data access couldn't be loaded. Refresh to try again." />
+        )}
+
         <SectionCard title="What your AI tool can see">
           <div className="flex flex-column gap-3">
             <Message
@@ -241,10 +259,11 @@ export function McpSettingsView({ info, initial }: { info: McpInfo | null; initi
             />
             <ul className="list-none m-0 p-0 flex flex-column gap-3">
               {info.tools.map((t) => (
-                <li key={t.name} className="flex flex-column gap-1">
+                <li key={t.name} className={`flex flex-column gap-1 ${offTools.has(t.name) ? "mcp-tool-off" : ""}`}>
                   <div className="flex align-items-center gap-2 flex-wrap">
                     <span className="font-medium">{t.title}</span>
                     <Tag value={t.tab} severity="secondary" />
+                    {offTools.has(t.name) && <Tag value="Off" severity="warning" icon="pi pi-lock" />}
                   </div>
                   <small className="text-color-secondary line-height-3">{t.description}</small>
                   <small className="text-color-secondary font-mono">{t.name}</small>

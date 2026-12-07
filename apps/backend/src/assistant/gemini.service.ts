@@ -5,6 +5,9 @@ import type { AppConfig } from "../config/configuration.js";
 
 type AssistantConfig = AppConfig["assistant"];
 
+/** Used when Gemini can't tell us the model's input window (Gemini Flash models take about 1M tokens). */
+export const DEFAULT_INPUT_TOKEN_LIMIT = 1_048_576;
+
 /** How the assistant reaches Gemini, worked out from config: Vertex AI, a Gemini API key, or not at all. */
 export function geminiOptions(c: AssistantConfig): GoogleGenAIOptions | null {
   if (c.vertex) {
@@ -28,6 +31,7 @@ export class GeminiService {
   private readonly client: GoogleGenAI | null = null;
   readonly model: string;
   readonly backend: "vertex" | "gemini-api" | null = null;
+  private tokenLimit: Promise<number> | null = null;
 
   constructor(config: ConfigService<AppConfig, true>) {
     const c = config.get("assistant", { infer: true });
@@ -51,6 +55,19 @@ export class GeminiService {
   /** Throws 503 when the assistant isn't configured. */
   assertEnabled(): void {
     if (!this.client) throw new ServiceUnavailableException("The AI assistant isn't set up on this server.");
+  }
+
+  /** The model's input window in tokens, from Gemini's model info (asked once), or DEFAULT_INPUT_TOKEN_LIMIT. */
+  inputTokenLimit(): Promise<number> {
+    this.tokenLimit ??= this.ai.models
+      .get({ model: this.model })
+      .then((m) => (m.inputTokenLimit && m.inputTokenLimit > 0 ? m.inputTokenLimit : DEFAULT_INPUT_TOKEN_LIMIT))
+      .catch((e: unknown) => {
+        this.logger.warn(`Couldn't read ${this.model}'s input window, using ${DEFAULT_INPUT_TOKEN_LIMIT}: ${e instanceof Error ? e.message : String(e)}`);
+        this.tokenLimit = null; // ask again next time
+        return DEFAULT_INPUT_TOKEN_LIMIT;
+      });
+    return this.tokenLimit;
   }
 
   /** The client; throws 503 when the assistant isn't configured. */

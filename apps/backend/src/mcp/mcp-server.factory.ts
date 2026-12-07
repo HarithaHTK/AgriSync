@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { User } from "../generated/prisma/client.js";
+import { isToolBlocked } from "../insights-tools/data-sources.js";
 import { INSIGHTS_TOOLS, TOOL_INPUTS, VIEW_HELP } from "../insights-tools/insights-tools.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
 import type { McpToolInfoDto } from "./dto/mcp.dto.js";
@@ -30,7 +31,8 @@ export class McpServerFactory {
       },
     );
 
-    for (const info of INSIGHTS_TOOLS) {
+    // Tabs the user turned off for every AI aren't offered at all (and InsightsToolsService refuses them anyway).
+    for (const info of INSIGHTS_TOOLS.filter((t) => !isToolBlocked(user, t.name))) {
       server.registerTool(
         info.name,
         {

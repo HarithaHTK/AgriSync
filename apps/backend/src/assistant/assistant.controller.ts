@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, Query, UseGuards } from "@nestjs/common";
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
@@ -21,6 +21,7 @@ import {
   AssistantGreetingDto,
   AssistantGreetingRequestDto,
   AssistantStatusDto,
+  BriefQueryDto,
   DailyBriefDto,
   INSIGHTS_BRIEF_TABS,
   InsightsBriefDto,
@@ -29,6 +30,7 @@ import {
   SELLING_BRIEF_PAGES,
   SellingBriefDto,
   type SellingBriefPage,
+  wantsRefresh,
 } from "./dto/assistant.dto.js";
 
 const NOT_SET_UP = { description: "The AI assistant isn't set up on this server (no Gemini configuration)." };
@@ -91,8 +93,8 @@ export class AssistantController {
   @ApiOkResponse({ type: DailyBriefDto })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
-  brief(@CurrentUser() user: User): Promise<DailyBriefDto> {
-    return this.assistant.dailyBrief(user);
+  brief(@CurrentUser() user: User, @Query() q: BriefQueryDto): Promise<DailyBriefDto> {
+    return this.assistant.dailyBrief(user, wantsRefresh(q));
   }
 
   @Get("market-brief")
@@ -106,8 +108,8 @@ export class AssistantController {
   @ApiOkResponse({ type: MarketBriefDto })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
-  marketBrief(@CurrentUser() user: User): Promise<MarketBriefDto> {
-    return this.assistant.marketBrief(user);
+  marketBrief(@CurrentUser() user: User, @Query() q: BriefQueryDto): Promise<MarketBriefDto> {
+    return this.assistant.marketBrief(user, wantsRefresh(q));
   }
 
   @Get("insights-brief/:tab")
@@ -126,8 +128,8 @@ export class AssistantController {
   @ApiForbiddenResponse({ description: "Admins, or produce for anyone but a supplier." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
-  insightsBrief(@CurrentUser() user: User, @Param("tab", parseTab) tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    return this.assistant.insightsBrief(user, tab);
+  insightsBrief(@CurrentUser() user: User, @Param("tab", parseTab) tab: InsightsBriefTab, @Query() q: BriefQueryDto): Promise<InsightsBriefDto> {
+    return this.assistant.insightsBrief(user, tab, wantsRefresh(q));
   }
 
   @Get("selling-brief/:page")
@@ -147,7 +149,7 @@ export class AssistantController {
   @ApiForbiddenResponse({ description: "Admins, or produce for anyone but a supplier." })
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
-  sellingBrief(@CurrentUser() user: User, @Param("page", parsePage) page: SellingBriefPage): Promise<SellingBriefDto> {
-    return this.assistant.sellingBrief(user, page);
+  sellingBrief(@CurrentUser() user: User, @Param("page", parsePage) page: SellingBriefPage, @Query() q: BriefQueryDto): Promise<SellingBriefDto> {
+    return this.assistant.sellingBrief(user, page, wantsRefresh(q));
   }
 }

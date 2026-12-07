@@ -192,4 +192,24 @@ describe("S14 AI assistant", () => {
     for (const e of briefEvents.slice(0, -1)) assert.equal(e.event, "partial");
     assert.equal((await seller.get<Record<string, string>>("/assistant/insights-brief/weather")).generatedAt, last.data.generatedAt);
   });
+
+  it("S14.10 writes a brief again on request, but not twice within 30 seconds", async (t) => {
+    const seller = await as("seller", 1);
+    for (const path of ["/assistant/brief?refresh=nope", "/assistant/market-brief/stream?refresh=yes", "/assistant/insights-brief/stocks?refresh=2"]) {
+      assert.equal((await seller.raw("GET", path)).status, 400, path);
+    }
+    if (!(await status(seller))) {
+      assert.equal((await seller.raw("GET", "/assistant/brief?refresh=true")).status, 503);
+      t.diagnostic("Gemini isn't configured on the backend: checked validation only.");
+      return;
+    }
+    // Written in S14.4, minutes ago: refresh writes a new one.
+    const before = await seller.get<Record<string, string>>("/assistant/brief");
+    const fresh = await seller.get<Record<string, string>>("/assistant/brief?refresh=true");
+    assert.ok(fresh.headline);
+    if (Date.now() - Date.parse(before.generatedAt) > 30_000) assert.ok(fresh.generatedAt > before.generatedAt, "refresh didn't write a new brief");
+    // Pressed again right away: the brief just written comes back (no second Gemini call), and the cache has it.
+    assert.equal((await seller.get<Record<string, string>>("/assistant/brief?refresh=1")).generatedAt, fresh.generatedAt);
+    assert.equal((await seller.get<Record<string, string>>("/assistant/brief")).generatedAt, fresh.generatedAt);
+  });
 });

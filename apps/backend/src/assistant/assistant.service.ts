@@ -6,11 +6,13 @@ import {
   type FunctionCall,
   type FunctionDeclaration,
   type GenerateContentConfig,
+  type GenerateContentResponseUsageMetadata,
   type Part,
 } from "@google/genai";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
+import { accountOff, isToolBlocked } from "../insights-tools/data-sources.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
 import type {
   AssistantMessageDto,
@@ -31,6 +33,9 @@ const MAX_TOOL_ROUNDS = 5;
 /** Tool results larger than this are cut before going to the model, to bound cost. */
 const MAX_TOOL_CHARS = 60_000;
 const TIME_ZONE = "Asia/Colombo";
+/** A brief written this recently is returned as is even when a new one is asked for. */
+const REFRESH_MIN_MS = 30_000;
+const TOOL_OFF = "The user turned off this data for this chat.";
 const NO_ANSWER = "Sorry, I couldn't come up with an answer to that. Could you rephrase it?";
 
 const ROLE_HELP: Record<User["role"], string> = {
@@ -316,6 +321,8 @@ const SELLING_BRIEFS: Record<SellingBriefPage, SectionBriefConfig & { page: stri
 };
 
 type Brief = { kind: string; day: string; at: number; data: unknown };
+/** A finished (or, if `aborted`, cut-off) chat turn: the reply, the tools read, and the conversation's size after it. */
+export type ChatTurn = { reply: string; toolsUsed: string[]; contextTokens: number; aborted: boolean };
 type GenerateRequest = { contents: Content[]; config: GenerateContentConfig };
 
 /** One kind of brief: how to ask Gemini for it and how to read its JSON. Shared by the plain and streaming endpoints. */
@@ -433,16 +440,48 @@ export class AssistantService {
    * tool it reads, then `done` with the whole reply. Stops when the client disconnects. */
   async chatStream(user: User, messages: AssistantMessageDto[], path: string | undefined, sink: SseSink): Promise<void> {
     this.gemini.assertEnabled();
-    const page = pageContext(path);
-    const declarations = this.declarations(user);
+    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    const turn = await this.runChatStream(user, contents, this.systemInstruction(user, pageContext(path)), sink);
+    if (turn.aborted) return;
+    if (!turn.reply) sink.send("delta", { text: NO_ANSWER });
+    sink.send("done", { reply: turn.reply || NO_ANSWER, toolsUsed: turn.toolsUsed });
+  }
+
+  /**
+   * One streamed chat turn on a saved AI chat's history (the AI chat page): like chatStream, but the assistant also
+   * answers general questions from its own knowledge, and there's no page. Sends `delta` and `tool` events only; the
+   * caller sends `done`. `aborted`: the client left before the reply finished (`reply` is what was written so far).
+   * `access.tools`: the only data tools it may call (the chat's settings); `access.off`: the tabs turned off, by name.
+   */
+  chatSessionTurn(user: User, contents: Content[], sink: SseSink, access?: { tools: string[]; off: string[] }): Promise<ChatTurn> {
+    this.gemini.assertEnabled();
+    const instruction = this.systemInstruction(user, null, "chat");
+    const off = access?.off.length
+      ? `\nThe user turned off your access to their ${access.off.join(", ")} data for this chat. If they ask about it, say ` +
+        "access is off for this chat and they can turn it on with the settings (gear) icon in the chat list; don't guess their numbers."
+      : "";
+    return this.runChatStream(user, contents, instruction + off, sink, access?.tools);
+  }
+
+  /**
+   * The chat loop shared by the widget and the AI chat page: streams Gemini's reply as `delta` events, runs the data
+   * tools it asks for (a `tool` event each, at most MAX_TOOL_ROUNDS rounds), and returns the whole reply with the
+   * conversation's size in tokens after it. `aborted` when the client disconnected part way. `allowed`: the only
+   * tools it may call (all of the user's when missing); any other call is refused without running.
+   */
+  private async runChatStream(user: User, contents: Content[], systemInstruction: string, sink: SseSink, allowed?: string[]): Promise<ChatTurn> {
+    const declarations = this.declarations(user).filter((d) => !allowed || allowed.includes(d.name ?? ""));
+    const mayCall = (name: string) => declarations.some((d) => d.name === name);
     const config: GenerateContentConfig = {
-      systemInstruction: this.systemInstruction(user, page),
+      systemInstruction,
       ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
       abortSignal: sink.signal,
     };
-    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    contents = [...contents];
     const toolsUsed = new Set<string>();
     let reply = "";
+    let contextTokens = 0;
+    const result = (aborted = false): ChatTurn => ({ reply: reply.trim(), toolsUsed: [...toolsUsed], contextTokens, aborted });
 
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const last = round === MAX_TOOL_ROUNDS;
@@ -450,10 +489,16 @@ export class AssistantService {
       const calls: FunctionCall[] = [];
       // Text from an earlier round (e.g. "Let me check.") is kept: start the new text on its own paragraph.
       let separator = reply ? "\n\n" : "";
-      for await (const part of this.stream({
-        contents,
-        config: last && declarations.length ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config,
-      })) {
+      for await (const part of this.stream(
+        {
+          contents,
+          config: last && declarations.length ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config,
+        },
+        (usage) => {
+          // The prompt (whole history, tool data included) plus this reply: what the next turn starts from.
+          contextTokens = (usage.promptTokenCount ?? 0) + (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+        },
+      )) {
         parts.push(part);
         if (part.functionCall) calls.push(part.functionCall);
         else if (part.text && !part.thought) {
@@ -463,18 +508,15 @@ export class AssistantService {
           sink.send("delta", { text });
         }
       }
-      if (sink.signal.aborted) return;
-      if (!calls.length || last) {
-        const text = reply.trim();
-        if (!text) sink.send("delta", { text: NO_ANSWER });
-        sink.send("done", { reply: text || NO_ANSWER, toolsUsed: [...toolsUsed] });
-        return;
-      }
+      if (sink.signal.aborted) return result(true);
+      if (!calls.length || last) return result();
       // Keep the model's turn as-is, all parts in order (they carry thought signatures the next call needs).
       contents.push({ role: "model", parts });
       const responses: Part[] = await Promise.all(
         calls.map(async (call) => {
           const name = call.name ?? "";
+          // Only tools offered this turn run: a tab the user turned off is never read, even if the model asks.
+          if (!mayCall(name)) return { functionResponse: { id: call.id, name, response: { error: TOOL_OFF } } };
           toolsUsed.add(name);
           sink.send("tool", { name });
           const outcome = await this.tools.run(user, name, call.args ?? {});
@@ -484,26 +526,27 @@ export class AssistantService {
       );
       contents.push({ role: "user", parts: responses });
     }
+    return result();
   }
 
   /** Today's brief on market, business and stocks for the dashboard. Cached per user for a while to bound cost. */
-  dailyBrief(user: User): Promise<DailyBriefDto> {
-    return this.brief(user, this.dailyBriefJob(user));
+  dailyBrief(user: User, refresh = false): Promise<DailyBriefDto> {
+    return this.brief(user, this.dailyBriefJob(user), refresh);
   }
 
   /** A more detailed brief for the Market page: demand, supply, prices, and what this user could do. Cached likewise. */
-  marketBrief(user: User): Promise<MarketBriefDto> {
-    return this.brief(user, this.marketBriefJob(user));
+  marketBrief(user: User, refresh = false): Promise<MarketBriefDto> {
+    return this.brief(user, this.marketBriefJob(user), refresh);
   }
 
   /** A detailed brief for one Insights tab, written from that tab's MCP insights tools. Cached likewise. */
-  insightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    return this.brief(user, this.insightsBriefJob(user, tab));
+  insightsBrief(user: User, tab: InsightsBriefTab, refresh = false): Promise<InsightsBriefDto> {
+    return this.brief(user, this.insightsBriefJob(user, tab), refresh);
   }
 
   /** A detailed brief for one Selling page, written from that page's MCP tools. Cached likewise. */
-  sellingBrief(user: User, page: SellingBriefPage): Promise<SellingBriefDto> {
-    return this.brief(user, this.sellingBriefJob(user, page));
+  sellingBrief(user: User, page: SellingBriefPage, refresh = false): Promise<SellingBriefDto> {
+    return this.brief(user, this.sellingBriefJob(user, page), refresh);
   }
 
   dailyBriefJob(user: User): BriefJob<DailyBriefDto> {
@@ -597,9 +640,9 @@ export class AssistantService {
     return { ...job, kind: `selling-${page}`, toDto: (p) => ({ page, ...job.toDto(p) }) };
   }
 
-  /** A brief, from the cache or written now. */
-  brief<T>(user: User, job: BriefJob<T>): Promise<T> {
-    return this.cachedBrief(job.kind, user, async () => this.parseBrief(job, (await this.generate(await job.request())).text ?? ""));
+  /** A brief, from the cache or written now (`refresh`: written again, see cachedBrief). */
+  brief<T>(user: User, job: BriefJob<T>, refresh = false): Promise<T> {
+    return this.cachedBrief(job.kind, user, async () => this.parseBrief(job, (await this.generate(await job.request())).text ?? ""), refresh);
   }
 
   /**
@@ -607,7 +650,7 @@ export class AssistantService {
    * `done` with the whole brief. A cached brief, or one another request is already writing, comes as `done` only.
    * The brief is finished and cached even if the client leaves, so it isn't paid for twice.
    */
-  async briefStream<T>(user: User, job: BriefJob<T>, sink: SseSink): Promise<void> {
+  async briefStream<T>(user: User, job: BriefJob<T>, sink: SseSink, refresh = false): Promise<void> {
     const brief = await this.cachedBrief(job.kind, user, async () => {
       let json = "";
       for await (const part of this.stream(await job.request())) {
@@ -617,17 +660,24 @@ export class AssistantService {
         if (isRecord(partial)) sink.send("partial", job.toDto(partial));
       }
       return this.parseBrief(job, json);
-    });
+    }, refresh);
     sink.send("done", brief);
   }
 
-  /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
-  private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
+  /**
+   * One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build.
+   * `refresh` (the card's regenerate button) rebuilds it now, unless it was written in the last REFRESH_MIN_MS, so
+   * repeated presses don't each cost a Gemini call.
+   */
+  private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>, refresh = false): Promise<T> {
     this.gemini.assertEnabled();
-    const key = `${kind}:${user.id}`;
+    // The account-wide data switches are part of the key: changing them never serves a brief built from data now off.
+    const key = `${kind}:${user.id}:${[...user.aiDisabledSources].sort().join(",")}`;
     const day = dayKey();
     const cached = this.briefs.get(key);
-    if (cached && cached.day === day && Date.now() - cached.at < this.briefTtlMs) return cached.data as T;
+    const age = cached ? Date.now() - cached.at : Infinity;
+    const fresh = cached !== undefined && cached.day === day && age < this.briefTtlMs;
+    if (fresh && (!refresh || age < REFRESH_MIN_MS)) return cached.data as T;
     let pending = this.briefsInFlight.get(key) as Promise<T> | undefined;
     if (!pending) {
       pending = build().finally(() => this.briefsInFlight.delete(key));
@@ -712,26 +762,39 @@ export class AssistantService {
     });
   }
 
-  /** Tools the user's AI may call: none for admins, who have no trading data. */
+  /** Tools the user's AI may call: none for admins, who have no trading data, and none of the tabs the user turned
+   * off for every AI on the MCP server page. */
   private declarations(user: User): FunctionDeclaration[] {
     if (user.role === "ADMIN") return [];
-    return INSIGHTS_TOOLS.map((t) => {
+    return INSIGHTS_TOOLS.filter((t) => !isToolBlocked(user, t.name)).map((t) => {
       const parameters = toolJsonSchema(t.name);
       return { name: t.name, description: t.description, ...(parameters ? { parametersJsonSchema: parameters } : {}) };
     });
   }
 
-  private systemInstruction(user: User, page: PageContext | null): string {
+  private systemInstruction(user: User, page: PageContext | null, mode: "page" | "chat" = "page"): string {
     return [
       `You are the AgriSync assistant, built into the AgriSync portal: a platform that connects Sri Lankan produce ` +
         `suppliers, sellers and buyers to plan supply and demand, manage stock and trade on a marketplace.`,
       `You are talking to ${user.firstName} ${user.lastName}, ${ROLE_HELP[user.role]}. Today is ${today()} (Sri Lanka time).`,
-      describePage(page),
+      mode === "chat"
+        ? "This is the AI chat page: a long conversation the user can come back to. Answer general questions (farming, " +
+          "crops, pests, soil, markets, prices, business, writing, anything else) from your own knowledge. Use the tools " +
+          "for the user's own AgriSync data, and never invent their numbers. You may use fuller answers here, with " +
+          "headings and lists where they help."
+        : describePage(page),
       user.role === "ADMIN"
         ? "You have no data tools for administrators; help with how the portal works."
         : "Use the tools to read the user's own live data before answering questions about it; never invent numbers. " +
           "The tools are read-only: you can't change anything, so tell the user where in the portal to do it instead. " +
           `Weather and flood tools take a view: ${VIEW_HELP}`,
+      ...(accountOff(user).length
+        ? [
+            `The user turned off AI access to their ${accountOff(user).map((s) => s.label).join(", ")} data for every AI, in ` +
+              "the MCP server settings (avatar menu → MCP server). If they ask about it, say so and that only they can turn it " +
+              "back on there; don't guess their numbers.",
+          ]
+        : []),
       "Money is in Sri Lankan rupees (LKR); quantities are in each product's unit.",
       "Be concise and practical: short paragraphs or bullet lists, light markdown (bold, bullets) only. " +
         "If a tool says data isn't available, explain that plainly.",
@@ -748,10 +811,13 @@ export class AssistantService {
   }
 
   /** generateContentStream as the reply's parts, in order. Ends quietly when the request's abortSignal fires. */
-  private async *stream(req: GenerateRequest): AsyncGenerator<Part> {
+  private async *stream(req: GenerateRequest, onUsage?: (usage: GenerateContentResponseUsageMetadata) => void): AsyncGenerator<Part> {
     try {
       const chunks = await this.gemini.ai.models.generateContentStream({ model: this.gemini.model, ...req });
-      for await (const chunk of chunks) yield* chunk.candidates?.[0]?.content?.parts ?? [];
+      for await (const chunk of chunks) {
+        if (chunk.usageMetadata) onUsage?.(chunk.usageMetadata);
+        yield* chunk.candidates?.[0]?.content?.parts ?? [];
+      }
     } catch (e) {
       if (req.config.abortSignal?.aborted) return;
       throw this.geminiError(e);
