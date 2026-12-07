@@ -13,6 +13,8 @@ import 'package:agrisync/features/market/presentation/need_screen.dart';
 import 'package:agrisync/features/market/presentation/request_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
+import 'package:agrisync/features/requests/presentation/request_detail_screen.dart';
+import 'package:agrisync/features/requests/presentation/requests_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -109,6 +111,7 @@ GoRoute _route(
   builder: (context, state) => switch (destination) {
     Destination.more => MoreScreen(items: menu.more),
     Destination.market => const MarketScreen(),
+    Destination.requests => const RequestsScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
@@ -117,6 +120,12 @@ GoRoute _route(
       GoRoute(
         path: 'password',
         builder: (context, state) => const PasswordScreen(),
+      ),
+    if (destination == Destination.requests)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            RequestDetailScreen(id: state.pathParameters['id']!),
       ),
     if (destination == Destination.market)
       GoRoute(

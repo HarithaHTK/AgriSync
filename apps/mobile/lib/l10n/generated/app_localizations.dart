@@ -797,6 +797,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They review your request. If they accept, you\'re added to their order as a supplier.'**
   String get orderOwnerReviews;
+
+  /// Status of a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get requestAccepted;
+
+  /// Status of a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get requestRejected;
+
+  /// Status of a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get requestWithdrawn;
+
+  /// Status of a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get requestCancelled;
+
+  /// Such as 30 kg at Rs. 90.00 per kg.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} at {price}'**
+  String quantityAtPrice({required String quantity, required String price});
+
+  /// A request in which you offer to supply.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply {amount}'**
+  String youSupply({required String amount});
+
+  /// A request in which you ask for someone's produce.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {amount}'**
+  String youBuy({required String amount});
+
+  /// Who a supply request went to, and the delivery day.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}, on {day}'**
+  String toOnDay({required String name, required String day});
+
+  /// Whose produce was asked for, and the delivery day.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}, on {day}'**
+  String fromOnDay({required String name, required String day});
+
+  /// My requests is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet. Requests you send from Market appear here.'**
+  String get requestsEmpty;
+
+  /// Button that goes to the Market tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Market'**
+  String get openMarket;
+
+  /// A request that can't be found.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer available.'**
+  String get requestGone;
+
+  /// Button that returns to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My requests'**
+  String get backToRequests;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get withdrawRequest;
+
+  /// Title of the confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw this request?'**
+  String get withdrawTitle;
+
+  /// What withdrawing a supply request does.
+  ///
+  /// In en, this message translates to:
+  /// **'Your offer to supply {quantity} of {product} to {name} at {price}, on {day}, will be withdrawn.'**
+  String withdrawSupplyFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  });
+
+  /// What withdrawing a request on an offer does.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to buy {quantity} of {product} from {name} at {price}, on {day}, will be withdrawn.'**
+  String withdrawOfferFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  });
+
+  /// Message after withdrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Request withdrawn'**
+  String get requestWithdrawnDone;
+
+  /// Label before who a request went to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get toLabel;
+
+  /// Label before whose produce was asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get fromLabel;
+
+  /// Label before a portion's day.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion needed'**
+  String get portionDueLabel;
+
+  /// Label before where your part of an order stands.
+  ///
+  /// In en, this message translates to:
+  /// **'On the order'**
+  String get onTheOrderLabel;
+
+  /// Label before when a request was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sentLabel;
+
+  /// Heading over why a request was rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason given'**
+  String get reasonLabel;
+
+  /// Heading over the note you sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message'**
+  String get yourMessageLabel;
+
+  /// Status of your part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get piecePending;
+
+  /// Status of your part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get pieceConfirmed;
+
+  /// Status of your part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get pieceReceived;
+
+  /// An accepted supply request on an order.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re a supplier on their order.'**
+  String get acceptedOntoOrder;
+
+  /// An accepted supply request on a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the buyer\'s supplies. It\'s now one of your orders.'**
+  String get acceptedAsOrder;
+
+  /// An accepted request that was for a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your supplies.'**
+  String get acceptedIntoSupplies;
+
+  /// An accepted request that was for an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your order.'**
+  String get acceptedIntoOrder;
+
+  /// An accepted request that was for stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought for your stock.'**
+  String get acceptedIntoStock;
+
+  /// A rejected request.
+  ///
+  /// In en, this message translates to:
+  /// **'They rejected this request.'**
+  String get theyRejected;
+
+  /// A withdrawn request.
+  ///
+  /// In en, this message translates to:
+  /// **'You withdrew this request.'**
+  String get youWithdrew;
+
+  /// Why a request was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'They removed the post, or the order closed.'**
+  String get cancelledOrderClosed;
+
+  /// Why a request was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer removed the post or stopped sharing it.'**
+  String get cancelledNotShared;
+
+  /// Why a request was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer withdrew the demand.'**
+  String get cancelledDemandGone;
+
+  /// A cancelled request.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was cancelled.'**
+  String get cancelledGeneric;
+
+  /// A pending request whose post closed.
+  ///
+  /// In en, this message translates to:
+  /// **'The post has since closed.'**
+  String get postSinceClosed;
+
+  /// The farmer's crop failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop failed'**
+  String get cropFailed;
+
+  /// What to do about a failed crop.
+  ///
+  /// In en, this message translates to:
+  /// **'The farmer\'s crop failed. Cancel, or find this elsewhere.'**
+  String get cropFailedHelp;
+
+  /// The harvest was smaller than what was sold.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest short'**
+  String get harvestShort;
+
+  /// What to do about a short harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'The harvest came in below what was sold. Agree what will be delivered, or find the rest elsewhere.'**
+  String get harvestShortHelp;
+
+  /// A deal at risk for a reason this version doesn't know.
+  ///
+  /// In en, this message translates to:
+  /// **'At risk'**
+  String get dealAtRisk;
+
+  /// What to do about it.
+  ///
+  /// In en, this message translates to:
+  /// **'This deal is at risk. Check with them.'**
+  String get dealAtRiskHelp;
 }
 
 class _AppLocalizationsDelegate

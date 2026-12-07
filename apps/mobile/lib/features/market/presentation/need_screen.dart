@@ -11,7 +11,8 @@ import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
-import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/core/widgets/request_status_chip.dart';
+import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
 import 'package:agrisync/features/market/presentation/widgets/need_loader.dart';
 import 'package:agrisync/features/market/presentation/widgets/need_text.dart';
@@ -81,12 +82,12 @@ class _Need extends ConsumerWidget {
         if (post.category case final category?)
           DetailRow(label: l10n.categoryLabel, value: category),
         if (post.notes case final notes? when notes.isNotEmpty)
-          _Section(
+          Section(
             title: l10n.notesLabel,
             children: [Text(notes, style: AppText.body)],
           ),
         if (post.portions.isNotEmpty)
-          _Section(
+          Section(
             title: l10n.portionsTitle,
             children: [
               for (final portion in post.portions)
@@ -99,7 +100,7 @@ class _Need extends ConsumerWidget {
             ],
           ),
         if (pending.isNotEmpty)
-          _Section(
+          Section(
             title: l10n.yourRequests,
             children: [
               for (final request in pending)
@@ -123,10 +124,7 @@ class _Need extends ConsumerWidget {
                         ),
                         style: AppText.body,
                       ),
-                      StatusChip(
-                        label: l10n.requestAwaitingReview,
-                        tone: StatusTone.warning,
-                      ),
+                      requestStatusChip(l10n, 'PENDING'),
                     ],
                   ),
                 ),
@@ -155,24 +153,4 @@ class _Need extends ConsumerWidget {
     FeedPostSource.supplier => l10n.accountSupplier,
     _ => l10n.postedByLabel,
   };
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.xl),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.sm,
-      children: [
-        Text(title, style: AppText.heading),
-        ...children,
-      ],
-    ),
-  );
 }

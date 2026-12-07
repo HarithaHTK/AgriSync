@@ -560,5 +560,257 @@
   "orderOwnerReviews": "They review your request. If they accept, you're added to their order as a supplier.",
   "@orderOwnerReviews": {
     "description": "What sending means, for a seller's or supplier's order."
+  },
+  "requestAccepted": "Accepted",
+  "@requestAccepted": {
+    "description": "Status of a request."
+  },
+  "requestRejected": "Rejected",
+  "@requestRejected": {
+    "description": "Status of a request."
+  },
+  "requestWithdrawn": "Withdrawn",
+  "@requestWithdrawn": {
+    "description": "Status of a request."
+  },
+  "requestCancelled": "Cancelled",
+  "@requestCancelled": {
+    "description": "Status of a request."
+  },
+  "quantityAtPrice": "{quantity} at {price}",
+  "@quantityAtPrice": {
+    "description": "Such as 30 kg at Rs. 90.00 per kg.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "youSupply": "Supply {amount}",
+  "@youSupply": {
+    "description": "A request in which you offer to supply.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "youBuy": "Buy {amount}",
+  "@youBuy": {
+    "description": "A request in which you ask for someone's produce.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toOnDay": "To {name}, on {day}",
+  "@toOnDay": {
+    "description": "Who a supply request went to, and the delivery day.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fromOnDay": "From {name}, on {day}",
+  "@fromOnDay": {
+    "description": "Whose produce was asked for, and the delivery day.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsEmpty": "No requests yet. Requests you send from Market appear here.",
+  "@requestsEmpty": {
+    "description": "My requests is empty."
+  },
+  "openMarket": "Open Market",
+  "@openMarket": {
+    "description": "Button that goes to the Market tab."
+  },
+  "requestGone": "This request is no longer available.",
+  "@requestGone": {
+    "description": "A request that can't be found."
+  },
+  "backToRequests": "Back to My requests",
+  "@backToRequests": {
+    "description": "Button that returns to the list."
+  },
+  "withdrawRequest": "Withdraw request",
+  "@withdrawRequest": {
+    "description": "Button."
+  },
+  "withdrawTitle": "Withdraw this request?",
+  "@withdrawTitle": {
+    "description": "Title of the confirmation."
+  },
+  "withdrawSupplyFact": "Your offer to supply {quantity} of {product} to {name} at {price}, on {day}, will be withdrawn.",
+  "@withdrawSupplyFact": {
+    "description": "What withdrawing a supply request does.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawOfferFact": "Your request to buy {quantity} of {product} from {name} at {price}, on {day}, will be withdrawn.",
+  "@withdrawOfferFact": {
+    "description": "What withdrawing a request on an offer does.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestWithdrawnDone": "Request withdrawn",
+  "@requestWithdrawnDone": {
+    "description": "Message after withdrawing."
+  },
+  "toLabel": "To",
+  "@toLabel": {
+    "description": "Label before who a request went to."
+  },
+  "fromLabel": "From",
+  "@fromLabel": {
+    "description": "Label before whose produce was asked for."
+  },
+  "portionDueLabel": "Portion needed",
+  "@portionDueLabel": {
+    "description": "Label before a portion's day."
+  },
+  "onTheOrderLabel": "On the order",
+  "@onTheOrderLabel": {
+    "description": "Label before where your part of an order stands."
+  },
+  "sentLabel": "Sent",
+  "@sentLabel": {
+    "description": "Label before when a request was sent."
+  },
+  "reasonLabel": "Reason given",
+  "@reasonLabel": {
+    "description": "Heading over why a request was rejected."
+  },
+  "yourMessageLabel": "Your message",
+  "@yourMessageLabel": {
+    "description": "Heading over the note you sent."
+  },
+  "piecePending": "Pending",
+  "@piecePending": {
+    "description": "Status of your part of an order."
+  },
+  "pieceConfirmed": "Confirmed",
+  "@pieceConfirmed": {
+    "description": "Status of your part of an order."
+  },
+  "pieceReceived": "Received",
+  "@pieceReceived": {
+    "description": "Status of your part of an order."
+  },
+  "acceptedOntoOrder": "You're a supplier on their order.",
+  "@acceptedOntoOrder": {
+    "description": "An accepted supply request on an order."
+  },
+  "acceptedAsOrder": "Added to the buyer's supplies. It's now one of your orders.",
+  "@acceptedAsOrder": {
+    "description": "An accepted supply request on a demand."
+  },
+  "acceptedIntoSupplies": "Added to your supplies.",
+  "@acceptedIntoSupplies": {
+    "description": "An accepted request that was for a demand."
+  },
+  "acceptedIntoOrder": "Added to your order.",
+  "@acceptedIntoOrder": {
+    "description": "An accepted request that was for an order."
+  },
+  "acceptedIntoStock": "Bought for your stock.",
+  "@acceptedIntoStock": {
+    "description": "An accepted request that was for stock."
+  },
+  "theyRejected": "They rejected this request.",
+  "@theyRejected": {
+    "description": "A rejected request."
+  },
+  "youWithdrew": "You withdrew this request.",
+  "@youWithdrew": {
+    "description": "A withdrawn request."
+  },
+  "cancelledOrderClosed": "They removed the post, or the order closed.",
+  "@cancelledOrderClosed": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledNotShared": "The buyer removed the post or stopped sharing it.",
+  "@cancelledNotShared": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledDemandGone": "The buyer withdrew the demand.",
+  "@cancelledDemandGone": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledGeneric": "This request was cancelled.",
+  "@cancelledGeneric": {
+    "description": "A cancelled request."
+  },
+  "postSinceClosed": "The post has since closed.",
+  "@postSinceClosed": {
+    "description": "A pending request whose post closed."
+  },
+  "cropFailed": "Crop failed",
+  "@cropFailed": {
+    "description": "The farmer's crop failed."
+  },
+  "cropFailedHelp": "The farmer's crop failed. Cancel, or find this elsewhere.",
+  "@cropFailedHelp": {
+    "description": "What to do about a failed crop."
+  },
+  "harvestShort": "Harvest short",
+  "@harvestShort": {
+    "description": "The harvest was smaller than what was sold."
+  },
+  "harvestShortHelp": "The harvest came in below what was sold. Agree what will be delivered, or find the rest elsewhere.",
+  "@harvestShortHelp": {
+    "description": "What to do about a short harvest."
+  },
+  "dealAtRisk": "At risk",
+  "@dealAtRisk": {
+    "description": "A deal at risk for a reason this version doesn't know."
+  },
+  "dealAtRiskHelp": "This deal is at risk. Check with them.",
+  "@dealAtRiskHelp": {
+    "description": "What to do about it."
   }
 }
