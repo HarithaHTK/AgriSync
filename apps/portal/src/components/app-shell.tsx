@@ -130,10 +130,13 @@ export function AppShell({
         </header>
         <main className="w-full">{children}</main>
       </div>
-      <AssistantWidget user={user} pageLabel={pageLabel} />
+      {/* The AI chat page is a full chat already: no floating one on top of it. */}
+      {!isChatPage(pathname) && <AssistantWidget user={user} pageLabel={pageLabel} />}
     </div>
   );
 }
+
+const isChatPage = (path: string) => /^\/[^/]+\/chat(\/|$)/.test(path);
 
 function NavLogo({ collapsed }: { collapsed: boolean }) {
   return (
@@ -193,7 +196,7 @@ function NavMenu({
 }
 
 /**
- * Quick links on the left of the top bar: Dashboard, Market and Insights (a menu of the insight pages), taken from the portal's
+ * Quick links on the left of the top bar: Dashboard, Market, Insights (a menu of the insight pages) and AI chat, taken from the portal's
  * own nav sections, so a portal without a section simply doesn't get that link. Icons only on small screens.
  */
 function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (item: NavItem) => boolean }) {
@@ -205,7 +208,8 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
   const dashboard = section("Main").find((i) => i.label === "Dashboard");
   const market = section("Marketplace")[0];
   const insights = section("Insights");
-  if (!dashboard && !market && !insights.length) return null;
+  const chat = section("Assistant")[0];
+  if (!dashboard && !market && !insights.length && !chat) return null;
 
   const onInsights = insights.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   const link = (item: NavItem, label: string) => {
@@ -258,6 +262,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
           />
         </>
       )}
+      {chat && link(chat, "AI chat")}
     </nav>
   );
 }
