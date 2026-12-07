@@ -5,6 +5,7 @@ import { Skeleton } from "primereact/skeleton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { askAssistant } from "@/lib/assistant";
+import { streamRequest } from "@/lib/sse";
 
 /** What the closed brief's badge says next to its sparkle icon. */
 const REOPEN_TEXT = "See what the AgriSync assistant thinks about this";
@@ -12,7 +13,8 @@ const REOPEN_TEXT = "See what the AgriSync assistant thinks about this";
 /**
  * An AI brief at the top of a page (dashboard, Market, Insights, Selling): a card that closes to a sparkle icon with a badge (remembered per browser
  * under `storageKey`) and opens again from it. The brief is loaded in the browser, and only while open, so it never
- * holds up the page or spends a Gemini call nobody reads. Hidden when the assistant is off or the brief fails.
+ * holds up the page or spends a Gemini call nobody reads. It streams in: parts show as soon as Gemini writes them.
+ * Hidden when the assistant is off or the brief fails before anything arrives.
  */
 export function BriefCard<T extends { date: string }>({
   title,
@@ -24,7 +26,7 @@ export function BriefCard<T extends { date: string }>({
   /** e.g. "Today's brief". */
   title: string;
   storageKey: string;
-  /** The backend endpoint, e.g. /api/assistant/brief. */
+  /** The backend endpoint, e.g. /api/assistant/brief (its streaming twin is `${path}/stream`). */
   path: string;
   /** What "Ask more" asks the assistant. */
   askQuestion: string;
@@ -33,7 +35,9 @@ export function BriefCard<T extends { date: string }>({
   // init: localStorage not read yet (render nothing, so there's no flash of the wrong state).
   const [collapsed, setCollapsed] = useState<boolean | "init">("init");
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  // The brief so far (while streaming, later fields are still empty) and whether it's finished.
   const [brief, setBrief] = useState<T | null>(null);
+  const [complete, setComplete] = useState(false);
   const [failed, setFailed] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
   const focusClose = useRef(false);
@@ -57,19 +61,30 @@ export function BriefCard<T extends { date: string }>({
     };
   }, []);
 
-  // Fetch the brief only once it's open.
+  // Fetch the brief only once it's open. Closing the card mid-stream stops reading (the backend still caches it).
   useEffect(() => {
-    if (!enabled || collapsed !== false || brief || failed) return;
-    let cancelled = false;
-    apiRequest<T>("GET", path).then((res) => {
-      if (cancelled) return;
-      if (res.ok) setBrief(res.data);
-      else setFailed(true);
+    if (!enabled || collapsed !== false || complete || failed) return;
+    const controller = new AbortController();
+    let got = false;
+    streamRequest(
+      "GET",
+      `${path}/stream`,
+      undefined,
+      ({ event, data }) => {
+        if (event !== "partial" && event !== "done") return;
+        got = true;
+        setBrief(data as T);
+        if (event === "done") setComplete(true);
+      },
+      controller.signal,
+    ).then((res) => {
+      if (controller.signal.aborted) return;
+      // Keep what arrived if the stream broke part way; hide the card if nothing did.
+      if (!res.ok && !got) setFailed(true);
+      else setComplete(true);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, collapsed, brief, failed, path]);
+    return () => controller.abort();
+  }, [enabled, collapsed, complete, failed, path]);
 
   // After opening from the icon, put keyboard focus on the close button.
   useEffect(() => {
@@ -109,13 +124,13 @@ export function BriefCard<T extends { date: string }>({
   }
 
   return (
-    <section ref={cardRef} className="daily-brief mb-4" aria-label={title} aria-busy={!brief}>
+    <section ref={cardRef} className="daily-brief mb-4" aria-label={title} aria-busy={!complete}>
       <header className="flex align-items-center gap-2 mb-2">
         <i className="pi pi-sparkles daily-brief-mark" aria-hidden />
         <span className="font-semibold">{title}</span>
         {brief && <small className="text-color-secondary">· {brief.date}</small>}
         <div className="ml-auto flex align-items-center gap-1">
-          {brief && <Button type="button" label="Ask more" icon="pi pi-comments" text size="small" onClick={() => askAssistant(askQuestion)} />}
+          {complete && brief && <Button type="button" label="Ask more" icon="pi pi-comments" text size="small" onClick={() => askAssistant(askQuestion)} />}
           <Button
             type="button"
             icon="pi pi-times"
@@ -132,7 +147,7 @@ export function BriefCard<T extends { date: string }>({
         </div>
       </header>
 
-      {brief ? (
+      {brief && hasHeadline(brief) ? (
         render(brief)
       ) : (
         <div className="flex flex-column gap-2">
@@ -157,4 +172,9 @@ export function BriefItem({ icon, label, children }: { icon: string; label: stri
       </div>
     </div>
   );
+}
+
+/** A streamed brief is shown once its headline has started; before that, the skeleton stays. */
+function hasHeadline(brief: object): boolean {
+  return Boolean((brief as { headline?: unknown }).headline);
 }
