@@ -6,8 +6,11 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { askAssistant } from "@/lib/assistant";
 
+/** What the closed brief's speech bubble says next to its sparkle icon. */
+const REOPEN_TEXT = "See what the AgriSync assistant thinks about this";
+
 /**
- * An AI brief at the top of a page (dashboard, Market): a card that closes to a sparkle icon (remembered per browser
+ * An AI brief at the top of a page (dashboard, Market, Insights, Selling): a card that closes to a sparkle icon with a speech bubble (remembered per browser
  * under `storageKey`) and opens again from it. The brief is loaded in the browser, and only while open, so it never
  * holds up the page or spends a Gemini call nobody reads. Hidden when the assistant is off or the brief fails.
  */
@@ -89,16 +92,20 @@ export function BriefCard<T extends { date: string }>({
     return (
       <button
         type="button"
-        className="daily-brief-pill mb-4"
+        className="daily-brief-reopen mb-4"
         onClick={() => {
           focusClose.current = true;
           setAndRemember(false);
         }}
-        aria-label={`Show ${title.toLowerCase()}`}
         aria-expanded={false}
         title={`Show ${title.toLowerCase()}`}
       >
-        <i className="pi pi-sparkles" aria-hidden />
+        <span className="daily-brief-pill" aria-hidden>
+          <i className="pi pi-sparkles" />
+        </span>
+        <span className="daily-brief-bubble">
+          <span className="daily-brief-bubble-text">{REOPEN_TEXT}</span>
+        </span>
       </button>
     );
   }
