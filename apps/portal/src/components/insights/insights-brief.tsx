@@ -9,6 +9,7 @@ const TABS: Record<InsightsTab, { title: string; ask: string }> = {
   stocks: { title: "Stock brief", ask: "Tell me more about my stock brief. What should I deal with first?" },
   market: { title: "Market insights brief", ask: "Tell me more about the market insights brief. What should I act on first?" },
   weather: { title: "Weather brief", ask: "Tell me more about my weather brief. How should I prepare?" },
+  produce: { title: "Produce brief", ask: "Tell me more about my produce brief. How can I sell more of my coming harvest?" },
 };
 
 /** Icons per section key (the backend fixes each tab's sections and their labels). */
@@ -25,6 +26,9 @@ const ICONS: Record<string, string> = {
   now: "pi pi-sun",
   forecast: "pi pi-cloud",
   floods: "pi pi-exclamation-circle",
+  pipeline: "pi pi-sun",
+  sold: "pi pi-tag",
+  results: "pi pi-chart-pie",
 };
 
 /**

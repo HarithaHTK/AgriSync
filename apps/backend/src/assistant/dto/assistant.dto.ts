@@ -69,6 +69,10 @@ export class AssistantGreetingRequestDto {
 @ApiSchema({ name: "AssistantStatus" })
 export class AssistantStatusDto {
   @ApiProperty({ description: "False when the server has no Gemini configuration: the portal hides the assistant." }) enabled: boolean;
+  @ApiProperty({
+    description: "Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.",
+  })
+  briefs: boolean;
 }
 
 @ApiSchema({ name: "AssistantChatResponse" })
@@ -90,6 +94,10 @@ export class DailyBriefDto {
   @ApiProperty() market: string;
   @ApiProperty() business: string;
   @ApiProperty() stocks: string;
+  @ApiPropertyOptional({ description: "Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at risk)." })
+  produce?: string;
+  @ApiPropertyOptional({ description: "1–2 sentences on the weather at the user's saved places: rain, heat or floods ahead." })
+  weather?: string;
 }
 
 @ApiSchema({ name: "MarketBrief", description: "A detailed AI brief for the Market page: demand, supply, prices and what to do." })
@@ -105,7 +113,8 @@ export class MarketBriefDto {
 }
 
 /** The Insights tabs that have a brief, in menu order. */
-export const INSIGHTS_BRIEF_TABS = ["business", "stocks", "market", "weather"] as const;
+/** Insights tabs with a brief. "produce" is for suppliers only. */
+export const INSIGHTS_BRIEF_TABS = ["business", "stocks", "market", "weather", "produce"] as const;
 export type InsightsBriefTab = (typeof INSIGHTS_BRIEF_TABS)[number];
 
 @ApiSchema({ name: "InsightsBriefSection" })

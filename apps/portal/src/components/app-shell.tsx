@@ -10,7 +10,8 @@ import { OverlayPanel } from "primereact/overlaypanel";
 import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AssistantWidget } from "@/components/assistant/assistant-widget";
-import { resetAssistant } from "@/lib/assistant";
+import { apiRequest } from "@/lib/api";
+import { briefsChanged, resetAssistant } from "@/lib/assistant";
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { fullName, ROLE_LABELS, type User } from "@/lib/types";
@@ -263,7 +264,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
 
 /**
  * Avatar (green ring) opening the profile panel from the design: user header with role badge,
- * Profile and Locations links, Dark Mode switch, and Logout.
+ * Profile and Locations links, the AI briefs switch (saved on the account), Dark Mode switch, and Logout.
  */
 function UserMenu({ user }: { user: User }) {
   const router = useRouter();
@@ -271,6 +272,22 @@ function UserMenu({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useTheme();
+  const [aiBriefs, setAiBriefs] = useState(user.aiBriefs);
+  const [savingBriefs, setSavingBriefs] = useState(false);
+
+  // Flips at once; flips back if saving fails.
+  async function toggleBriefs(on: boolean) {
+    setAiBriefs(on);
+    setSavingBriefs(true);
+    const res = await apiRequest("PATCH", "/api/auth/me", { aiBriefs: on });
+    setSavingBriefs(false);
+    if (!res.ok) {
+      setAiBriefs(!on);
+      return;
+    }
+    briefsChanged(on);
+    router.refresh();
+  }
 
   async function signOut() {
     setBusy(true);
@@ -343,6 +360,21 @@ function UserMenu({ user }: { user: User }) {
             <span className="flex-1">MCP server</span>
             <i className="pi pi-angle-right text-color-secondary" aria-hidden />
           </Link>
+        )}
+
+        {user.role !== "ADMIN" && (
+          <div className="app-user-panel-row flex align-items-center gap-3">
+            <i className="pi pi-sparkles text-color-secondary" aria-hidden />
+            <label htmlFor="ai-briefs" className="flex-1 cursor-pointer">
+              AI briefs
+            </label>
+            <InputSwitch
+              inputId="ai-briefs"
+              checked={aiBriefs}
+              disabled={savingBriefs}
+              onChange={(e) => void toggleBriefs(Boolean(e.value))}
+            />
+          </div>
         )}
 
         <div className="app-user-panel-row flex align-items-center gap-3">

@@ -24,8 +24,10 @@ const PAGES: Page[] = [
     title: "Dashboard",
     description:
       "The home dashboard: a daily brief, then charts for business finance (money in stock, revenue, profit), stocks " +
-      "(lots, waste, shelf life) and the market (supply vs demand per product).",
-    tools: ["get_business_finance", "get_stock_insights", "get_market_insights"],
+      "(lots, waste, shelf life) and the market (supply vs demand per product). Suppliers see the market first, then " +
+      "their produce (crops growing, sold ahead, harvest outlook), then business and stocks. The daily brief also covers " +
+      "the weather and flood warnings at the user's saved places.",
+    tools: ["get_business_finance", "get_stock_insights", "get_market_insights", "list_my_produce_plans", "get_weather", "get_flood_warnings"],
   },
   {
     pattern: /^insights\/business$/,
@@ -44,6 +46,15 @@ const PAGES: Page[] = [
     title: "Market insights",
     description: "Market-wide supply and demand per product, price ranges, status (short / covered) and an 8-week outlook. An AI brief at the top sums it up.",
     tools: ["get_market_insights"],
+  },
+  {
+    pattern: /^insights\/produce$/,
+    title: "Produce insights",
+    description:
+      "Suppliers only: their produce plans at a glance: per product what's growing, sold ahead (committed), " +
+      "uncommitted, on the market, harvested and the yield, failed or at risk, plans per status, and an 8-week harvest " +
+      "outlook. An AI brief at the top sums it up.",
+    tools: ["list_my_produce_plans", "get_weather", "get_flood_warnings"],
   },
   {
     pattern: /^insights\/weather$/,

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsOptional,
@@ -158,6 +159,9 @@ export class UserDto {
   @ApiProperty({ enum: ROLES, enumName: "Role", example: "BUYER" })
   role: RoleName;
 
+  @ApiProperty({ example: true, description: "Whether the portal shows this user AI briefs. True unless they turned them off." })
+  aiBriefs: boolean;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
 }
@@ -210,6 +214,11 @@ export class UpdateProfileDto {
   @MaxLength(254)
   @IsEmail({}, { message: "Enter a valid email address." })
   email?: string;
+
+  @ApiPropertyOptional({ example: false, description: "Show AI briefs (dashboard, Market, Insights, Selling) in the portal." })
+  @IsOptional()
+  @IsBoolean({ message: "AI briefs must be true or false." })
+  aiBriefs?: boolean;
 
   @ApiPropertyOptional({ description: "Your current password. Required when changing your email." })
   @IsOptional()

@@ -18,6 +18,10 @@ export interface DailyBrief {
   market: string;
   business: string;
   stocks: string;
+  /** Suppliers only. */
+  produce?: string;
+  /** The weather and flood warnings at the user's saved places. */
+  weather?: string;
 }
 
 /** The Market page's brief: demand, supply, prices, what to do and a risk to watch. */
@@ -32,8 +36,8 @@ export interface MarketBrief {
   watch: string;
 }
 
-/** The Insights tabs that have a brief. */
-export type InsightsTab = "business" | "stocks" | "market" | "weather";
+/** The Insights tabs that have a brief ("produce" is suppliers only). */
+export type InsightsTab = "business" | "stocks" | "market" | "weather" | "produce";
 
 /** An Insights tab's brief: three sections (fixed per tab), what to do and a risk to watch. */
 export interface InsightsBrief {
@@ -68,6 +72,7 @@ const CHAT_KEY = "agrisync.assistant.chat";
 const GREETED_KEY = "agrisync.assistant.greeted";
 const HI_KEY = "agrisync.assistant.hiDismissed";
 const ASK_EVENT = "agrisync:assistant-ask";
+const BRIEFS_EVENT = "agrisync:assistant-briefs";
 
 function read<T>(key: string): T | null {
   try {
@@ -121,6 +126,17 @@ export function onAskAssistant(handler: (question: string) => void): () => void 
   return () => window.removeEventListener(ASK_EVENT, listener);
 }
 
+/** Tells brief cards on the open page that the user turned AI briefs on or off (saved on their account). */
+export function briefsChanged(on: boolean) {
+  window.dispatchEvent(new CustomEvent<boolean>(BRIEFS_EVENT, { detail: on }));
+}
+
+export function onBriefsChanged(handler: (on: boolean) => void): () => void {
+  const listener = (e: Event) => handler((e as CustomEvent<boolean>).detail);
+  window.addEventListener(BRIEFS_EVENT, listener);
+  return () => window.removeEventListener(BRIEFS_EVENT, listener);
+}
+
 /** Starter questions that fit the page the user has open. */
 export function suggestionsFor(path: string): string[] {
   const sub = path.split("/").slice(2).join("/");
@@ -134,6 +150,8 @@ export function suggestionsFor(path: string): string[] {
     return ["How is my profit looking?", "Where am I losing money?", "Summarise my open orders"];
   if (sub.startsWith("insights/stocks"))
     return ["What's expiring soon?", "Which products waste the most?", "How much stock do I have?"];
+  if (sub.startsWith("insights/produce"))
+    return ["What's coming to harvest soon?", "How much of my harvest is still unsold?", "Which crops are at risk?"];
   if (sub.startsWith("insights/weather") || sub === "locations")
     return ["Will it rain at my places this week?", "Any flood warnings near me?"];
   if (sub === "") return ["Give me today's highlights", "What should I focus on today?", "What can you help with?"];

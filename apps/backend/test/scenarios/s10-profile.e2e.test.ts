@@ -1,5 +1,5 @@
 /**
- * S10 – Profile: a user edits their own name, email and password; role can't be changed.
+ * S10 – Profile: a user edits their own name, email and password, and turns AI briefs on or off; role can't be changed.
  * Uses freshly registered accounts so demo users are never modified.
  */
 import assert from "node:assert/strict";
@@ -53,5 +53,22 @@ describe("S10 profile", () => {
     const fresh = new Session(s.email);
     assert.equal((await fresh.raw("POST", "/auth/login", { email: s.email, password: PW })).status, 401);
     assert.ok((await fresh.raw("POST", "/auth/login", { email: s.email, password: next })).ok);
+  });
+
+  it("S10.5 a user turns AI briefs off and on again", async () => {
+    const s = await register("p5");
+    assert.equal((await s.get("/auth/me")).user.aiBriefs, true, "on by default");
+    const enabled = (await s.get<{ enabled: boolean }>("/assistant/status")).enabled;
+    assert.equal((await s.get<{ briefs: boolean }>("/assistant/status")).briefs, enabled);
+
+    assert.equal((await s.raw("PATCH", "/auth/me", { aiBriefs: "x" })).status, 400);
+    assert.equal((await s.patch("/auth/me", { aiBriefs: false })).aiBriefs, false);
+    assert.equal((await s.get("/auth/me")).user.aiBriefs, false);
+    assert.equal((await s.get<{ briefs: boolean }>("/assistant/status")).briefs, false);
+    // Other profile edits leave the choice alone.
+    assert.equal((await s.patch("/auth/me", { firstName: "Sam" })).aiBriefs, false);
+
+    assert.equal((await s.patch("/auth/me", { aiBriefs: true })).aiBriefs, true);
+    assert.equal((await s.get<{ briefs: boolean }>("/assistant/status")).briefs, enabled);
   });
 });

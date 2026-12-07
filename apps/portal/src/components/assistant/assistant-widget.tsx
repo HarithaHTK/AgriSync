@@ -19,13 +19,15 @@ import {
   wasGreeted,
   wasHiDismissed,
 } from "@/lib/assistant";
+import { streamRequest } from "@/lib/sse";
 import type { User } from "@/lib/types";
 import { MarkdownLite } from "./markdown-lite";
 import { SpeechTail } from "./speech-tail";
 
 /**
  * The AgriSync assistant (Gemini): a floating button on every signed-in page that opens a chat panel. It knows which
- * page is open (the path goes with each message) and reads the user's own insights to answer. After signing in it
+ * page is open (the path goes with each message) and reads the user's own insights to answer. Replies stream in as
+ * they're written. After signing in it
  * greets the user once and offers help. While the chat is closed, a "Hi" speech bubble by the button says it's there
  * (until closed, for this tab's sign-in). Renders nothing when the backend has no Gemini configuration.
  */
@@ -36,6 +38,10 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // The reply being streamed (null until its first words arrive), and whether the assistant is reading data.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The "Hi" bubble by the button: hidden until we know it wasn't closed (no flash on reload).
   const [hiDismissed, setHiDismissed] = useState(true);
@@ -78,7 +84,10 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
   // Keep the newest message in view.
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, busy, open]);
+  }, [messages, busy, open, draft]);
+
+  // Stop a reply that's still streaming when the widget goes away (e.g. signing out).
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -93,21 +102,43 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
       update(history);
       setInput("");
       setBusy(true);
+      setChecking(false);
+      const controller = new AbortController();
+      abortRef.current = controller;
       // Gemini conversations start with the user: leave out a leading greeting.
       const recent = history.slice(-MAX_MESSAGES);
       const firstUser = recent.findIndex((m) => m.role === "user");
-      const res = await apiRequest<AssistantChatResponse>("POST", "/api/assistant/chat", {
-        messages: recent.slice(firstUser),
-        path: state.current.pathname,
-      });
+      let streamed = "";
+      let reply: string | null = null;
+      const res = await streamRequest(
+        "POST",
+        "/api/assistant/chat/stream",
+        { messages: recent.slice(firstUser), path: state.current.pathname },
+        ({ event, data }) => {
+          if (event === "delta") {
+            streamed += (data as { text: string }).text;
+            setDraft(streamed);
+          } else if (event === "tool") setChecking(true);
+          else if (event === "done") reply = (data as AssistantChatResponse).reply;
+        },
+        controller.signal,
+      );
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
-      if (res.ok) {
-        update([...history, { role: "model", text: res.data.reply }]);
+      setDraft(null);
+      setChecking(false);
+      // Stopped on purpose (new conversation, or the widget closed): nothing to keep.
+      if (controller.signal.aborted) return;
+      const answer = reply ?? streamed.trim();
+      if (answer) {
+        // A reply cut off part way is kept, with the error under it.
+        update([...history, { role: "model", text: answer }]);
+        if (!res.ok) setError(res.errors.join(" "));
       } else {
         // Take the question back so it can be sent again.
         update(history.slice(0, -1));
         setInput(question);
-        setError(res.errors.join(" "));
+        setError(res.ok ? "The assistant didn't answer. Please try again." : res.errors.join(" "));
       }
     },
     [update],
@@ -160,8 +191,9 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
               severity="secondary"
               aria-label="New conversation"
               title="New conversation"
-              disabled={busy || messages.length === 0}
+              disabled={messages.length === 0}
               onClick={() => {
+                abortRef.current?.abort();
                 update([]);
                 setError(null);
               }}
@@ -189,11 +221,17 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
                 {m.role === "user" ? m.text : <MarkdownLite text={m.text} />}
               </div>
             ))}
-            {busy && (
-              <div className="assistant-bubble assistant-bubble-model assistant-typing" aria-label="Thinking">
+            {draft !== null && (
+              <div className="assistant-bubble assistant-bubble-model">
+                <MarkdownLite text={draft} />
+              </div>
+            )}
+            {busy && draft === null && (
+              <div className="assistant-bubble assistant-bubble-model assistant-typing" aria-label={checking ? "Checking your data" : "Thinking"}>
                 <span />
                 <span />
                 <span />
+                {checking && <small className="assistant-typing-label">Checking your data…</small>}
               </div>
             )}
             {suggestions.length > 0 && !busy && (

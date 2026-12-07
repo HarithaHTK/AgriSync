@@ -36,6 +36,8 @@ model User {
   lastName           String              @map("last_name")
   passwordHash       String              @map("password_hash")
   role               Role
+  /// Whether the portal shows this user AI briefs (dashboard, Market, Insights, Selling). They switch it in the profile menu.
+  aiBriefs           Boolean             @default(true) @map("ai_briefs")
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions           Session[]
