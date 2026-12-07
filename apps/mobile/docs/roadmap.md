@@ -55,7 +55,7 @@ The first version worth putting in a farmer's hands.
 - [x] **2.5 Requests received.** `feat/mobile-requests-received`
   Accept and reject for both kinds of request.
   *Done when:* a request someone else already handled shows the server's message and refreshes.
-- [ ] **2.6 My stocks.** `feat/mobile-my-stocks`
+- [x] **2.6 My stocks.** `feat/mobile-my-stocks`
   Lots, inspect, sell from a lot, discard. Find a lot by typing its code.
 - [ ] **2.7 Orders.** `feat/mobile-orders`
   List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.

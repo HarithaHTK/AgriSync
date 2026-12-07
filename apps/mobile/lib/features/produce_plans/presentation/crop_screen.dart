@@ -157,6 +157,15 @@ class _Crop extends StatelessWidget {
               style: AppText.body.copyWith(color: context.colors.textMuted),
             ),
           ),
+        if (plan.lot case final lot?)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => unawaited(context.push('/stocks/${lot.id}')),
+              child: Text(l10n.openStock),
+            ),
+          ),
       ],
     );
   }

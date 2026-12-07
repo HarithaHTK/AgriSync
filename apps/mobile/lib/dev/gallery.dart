@@ -221,6 +221,7 @@ class _SampleFormState extends State<_SampleForm> {
   var _audience = marketRoles.toSet();
   final _quantity = TextEditingController(text: '80');
   final _price = TextEditingController();
+  final _temperature = TextEditingController();
   DateTime? _day = DateTime(2026, 12, 10);
   List<String> _errors = const [];
 
@@ -228,6 +229,7 @@ class _SampleFormState extends State<_SampleForm> {
   void dispose() {
     _quantity.dispose();
     _price.dispose();
+    _temperature.dispose();
     super.dispose();
   }
 
@@ -267,6 +269,13 @@ class _SampleFormState extends State<_SampleForm> {
           controller: _price,
           unit: 'Rs. per kg',
           textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: Space.lg),
+        NumberField.reading(
+          label: 'Temperature',
+          controller: _temperature,
+          unit: '°C',
+          signed: true,
         ),
         const SizedBox(height: Space.lg),
         DateField(
