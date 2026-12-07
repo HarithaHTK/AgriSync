@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   ApiBadRequestResponse,
@@ -19,11 +19,18 @@ import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreatedMcpTokenDto, CreateMcpTokenDto, McpAccessDto, McpInfoDto } from "./dto/mcp.dto.js";
+import { AiDataAccessDto, CreatedMcpTokenDto, CreateMcpTokenDto, McpAccessDto, McpInfoDto, UpdateAiDataAccessDto } from "./dto/mcp.dto.js";
+import { sourcesFor } from "../insights-tools/data-sources.js";
+import { PrismaService } from "../prisma/prisma.service.js";
 import { McpAuthGuard, type McpRequest } from "./mcp-auth.guard.js";
 import { MCP_TOOLS, McpServerFactory } from "./mcp-server.factory.js";
 import { McpTokensService } from "./mcp-tokens.service.js";
 import { MCP_SCOPE, mcpResourceUrl } from "./oauth/oauth-utils.js";
+
+/** The account-wide data switches for a role's tabs. */
+const accessOf = (role: User["role"], disabled: string[]): AiDataAccessDto => ({
+  sources: sourcesFor(role).map(({ key, label, description, tools }) => ({ key, label, description, tools, enabled: !disabled.includes(key) })),
+});
 
 /**
  * The MCP endpoint itself (Streamable HTTP, stateless): each POST is one JSON-RPC message from the user's AI tool,
@@ -88,7 +95,33 @@ export class McpAccessController {
   constructor(
     private readonly tokens: McpTokensService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly prisma: PrismaService,
   ) {}
+
+  @Get("data-access")
+  @ApiOperation({
+    summary: "Which data any AI may read",
+    description:
+      "The account-wide switches: a tab turned off here can't be read by AI tools connected over MCP, the assistant, " +
+      "AI chat or AI briefs, whatever a chat's own settings say.",
+  })
+  @ApiOkResponse({ type: AiDataAccessDto })
+  dataAccess(@CurrentUser() user: User): AiDataAccessDto {
+    return accessOf(user.role, user.aiDisabledSources);
+  }
+
+  @Put("data-access")
+  @ApiOperation({ summary: "Choose which data any AI may read", description: "Applies at once to every AI, including tools already connected." })
+  @ApiOkResponse({ type: AiDataAccessDto })
+  @ApiBadRequestResponse({ description: "Unknown data tabs." })
+  async setDataAccess(@CurrentUser() user: User, @Body() dto: UpdateAiDataAccessDto): Promise<AiDataAccessDto> {
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { aiDisabledSources: [...new Set(dto.disabledSources)] },
+      select: { aiDisabledSources: true },
+    });
+    return accessOf(user.role, updated.aiDisabledSources);
+  }
 
   @Get("info")
   @ApiOperation({ summary: "MCP server URL and tools", description: "What to give your AI tool, and what it can read." })

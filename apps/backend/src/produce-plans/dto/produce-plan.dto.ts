@@ -151,3 +151,57 @@ export class ProducePlanDto {
   @ApiProperty({ format: "date-time" }) createdAt: string;
   @ApiProperty({ format: "date-time" }) updatedAt: string;
 }
+
+@ApiSchema({ name: "ProduceProductInsight", description: "One product's produce plans at a glance, in its unit." })
+export class ProduceProductInsightDto {
+  @ApiProperty({ example: "Tomatoes" }) product: string;
+  @ApiProperty({ example: "kg" }) unit: string;
+  @ApiProperty({ description: "Plans for this product, in any status." }) plans: number;
+  @ApiProperty({ description: "Plans still to harvest (planned, planted or growing)." }) growing: number;
+  @ApiProperty() harvested: number;
+  @ApiProperty() failed: number;
+  @ApiProperty({ description: "Plans whose deals are at risk (failed, or harvested short of what was committed)." }) atRisk: number;
+  @ApiProperty({ description: "Expected quantity of the plans still to harvest." }) expected: number;
+  @ApiProperty({ description: "Of that, what buyers and sellers already committed to." }) committed: number;
+  @ApiProperty({ description: "Expected but not yet committed to anyone." }) uncommitted: number;
+  @ApiProperty({ description: "Still available on your open market posts made from these plans." }) onMarket: number;
+  @ApiProperty({ description: "Quantity harvested so far." }) harvestedQuantity: number;
+  @ApiProperty({ type: Number, nullable: true, description: "Harvested as a % of what those plans expected; null before any harvest." })
+  yieldPct: number | null;
+  @ApiProperty({ format: "date", type: String, nullable: true, description: "Earliest harvest start among plans still to harvest." })
+  nextHarvest: string | null;
+}
+
+@ApiSchema({ name: "ProduceOutlookItem" })
+export class ProduceOutlookItemDto {
+  @ApiProperty() product: string;
+  @ApiProperty() unit: string;
+  @ApiProperty({ description: "Expected quantity whose harvest starts this week." }) expected: number;
+  @ApiProperty({ description: "Of that, what's committed." }) committed: number;
+}
+
+@ApiSchema({ name: "ProduceOutlookWeek" })
+export class ProduceOutlookWeekDto {
+  @ApiProperty({ format: "date", description: "First day of the week (weeks start today, Sri Lanka time)." }) weekStart: string;
+  @ApiProperty({ type: [ProduceOutlookItemDto] }) items: ProduceOutlookItemDto[];
+}
+
+@ApiSchema({ name: "ProduceStatusCounts", description: "How many of your plans are in each status." })
+export class ProduceStatusCountsDto {
+  @ApiProperty() PLANNED: number;
+  @ApiProperty() PLANTED: number;
+  @ApiProperty() GROWING: number;
+  @ApiProperty() HARVESTED: number;
+  @ApiProperty() FAILED: number;
+}
+
+@ApiSchema({ name: "ProduceInsights", description: "A supplier's produce at a glance, worked out from their produce plans." })
+export class ProduceInsightsDto {
+  @ApiProperty({ type: [ProduceProductInsightDto], description: "Per product and unit, most expected first." }) products: ProduceProductInsightDto[];
+  @ApiProperty({ type: ProduceStatusCountsDto }) statuses: ProduceStatusCountsDto;
+  @ApiProperty({
+    type: [ProduceOutlookWeekDto],
+    description: "The next 8 weeks: what comes to harvest each week. A crop still growing past its harvest start counts in the first week.",
+  })
+  outlook: ProduceOutlookWeekDto[];
+}
