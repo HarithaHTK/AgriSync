@@ -6,7 +6,7 @@ import type { AppConfig } from "../config/configuration.js";
 import type { AssistantChat, AssistantChatMessage, User } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AssistantService } from "./assistant.service.js";
-import { allowedTools, sourcesFor } from "./chat-data-sources.js";
+import { allowedTools, isToolBlocked, sourcesFor } from "../insights-tools/data-sources.js";
 import {
   type AssistantChatDto,
   type AssistantChatListDto,
@@ -77,7 +77,14 @@ export class AssistantChatsService {
       this.prisma.assistantChat.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } }),
       this.tokenLimit(),
     ]);
-    const dataSources = sourcesFor(user.role).map(({ key, label, description, tools }) => ({ key, label, description, tools }));
+    // blocked: turned off for every AI on the MCP server page, which a chat's own setting can't override.
+    const dataSources = sourcesFor(user.role).map(({ key, label, description, tools }) => ({
+      key,
+      label,
+      description,
+      tools,
+      blocked: user.aiDisabledSources.includes(key),
+    }));
     return { chats: chats.map((c) => this.summary(c, limit)), maxChats: MAX_CHATS, tokenLimit: limit, dataSources };
   }
 
@@ -155,8 +162,12 @@ export class AssistantChatsService {
 
       let turn: Awaited<ReturnType<AssistantService["chatSessionTurn"]>>;
       try {
-        const off = sourcesFor(user.role).filter((s) => chat.disabledSources.includes(s.key)).map((s) => s.label);
-        turn = await this.assistant.chatSessionTurn(user, contents, sink, { tools: allowedTools(user.role, chat.disabledSources), off });
+        // Tabs off for this chat (the account-wide ones are covered by the assistant's own instruction and tool list).
+        const off = sourcesFor(user.role)
+          .filter((s) => chat.disabledSources.includes(s.key) && !user.aiDisabledSources.includes(s.key))
+          .map((s) => s.label);
+        const tools = allowedTools(user.role, chat.disabledSources).filter((t) => !isToolBlocked(user, t));
+        turn = await this.assistant.chatSessionTurn(user, contents, sink, { tools, off });
       } catch (e) {
         // No answer: take the question back so the chat doesn't keep an unanswered turn (the client offers it again).
         await this.prisma.assistantChatMessage.delete({ where: { id: asked.id } }).catch(() => {});

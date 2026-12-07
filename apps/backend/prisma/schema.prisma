@@ -38,6 +38,9 @@ model User {
   role               Role
   /// Whether the portal shows this user AI briefs (dashboard, Market, Insights, Selling). They switch it in the profile menu.
   aiBriefs           Boolean             @default(true) @map("ai_briefs")
+  /// Data tabs no AI may read for this user (keys from insights-tools/data-sources.ts): set on the MCP server page.
+  /// Enforced for the MCP server, the assistant, AI chat and briefs, above each chat's own settings.
+  aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions           Session[]

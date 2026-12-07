@@ -4068,6 +4068,57 @@ paths:
       summary: Not used (stateless MCP server)
       tags:
         - mcp
+  /api/mcp/data-access:
+    get:
+      description: >-
+        The account-wide switches: a tab turned off here can't be read by AI tools connected over
+        MCP, the assistant, AI chat or AI briefs, whatever a chat's own settings say.
+      operationId: dataAccess
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Which data any AI may read
+      tags:
+        - mcp
+    put:
+      description: Applies at once to every AI, including tools already connected.
+      operationId: setDataAccess
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAiDataAccessRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '400':
+          description: Unknown data tabs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Choose which data any AI may read
+      tags:
+        - mcp
   /api/mcp/info:
     get:
       description: What to give your AI tool, and what it can read.
@@ -11463,6 +11514,71 @@ components:
         - fetchedAt
         - points
         - alerts
+    AssistantChatDataSourceKey:
+      type: string
+      enum:
+        - market
+        - business
+        - stocks
+        - weather
+        - produce
+        - offers
+        - orders
+        - requests
+    AiDataSourceAccess:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        label:
+          type: string
+          example: Market
+        description:
+          type: string
+          example: Market-wide supply and demand, open demand posts and offers for sale.
+        tools:
+          example:
+            - get_market_insights
+          description: The insights (MCP) tools that read this tab's data.
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+          description: 'False: no AI (connected AI tools, the assistant, AI chat, briefs) may read this tab.'
+      description: A data tab and whether any AI may read it.
+      required:
+        - key
+        - label
+        - description
+        - tools
+        - enabled
+    AiDataAccess:
+      type: object
+      properties:
+        sources:
+          description: The tabs this user's role has, in menu order.
+          type: array
+          items:
+            $ref: '#/components/schemas/AiDataSourceAccess'
+      description: >-
+        Which data tabs any AI may read for this user: the account-wide switches on the MCP server
+        page.
+      required:
+        - sources
+    UpdateAiDataAccessRequest:
+      type: object
+      properties:
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: 'The tabs no AI may read. Empty: all of them may be read.'
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+      required:
+        - disabledSources
     McpTool:
       type: object
       properties:
@@ -11962,20 +12078,6 @@ components:
         - sections
         - actions
         - watch
-    AssistantChatDataSourceKey:
-      type: string
-      enum:
-        - market
-        - business
-        - stocks
-        - weather
-        - produce
-        - offers
-        - orders
-        - requests
-      description: >-
-        Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it may
-        read all of them.
     AssistantChatSummary:
       type: object
       properties:
@@ -12039,12 +12141,18 @@ components:
           type: array
           items:
             type: string
+        blocked:
+          type: boolean
+          description: >-
+            True when the user turned this tab off for every AI on the MCP server page: no chat can
+            read it, whatever its own setting.
       description: A portal tab whose data an AI chat can be allowed to read.
       required:
         - key
         - label
         - description
         - tools
+        - blocked
     AssistantChatList:
       type: object
       properties:

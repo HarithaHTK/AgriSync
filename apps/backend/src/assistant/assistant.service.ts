@@ -12,6 +12,7 @@ import {
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
+import { accountOff, isToolBlocked } from "../insights-tools/data-sources.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
 import type {
   AssistantMessageDto,
@@ -664,7 +665,8 @@ export class AssistantService {
   /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
   private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
     this.gemini.assertEnabled();
-    const key = `${kind}:${user.id}`;
+    // The account-wide data switches are part of the key: changing them never serves a brief built from data now off.
+    const key = `${kind}:${user.id}:${[...user.aiDisabledSources].sort().join(",")}`;
     const day = dayKey();
     const cached = this.briefs.get(key);
     if (cached && cached.day === day && Date.now() - cached.at < this.briefTtlMs) return cached.data as T;
@@ -752,10 +754,11 @@ export class AssistantService {
     });
   }
 
-  /** Tools the user's AI may call: none for admins, who have no trading data. */
+  /** Tools the user's AI may call: none for admins, who have no trading data, and none of the tabs the user turned
+   * off for every AI on the MCP server page. */
   private declarations(user: User): FunctionDeclaration[] {
     if (user.role === "ADMIN") return [];
-    return INSIGHTS_TOOLS.map((t) => {
+    return INSIGHTS_TOOLS.filter((t) => !isToolBlocked(user, t.name)).map((t) => {
       const parameters = toolJsonSchema(t.name);
       return { name: t.name, description: t.description, ...(parameters ? { parametersJsonSchema: parameters } : {}) };
     });
@@ -777,6 +780,13 @@ export class AssistantService {
         : "Use the tools to read the user's own live data before answering questions about it; never invent numbers. " +
           "The tools are read-only: you can't change anything, so tell the user where in the portal to do it instead. " +
           `Weather and flood tools take a view: ${VIEW_HELP}`,
+      ...(accountOff(user).length
+        ? [
+            `The user turned off AI access to their ${accountOff(user).map((s) => s.label).join(", ")} data for every AI, in ` +
+              "the MCP server settings (avatar menu → MCP server). If they ask about it, say so and that only they can turn it " +
+              "back on there; don't guess their numbers.",
+          ]
+        : []),
       "Money is in Sri Lankan rupees (LKR); quantities are in each product's unit.",
       "Be concise and practical: short paragraphs or bullet lists, light markdown (bold, bullets) only. " +
         "If a tool says data isn't available, explain that plainly.",

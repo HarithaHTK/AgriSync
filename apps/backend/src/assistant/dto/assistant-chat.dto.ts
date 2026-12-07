@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { ArrayMaxSize, IsArray, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
-import { CHAT_DATA_SOURCE_KEYS } from "../chat-data-sources.js";
+import { DATA_SOURCE_KEYS } from "../../insights-tools/data-sources.js";
 import { MAX_MESSAGE_CHARS } from "./assistant.dto.js";
 
 /** Most saved AI chats a user may have. Starting another needs one deleted first. */
@@ -12,15 +12,15 @@ export const CHAT_ROLES = ["user", "model"] as const;
 
 const DISABLED_PROP = {
   isArray: true,
-  enum: CHAT_DATA_SOURCE_KEYS,
+  enum: DATA_SOURCE_KEYS,
   enumName: "AssistantChatDataSourceKey",
   example: ["business"],
   description: "Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it may read all of them.",
 };
 const IsDisabledSources = (): PropertyDecorator => (target, key) => {
   // Applied bottom-up: list → size → each a known key.
-  IsIn(CHAT_DATA_SOURCE_KEYS, { each: true, message: `Data tabs must be among: ${CHAT_DATA_SOURCE_KEYS.join(", ")}.` })(target, key);
-  ArrayMaxSize(CHAT_DATA_SOURCE_KEYS.length, { message: "Too many data tabs." })(target, key);
+  IsIn(DATA_SOURCE_KEYS, { each: true, message: `Data tabs must be among: ${DATA_SOURCE_KEYS.join(", ")}.` })(target, key);
+  ArrayMaxSize(DATA_SOURCE_KEYS.length, { message: "Too many data tabs." })(target, key);
   IsArray({ message: "Data tabs must be a list." })(target, key);
 };
 
@@ -92,11 +92,13 @@ export class AssistantChatDto extends AssistantChatSummaryDto {
 
 @ApiSchema({ name: "AssistantChatDataSource", description: "A portal tab whose data an AI chat can be allowed to read." })
 export class AssistantChatDataSourceDto {
-  @ApiProperty({ enum: CHAT_DATA_SOURCE_KEYS, enumName: "AssistantChatDataSourceKey" }) key: string;
+  @ApiProperty({ enum: DATA_SOURCE_KEYS, enumName: "AssistantChatDataSourceKey" }) key: string;
   @ApiProperty({ example: "Market" }) label: string;
   @ApiProperty({ example: "Market-wide supply and demand, open demand posts and offers for sale." }) description: string;
   @ApiProperty({ type: [String], example: ["get_market_insights"], description: "The insights (MCP) tools that read this tab's data." })
   tools: string[];
+  @ApiProperty({ description: "True when the user turned this tab off for every AI on the MCP server page: no chat can read it, whatever its own setting." })
+  blocked: boolean;
 }
 
 @ApiSchema({ name: "AssistantChatList" })

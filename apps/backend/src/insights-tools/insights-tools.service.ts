@@ -11,9 +11,15 @@ import { StockService } from "../stock/stock.service.js";
 import { SupplyRequestsService } from "../supply-requests/supply-requests.service.js";
 import { TradeRequestsService } from "../trade-requests/trade-requests.service.js";
 import { WeatherService } from "../weather/weather.service.js";
+import { isToolBlocked, sourceOf } from "./data-sources.js";
 import { demandListing, offerListing } from "./market-listings.js";
 import { myOfferListing, orderListing, planListing, requestListing } from "./selling-listings.js";
 import { errorMessage, isInsightsTool, TOOL_INPUTS, type InsightsToolName } from "./insights-tools.js";
+
+/** Why a tool didn't run: the user turned its tab off for every AI. */
+export const blockedMessage = (tool: string) =>
+  `The user turned off AI access to their ${sourceOf(tool)?.label ?? "this"} data in the MCP server settings. ` +
+  "Only they can turn it back on there.";
 
 /** What a tool call returns: its data, or an error message the AI can read and pass on. */
 export type ToolOutcome = { ok: true; data: unknown } | { ok: false; error: string };
@@ -21,7 +27,7 @@ export type ToolOutcome = { ok: true; data: unknown } | { ok: false; error: stri
 /**
  * Runs the read-only insights tools (see insights-tools.ts) for the MCP server and the in-portal AI assistant. Every
  * tool calls the same service the matching Insights tab uses, with the same user, so an AI sees exactly what that user
- * sees in the portal and nothing more.
+ * sees in the portal and nothing more. A tool whose tab the user turned off for every AI (MCP server page) never runs.
  */
 @Injectable()
 export class InsightsToolsService {
@@ -43,6 +49,8 @@ export class InsightsToolsService {
   /** Runs one tool for a user. Unknown tools, bad input and service errors come back as { ok: false }. */
   async run(user: User, name: string, args: unknown = {}): Promise<ToolOutcome> {
     if (!isInsightsTool(name)) return { ok: false, error: `Unknown tool ${name}.` };
+    // The account-wide switch: one place for the MCP server, the assistant, AI chat and briefs alike.
+    if (isToolBlocked(user, name)) return { ok: false, error: blockedMessage(name) };
     const shape = TOOL_INPUTS[name];
     let input: Record<string, any> = {};
     if (shape) {
