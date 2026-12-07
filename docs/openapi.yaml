@@ -4826,6 +4826,172 @@ paths:
       summary: A Selling page's brief, streamed as it's written
       tags:
         - assistant-stream
+  /api/assistant/chats:
+    get:
+      description: Most recently changed first, with the most chats allowed and the token limit per chat.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatList'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: My saved AI chats
+      tags:
+        - assistant-chats
+    post:
+      description: 'At most 5 chats per user: delete one to start another.'
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssistantChatRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '400':
+          description: Invalid title.
+        '401':
+          description: Not signed in.
+        '409':
+          description: You already have 5 chats.
+      security:
+        - agrisync_session: []
+      summary: Start a new AI chat
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}:
+    get:
+      operationId: get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: One AI chat with its messages
+      tags:
+        - assistant-chats
+    patch:
+      operationId: rename
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameAssistantChatRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatSummary'
+        '400':
+          description: Invalid title.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Rename an AI chat
+      tags:
+        - assistant-chats
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete an AI chat and its messages
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}/messages/stream:
+    post:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, chat, limit, assistant set up) answer with normal HTTP errors before the
+        stream opens; a failure after that is sent as `error` {message} and ends the stream (the
+        message isn't kept, so it can be sent again). Lines starting with `:` are keep-alive
+        comments. Events: `delta` {text} — the next piece of the reply; `tool` {name} — the
+        assistant is reading that data tool; `limit` {message} — this turn used up the chat, which
+        now takes no more messages; `done` — AssistantChatTurn, last event. If the client leaves
+        part way, the reply so far is still saved.
+      operationId: send
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendAssistantChatMessageRequest'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Invalid message.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+        '409':
+          description: The chat has reached its maximum length, or the assistant is still answering in it.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Send a message in an AI chat; the reply is streamed as it's written
+      tags:
+        - assistant-stream
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -11796,3 +11962,153 @@ components:
         - sections
         - actions
         - watch
+    AssistantChatSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+      description: A saved AI chat, without its messages.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - createdAt
+        - updatedAt
+    AssistantChatList:
+      type: object
+      properties:
+        chats:
+          description: The user's chats, most recently changed first.
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatSummary'
+        maxChats:
+          type: number
+          example: 5
+          description: Most chats a user may have; at this many, creating one answers 409.
+        tokenLimit:
+          type: number
+          example: 200000
+          description: Most tokens one chat may grow to.
+      required:
+        - chats
+        - maxChats
+        - tokenLimit
+    CreateAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Planning next season
+          maxLength: 80
+          description: Defaults to "New chat"; the first message renames it.
+    AssistantChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - user
+            - model
+          description: 'user: the person; model: the assistant.'
+        text:
+          type: string
+          description: The message (the assistant's replies use light markdown).
+        toolsUsed:
+          example:
+            - get_market_insights
+          description: Insights tools the assistant read to write this reply.
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - role
+        - text
+        - toolsUsed
+        - createdAt
+    AssistantChat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatMessage'
+      description: A saved AI chat with all its messages, oldest first.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - createdAt
+        - updatedAt
+        - messages
+    RenameAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Carrot prices
+          maxLength: 80
+      required:
+        - title
+    SendAssistantChatMessageRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          example: How do I protect carrots from heavy rain?
+          maxLength: 4000
+      required:
+        - text

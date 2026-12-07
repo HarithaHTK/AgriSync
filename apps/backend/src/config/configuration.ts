@@ -46,6 +46,8 @@ export const configuration = () => ({
     apiKey: process.env.GEMINI_API_KEY?.trim() || null,
     model: process.env.ASSISTANT_MODEL?.trim() || "gemini-3.8-flash",
     briefCacheMinutes: Number(process.env.ASSISTANT_BRIEF_CACHE_MINUTES ?? 30),
+    // Most tokens one saved AI chat may grow to before it's closed; never more than the model's input window.
+    chatMaxTokens: Number(process.env.ASSISTANT_CHAT_MAX_TOKENS ?? 200_000),
   },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {

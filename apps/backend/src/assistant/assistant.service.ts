@@ -6,6 +6,7 @@ import {
   type FunctionCall,
   type FunctionDeclaration,
   type GenerateContentConfig,
+  type GenerateContentResponseUsageMetadata,
   type Part,
 } from "@google/genai";
 import type { AppConfig } from "../config/configuration.js";
@@ -316,6 +317,8 @@ const SELLING_BRIEFS: Record<SellingBriefPage, SectionBriefConfig & { page: stri
 };
 
 type Brief = { kind: string; day: string; at: number; data: unknown };
+/** A finished (or, if `aborted`, cut-off) chat turn: the reply, the tools read, and the conversation's size after it. */
+export type ChatTurn = { reply: string; toolsUsed: string[]; contextTokens: number; aborted: boolean };
 type GenerateRequest = { contents: Content[]; config: GenerateContentConfig };
 
 /** One kind of brief: how to ask Gemini for it and how to read its JSON. Shared by the plain and streaming endpoints. */
@@ -433,16 +436,40 @@ export class AssistantService {
    * tool it reads, then `done` with the whole reply. Stops when the client disconnects. */
   async chatStream(user: User, messages: AssistantMessageDto[], path: string | undefined, sink: SseSink): Promise<void> {
     this.gemini.assertEnabled();
-    const page = pageContext(path);
+    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    const turn = await this.runChatStream(user, contents, this.systemInstruction(user, pageContext(path)), sink);
+    if (turn.aborted) return;
+    if (!turn.reply) sink.send("delta", { text: NO_ANSWER });
+    sink.send("done", { reply: turn.reply || NO_ANSWER, toolsUsed: turn.toolsUsed });
+  }
+
+  /**
+   * One streamed chat turn on a saved AI chat's history (the AI chat page): like chatStream, but the assistant also
+   * answers general questions from its own knowledge, and there's no page. Sends `delta` and `tool` events only; the
+   * caller sends `done`. `aborted`: the client left before the reply finished (`reply` is what was written so far).
+   */
+  chatSessionTurn(user: User, contents: Content[], sink: SseSink): Promise<ChatTurn> {
+    this.gemini.assertEnabled();
+    return this.runChatStream(user, contents, this.systemInstruction(user, null, "chat"), sink);
+  }
+
+  /**
+   * The chat loop shared by the widget and the AI chat page: streams Gemini's reply as `delta` events, runs the data
+   * tools it asks for (a `tool` event each, at most MAX_TOOL_ROUNDS rounds), and returns the whole reply with the
+   * conversation's size in tokens after it. `aborted` when the client disconnected part way.
+   */
+  private async runChatStream(user: User, contents: Content[], systemInstruction: string, sink: SseSink): Promise<ChatTurn> {
     const declarations = this.declarations(user);
     const config: GenerateContentConfig = {
-      systemInstruction: this.systemInstruction(user, page),
+      systemInstruction,
       ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
       abortSignal: sink.signal,
     };
-    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    contents = [...contents];
     const toolsUsed = new Set<string>();
     let reply = "";
+    let contextTokens = 0;
+    const result = (aborted = false): ChatTurn => ({ reply: reply.trim(), toolsUsed: [...toolsUsed], contextTokens, aborted });
 
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const last = round === MAX_TOOL_ROUNDS;
@@ -450,10 +477,16 @@ export class AssistantService {
       const calls: FunctionCall[] = [];
       // Text from an earlier round (e.g. "Let me check.") is kept: start the new text on its own paragraph.
       let separator = reply ? "\n\n" : "";
-      for await (const part of this.stream({
-        contents,
-        config: last && declarations.length ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config,
-      })) {
+      for await (const part of this.stream(
+        {
+          contents,
+          config: last && declarations.length ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config,
+        },
+        (usage) => {
+          // The prompt (whole history, tool data included) plus this reply: what the next turn starts from.
+          contextTokens = (usage.promptTokenCount ?? 0) + (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+        },
+      )) {
         parts.push(part);
         if (part.functionCall) calls.push(part.functionCall);
         else if (part.text && !part.thought) {
@@ -463,13 +496,8 @@ export class AssistantService {
           sink.send("delta", { text });
         }
       }
-      if (sink.signal.aborted) return;
-      if (!calls.length || last) {
-        const text = reply.trim();
-        if (!text) sink.send("delta", { text: NO_ANSWER });
-        sink.send("done", { reply: text || NO_ANSWER, toolsUsed: [...toolsUsed] });
-        return;
-      }
+      if (sink.signal.aborted) return result(true);
+      if (!calls.length || last) return result();
       // Keep the model's turn as-is, all parts in order (they carry thought signatures the next call needs).
       contents.push({ role: "model", parts });
       const responses: Part[] = await Promise.all(
@@ -484,6 +512,7 @@ export class AssistantService {
       );
       contents.push({ role: "user", parts: responses });
     }
+    return result();
   }
 
   /** Today's brief on market, business and stocks for the dashboard. Cached per user for a while to bound cost. */
@@ -721,12 +750,17 @@ export class AssistantService {
     });
   }
 
-  private systemInstruction(user: User, page: PageContext | null): string {
+  private systemInstruction(user: User, page: PageContext | null, mode: "page" | "chat" = "page"): string {
     return [
       `You are the AgriSync assistant, built into the AgriSync portal: a platform that connects Sri Lankan produce ` +
         `suppliers, sellers and buyers to plan supply and demand, manage stock and trade on a marketplace.`,
       `You are talking to ${user.firstName} ${user.lastName}, ${ROLE_HELP[user.role]}. Today is ${today()} (Sri Lanka time).`,
-      describePage(page),
+      mode === "chat"
+        ? "This is the AI chat page: a long conversation the user can come back to. Answer general questions (farming, " +
+          "crops, pests, soil, markets, prices, business, writing, anything else) from your own knowledge. Use the tools " +
+          "for the user's own AgriSync data, and never invent their numbers. You may use fuller answers here, with " +
+          "headings and lists where they help."
+        : describePage(page),
       user.role === "ADMIN"
         ? "You have no data tools for administrators; help with how the portal works."
         : "Use the tools to read the user's own live data before answering questions about it; never invent numbers. " +
@@ -748,10 +782,13 @@ export class AssistantService {
   }
 
   /** generateContentStream as the reply's parts, in order. Ends quietly when the request's abortSignal fires. */
-  private async *stream(req: GenerateRequest): AsyncGenerator<Part> {
+  private async *stream(req: GenerateRequest, onUsage?: (usage: GenerateContentResponseUsageMetadata) => void): AsyncGenerator<Part> {
     try {
       const chunks = await this.gemini.ai.models.generateContentStream({ model: this.gemini.model, ...req });
-      for await (const chunk of chunks) yield* chunk.candidates?.[0]?.content?.parts ?? [];
+      for await (const chunk of chunks) {
+        if (chunk.usageMetadata) onUsage?.(chunk.usageMetadata);
+        yield* chunk.candidates?.[0]?.content?.parts ?? [];
+      }
     } catch (e) {
       if (req.config.abortSignal?.aborted) return;
       throw this.geminiError(e);

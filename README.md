@@ -258,7 +258,16 @@ Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom r
 - **Closing a brief.** Every brief closes to a sparkle icon and opens again from it, remembered per browser and per brief. A closed brief isn't fetched, so it costs no Gemini call.
 - **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
 
-Chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
+The floating assistant's chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout.
+
+### AI chat (saved chats)
+
+**AI chat** (in every portal's menu before Marketplace, and in the top bar) is a full-page chat like Gemini's, for long conversations you can come back to:
+
+- **Saved on the server.** Each user can have up to **5 chats** (`assistant_chats`, `assistant_chat_messages`). Leave and come back later, from any browser, and carry on. At 5 chats, starting another answers 409: delete one first. A chat is titled from its first message and can be renamed.
+- **General knowledge plus your data.** It answers general questions (farming, crops, pests, markets, business) from Gemini's own knowledge, and reads your AgriSync data with the same read-only insights tools as the MCP server.
+- **Token limit per chat.** Each turn sends the whole conversation, so a chat grows. After each reply the chat's size (Gemini's `usageMetadata`: prompt plus reply tokens) is stored. When it reaches the limit, the chat is closed: the stream sends a `limit` event, the portal says *You've reached the maximum length for this chat*, and further messages answer 409. The limit is `ASSISTANT_CHAT_MAX_TOKENS` (default 200,000), never more than the model's input window (read from Gemini's model info on first use).
+- **Endpoints:** `GET`/`POST /api/assistant/chats`, `GET`/`PATCH`/`DELETE /api/assistant/chats/:id`, and `POST /api/assistant/chats/:id/messages/stream` (Server-Sent Events: `delta`, `tool`, `limit`, `done`). If the client leaves part way, the reply so far is still saved. If Gemini fails, the message isn't kept, so it can be sent again. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
 
 It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@google/genai`), on **Vertex AI** in your GCP project, or on a Gemini API key:
 
@@ -267,7 +276,7 @@ It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@go
    - Deployed (Vercel, which has no Google identity): create a service account with the **Vertex AI User** role (`roles/aiplatform.user`) and a JSON key, then paste the key as one line into `GOOGLE_APPLICATION_CREDENTIALS_JSON`. The project is taken from the key if `GOOGLE_CLOUD_PROJECT` isn't set. On Cloud Run or GKE, use the attached service account instead (Application Default Credentials) and leave the variable unset.
    - `GOOGLE_CLOUD_LOCATION` defaults to `global`.
 2. **Gemini API key (fallback).** Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. It is used only when `GOOGLE_GENAI_USE_VERTEXAI` isn't `true`.
-3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`). Restart the backend after changing any of these.
+3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`), `ASSISTANT_CHAT_MAX_TOKENS` (default `200000`, AI chat's limit per chat). Restart the backend after changing any of these.
 
 The backend logs which one it uses on startup (`AI assistant on Vertex AI with …`).
 
