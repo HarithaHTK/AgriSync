@@ -11,10 +11,14 @@ import 'package:agrisync/features/auth/presentation/register_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
 import 'package:agrisync/features/market/presentation/request_screen.dart';
+import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
+import 'package:agrisync/features/offers/presentation/offer_screen.dart';
+import 'package:agrisync/features/offers/presentation/offers_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/add_crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_status_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/produce_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/sell_crop_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:agrisync/features/requests/presentation/request_detail_screen.dart';
@@ -117,6 +121,7 @@ GoRoute _route(
     Destination.market => const MarketScreen(),
     Destination.produce => const ProduceScreen(),
     Destination.requests => const RequestsScreen(),
+    Destination.offers => const OffersScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
@@ -144,9 +149,28 @@ GoRoute _route(
             builder: (context, state) =>
                 CropStatusScreen(id: state.pathParameters['id']!),
           ),
+          GoRoute(
+            path: 'sell',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                SellCropScreen(id: state.pathParameters['id']!),
+          ),
         ],
       ),
     ],
+    if (destination == Destination.offers)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            OfferScreen(id: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                EditOfferScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
     if (destination == Destination.requests)
       GoRoute(
         path: ':id',

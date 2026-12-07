@@ -5,6 +5,7 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
+import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
@@ -217,6 +218,7 @@ class _SampleForm extends StatefulWidget {
 }
 
 class _SampleFormState extends State<_SampleForm> {
+  var _audience = marketRoles.toSet();
   final _quantity = TextEditingController(text: '80');
   final _price = TextEditingController();
   DateTime? _day = DateTime(2026, 12, 10);
@@ -274,6 +276,11 @@ class _SampleFormState extends State<_SampleForm> {
           lastDate: DateTime(2027, 12),
           onChanged: (day) => setState(() => _day = day),
           onCleared: () => setState(() => _day = null),
+        ),
+        const SizedBox(height: Space.lg),
+        AudienceField(
+          value: _audience,
+          onChanged: (audience) => setState(() => _audience = audience),
         ),
       ],
     );

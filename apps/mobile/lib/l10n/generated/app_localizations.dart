@@ -1419,6 +1419,316 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as failed'**
   String get markFailed;
+
+  /// Heading above the ticks for who sees an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it'**
+  String get whoCanSeeIt;
+
+  /// A kind of account that can see an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Buyers'**
+  String get audienceBuyers;
+
+  /// A kind of account that can see an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Sellers'**
+  String get audienceSellers;
+
+  /// A kind of account that can see an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get audienceSuppliers;
+
+  /// Nothing ticked
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one: buyers, sellers or suppliers.'**
+  String get chooseAudience;
+
+  /// Status of a saved offer nobody can see
+  ///
+  /// In en, this message translates to:
+  /// **'Not on market'**
+  String get offerNotOnMarket;
+
+  /// Status of a closed offer
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get offerClosed;
+
+  /// Status of an offer with nothing left
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get offerSoldOut;
+
+  /// Status of an offer past its last day
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get offerExpired;
+
+  /// Available from a day, with no last day
+  ///
+  /// In en, this message translates to:
+  /// **'From {day}'**
+  String fromDay({required String day});
+
+  /// Offer in a list
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} left at {price}'**
+  String quantityLeftAt({required String quantity, required String price});
+
+  /// My offers is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No offers yet. Offers you create appear here.'**
+  String get offersEmpty;
+
+  /// My offers is empty, for a supplier
+  ///
+  /// In en, this message translates to:
+  /// **'No offers yet. Open a crop in My produce to sell it before harvest.'**
+  String get offersEmptySupplier;
+
+  /// Button on the empty offers list
+  ///
+  /// In en, this message translates to:
+  /// **'Open My produce'**
+  String get openProduce;
+
+  /// The offer was not found
+  ///
+  /// In en, this message translates to:
+  /// **'This offer is no longer in your list.'**
+  String get offerGone;
+
+  /// Button when an offer was not found
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My offers'**
+  String get backToOffers;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit offer'**
+  String get editOffer;
+
+  /// Button putting an offer on sale
+  ///
+  /// In en, this message translates to:
+  /// **'Add to market'**
+  String get addToMarket;
+
+  /// Title of the sheet asking who sees an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the market?'**
+  String get addToMarketTitle;
+
+  /// What is about to go on sale
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product} at {price}.'**
+  String offerFact({
+    required String quantity,
+    required String product,
+    required String price,
+  });
+
+  /// Shown after an offer goes on sale
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the market'**
+  String get offerAdded;
+
+  /// Button putting a closed offer back on sale
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen offer'**
+  String get reopenOffer;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Put it back on the market?'**
+  String get reopenTitle;
+
+  /// Shown after reopening
+  ///
+  /// In en, this message translates to:
+  /// **'Back on the market'**
+  String get offerReopened;
+
+  /// Button taking an offer off sale
+  ///
+  /// In en, this message translates to:
+  /// **'Close offer'**
+  String get closeOffer;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Close this offer?'**
+  String get closeOfferTitle;
+
+  /// Confirmation of closing
+  ///
+  /// In en, this message translates to:
+  /// **'{product} will no longer be on the market.'**
+  String closeOfferFact({required String product});
+
+  /// Confirmation of closing
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 request awaiting you is cancelled.} other{{count} requests awaiting you are cancelled.}}'**
+  String closeOfferPending({required int count});
+
+  /// Confirmation of closing
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} already sold stays as orders.'**
+  String closeOfferTaken({required String quantity});
+
+  /// Shown after closing
+  ///
+  /// In en, this message translates to:
+  /// **'Offer closed'**
+  String get offerClosedDone;
+
+  /// Why a pre-harvest offer cannot be reopened
+  ///
+  /// In en, this message translates to:
+  /// **'The crop is harvested or failed, so this can\'t go on the market again.'**
+  String get offerCropOver;
+
+  /// Why an offer cannot be reopened
+  ///
+  /// In en, this message translates to:
+  /// **'Its last day has passed. Change it to put this on the market again.'**
+  String get offerPastLastDay;
+
+  /// Why an offer cannot be reopened
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left. Raise the quantity to put this on the market again.'**
+  String get offerNothingLeft;
+
+  /// Label on an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get priceLabel;
+
+  /// Quantity still available
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get leftLabel;
+
+  /// Quantity offered in all
+  ///
+  /// In en, this message translates to:
+  /// **'Offered'**
+  String get offeredLabel;
+
+  /// Quantity already sold
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get takenLabel;
+
+  /// Label for the days an offer is on sale
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get availableLabel;
+
+  /// Where the produce is
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get locationLabel;
+
+  /// Who sees an offer
+  ///
+  /// In en, this message translates to:
+  /// **'Seen by'**
+  String get seenByLabel;
+
+  /// Requests on an offer cannot be answered in the app yet
+  ///
+  /// In en, this message translates to:
+  /// **'Answer them on the web portal for now.'**
+  String get answerOnPortal;
+
+  /// Field label
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity to offer'**
+  String get quantityOfferedLabel;
+
+  /// Missing quantity
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much to offer.'**
+  String get enterOfferQuantity;
+
+  /// Under the quantity of an offer being edited
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} is already taken.'**
+  String alreadyTaken({required String quantity});
+
+  /// Why the quantity cannot be edited
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside from lot {lot}. Its quantity changes only in My stocks.'**
+  String offerFromLot({required String lot});
+
+  /// Field label
+  ///
+  /// In en, this message translates to:
+  /// **'Available from'**
+  String get availableFromLabel;
+
+  /// Field label
+  ///
+  /// In en, this message translates to:
+  /// **'Available until'**
+  String get availableUntilLabel;
+
+  /// Shown after editing
+  ///
+  /// In en, this message translates to:
+  /// **'Offer saved'**
+  String get offerSaved;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Sell before harvest'**
+  String get sellBeforeHarvest;
+
+  /// Under the sell form
+  ///
+  /// In en, this message translates to:
+  /// **'People you pick can request part of it now. Accepting a request becomes an order you fill from the harvest.'**
+  String get sellExplained;
+
+  /// The offer was saved but publishing failed
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but not on the market yet. {reason}'**
+  String offerSavedOffMarket({required String reason});
 }
 
 class _AppLocalizationsDelegate
