@@ -20,6 +20,8 @@ export interface DailyBrief {
   stocks: string;
   /** Suppliers only. */
   produce?: string;
+  /** The weather and flood warnings at the user's saved places. */
+  weather?: string;
 }
 
 /** The Market page's brief: demand, supply, prices, what to do and a risk to watch. */
