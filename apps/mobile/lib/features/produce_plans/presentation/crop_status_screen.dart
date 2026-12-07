@@ -68,10 +68,7 @@ class _StatusFormState extends ConsumerState<_StatusForm> {
       ProducePlanStatus.growing => ProducePlanStatus.harvested,
       _ => ProducePlanStatus.growing,
     };
-    final expected = _plan.expectedQuantity;
-    _quantity.text = expected == expected.roundToDouble()
-        ? '${expected.round()}'
-        : '$expected';
+    _quantity.text = decimalText(_plan.expectedQuantity);
   }
 
   @override

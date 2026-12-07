@@ -38,6 +38,10 @@ class _Crop extends StatelessWidget {
     final format = context.format;
     final risk = cropRiskChip(l10n, plan);
     final harvested = plan.status == ProducePlanStatus.harvested;
+    final growing =
+        plan.status == ProducePlanStatus.planned ||
+        plan.status == ProducePlanStatus.planted ||
+        plan.status == ProducePlanStatus.growing;
     final onMarket = [
       for (final offer in plan.offers)
         if (offer.status == ProducePlanOfferStatus.open) offer,
@@ -53,6 +57,12 @@ class _Crop extends StatelessWidget {
             label: l10n.updateCrop,
             onPressed: () =>
                 unawaited(context.push('/produce/${plan.id}/status')),
+          ),
+        if (growing)
+          AppButton.secondary(
+            label: l10n.sellBeforeHarvest,
+            onPressed: () =>
+                unawaited(context.push('/produce/${plan.id}/sell')),
           ),
       ],
       children: [
@@ -108,23 +118,35 @@ class _Crop extends StatelessWidget {
           Section(
             title: l10n.onTheMarket,
             children: [
-              for (final offer in onMarket) ...[
-                Text(
-                  l10n.offerSummary(
-                    available: quantity(offer.available),
-                    price: format.unitPrice(offer.unitPrice, plan.unit),
-                    taken: quantity(offer.taken),
-                  ),
-                  style: AppText.body,
-                ),
-                if (offer.pendingRequests > 0)
-                  Text(
-                    l10n.requestsAwaitingYou(
-                      count: offer.pendingRequests.toInt(),
+              for (final offer in onMarket)
+                // Opens the offer, to change or close it.
+                InkWell(
+                  onTap: () => unawaited(context.push('/offers/${offer.id}')),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Sizes.touch),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.offerSummary(
+                            available: quantity(offer.available),
+                            price: format.unitPrice(offer.unitPrice, plan.unit),
+                            taken: quantity(offer.taken),
+                          ),
+                          style: AppText.body,
+                        ),
+                        if (offer.pendingRequests > 0)
+                          Text(
+                            l10n.requestsAwaitingYou(
+                              count: offer.pendingRequests.toInt(),
+                            ),
+                            style: AppText.body,
+                          ),
+                      ],
                     ),
-                    style: AppText.body,
                   ),
-              ],
+                ),
             ],
           ),
         if (harvested)

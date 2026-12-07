@@ -50,7 +50,7 @@ The first version worth putting in a farmer's hands.
 - [x] **2.3 My produce.** `feat/mobile-my-produce`
   List, add a crop, update its status, record a harvest.
   *Done when:* a short harvest asks for confirmation before sending `confirmShortfall`.
-- [ ] **2.4 My offers.** `feat/mobile-my-offers`
+- [x] **2.4 My offers.** `feat/mobile-my-offers`
   Sell a crop before harvest; edit and close offers.
 - [ ] **2.5 Requests received.** `feat/mobile-requests-received`
   Accept and reject for both kinds of request.

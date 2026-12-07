@@ -775,4 +775,191 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markFailed => 'Mark as failed';
+
+  @override
+  String get whoCanSeeIt => 'Who can see it';
+
+  @override
+  String get audienceBuyers => 'Buyers';
+
+  @override
+  String get audienceSellers => 'Sellers';
+
+  @override
+  String get audienceSuppliers => 'Suppliers';
+
+  @override
+  String get chooseAudience =>
+      'Tick at least one: buyers, sellers or suppliers.';
+
+  @override
+  String get offerNotOnMarket => 'Not on market';
+
+  @override
+  String get offerClosed => 'Closed';
+
+  @override
+  String get offerSoldOut => 'Sold out';
+
+  @override
+  String get offerExpired => 'Expired';
+
+  @override
+  String fromDay({required String day}) {
+    return 'From $day';
+  }
+
+  @override
+  String quantityLeftAt({required String quantity, required String price}) {
+    return '$quantity left at $price';
+  }
+
+  @override
+  String get offersEmpty => 'No offers yet. Offers you create appear here.';
+
+  @override
+  String get offersEmptySupplier =>
+      'No offers yet. Open a crop in My produce to sell it before harvest.';
+
+  @override
+  String get openProduce => 'Open My produce';
+
+  @override
+  String get offerGone => 'This offer is no longer in your list.';
+
+  @override
+  String get backToOffers => 'Back to My offers';
+
+  @override
+  String get editOffer => 'Edit offer';
+
+  @override
+  String get addToMarket => 'Add to market';
+
+  @override
+  String get addToMarketTitle => 'Add to the market?';
+
+  @override
+  String offerFact({
+    required String quantity,
+    required String product,
+    required String price,
+  }) {
+    return '$quantity of $product at $price.';
+  }
+
+  @override
+  String get offerAdded => 'Added to the market';
+
+  @override
+  String get reopenOffer => 'Reopen offer';
+
+  @override
+  String get reopenTitle => 'Put it back on the market?';
+
+  @override
+  String get offerReopened => 'Back on the market';
+
+  @override
+  String get closeOffer => 'Close offer';
+
+  @override
+  String get closeOfferTitle => 'Close this offer?';
+
+  @override
+  String closeOfferFact({required String product}) {
+    return '$product will no longer be on the market.';
+  }
+
+  @override
+  String closeOfferPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests awaiting you are cancelled.',
+      one: '1 request awaiting you is cancelled.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeOfferTaken({required String quantity}) {
+    return '$quantity already sold stays as orders.';
+  }
+
+  @override
+  String get offerClosedDone => 'Offer closed';
+
+  @override
+  String get offerCropOver =>
+      'The crop is harvested or failed, so this can\'t go on the market again.';
+
+  @override
+  String get offerPastLastDay =>
+      'Its last day has passed. Change it to put this on the market again.';
+
+  @override
+  String get offerNothingLeft =>
+      'Nothing is left. Raise the quantity to put this on the market again.';
+
+  @override
+  String get priceLabel => 'Price';
+
+  @override
+  String get leftLabel => 'Left';
+
+  @override
+  String get offeredLabel => 'Offered';
+
+  @override
+  String get takenLabel => 'Taken';
+
+  @override
+  String get availableLabel => 'Available';
+
+  @override
+  String get locationLabel => 'Location';
+
+  @override
+  String get seenByLabel => 'Seen by';
+
+  @override
+  String get answerOnPortal => 'Answer them on the web portal for now.';
+
+  @override
+  String get quantityOfferedLabel => 'Quantity to offer';
+
+  @override
+  String get enterOfferQuantity => 'Enter how much to offer.';
+
+  @override
+  String alreadyTaken({required String quantity}) {
+    return '$quantity is already taken.';
+  }
+
+  @override
+  String offerFromLot({required String lot}) {
+    return 'Set aside from lot $lot. Its quantity changes only in My stocks.';
+  }
+
+  @override
+  String get availableFromLabel => 'Available from';
+
+  @override
+  String get availableUntilLabel => 'Available until';
+
+  @override
+  String get offerSaved => 'Offer saved';
+
+  @override
+  String get sellBeforeHarvest => 'Sell before harvest';
+
+  @override
+  String get sellExplained =>
+      'People you pick can request part of it now. Accepting a request becomes an order you fill from the harvest.';
+
+  @override
+  String offerSavedOffMarket({required String reason}) {
+    return 'Saved, but not on the market yet. $reason';
+  }
 }

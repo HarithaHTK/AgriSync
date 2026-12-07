@@ -1098,5 +1098,263 @@
   "markFailed": "Mark as failed",
   "@markFailed": {
     "description": "Button."
+  },
+  "whoCanSeeIt": "Who can see it",
+  "@whoCanSeeIt": {
+    "description": "Heading above the ticks for who sees an offer"
+  },
+  "audienceBuyers": "Buyers",
+  "@audienceBuyers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "audienceSellers": "Sellers",
+  "@audienceSellers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "audienceSuppliers": "Suppliers",
+  "@audienceSuppliers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "chooseAudience": "Tick at least one: buyers, sellers or suppliers.",
+  "@chooseAudience": {
+    "description": "Nothing ticked"
+  },
+  "offerNotOnMarket": "Not on market",
+  "@offerNotOnMarket": {
+    "description": "Status of a saved offer nobody can see"
+  },
+  "offerClosed": "Closed",
+  "@offerClosed": {
+    "description": "Status of a closed offer"
+  },
+  "offerSoldOut": "Sold out",
+  "@offerSoldOut": {
+    "description": "Status of an offer with nothing left"
+  },
+  "offerExpired": "Expired",
+  "@offerExpired": {
+    "description": "Status of an offer past its last day"
+  },
+  "fromDay": "From {day}",
+  "@fromDay": {
+    "description": "Available from a day, with no last day",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityLeftAt": "{quantity} left at {price}",
+  "@quantityLeftAt": {
+    "description": "Offer in a list",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "offersEmpty": "No offers yet. Offers you create appear here.",
+  "@offersEmpty": {
+    "description": "My offers is empty"
+  },
+  "offersEmptySupplier": "No offers yet. Open a crop in My produce to sell it before harvest.",
+  "@offersEmptySupplier": {
+    "description": "My offers is empty, for a supplier"
+  },
+  "openProduce": "Open My produce",
+  "@openProduce": {
+    "description": "Button on the empty offers list"
+  },
+  "offerGone": "This offer is no longer in your list.",
+  "@offerGone": {
+    "description": "The offer was not found"
+  },
+  "backToOffers": "Back to My offers",
+  "@backToOffers": {
+    "description": "Button when an offer was not found"
+  },
+  "editOffer": "Edit offer",
+  "@editOffer": {
+    "description": "Button and screen title"
+  },
+  "addToMarket": "Add to market",
+  "@addToMarket": {
+    "description": "Button putting an offer on sale"
+  },
+  "addToMarketTitle": "Add to the market?",
+  "@addToMarketTitle": {
+    "description": "Title of the sheet asking who sees an offer"
+  },
+  "offerFact": "{quantity} of {product} at {price}.",
+  "@offerFact": {
+    "description": "What is about to go on sale",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "offerAdded": "Added to the market",
+  "@offerAdded": {
+    "description": "Shown after an offer goes on sale"
+  },
+  "reopenOffer": "Reopen offer",
+  "@reopenOffer": {
+    "description": "Button putting a closed offer back on sale"
+  },
+  "reopenTitle": "Put it back on the market?",
+  "@reopenTitle": {
+    "description": "Confirmation title"
+  },
+  "offerReopened": "Back on the market",
+  "@offerReopened": {
+    "description": "Shown after reopening"
+  },
+  "closeOffer": "Close offer",
+  "@closeOffer": {
+    "description": "Button taking an offer off sale"
+  },
+  "closeOfferTitle": "Close this offer?",
+  "@closeOfferTitle": {
+    "description": "Confirmation title"
+  },
+  "closeOfferFact": "{product} will no longer be on the market.",
+  "@closeOfferFact": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "closeOfferPending": "{count, plural, =1{1 request awaiting you is cancelled.} other{{count} requests awaiting you are cancelled.}}",
+  "@closeOfferPending": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeOfferTaken": "{quantity} already sold stays as orders.",
+  "@closeOfferTaken": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "offerClosedDone": "Offer closed",
+  "@offerClosedDone": {
+    "description": "Shown after closing"
+  },
+  "offerCropOver": "The crop is harvested or failed, so this can't go on the market again.",
+  "@offerCropOver": {
+    "description": "Why a pre-harvest offer cannot be reopened"
+  },
+  "offerPastLastDay": "Its last day has passed. Change it to put this on the market again.",
+  "@offerPastLastDay": {
+    "description": "Why an offer cannot be reopened"
+  },
+  "offerNothingLeft": "Nothing is left. Raise the quantity to put this on the market again.",
+  "@offerNothingLeft": {
+    "description": "Why an offer cannot be reopened"
+  },
+  "priceLabel": "Price",
+  "@priceLabel": {
+    "description": "Label on an offer"
+  },
+  "leftLabel": "Left",
+  "@leftLabel": {
+    "description": "Quantity still available"
+  },
+  "offeredLabel": "Offered",
+  "@offeredLabel": {
+    "description": "Quantity offered in all"
+  },
+  "takenLabel": "Taken",
+  "@takenLabel": {
+    "description": "Quantity already sold"
+  },
+  "availableLabel": "Available",
+  "@availableLabel": {
+    "description": "Label for the days an offer is on sale"
+  },
+  "locationLabel": "Location",
+  "@locationLabel": {
+    "description": "Where the produce is"
+  },
+  "seenByLabel": "Seen by",
+  "@seenByLabel": {
+    "description": "Who sees an offer"
+  },
+  "answerOnPortal": "Answer them on the web portal for now.",
+  "@answerOnPortal": {
+    "description": "Requests on an offer cannot be answered in the app yet"
+  },
+  "quantityOfferedLabel": "Quantity to offer",
+  "@quantityOfferedLabel": {
+    "description": "Field label"
+  },
+  "enterOfferQuantity": "Enter how much to offer.",
+  "@enterOfferQuantity": {
+    "description": "Missing quantity"
+  },
+  "alreadyTaken": "{quantity} is already taken.",
+  "@alreadyTaken": {
+    "description": "Under the quantity of an offer being edited",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "offerFromLot": "Set aside from lot {lot}. Its quantity changes only in My stocks.",
+  "@offerFromLot": {
+    "description": "Why the quantity cannot be edited",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "availableFromLabel": "Available from",
+  "@availableFromLabel": {
+    "description": "Field label"
+  },
+  "availableUntilLabel": "Available until",
+  "@availableUntilLabel": {
+    "description": "Field label"
+  },
+  "offerSaved": "Offer saved",
+  "@offerSaved": {
+    "description": "Shown after editing"
+  },
+  "sellBeforeHarvest": "Sell before harvest",
+  "@sellBeforeHarvest": {
+    "description": "Button and screen title"
+  },
+  "sellExplained": "People you pick can request part of it now. Accepting a request becomes an order you fill from the harvest.",
+  "@sellExplained": {
+    "description": "Under the sell form"
+  },
+  "offerSavedOffMarket": "Saved, but not on the market yet. {reason}",
+  "@offerSavedOffMarket": {
+    "description": "The offer was saved but publishing failed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }
