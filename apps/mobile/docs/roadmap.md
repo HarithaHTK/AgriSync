@@ -43,7 +43,7 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 
 The first version worth putting in a farmer's hands.
 
-- [ ] **2.1 Market: needs.** `feat/mobile-market-needs`
+- [x] **2.1 Market: needs.** `feat/mobile-market-needs`
   List, search by product, detail, send a supply request.
 - [ ] **2.2 My requests.** `feat/mobile-my-requests`
   Both kinds of request in one list, with withdraw.

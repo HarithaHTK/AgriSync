@@ -1,16 +1,9 @@
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/profile/data/profile_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// A form being sent: for the profile and for the password.
-class SendState {
-  const SendState({this.busy = false, this.failure});
-
-  final bool busy;
-  final AppFailure? failure;
-}
 
 final profileControllerProvider =
     NotifierProvider.autoDispose<ProfileController, SendState>(
