@@ -127,10 +127,53 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     };
   }, [enabled, chatId, list, basePath, router]);
 
-  // Keep the newest message in view.
+  // Whether the view follows new messages: true while the user is at the bottom, false once they scroll up to read.
+  const stickRef = useRef(true);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const [scrollPos, setScrollPos] = useState({ long: false, atBottom: true });
+
+  /** Reads where the messages are scrolled to, for the scroll button and for following new text. */
+  const measure = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    stickRef.current = atBottom;
+    const long = el.scrollHeight > el.clientHeight + 200;
+    setScrollPos((p) => (p.long === long && p.atBottom === atBottom ? p : { long, atBottom }));
+  }, []);
+
+  const scrollTo = useCallback((where: "top" | "bottom", smooth = true) => {
+    const el = listRef.current;
+    if (!el) return;
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: where === "top" ? 0 : el.scrollHeight, behavior: smooth && !reduce ? "smooth" : "auto" });
+  }, []);
+
+  // Keep the newest message in view, unless the user has scrolled up to read.
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [chat?.messages.length, draft, busy]);
+    if (stickRef.current) scrollTo("bottom");
+  }, [chat?.messages.length, busy, scrollTo]);
+
+  // Opening a chat starts at its newest message.
+  useEffect(() => {
+    stickRef.current = true;
+    requestAnimationFrame(() => {
+      scrollTo("bottom", false);
+      measure();
+    });
+  }, [chat?.id, loading, scrollTo, measure]);
+
+  // A reply streaming in grows the thread: follow it if at the bottom, and keep the scroll button up to date.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (stickRef.current) scrollTo("bottom", false);
+      measure();
+    });
+    observer.observe(thread);
+    return () => observer.disconnect();
+  }, [scrollTo, measure]);
 
   // Stop a reply that's still streaming when leaving the page (the server keeps what was written).
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -164,6 +207,8 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     setError(null);
     setBusy(true);
     setInput("");
+    // Sending jumps to the bottom and follows the reply.
+    stickRef.current = true;
 
     // The first message on an empty page starts a chat.
     let current = chatRef.current;
@@ -309,6 +354,15 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   };
   const openSettings = () => openOn("settings");
   const toggleDrawer = () => setDrawerOpen(!listOpen);
+  const newChatButton = (
+    <DrawerViewButton
+      icon="pi-plus"
+      label="New chat"
+      disabled={atMax || creating}
+      title={atMax ? `You have ${list?.maxChats ?? 5} chats. Delete one to start a new chat.` : "New chat"}
+      onClick={() => void newChat()}
+    />
+  );
   const used = chat ? usage(chat) : 0;
   const messages = chat?.messages ?? [];
   const closed = Boolean(chat?.limitReached);
@@ -347,65 +401,78 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
           )}
         </header>
 
-        <div ref={listRef} className="chat-messages flex-1" aria-live="polite">
-          <div className="chat-thread flex flex-column gap-3">
-            {loading && <p className="text-color-secondary m-0">Loading chat…</p>}
-            {notFound && (
-              <div className="chat-notice">
-                This chat doesn&apos;t exist anymore. <Link href={basePath}>Open your chats</Link>
-              </div>
-            )}
-            {!loading && !notFound && messages.length === 0 && !busy && (
-              <div className="chat-empty">
-                <h2>How can I help today?</h2>
-                <p className="text-color-secondary">
-                  Ask about farming, the market or your business. I can read your own AgriSync data, and you can come back
-                  to this chat any time.
-                </p>
-                <div className="flex flex-wrap gap-2 justify-content-center">
-                  {CHAT_SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" className="assistant-chip" onClick={() => void send(s)} disabled={atMax && !chat}>
-                      {s}
-                    </button>
-                  ))}
+        <div className="chat-messages-wrap">
+          <div ref={listRef} className="chat-messages" aria-live="polite" onScroll={measure}>
+            <div ref={threadRef} className="chat-thread flex flex-column gap-3">
+              {loading && <p className="text-color-secondary m-0">Loading chat…</p>}
+              {notFound && (
+                <div className="chat-notice">
+                  This chat doesn&apos;t exist anymore. <Link href={basePath}>Open your chats</Link>
                 </div>
-              </div>
-            )}
-            {messages.map((m) => (
-              <div key={m.id} className={`assistant-bubble chat-bubble ${m.role === "user" ? "assistant-bubble-user" : "assistant-bubble-model"}`}>
-                {m.role === "user" ? m.text : <MarkdownLite text={m.text} />}
-              </div>
-            ))}
-            {draft !== null && (
-              <div className="assistant-bubble chat-bubble assistant-bubble-model">
-                <MarkdownLite text={draft} />
-              </div>
-            )}
-            {busy && draft === null && (
-              <div className="assistant-bubble assistant-bubble-model assistant-typing" aria-label={checking ? "Checking your data" : "Thinking"}>
-                <span />
-                <span />
-                <span />
-                {checking && <small className="assistant-typing-label">Checking your data…</small>}
-              </div>
-            )}
-            {closed && (
-              <div className="chat-limit" role="status">
-                <i className="pi pi-info-circle" aria-hidden />
-                <span className="flex-1">{LIMIT_TEXT}</span>
-                <Button
-                  type="button"
-                  label="New chat"
-                  icon="pi pi-plus"
-                  size="small"
-                  disabled={atMax || creating}
-                  tooltip={atMax ? "Delete a chat to start a new one" : undefined}
-                  tooltipOptions={{ showOnDisabled: true, position: "top" }}
-                  onClick={() => void newChat()}
-                />
-              </div>
-            )}
+              )}
+              {!loading && !notFound && messages.length === 0 && !busy && (
+                <div className="chat-empty">
+                  <h2>How can I help today?</h2>
+                  <p className="text-color-secondary">
+                    Ask about farming, the market or your business. I can read your own AgriSync data, and you can come back
+                    to this chat any time.
+                  </p>
+                  <div className="flex flex-wrap gap-2 justify-content-center">
+                    {CHAT_SUGGESTIONS.map((s) => (
+                      <button key={s} type="button" className="assistant-chip" onClick={() => void send(s)} disabled={atMax && !chat}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {messages.map((m) => (
+                <div key={m.id} className={`assistant-bubble chat-bubble ${m.role === "user" ? "assistant-bubble-user" : "assistant-bubble-model"}`}>
+                  {m.role === "user" ? m.text : <MarkdownLite text={m.text} />}
+                </div>
+              ))}
+              {draft !== null && (
+                <div className="assistant-bubble chat-bubble assistant-bubble-model">
+                  <MarkdownLite text={draft} />
+                </div>
+              )}
+              {busy && draft === null && (
+                <div className="assistant-bubble assistant-bubble-model assistant-typing" aria-label={checking ? "Checking your data" : "Thinking"}>
+                  <span />
+                  <span />
+                  <span />
+                  {checking && <small className="assistant-typing-label">Checking your data…</small>}
+                </div>
+              )}
+              {closed && (
+                <div className="chat-limit" role="status">
+                  <i className="pi pi-info-circle" aria-hidden />
+                  <span className="flex-1">{LIMIT_TEXT}</span>
+                  <Button
+                    type="button"
+                    label="New chat"
+                    icon="pi pi-plus"
+                    size="small"
+                    disabled={atMax || creating}
+                    tooltip={atMax ? "Delete a chat to start a new one" : undefined}
+                    tooltipOptions={{ showOnDisabled: true, position: "top" }}
+                    onClick={() => void newChat()}
+                  />
+                </div>
+              )}
+            </div>
           </div>
+          {scrollPos.long && (
+            <button
+              type="button"
+              className="chat-scroll-btn"
+              onClick={() => scrollTo(scrollPos.atBottom ? "top" : "bottom")}
+              aria-label={scrollPos.atBottom ? "Scroll to top" : "Scroll to bottom"}
+              title={scrollPos.atBottom ? "Scroll to top" : "Scroll to bottom"}
+            >
+              <i className={`pi ${scrollPos.atBottom ? "pi-arrow-up" : "pi-arrow-down"}`} aria-hidden />
+            </button>
+          )}
         </div>
 
         <div className="chat-composer">
@@ -453,6 +520,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
             <div className="chat-drawer-panel flex flex-column">
               <div className="chat-drawer-head flex align-items-center gap-1">
                 <span className="font-semibold flex-1">{view === "settings" ? "Chat settings" : "Your chats"}</span>
+                {newChatButton}
                 <DrawerViewButton icon="pi-history" label="Your chats" active={view === "chats"} onClick={() => setView("chats")} />
                 <DrawerViewButton icon="pi-cog" label="Chat settings" active={view === "settings"} onClick={() => setView("settings")} />
               </div>
@@ -473,6 +541,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
         ) : (
           // Collapsed: a rail of icons, like the main menu's; each opens the drawer on its view.
           <nav className="chat-rail flex flex-column align-items-center gap-1" aria-label="Chat drawer">
+            {newChatButton}
             <DrawerViewButton icon="pi-history" label="Your chats" active={false} onClick={() => openOn("chats")} />
             <DrawerViewButton icon="pi-cog" label="Chat settings" active={false} badge={offCount > 0} onClick={() => openOn("settings")} />
           </nav>
@@ -507,14 +576,33 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
 }
 
 /** An icon button in the chat drawer (its head, or the collapsed rail) that shows one of its views. */
-function DrawerViewButton({ icon, label, active, badge, onClick }: { icon: string; label: string; active: boolean; badge?: boolean; onClick: () => void }) {
+function DrawerViewButton({
+  icon,
+  label,
+  active,
+  badge,
+  disabled,
+  title,
+  onClick,
+}: {
+  icon: string;
+  label: string;
+  /** For view buttons: whether that view is showing. Leave out for actions (e.g. New chat). */
+  active?: boolean;
+  badge?: boolean;
+  disabled?: boolean;
+  /** Tooltip, when it should say more than the label (e.g. why it's disabled). */
+  title?: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       className={`chat-drawer-icon ${active ? "chat-drawer-icon-active" : ""}`}
       aria-label={label}
       aria-pressed={active}
-      title={label}
+      title={title ?? label}
+      disabled={disabled}
       onClick={onClick}
     >
       <i className={`pi ${icon}`} aria-hidden />

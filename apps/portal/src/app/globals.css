@@ -563,7 +563,19 @@ html { scroll-padding-top: 4.5rem; }
 .chat-usage-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary-color); }
 .chat-usage-high { color: #b45309; }
 .chat-usage-high .chat-usage-bar > span { background: #d97706; }
-.chat-messages { overflow-y: auto; padding: 1.5rem 1rem; }
+.chat-messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 1.5rem 1rem; }
+/* Jump to the bottom (when scrolled up) or the top (at the bottom of a long chat). */
+.chat-scroll-btn {
+  position: absolute; left: 50%; bottom: .75rem; transform: translateX(-50%); z-index: 5;
+  width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--ds-border); border-radius: 50%; cursor: pointer;
+  background: var(--surface-card); color: var(--text-color-secondary); box-shadow: 0 4px 14px rgb(0 0 0 / .12);
+}
+.chat-scroll-btn:hover { color: var(--text-color); border-color: var(--primary-color); }
+.chat-scroll-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.chat-drawer-icon:disabled { opacity: .45; cursor: not-allowed; }
+.chat-drawer-icon:disabled:hover { background: none; color: var(--text-color-secondary); }
 .chat-thread { max-width: 48rem; margin: 0 auto; }
 .chat-bubble { max-width: 85%; }
 .chat-bubble.assistant-bubble-model { max-width: 100%; background: none; padding-left: 0; padding-right: 0; }
