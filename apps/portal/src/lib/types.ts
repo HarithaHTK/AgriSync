@@ -30,6 +30,8 @@ export interface User {
   firstName: string;
   lastName: string;
   role: Role;
+  /** Whether AI briefs show. The user switches it in the profile menu. */
+  aiBriefs: boolean;
   createdAt: string;
 }
 

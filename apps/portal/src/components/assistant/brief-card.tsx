@@ -4,7 +4,7 @@ import { Button } from "primereact/button";
 import { Skeleton } from "primereact/skeleton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { askAssistant } from "@/lib/assistant";
+import { askAssistant, onBriefsChanged } from "@/lib/assistant";
 import { streamRequest } from "@/lib/sse";
 
 /** What the closed brief's badge says next to its sparkle icon. */
@@ -14,7 +14,8 @@ const REOPEN_TEXT = "See what the AgriSync assistant thinks about this";
  * An AI brief at the top of a page (dashboard, Market, Insights, Selling): a card that closes to a sparkle icon with a badge (remembered per browser
  * under `storageKey`) and opens again from it. The brief is loaded in the browser, and only while open, so it never
  * holds up the page or spends a Gemini call nobody reads. It streams in: parts show as soon as Gemini writes them.
- * Hidden when the assistant is off or the brief fails before anything arrives.
+ * Hidden when the assistant is off, the user turned AI briefs off (profile menu), or the brief fails before anything
+ * arrives.
  */
 export function BriefCard<T extends { date: string }>({
   title,
@@ -50,14 +51,17 @@ export function BriefCard<T extends { date: string }>({
     setCollapsed(saved);
   }, [storageKey]);
 
-  // Is the assistant set up at all? Decides whether the card or its icon shows.
+  // Should this user see briefs at all (assistant set up, briefs not turned off)? Decides whether the card or its
+  // icon shows. The profile menu's switch changes it while the page is open.
   useEffect(() => {
     let cancelled = false;
-    apiRequest<{ enabled: boolean }>("GET", "/api/assistant/status").then((res) => {
-      if (!cancelled) setEnabled(res.ok && res.data.enabled);
+    apiRequest<{ briefs: boolean }>("GET", "/api/assistant/status").then((res) => {
+      if (!cancelled) setEnabled(res.ok && res.data.briefs);
     });
+    const stop = onBriefsChanged((on) => setEnabled(on));
     return () => {
       cancelled = true;
+      stop();
     };
   }, []);
 

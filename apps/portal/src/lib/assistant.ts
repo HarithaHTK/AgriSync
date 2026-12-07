@@ -68,6 +68,7 @@ const CHAT_KEY = "agrisync.assistant.chat";
 const GREETED_KEY = "agrisync.assistant.greeted";
 const HI_KEY = "agrisync.assistant.hiDismissed";
 const ASK_EVENT = "agrisync:assistant-ask";
+const BRIEFS_EVENT = "agrisync:assistant-briefs";
 
 function read<T>(key: string): T | null {
   try {
@@ -119,6 +120,17 @@ export function onAskAssistant(handler: (question: string) => void): () => void 
   const listener = (e: Event) => handler((e as CustomEvent<string>).detail);
   window.addEventListener(ASK_EVENT, listener);
   return () => window.removeEventListener(ASK_EVENT, listener);
+}
+
+/** Tells brief cards on the open page that the user turned AI briefs on or off (saved on their account). */
+export function briefsChanged(on: boolean) {
+  window.dispatchEvent(new CustomEvent<boolean>(BRIEFS_EVENT, { detail: on }));
+}
+
+export function onBriefsChanged(handler: (on: boolean) => void): () => void {
+  const listener = (e: Event) => handler((e as CustomEvent<boolean>).detail);
+  window.addEventListener(BRIEFS_EVENT, listener);
+  return () => window.removeEventListener(BRIEFS_EVENT, listener);
 }
 
 /** Starter questions that fit the page the user has open. */
