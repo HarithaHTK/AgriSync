@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
+import { InputSwitch } from "primereact/inputswitch";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -10,7 +11,7 @@ import { MarkdownLite } from "@/components/assistant/markdown-lite";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { apiRequest } from "@/lib/api";
 import { MAX_MESSAGE_CHARS } from "@/lib/assistant";
-import { type Chat, CHAT_SUGGESTIONS, type ChatList, type ChatMessage, CHATS_API, type ChatSummary, type ChatTurn, LIMIT_TEXT, usage } from "@/lib/chat";
+import { type Chat, type ChatDataSource, CHAT_SUGGESTIONS, type ChatList, type ChatMessage, CHATS_API, type ChatSummary, type ChatTurn, LIMIT_TEXT, usage } from "@/lib/chat";
 import { streamRequest } from "@/lib/sse";
 
 /** Below this width the chat list floats over the chat instead of sitting beside it. */
@@ -42,6 +43,10 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState<ChatSummary | null>(null);
+  // The drawer shows the chat list or the open chat's settings (which data tabs it may read).
+  const [view, setView] = useState<"chats" | "settings">("chats");
+  // Tabs turned off before the first message, on a page with no chat yet: sent when the chat is created.
+  const [pendingOff, setPendingOff] = useState<string[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -124,7 +129,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     if (atMax || creating) return;
     setCreating(true);
     setError(null);
-    const res = await apiRequest<Chat>("POST", CHATS_API, {});
+    const res = await apiRequest<Chat>("POST", CHATS_API, { disabledSources: pendingOff });
     setCreating(false);
     if (!res.ok) {
       setError(res.errors.join(" "));
@@ -147,7 +152,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     // The first message on an empty page starts a chat.
     let current = chatRef.current;
     if (!current) {
-      const created = await apiRequest<Chat>("POST", CHATS_API, {});
+      const created = await apiRequest<Chat>("POST", CHATS_API, { disabledSources: pendingOff });
       if (!created.ok) {
         setBusy(false);
         setInput(question);
@@ -210,6 +215,23 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     void reloadList();
   }
 
+  /** Turns data tabs on or off for the open chat, at once; flips back if saving fails. No chat yet: kept for its creation. */
+  async function setOff(next: string[]) {
+    const current = chatRef.current;
+    if (!current) {
+      setPendingOff(next);
+      return;
+    }
+    const before = current.disabledSources;
+    const id = current.id;
+    setChat((c) => (c && c.id === id ? { ...c, disabledSources: next } : c));
+    const res = await apiRequest<ChatSummary>("PATCH", `${CHATS_API}/${id}`, { disabledSources: next });
+    if (!res.ok) {
+      setChat((c) => (c && c.id === id ? { ...c, disabledSources: before } : c));
+      setError(res.errors.join(" "));
+    }
+  }
+
   async function saveRename() {
     if (!renaming) return;
     const title = renaming.title.trim();
@@ -261,6 +283,13 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
       onDelete={setDeleting}
     />
   );
+  const dataSources = list?.dataSources ?? [];
+  const off = chat ? chat.disabledSources : pendingOff;
+  const offCount = dataSources.filter((d) => off.includes(d.key)).length;
+  const openSettings = () => {
+    setView("settings");
+    setListOpen(true);
+  };
   const used = chat ? usage(chat) : 0;
   const messages = chat?.messages ?? [];
   const closed = Boolean(chat?.limitReached);
@@ -288,6 +317,14 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
               </span>
               <small>{Math.round(used * 100)}% used</small>
             </div>
+          )}
+          {offCount > 0 && (
+            <button type="button" className="chat-access-pill" onClick={openSettings} title="Choose which data this chat can use">
+              <i className="pi pi-lock" aria-hidden />
+              <span>
+                {offCount} of {dataSources.length} tabs off
+              </span>
+            </button>
           )}
           <Button
             type="button"
@@ -394,11 +431,32 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
       {listOpen && <div className="chat-sessions-backdrop md:hidden" aria-hidden onClick={() => setListOpen(false)} />}
       <aside id="chat-sessions" className={`chat-sessions ${listOpen ? "chat-sessions-open" : ""}`} aria-label="Your chats" aria-hidden={!listOpen} inert={!listOpen}>
         <div className="chat-sessions-inner flex flex-column">
-          <div className="chat-sessions-head flex align-items-center">
-            <span className="font-semibold flex-1">Your chats</span>
-            <Button type="button" icon="pi pi-times" text rounded severity="secondary" size="small" aria-label="Close your chats" onClick={() => setListOpen(false)} />
+          <div className="chat-sessions-head flex align-items-center gap-1">
+            {view === "settings" && (
+              <Button type="button" icon="pi pi-arrow-left" text rounded severity="secondary" size="small" aria-label="Back to your chats" onClick={() => setView("chats")} />
+            )}
+            <span className="font-semibold flex-1">{view === "settings" ? "Chat settings" : "Your chats"}</span>
+            {view === "chats" && (
+              <Button
+                type="button"
+                icon="pi pi-cog"
+                text
+                rounded
+                severity="secondary"
+                size="small"
+                aria-label="Chat settings"
+                tooltip="Chat settings"
+                tooltipOptions={{ position: "bottom" }}
+                onClick={() => setView("settings")}
+              />
+            )}
+            <Button type="button" icon="pi pi-times" text rounded severity="secondary" size="small" aria-label="Close the drawer" onClick={() => setListOpen(false)} />
           </div>
-          {sessions}
+          {view === "settings" ? (
+            <ChatSettings sources={dataSources} off={off} chatTitle={chat?.title} loaded={list !== null} onChange={(next) => void setOff(next)} />
+          ) : (
+            sessions
+          )}
         </div>
       </aside>
 
@@ -425,6 +483,66 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
           Delete <strong>{deleting.title}</strong>?
         </ConfirmDeleteDialog>
       )}
+    </div>
+  );
+}
+
+/**
+ * The open chat's settings: one switch per data tab, deciding which of the user's data (through the insights / MCP
+ * tools) this chat may read. Changes save at once and apply from the next message.
+ */
+function ChatSettings({
+  sources,
+  off,
+  chatTitle,
+  loaded,
+  onChange,
+}: {
+  sources: ChatDataSource[];
+  off: string[];
+  chatTitle?: string;
+  loaded: boolean;
+  onChange: (off: string[]) => void;
+}) {
+  if (!loaded) return <small className="text-color-secondary">Loading…</small>;
+  if (!sources.length) {
+    return <p className="chat-settings-note m-0">Admins have no data tools: the chat answers from general knowledge.</p>;
+  }
+  const allOn = sources.every((s) => !off.includes(s.key));
+  const allOff = sources.every((s) => off.includes(s.key));
+  return (
+    <div className="flex flex-column gap-2 overflow-y-auto">
+      <div>
+        <div className="font-medium">Data this chat can use</div>
+        <small className="text-color-secondary">
+          {chatTitle ? <>For “{chatTitle}”. </> : "For your next chat. "}
+          The assistant reads only the tabs you leave on.
+        </small>
+      </div>
+      <div className="flex gap-3">
+        <button type="button" className="chat-settings-link" disabled={allOn} onClick={() => onChange(off.filter((k) => !sources.some((s) => s.key === k)))}>
+          Turn all on
+        </button>
+        <button type="button" className="chat-settings-link" disabled={allOff} onClick={() => onChange([...new Set([...off, ...sources.map((s) => s.key)])])}>
+          Turn all off
+        </button>
+      </div>
+      <ul className="list-none m-0 p-0 flex flex-column">
+        {sources.map((s) => {
+          const on = !off.includes(s.key);
+          const id = `chat-source-${s.key}`;
+          return (
+            <li key={s.key} className="chat-source flex align-items-start gap-3">
+              <label htmlFor={id} className="flex-1 min-w-0 cursor-pointer">
+                <span className="block font-medium">{s.label}</span>
+                <small className="block text-color-secondary">{s.description}</small>
+              </label>
+              <InputSwitch inputId={id} checked={on} onChange={(e) => onChange(e.value ? off.filter((k) => k !== s.key) : [...off, s.key])} />
+            </li>
+          );
+        })}
+      </ul>
+      <small className="chat-settings-note">General answers still work with everything off. Changes apply from your next message.</small>
     </div>
   );
 }

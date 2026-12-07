@@ -9,6 +9,8 @@ export interface ChatSummary {
   /** Most tokens the chat may grow to; once reached it takes no more messages. */
   tokenLimit: number;
   limitReached: boolean;
+  /** Data tabs this chat may not read (keys of ChatList.dataSources). */
+  disabledSources: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -25,10 +27,20 @@ export interface Chat extends ChatSummary {
   messages: ChatMessage[];
 }
 
+/** A portal tab whose data a chat can be allowed to read (through the insights / MCP tools). */
+export interface ChatDataSource {
+  key: string;
+  label: string;
+  description: string;
+  tools: string[];
+}
+
 export interface ChatList {
   chats: ChatSummary[];
   maxChats: number;
   tokenLimit: number;
+  /** The tabs a chat can read, for this user's role (none for admins). */
+  dataSources: ChatDataSource[];
 }
 
 /** The `done` event of a message stream. */
