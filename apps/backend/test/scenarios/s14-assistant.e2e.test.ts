@@ -131,7 +131,7 @@ describe("S14 AI assistant", () => {
     assert.ok(chat.toolsUsed.includes("get_market_insights"), `tools used: ${chat.toolsUsed.join(", ")}`);
 
     const brief = await seller.get<Record<string, string>>("/assistant/brief");
-    for (const key of ["date", "generatedAt", "headline", "market", "business", "stocks"]) assert.ok(brief[key], key);
+    for (const key of ["date", "generatedAt", "headline", "market", "business", "stocks", "weather"]) assert.ok(brief[key], key);
     // Cached: the second call returns the same brief.
     assert.equal((await seller.get<Record<string, string>>("/assistant/brief")).generatedAt, brief.generatedAt);
 

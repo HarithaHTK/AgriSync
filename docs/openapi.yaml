@@ -11644,6 +11644,9 @@ components:
           description: >-
             Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at
             risk).
+        weather:
+          type: string
+          description: '1–2 sentences on the weather at the user''s saved places: rain, heat or floods ahead.'
       description: Today's AI brief on the market, business and stocks, for the dashboard.
       required:
         - date

@@ -96,6 +96,8 @@ export class DailyBriefDto {
   @ApiProperty() stocks: string;
   @ApiPropertyOptional({ description: "Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at risk)." })
   produce?: string;
+  @ApiPropertyOptional({ description: "1–2 sentences on the weather at the user's saved places: rain, heat or floods ahead." })
+  weather?: string;
 }
 
 @ApiSchema({ name: "MarketBrief", description: "A detailed AI brief for the Market page: demand, supply, prices and what to do." })

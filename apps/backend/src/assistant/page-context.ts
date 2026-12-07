@@ -25,8 +25,9 @@ const PAGES: Page[] = [
     description:
       "The home dashboard: a daily brief, then charts for business finance (money in stock, revenue, profit), stocks " +
       "(lots, waste, shelf life) and the market (supply vs demand per product). Suppliers see the market first, then " +
-      "their produce (crops growing, sold ahead, harvest outlook), then business and stocks.",
-    tools: ["get_business_finance", "get_stock_insights", "get_market_insights", "list_my_produce_plans"],
+      "their produce (crops growing, sold ahead, harvest outlook), then business and stocks. The daily brief also covers " +
+      "the weather and flood warnings at the user's saved places.",
+    tools: ["get_business_finance", "get_stock_insights", "get_market_insights", "list_my_produce_plans", "get_weather", "get_flood_warnings"],
   },
   {
     pattern: /^insights\/business$/,

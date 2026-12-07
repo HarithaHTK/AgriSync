@@ -69,8 +69,14 @@ const BRIEF_SCHEMA = {
     market: { type: "string", description: "1–2 sentences on the market: products short or oversupplied, price ranges." },
     business: { type: "string", description: "1–2 sentences on money: stock value, revenue, profit, orders." },
     stocks: { type: "string", description: "1–2 sentences on stock: what is running low, expiring soon or wasted." },
+    weather: {
+      type: "string",
+      description:
+        "1–2 sentences on the weather at my places: rain, heat or floods ahead that could affect my business, naming " +
+        "places and days. If I have no saved places, say so and suggest adding one.",
+    },
   },
-  required: ["headline", "market", "business", "stocks"],
+  required: ["headline", "market", "business", "stocks", "weather"],
 } as const;
 
 /** A supplier's daily brief: the same, plus their produce (in the order their dashboard shows it). */
@@ -82,8 +88,9 @@ const SUPPLIER_BRIEF_SCHEMA = {
     produce: { type: "string", description: "1–2 sentences on my produce: harvests coming, how much is sold ahead, crops at risk." },
     business: BRIEF_SCHEMA.properties.business,
     stocks: BRIEF_SCHEMA.properties.stocks,
+    weather: BRIEF_SCHEMA.properties.weather,
   },
-  required: ["headline", "market", "produce", "business", "stocks"],
+  required: ["headline", "market", "produce", "business", "stocks", "weather"],
 } as const;
 
 const MARKET_BRIEF_SCHEMA = {
@@ -506,10 +513,12 @@ export class AssistantService {
       request: async () => {
         // Suppliers' dashboards also show their produce, so their brief covers it too.
         const supplier = user.role === "SUPPLIER";
-        const [business, stocks, market, produce] = await Promise.all([
+        const [business, stocks, market, weather, floods, produce] = await Promise.all([
           this.tools.run(user, "get_business_finance"),
           this.tools.run(user, "get_stock_insights"),
           this.tools.run(user, "get_market_insights"),
+          this.tools.run(user, "get_weather", { view: "mine" }),
+          this.tools.run(user, "get_flood_warnings", { view: "mine" }),
           supplier ? this.tools.run(user, "list_my_produce_plans") : null,
         ]);
         const data = (o: typeof business) => (o.ok ? truncate(o.data) : { unavailable: o.error });
@@ -517,7 +526,13 @@ export class AssistantService {
           contents: userTurn(
             "Write my daily brief from this AgriSync data (JSON). Be specific: name products and give numbers " +
               "(LKR, quantities, %). If a section has no data, say so in a friendly way and suggest a next step.\n\n" +
-              JSON.stringify({ business: data(business), stocks: data(stocks), market: data(market), ...(produce ? { produce: data(produce) } : {}) }),
+              JSON.stringify({
+                business: data(business),
+                stocks: data(stocks),
+                market: data(market),
+                ...(produce ? { produce: data(produce) } : {}),
+                weather: { atMyPlaces: data(weather), floodWarnings: data(floods) },
+              }),
           ),
           config: this.briefConfig(user, "/dashboard", supplier ? SUPPLIER_BRIEF_SCHEMA : BRIEF_SCHEMA),
         };
@@ -529,6 +544,7 @@ export class AssistantService {
         business: text(p.business),
         stocks: text(p.stocks),
         ...(user.role === "SUPPLIER" ? { produce: text(p.produce) } : {}),
+        weather: text(p.weather),
       }),
     });
   }
