@@ -166,7 +166,7 @@ the baseline run on `main` by BUG-006/010/013 (duplicate orders) before the fixe
 
 ## S14 — AI assistant (`s14-assistant.e2e.test.ts`)
 
-Page-aware chat, sign-in greeting and daily brief on Gemini (`/api/assistant`). Run without Gemini configured, and
+Page-aware chat, sign-in greeting and the daily, market, Insights and Selling briefs on Gemini (`/api/assistant`). Run without Gemini configured, and
 again with a deliberately invalid `GEMINI_API_KEY` to exercise the failure paths. A live Gemini run needs real
 credentials (README → AI assistant); S14.4 then also checks the greeting, a chat answer that uses
 `get_market_insights` on the Market insights page, and a cached brief.
@@ -189,6 +189,11 @@ credentials (README → AI assistant); S14.4 then also checks the greeting, a ch
 | S14.7 | `GET /assistant/insights-brief/:tab` without a session, as admin, with a bad tab (`orders`), with the assistant off (each tab) | 401, 403, 400, 503 | |
 | S14.4+ | Seller, Gemini configured: `insights-brief` for business, stocks, market, weather | `tab`, headline, three sections (key, label, text), ≤ 4 actions, watch; second call returns the same `generatedAt` | |
 | UI-A7 | Each Insights tab as buyer+1, seller+1 and supplier+1 | Brief above the tab with headline, three sections, What to do and Watch out; closes to a sparkle icon per tab that stays after reload with no request; other briefs keep their own state | |
+| S13.1+ | `list_my_orders` / `list_my_offers` / `list_my_requests` over MCP as a new seller; `list_my_produce_plans` as a seller; a bad `place` | Totals match `/api/orders`, `/api/offers/mine` and `/api/supply-requests/mine`; no ids or history; produce plans are a tool error ("suppliers only"); bad input is a tool error | PASS |
+| S14.8 | `GET /assistant/selling-brief/:page` without a session, as admin, with a bad page (`business`), `produce` as a seller and a buyer, with the assistant off (stocks, orders, requests) | 401, 403, 400, 403, 503 | PASS |
+| S14.4+ | Seller, Gemini configured: `selling-brief` for stocks, orders, requests | `page`, headline, three sections, ≤ 4 actions, watch; second call returns the same `generatedAt` | PASS |
+| S14.9 | Supplier, Gemini configured: `selling-brief/produce` (manual, through the portal proxy) | Brief on harvests ahead, sold ahead and at risk, from `list_my_produce_plans` and `list_my_offers` | PASS |
+| UI-A8 | My stocks, Orders, My requests as buyer+1, seller+1, supplier+1, and My produce as supplier+1 | Brief under the page header with headline, three sections, What to do and Watch out; closes to a sparkle icon per page that stays after reload with no request; Ask more opens the assistant with a selling question | |
 | Build | `next build` of the portal | Compiles | PASS |
 
 ---

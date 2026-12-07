@@ -11,5 +11,6 @@ import { TradeRequestsService } from "./trade-requests.service.js";
   imports: [AuthModule, OrdersModule, FeedModule, OfferSyncModule, SupplyDemandModule],
   controllers: [TradeRequestsController],
   providers: [TradeRequestsService],
+  exports: [TradeRequestsService],
 })
 export class TradeRequestsModule {}

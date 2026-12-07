@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/api";
 import {
   type AssistantChatResponse,
   type AssistantMessage,
+  dismissHi,
   loadChat,
   markGreeted,
   MAX_MESSAGE_CHARS,
@@ -16,14 +17,17 @@ import {
   saveChat,
   suggestionsFor,
   wasGreeted,
+  wasHiDismissed,
 } from "@/lib/assistant";
 import type { User } from "@/lib/types";
 import { MarkdownLite } from "./markdown-lite";
+import { SpeechTail } from "./speech-tail";
 
 /**
  * The AgriSync assistant (Gemini): a floating button on every signed-in page that opens a chat panel. It knows which
  * page is open (the path goes with each message) and reads the user's own insights to answer. After signing in it
- * greets the user once and offers help. Renders nothing when the backend has no Gemini configuration.
+ * greets the user once and offers help. While the chat is closed, a "Hi" speech bubble by the button says it's there
+ * (until closed, for this tab's sign-in). Renders nothing when the backend has no Gemini configuration.
  */
 export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: string }) {
   const pathname = usePathname();
@@ -33,6 +37,8 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The "Hi" bubble by the button: hidden until we know it wasn't closed (no flash on reload).
+  const [hiDismissed, setHiDismissed] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The latest values for callbacks that outlive a render (the "ask" event, the greeting).
@@ -54,6 +60,7 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
       const status = await apiRequest<{ enabled: boolean }>("GET", "/api/assistant/status");
       if (cancelled || !status.ok || !status.data.enabled) return;
       setEnabled(true);
+      setHiDismissed(wasHiDismissed(user.id));
       const saved = loadChat(user.id);
       setMessages(saved);
       if (wasGreeted(user.id)) return;
@@ -223,6 +230,27 @@ export function AssistantWidget({ user, pageLabel }: { user: User; pageLabel?: s
           </form>
           <small className="assistant-footnote">AI answers can be wrong. Check important numbers in Insights.</small>
         </section>
+      )}
+
+      {!open && !hiDismissed && (
+        <div className="assistant-hi">
+          <button type="button" className="assistant-hi-text" onClick={() => setOpen(true)}>
+            Hi {user.firstName}! 👋 Ask me anything
+          </button>
+          <button
+            type="button"
+            className="assistant-hi-close"
+            aria-label="Hide this hint"
+            title="Hide"
+            onClick={() => {
+              dismissHi(user.id);
+              setHiDismissed(true);
+            }}
+          >
+            <i className="pi pi-times" aria-hidden />
+          </button>
+          <SpeechTail className="assistant-hi-tail" flip />
+        </div>
       )}
 
       <button

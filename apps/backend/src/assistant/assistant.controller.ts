@@ -3,6 +3,7 @@ import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -25,12 +26,19 @@ import {
   InsightsBriefDto,
   type InsightsBriefTab,
   MarketBriefDto,
+  SELLING_BRIEF_PAGES,
+  SellingBriefDto,
+  type SellingBriefPage,
 } from "./dto/assistant.dto.js";
 
 const NOT_SET_UP = { description: "The AI assistant isn't set up on this server (no Gemini configuration)." };
 const TAB_ENUM = Object.fromEntries(INSIGHTS_BRIEF_TABS.map((t) => [t, t]));
 const parseTab = new ParseEnumPipe(TAB_ENUM, {
   exceptionFactory: () => new BadRequestException(`Tab must be one of: ${INSIGHTS_BRIEF_TABS.join(", ")}.`),
+});
+const PAGE_ENUM = Object.fromEntries(SELLING_BRIEF_PAGES.map((p) => [p, p]));
+const parsePage = new ParseEnumPipe(PAGE_ENUM, {
+  exceptionFactory: () => new BadRequestException(`Page must be one of: ${SELLING_BRIEF_PAGES.join(", ")}.`),
 });
 const GEMINI_FAILED = { description: "Gemini didn't answer; try again." };
 
@@ -117,5 +125,25 @@ export class AssistantController {
   @ApiBadGatewayResponse(GEMINI_FAILED)
   insightsBrief(@CurrentUser() user: User, @Param("tab", parseTab) tab: InsightsBriefTab): Promise<InsightsBriefDto> {
     return this.assistant.insightsBrief(user, tab);
+  }
+
+  @Get("selling-brief/:page")
+  @Roles("BUYER", "SELLER", "SUPPLIER")
+  @ApiOperation({
+    summary: "A detailed brief for one Selling page",
+    description:
+      "Headline, three sections, 2–4 actions for you and a risk to watch, written from that page's MCP tools: " +
+      "stocks / My stocks (list_stock_lots, get_stock_insights, list_my_offers), orders (list_my_orders), " +
+      "requests (list_my_requests), produce / My produce, suppliers only (list_my_produce_plans, list_my_offers). " +
+      "Cached per user and page for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
+  })
+  @ApiParam({ name: "page", enum: SELLING_BRIEF_PAGES })
+  @ApiOkResponse({ type: SellingBriefDto })
+  @ApiBadRequestResponse({ description: "Unknown page." })
+  @ApiForbiddenResponse({ description: "Admins, or produce for anyone but a supplier." })
+  @ApiServiceUnavailableResponse(NOT_SET_UP)
+  @ApiBadGatewayResponse(GEMINI_FAILED)
+  sellingBrief(@CurrentUser() user: User, @Param("page", parsePage) page: SellingBriefPage): Promise<SellingBriefDto> {
+    return this.assistant.sellingBrief(user, page);
   }
 }

@@ -1,11 +1,19 @@
-import { BadGatewayException, HttpException, Injectable, Logger } from "@nestjs/common";
+import { BadGatewayException, ForbiddenException, HttpException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { FunctionCallingConfigMode, type Content, type FunctionDeclaration, type GenerateContentConfig, type Part } from "@google/genai";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
 import { InsightsToolsService } from "../insights-tools/insights-tools.service.js";
-import type { AssistantMessageDto, DailyBriefDto, InsightsBriefDto, InsightsBriefTab, MarketBriefDto } from "./dto/assistant.dto.js";
+import type {
+  AssistantMessageDto,
+  DailyBriefDto,
+  InsightsBriefDto,
+  InsightsBriefTab,
+  MarketBriefDto,
+  SellingBriefDto,
+  SellingBriefPage,
+} from "./dto/assistant.dto.js";
 import { GeminiService } from "./gemini.service.js";
 import { pageContext, type PageContext } from "./page-context.js";
 
@@ -84,8 +92,8 @@ const MARKET_ROLE_FOCUS: Record<User["role"], string> = {
 
 type Role = Exclude<User["role"], "ADMIN">;
 
-/** What each Insights tab's brief reads (only the MCP insights tools for that tab) and how it's laid out. */
-interface InsightsBriefConfig {
+/** What a section brief (an Insights tab or a Selling page) reads (only MCP tools) and how it's laid out. */
+interface SectionBriefConfig {
   title: string;
   /** Tools to run, with their input, exactly as an AI would call them over MCP. */
   tools: { name: InsightsToolName; args?: Record<string, unknown> }[];
@@ -97,7 +105,7 @@ interface InsightsBriefConfig {
   focus: Record<Role, string>;
 }
 
-const INSIGHTS_BRIEFS: Record<InsightsBriefTab, InsightsBriefConfig> = {
+const INSIGHTS_BRIEFS: Record<InsightsBriefTab, SectionBriefConfig> = {
   business: {
     title: "business",
     tools: [{ name: "get_business_finance" }],
@@ -169,6 +177,82 @@ const INSIGHTS_BRIEFS: Record<InsightsBriefTab, InsightsBriefConfig> = {
   },
 };
 
+/** What each Selling page's brief reads (only the MCP selling and insights tools) and how it's laid out. */
+const SELLING_BRIEFS: Record<SellingBriefPage, SectionBriefConfig & { page: string }> = {
+  stocks: {
+    title: "stock and selling",
+    page: "produce",
+    tools: [{ name: "list_stock_lots", args: { view: "IN_STOCK" } }, { name: "get_stock_insights" }, { name: "list_my_offers" }],
+    about:
+      "my stock lots in stock now (quantities, quality, expiry), how each product's stock behaved (waste %, shelf life), " +
+      "and my own stock and produce on the market (available, taken, price, requests waiting for my reply)",
+    sections: [
+      { key: "inStock", label: "In stock", description: "2–3 sentences: what is in stock now by product, with quantities and units, and what it's worth where known." },
+      { key: "onMarket", label: "On the market", description: "2–3 sentences: what I have for sale, how much is taken or still available, prices in LKR, and requests waiting for my reply." },
+      { key: "attention", label: "Sell or use soon", description: "2–3 sentences: lots expiring soon (with dates), products that waste most (%), and stock not yet on the market." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on using stock before it expires and putting surplus up for sale before it spoils.",
+      SELLER: "As a seller, focus on assigning stock to orders, selling surplus on the market before it expires, and answering requests.",
+      SUPPLIER: "As a supplier (producer), focus on selling harvested stock before it spoils and answering requests on their produce.",
+    },
+  },
+  orders: {
+    title: "orders",
+    page: "orders",
+    tools: [{ name: "list_my_orders" }],
+    about:
+      "my orders to fill and deliver (on the market and off it): product, quantity, price, delivery date, status, who " +
+      "it's for, how much is assigned, in hand or still to source, revenue, cost and margin, with totals",
+    sections: [
+      { key: "due", label: "To deliver", description: "2–3 sentences: open orders by delivery date (soonest first), naming products, quantities and who they're for." },
+      { key: "sourcing", label: "Still to source", description: "2–3 sentences: how much of each open order is assigned, in hand or still to source, crops at risk, and requests waiting for my reply." },
+      { key: "money", label: "Revenue & margin", description: "2–3 sentences: what open orders are worth, revenue and margin so far, and orders with thin or unknown margins." },
+    ],
+    focus: {
+      BUYER: "As a buyer, these are orders for extra stock they sold; focus on delivering on time from their stock.",
+      SELLER: "As a seller, focus on sourcing what's still missing before delivery dates, delivering on time, and margins.",
+      SUPPLIER: "As a supplier (producer), focus on delivering on time from their harvest or stock, and crops at risk of falling short.",
+    },
+  },
+  requests: {
+    title: "requests",
+    page: "requests",
+    tools: [{ name: "list_my_requests" }],
+    about:
+      "my requests, selling and buying, on the market and off it with my traders, and others' requests waiting for my " +
+      "reply: product, quantity, price, date, who with and status, with totals",
+    sections: [
+      { key: "reply", label: "Needs your reply", description: "2–3 sentences: requests waiting for my decision, naming who, products, quantities and prices, and any warnings." },
+      { key: "selling", label: "Selling", description: "2–3 sentences: my selling requests: pending, accepted or turned down (with reasons), by product." },
+      { key: "buying", label: "Buying", description: "2–3 sentences: my buying requests: pending, accepted or turned down (with reasons), by product." },
+    ],
+    focus: {
+      BUYER: "As a buyer, focus on answering requests on their demands, chasing pending ones, and selling surplus stock.",
+      SELLER: "As a seller, focus on answering requests on their orders and offers, following up pending ones, and retrying rejected ones.",
+      SUPPLIER: "As a supplier (producer), focus on answering requests on their produce, following up pending ones, and retrying rejected ones.",
+    },
+  },
+  produce: {
+    title: "produce",
+    page: "my-produce",
+    tools: [{ name: "list_my_produce_plans" }, { name: "list_my_offers" }],
+    about:
+      "my produce plans (crop status, harvest dates, expected and harvested quantity, how much buyers committed to, " +
+      "crops at risk) and my own stock and produce on the market",
+    sections: [
+      { key: "harvests", label: "Harvests ahead", description: "2–3 sentences: crops still to harvest, with status, dates and expected quantities." },
+      { key: "committed", label: "Sold ahead", description: "2–3 sentences: how much of each crop buyers have committed to, what's still uncommitted, and offers on the market." },
+      { key: "risks", label: "At risk", description: "2–3 sentences: failed or short crops and the deals they affect, or crops not yet offered on the market." },
+    ],
+    focus: {
+      BUYER: "",
+      SELLER: "",
+      SUPPLIER: "As a supplier (producer), focus on selling uncommitted harvests ahead of time, and handling crops at risk.",
+    },
+  },
+};
+
 type Brief = { kind: string; day: string; at: number; data: unknown };
 
 /**
@@ -178,7 +262,7 @@ type Brief = { kind: string; day: string; at: number; data: unknown };
 @Injectable()
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
-  /** Briefs per kind ("daily", "market", "insights-<tab>") and user, reused for a while to bound cost. */
+  /** Briefs per kind ("daily", "market", "insights-<tab>", "selling-<page>") and user, reused for a while to bound cost. */
   private readonly briefs = new Map<string, Brief>();
   private readonly briefsInFlight = new Map<string, Promise<unknown>>();
   private readonly briefTtlMs: number;
@@ -274,6 +358,13 @@ export class AssistantService {
     return this.cachedBrief(`insights-${tab}`, user, () => this.buildInsightsBrief(user, tab));
   }
 
+  /** A detailed brief for one Selling page, written from that page's MCP tools. Cached likewise. */
+  sellingBrief(user: User, page: SellingBriefPage): Promise<SellingBriefDto> {
+    if (page === "produce" && user.role !== "SUPPLIER") throw new ForbiddenException("My produce is for suppliers only.");
+    const cfg = SELLING_BRIEFS[page];
+    return this.cachedBrief(`selling-${page}`, user, async () => ({ page, ...(await this.buildSectionBrief(user, cfg, cfg.page)) }));
+  }
+
   /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
   private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>): Promise<T> {
     this.gemini.assertEnabled();
@@ -343,7 +434,11 @@ export class AssistantService {
   }
 
   private async buildInsightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    const cfg = INSIGHTS_BRIEFS[tab];
+    return { tab, ...(await this.buildSectionBrief(user, INSIGHTS_BRIEFS[tab], `insights/${tab}`)) };
+  }
+
+  /** A brief with three sections, actions and a risk, written only from the config's tools run as the user. */
+  private async buildSectionBrief(user: User, cfg: SectionBriefConfig, page: string): Promise<Omit<InsightsBriefDto, "tab">> {
     // The same tools an AI gets over MCP, run as this user.
     const outcomes = await Promise.all(cfg.tools.map((t) => this.tools.run(user, t.name, t.args)));
     const data = Object.fromEntries(cfg.tools.map((t, i) => [t.name, outcomes[i].ok ? truncate(outcomes[i].data) : { unavailable: outcomes[i].error }]));
@@ -381,7 +476,7 @@ export class AssistantService {
         },
       ],
       config: {
-        systemInstruction: this.systemInstruction(user, pageContext(`/${user.role === "BUYER" ? "dashboard" : user.role.toLowerCase()}/insights/${tab}`)),
+        systemInstruction: this.systemInstruction(user, pageContext(`/${user.role === "BUYER" ? "dashboard" : user.role.toLowerCase()}/${page}`)),
         responseMimeType: "application/json",
         responseJsonSchema: schema,
         temperature: 0.4,
@@ -391,12 +486,11 @@ export class AssistantService {
     try {
       parsed = JSON.parse(res.text ?? "");
     } catch {
-      this.logger.warn(`Insights brief (${tab}): Gemini didn't return valid JSON`);
+      this.logger.warn(`Brief (${page}): Gemini didn't return valid JSON`);
       throw new BadGatewayException(`The AI assistant couldn't write the ${cfg.title} brief. Try again later.`);
     }
     const text = (v: unknown) => (typeof v === "string" ? v : "");
     return {
-      tab,
       date: today(),
       generatedAt: new Date().toISOString(),
       headline: text(parsed.headline),

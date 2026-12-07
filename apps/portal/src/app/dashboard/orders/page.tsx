@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { SellingBrief } from "@/components/assistant/selling-brief";
 import { OrdersView } from "@/components/orders/orders-view";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
@@ -20,6 +21,7 @@ export default async function BuyerOrdersPage() {
         subtitle="Extra stock you've sold and need to deliver"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Orders" }]}
       />
+      <SellingBrief page="orders" />
       {!res?.ok && (
         <Message
           severity="error"

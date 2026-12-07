@@ -125,3 +125,21 @@ export class InsightsBriefDto {
   @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) actions: string[];
   @ApiProperty({ description: "A risk to watch." }) watch: string;
 }
+
+/** The Selling pages that have a brief, in menu order. "produce" (My produce) is for suppliers only. */
+export const SELLING_BRIEF_PAGES = ["stocks", "orders", "requests", "produce"] as const;
+export type SellingBriefPage = (typeof SELLING_BRIEF_PAGES)[number];
+
+@ApiSchema({
+  name: "SellingBrief",
+  description: "A detailed AI brief for one Selling page (My stocks, Orders, My requests, My produce): three sections, what to do and a risk to watch.",
+})
+export class SellingBriefDto {
+  @ApiProperty({ enum: SELLING_BRIEF_PAGES }) page: SellingBriefPage;
+  @ApiProperty({ example: "Monday, 7 December 2026" }) date: string;
+  @ApiProperty({ format: "date-time" }) generatedAt: string;
+  @ApiProperty({ example: "Two orders are due this week and 40 kg of carrots still needs a source." }) headline: string;
+  @ApiProperty({ type: [InsightsBriefSectionDto], description: "Three sections, fixed per page." }) sections: InsightsBriefSectionDto[];
+  @ApiProperty({ type: [String], description: "2–4 specific actions for this user." }) actions: string[];
+  @ApiProperty({ description: "A risk to watch." }) watch: string;
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { BriefCard, BriefItem } from "@/components/assistant/brief-card";
+import { BriefCard } from "@/components/assistant/brief-card";
+import { SectionBriefBody } from "@/components/assistant/section-brief-body";
 import type { InsightsBrief as Brief, InsightsTab } from "@/lib/assistant";
 
 const TABS: Record<InsightsTab, { title: string; ask: string }> = {
@@ -38,40 +39,7 @@ export function InsightsBrief({ tab }: { tab: InsightsTab }) {
       storageKey={`agrisync.insightsBrief.${tab}.collapsed`}
       path={`/api/assistant/insights-brief/${tab}`}
       askQuestion={ask}
-      render={(brief) => (
-        <>
-          <p className="daily-brief-headline m-0 mb-3">{brief.headline}</p>
-          <div className="grid">
-            {brief.sections.map((s) => (
-              <div key={s.key} className="col-12 md:col-4">
-                <BriefItem icon={ICONS[s.key] ?? "pi pi-info-circle"} label={s.label}>
-                  {s.text}
-                </BriefItem>
-              </div>
-            ))}
-          </div>
-          <div className="grid mt-1">
-            {brief.actions.length > 0 && (
-              <div className="col-12 md:col-8">
-                <BriefItem icon="pi pi-bolt" label="What to do">
-                  <ul className="brief-list">
-                    {brief.actions.map((a, i) => (
-                      <li key={i}>{a}</li>
-                    ))}
-                  </ul>
-                </BriefItem>
-              </div>
-            )}
-            {brief.watch && (
-              <div className="col-12 md:col-4">
-                <BriefItem icon="pi pi-exclamation-triangle" label="Watch out">
-                  {brief.watch}
-                </BriefItem>
-              </div>
-            )}
-          </div>
-        </>
-      )}
+      render={(brief) => <SectionBriefBody brief={brief} icons={ICONS} />}
     />
   );
 }

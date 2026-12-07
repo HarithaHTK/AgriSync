@@ -3,6 +3,8 @@ import { z } from "zod";
 import { MAP_VIEWS } from "../common/map-views.js";
 import { STOCK_LOT_VIEWS } from "../stock/dto/stock.dto.js";
 import { MAX_LISTING_LIMIT } from "./market-listings.js";
+import { REQUEST_PLACES, REQUEST_SIDES, REQUEST_STATUSES } from "./selling-listings.js";
+import { SELLER_ORDER_STATUSES } from "../orders/dto/order.dto.js";
 
 /** One read-only insights tool, as listed on the portal's MCP server page and offered to the AI assistant. */
 export interface InsightsToolInfo {
@@ -65,6 +67,40 @@ export const INSIGHTS_TOOLS = [
       "unit price (LKR), when it's available (now or upcoming harvests), location and who's selling. Never your own offers.",
   },
   {
+    name: "list_my_orders",
+    title: "My orders",
+    tab: "Selling",
+    description:
+      "Orders you have to fill and deliver (accepted selling requests, on the market and off it): product, quantity, " +
+      "price (LKR), delivery date, status, who it's for, how much is assigned, in hand or still to source, revenue, " +
+      "cost and margin. Open orders first, soonest delivery first, with totals. Filter by status or product.",
+  },
+  {
+    name: "list_my_offers",
+    title: "My offers",
+    tab: "Selling",
+    description:
+      "Your own stock and produce on the market: quantity, taken, still available, price (LKR), status, dates, where " +
+      "it comes from (a stock lot or a crop) and requests waiting for your reply, with totals. Filter by product.",
+  },
+  {
+    name: "list_my_requests",
+    title: "My requests",
+    tab: "Selling",
+    description:
+      "Your requests, selling and buying, on the market and off it with your traders, plus others' requests waiting for " +
+      "your reply (on your offers, demands and orders): product, quantity, price (LKR), date, who with and status. " +
+      "Ones that need your reply first, with totals. Filter by side, place, status or product.",
+  },
+  {
+    name: "list_my_produce_plans",
+    title: "My produce",
+    tab: "Selling",
+    description:
+      "Suppliers only: what you plan to grow, the crop's status, harvest dates, expected and harvested quantity, how " +
+      "much buyers already committed to, crops at risk, and their offers on the market. Crops still to harvest first.",
+  },
+  {
     name: "get_weather",
     title: "Weather",
     tab: "Weather",
@@ -93,6 +129,20 @@ export const TOOL_INPUTS: Partial<Record<InsightsToolName, z.ZodRawShape>> = {
     product: PRODUCT_FILTER,
     limit: LIMIT,
   },
+  list_my_orders: {
+    status: z.enum(SELLER_ORDER_STATUSES).optional().describe("Only orders with this status. Default all."),
+    product: PRODUCT_FILTER,
+    limit: LIMIT,
+  },
+  list_my_offers: { product: PRODUCT_FILTER, limit: LIMIT },
+  list_my_requests: {
+    side: z.enum(REQUEST_SIDES).optional().describe("selling: to sell your stock or produce. buying: to get stock. Default both."),
+    place: z.enum(REQUEST_PLACES).optional().describe("market: on the AgriSync market. off_market: with your traders. Default both."),
+    status: z.enum(REQUEST_STATUSES).optional().describe("Only requests with this status, e.g. PENDING. Default all."),
+    product: PRODUCT_FILTER,
+    limit: LIMIT,
+  },
+  list_my_produce_plans: { product: PRODUCT_FILTER, limit: LIMIT },
   list_stock_lots: { view: z.enum(STOCK_LOT_VIEWS).optional().describe("Which lots to list. Default IN_STOCK.") },
   get_weather: { view: z.enum(MAP_VIEWS).optional().describe(VIEW_HELP) },
   get_flood_warnings: { view: z.enum(MAP_VIEWS).optional().describe(VIEW_HELP) },
