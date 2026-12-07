@@ -1,6 +1,13 @@
 import { BadGatewayException, ForbiddenException, HttpException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { FunctionCallingConfigMode, type Content, type FunctionDeclaration, type GenerateContentConfig, type Part } from "@google/genai";
+import {
+  FunctionCallingConfigMode,
+  type Content,
+  type FunctionCall,
+  type FunctionDeclaration,
+  type GenerateContentConfig,
+  type Part,
+} from "@google/genai";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
@@ -16,12 +23,15 @@ import type {
 } from "./dto/assistant.dto.js";
 import { GeminiService } from "./gemini.service.js";
 import { pageContext, type PageContext } from "./page-context.js";
+import { parsePartialJson } from "./partial-json.js";
+import type { SseSink } from "./sse.js";
 
 /** Most function-calling rounds per chat turn before the assistant has to answer with what it has. */
 const MAX_TOOL_ROUNDS = 5;
 /** Tool results larger than this are cut before going to the model, to bound cost. */
 const MAX_TOOL_CHARS = 60_000;
 const TIME_ZONE = "Asia/Colombo";
+const NO_ANSWER = "Sorry, I couldn't come up with an answer to that. Could you rephrase it?";
 
 const ROLE_HELP: Record<User["role"], string> = {
   BUYER: "a buyer (a business that buys produce, keeps stock and can sell it on)",
@@ -254,6 +264,25 @@ const SELLING_BRIEFS: Record<SellingBriefPage, SectionBriefConfig & { page: stri
 };
 
 type Brief = { kind: string; day: string; at: number; data: unknown };
+type GenerateRequest = { contents: Content[]; config: GenerateContentConfig };
+
+/** One kind of brief: how to ask Gemini for it and how to read its JSON. Shared by the plain and streaming endpoints. */
+export interface BriefJob<T> {
+  /** Cache key part, e.g. "daily" or "insights-stocks". */
+  kind: string;
+  /** For errors, e.g. "the market brief". */
+  name: string;
+  /** Runs the brief's tools (as the user) and builds the Gemini request. */
+  request: () => Promise<GenerateRequest>;
+  /** The brief from Gemini's JSON, whole or still being written (missing fields become "" or []). */
+  toDto: (parsed: Record<string, unknown>) => T;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 4) : []);
+const stamp = () => ({ date: today(), generatedAt: new Date().toISOString() });
+const userTurn = (text: string): Content[] => [{ role: "user", parts: [{ text }] }];
 
 /**
  * The in-portal AI assistant on Gemini: page-aware chat with the read-only insights tools, a sign-in greeting, and the
@@ -279,6 +308,11 @@ export class AssistantService {
     return this.gemini.enabled;
   }
 
+  /** Throws 503 when the assistant isn't configured. */
+  assertEnabled(): void {
+    this.gemini.assertEnabled();
+  }
+
   /** One chat turn: the conversation so far (ending with the user's message) → the assistant's reply. */
   async chat(user: User, messages: AssistantMessageDto[], path?: string): Promise<{ reply: string; toolsUsed: string[] }> {
     const page = pageContext(path);
@@ -300,7 +334,7 @@ export class AssistantService {
       const calls = res.functionCalls ?? [];
       if (!calls.length || last) {
         const reply = res.text?.trim();
-        return { reply: reply || "Sorry, I couldn't come up with an answer to that. Could you rephrase it?", toolsUsed: [...toolsUsed] };
+        return { reply: reply || NO_ANSWER, toolsUsed: [...toolsUsed] };
       }
       // Keep the model's turn as-is (it carries thought signatures the next call needs).
       const modelTurn = res.candidates?.[0]?.content ?? { role: "model", parts: calls.map((functionCall) => ({ functionCall })) };
@@ -343,26 +377,182 @@ export class AssistantService {
     }
   }
 
+  /** One chat turn, streamed: `delta` events with the reply's text as it's written, a `tool` event for each data
+   * tool it reads, then `done` with the whole reply. Stops when the client disconnects. */
+  async chatStream(user: User, messages: AssistantMessageDto[], path: string | undefined, sink: SseSink): Promise<void> {
+    this.gemini.assertEnabled();
+    const page = pageContext(path);
+    const declarations = this.declarations(user);
+    const config: GenerateContentConfig = {
+      systemInstruction: this.systemInstruction(user, page),
+      ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
+      abortSignal: sink.signal,
+    };
+    const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+    const toolsUsed = new Set<string>();
+    let reply = "";
+
+    for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+      const last = round === MAX_TOOL_ROUNDS;
+      const parts: Part[] = [];
+      const calls: FunctionCall[] = [];
+      // Text from an earlier round (e.g. "Let me check.") is kept: start the new text on its own paragraph.
+      let separator = reply ? "\n\n" : "";
+      for await (const part of this.stream({
+        contents,
+        config: last && declarations.length ? { ...config, toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : config,
+      })) {
+        parts.push(part);
+        if (part.functionCall) calls.push(part.functionCall);
+        else if (part.text && !part.thought) {
+          const text = separator + part.text;
+          separator = "";
+          reply += text;
+          sink.send("delta", { text });
+        }
+      }
+      if (sink.signal.aborted) return;
+      if (!calls.length || last) {
+        const text = reply.trim();
+        if (!text) sink.send("delta", { text: NO_ANSWER });
+        sink.send("done", { reply: text || NO_ANSWER, toolsUsed: [...toolsUsed] });
+        return;
+      }
+      // Keep the model's turn as-is, all parts in order (they carry thought signatures the next call needs).
+      contents.push({ role: "model", parts });
+      const responses: Part[] = await Promise.all(
+        calls.map(async (call) => {
+          const name = call.name ?? "";
+          toolsUsed.add(name);
+          sink.send("tool", { name });
+          const outcome = await this.tools.run(user, name, call.args ?? {});
+          const response = outcome.ok ? { output: truncate(outcome.data) } : { error: outcome.error };
+          return { functionResponse: { id: call.id, name, response } };
+        }),
+      );
+      contents.push({ role: "user", parts: responses });
+    }
+  }
+
   /** Today's brief on market, business and stocks for the dashboard. Cached per user for a while to bound cost. */
   dailyBrief(user: User): Promise<DailyBriefDto> {
-    return this.cachedBrief("daily", user, () => this.buildBrief(user));
+    return this.brief(user, this.dailyBriefJob(user));
   }
 
   /** A more detailed brief for the Market page: demand, supply, prices, and what this user could do. Cached likewise. */
   marketBrief(user: User): Promise<MarketBriefDto> {
-    return this.cachedBrief("market", user, () => this.buildMarketBrief(user));
+    return this.brief(user, this.marketBriefJob(user));
   }
 
   /** A detailed brief for one Insights tab, written from that tab's MCP insights tools. Cached likewise. */
   insightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    return this.cachedBrief(`insights-${tab}`, user, () => this.buildInsightsBrief(user, tab));
+    return this.brief(user, this.insightsBriefJob(user, tab));
   }
 
   /** A detailed brief for one Selling page, written from that page's MCP tools. Cached likewise. */
   sellingBrief(user: User, page: SellingBriefPage): Promise<SellingBriefDto> {
+    return this.brief(user, this.sellingBriefJob(user, page));
+  }
+
+  dailyBriefJob(user: User): BriefJob<DailyBriefDto> {
+    return this.job({
+      kind: "daily",
+      name: "today's brief",
+      request: async () => {
+        const [business, stocks, market] = await Promise.all([
+          this.tools.run(user, "get_business_finance"),
+          this.tools.run(user, "get_stock_insights"),
+          this.tools.run(user, "get_market_insights"),
+        ]);
+        const data = (o: typeof business) => (o.ok ? truncate(o.data) : { unavailable: o.error });
+        return {
+          contents: userTurn(
+            "Write my daily brief from this AgriSync data (JSON). Be specific: name products and give numbers " +
+              "(LKR, quantities, %). If a section has no data, say so in a friendly way and suggest a next step.\n\n" +
+              JSON.stringify({ business: data(business), stocks: data(stocks), market: data(market) }),
+          ),
+          config: this.briefConfig(user, "/dashboard", BRIEF_SCHEMA),
+        };
+      },
+      toDto: (p) => ({
+        ...stamp(),
+        headline: text(p.headline),
+        market: text(p.market),
+        business: text(p.business),
+        stocks: text(p.stocks),
+      }),
+    });
+  }
+
+  marketBriefJob(user: User): BriefJob<MarketBriefDto> {
+    return this.job({
+      kind: "market",
+      name: "the market brief",
+      request: async () => {
+        // The same tools an AI gets over MCP, run as this user.
+        const [insights, demands, offers] = await Promise.all([
+          this.tools.run(user, "get_market_insights"),
+          this.tools.run(user, "list_market_demands"),
+          this.tools.run(user, "list_market_offers"),
+        ]);
+        const data = (o: typeof insights) => (o.ok ? truncate(o.data) : { unavailable: o.error });
+        return {
+          contents: userTurn(
+            "Write my market brief from this AgriSync market data (JSON): market-wide supply vs demand per product, " +
+              "the open demand posts I can see, and the open offers for sale I can see. Be specific: name products and " +
+              "give quantities with units, due dates and prices in LKR. " +
+              `${MARKET_ROLE_FOCUS[user.role]} If the market is quiet, say so plainly and suggest a next step.\n\n` +
+              JSON.stringify({ marketInsights: data(insights), demands: data(demands), offers: data(offers) }),
+          ),
+          config: this.briefConfig(user, user.role === "BUYER" ? "/dashboard/market" : "/seller/feed", MARKET_BRIEF_SCHEMA),
+        };
+      },
+      toDto: (p) => ({
+        ...stamp(),
+        headline: text(p.headline),
+        demand: text(p.demand),
+        supply: text(p.supply),
+        prices: text(p.prices),
+        opportunities: list(p.opportunities),
+        watch: text(p.watch),
+      }),
+    });
+  }
+
+  insightsBriefJob(user: User, tab: InsightsBriefTab): BriefJob<InsightsBriefDto> {
+    const job = this.sectionBriefJob(user, INSIGHTS_BRIEFS[tab], `insights/${tab}`);
+    return { ...job, kind: `insights-${tab}`, toDto: (p) => ({ tab, ...job.toDto(p) }) };
+  }
+
+  sellingBriefJob(user: User, page: SellingBriefPage): BriefJob<SellingBriefDto> {
     if (page === "produce" && user.role !== "SUPPLIER") throw new ForbiddenException("My produce is for suppliers only.");
     const cfg = SELLING_BRIEFS[page];
-    return this.cachedBrief(`selling-${page}`, user, async () => ({ page, ...(await this.buildSectionBrief(user, cfg, cfg.page)) }));
+    const job = this.sectionBriefJob(user, cfg, cfg.page);
+    return { ...job, kind: `selling-${page}`, toDto: (p) => ({ page, ...job.toDto(p) }) };
+  }
+
+  /** A brief, from the cache or written now. */
+  brief<T>(user: User, job: BriefJob<T>): Promise<T> {
+    return this.cachedBrief(job.kind, user, async () => this.parseBrief(job, (await this.generate(await job.request())).text ?? ""));
+  }
+
+  /**
+   * A brief, streamed: `partial` events with the brief so far (missing fields are empty) while it's written, then
+   * `done` with the whole brief. A cached brief, or one another request is already writing, comes as `done` only.
+   * The brief is finished and cached even if the client leaves, so it isn't paid for twice.
+   */
+  async briefStream<T>(user: User, job: BriefJob<T>, sink: SseSink): Promise<void> {
+    const brief = await this.cachedBrief(job.kind, user, async () => {
+      let json = "";
+      for await (const part of this.stream(await job.request())) {
+        if (!part.text || part.thought) continue;
+        json += part.text;
+        const partial = parsePartialJson(json);
+        if (isRecord(partial)) sink.send("partial", job.toDto(partial));
+      }
+      return this.parseBrief(job, json);
+    });
+    sink.send("done", brief);
   }
 
   /** One brief per kind and user per day, rebuilt after briefCacheMinutes; concurrent requests share one build. */
@@ -382,166 +572,78 @@ export class AssistantService {
     return data;
   }
 
-  private async buildMarketBrief(user: User): Promise<MarketBriefDto> {
-    // The same tools an AI gets over MCP, run as this user.
-    const [insights, demands, offers] = await Promise.all([
-      this.tools.run(user, "get_market_insights"),
-      this.tools.run(user, "list_market_demands"),
-      this.tools.run(user, "list_market_offers"),
-    ]);
-    const data = (o: typeof insights) => (o.ok ? truncate(o.data) : { unavailable: o.error });
-    const res = await this.generate({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text:
-                "Write my market brief from this AgriSync market data (JSON): market-wide supply vs demand per product, " +
-                "the open demand posts I can see, and the open offers for sale I can see. Be specific: name products and " +
-                "give quantities with units, due dates and prices in LKR. " +
-                `${MARKET_ROLE_FOCUS[user.role]} If the market is quiet, say so plainly and suggest a next step.\n\n` +
-                JSON.stringify({ marketInsights: data(insights), demands: data(demands), offers: data(offers) }),
-            },
-          ],
-        },
-      ],
-      config: {
-        systemInstruction: this.systemInstruction(user, pageContext(user.role === "BUYER" ? "/dashboard/market" : "/seller/feed")),
-        responseMimeType: "application/json",
-        responseJsonSchema: MARKET_BRIEF_SCHEMA,
-        temperature: 0.4,
-      },
-    });
-    let parsed: Partial<Record<keyof MarketBriefDto, unknown>>;
-    try {
-      parsed = JSON.parse(res.text ?? "");
-    } catch {
-      this.logger.warn("Market brief: Gemini didn't return valid JSON");
-      throw new BadGatewayException("The AI assistant couldn't write the market brief. Try again later.");
-    }
-    const text = (v: unknown) => (typeof v === "string" ? v : "");
-    return {
-      date: today(),
-      generatedAt: new Date().toISOString(),
-      headline: text(parsed.headline),
-      demand: text(parsed.demand),
-      supply: text(parsed.supply),
-      prices: text(parsed.prices),
-      opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.filter((o) => typeof o === "string").slice(0, 4) : [],
-      watch: text(parsed.watch),
-    };
+  /** Checks the assistant is set up, so a brief's endpoint answers 503 before it starts. */
+  private job<T>(job: BriefJob<T>): BriefJob<T> {
+    this.gemini.assertEnabled();
+    return job;
   }
 
-  private async buildInsightsBrief(user: User, tab: InsightsBriefTab): Promise<InsightsBriefDto> {
-    return { tab, ...(await this.buildSectionBrief(user, INSIGHTS_BRIEFS[tab], `insights/${tab}`)) };
+  private parseBrief<T>(job: BriefJob<T>, json: string): T {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(json);
+    } catch {}
+    if (!isRecord(parsed)) {
+      this.logger.warn(`Brief (${job.kind}): Gemini didn't return valid JSON`);
+      throw new BadGatewayException(`The AI assistant couldn't write ${job.name}. Try again later.`);
+    }
+    return job.toDto(parsed);
+  }
+
+  private briefConfig(user: User, path: string, schema: object): GenerateContentConfig {
+    return {
+      systemInstruction: this.systemInstruction(user, pageContext(path)),
+      responseMimeType: "application/json",
+      responseJsonSchema: schema,
+      temperature: 0.4,
+    };
   }
 
   /** A brief with three sections, actions and a risk, written only from the config's tools run as the user. */
-  private async buildSectionBrief(user: User, cfg: SectionBriefConfig, page: string): Promise<Omit<InsightsBriefDto, "tab">> {
-    // The same tools an AI gets over MCP, run as this user.
-    const outcomes = await Promise.all(cfg.tools.map((t) => this.tools.run(user, t.name, t.args)));
-    const data = Object.fromEntries(cfg.tools.map((t, i) => [t.name, outcomes[i].ok ? truncate(outcomes[i].data) : { unavailable: outcomes[i].error }]));
-    const schema = {
-      type: "object",
-      properties: {
-        headline: { type: "string", description: `One short sentence: the most important thing in my ${cfg.title} right now.` },
-        ...Object.fromEntries(cfg.sections.map((s) => [s.key, { type: "string", description: s.description }])),
-        actions: {
-          type: "array",
-          items: { type: "string" },
-          minItems: 2,
-          maxItems: 4,
-          description: "2–4 short, specific actions for this user, given their role.",
-        },
-        watch: { type: "string", description: "One sentence on a risk to watch." },
-      },
-      required: ["headline", ...cfg.sections.map((s) => s.key), "actions", "watch"],
-    };
-    const role = user.role as Role;
-    const res = await this.generate({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text:
-                `Write my ${cfg.title} brief from this AgriSync data (JSON), keyed by the tool it came from: ${cfg.about}. ` +
-                "Be specific: name products and places, and give numbers (LKR, quantities with units, %, dates). " +
-                `${cfg.focus[role] ?? ""} If there's no data, or a tool says it's unavailable, say so plainly and suggest ` +
-                "a next step in the portal.\n\n" +
-                JSON.stringify(data),
+  private sectionBriefJob(user: User, cfg: SectionBriefConfig, page: string): BriefJob<Omit<InsightsBriefDto, "tab">> {
+    return this.job({
+      kind: page,
+      name: `the ${cfg.title} brief`,
+      request: async () => {
+        // The same tools an AI gets over MCP, run as this user.
+        const outcomes = await Promise.all(cfg.tools.map((t) => this.tools.run(user, t.name, t.args)));
+        const data = Object.fromEntries(cfg.tools.map((t, i) => [t.name, outcomes[i].ok ? truncate(outcomes[i].data) : { unavailable: outcomes[i].error }]));
+        const schema = {
+          type: "object",
+          properties: {
+            headline: { type: "string", description: `One short sentence: the most important thing in my ${cfg.title} right now.` },
+            ...Object.fromEntries(cfg.sections.map((s) => [s.key, { type: "string", description: s.description }])),
+            actions: {
+              type: "array",
+              items: { type: "string" },
+              minItems: 2,
+              maxItems: 4,
+              description: "2–4 short, specific actions for this user, given their role.",
             },
-          ],
-        },
-      ],
-      config: {
-        systemInstruction: this.systemInstruction(user, pageContext(`/${user.role === "BUYER" ? "dashboard" : user.role.toLowerCase()}/${page}`)),
-        responseMimeType: "application/json",
-        responseJsonSchema: schema,
-        temperature: 0.4,
+            watch: { type: "string", description: "One sentence on a risk to watch." },
+          },
+          required: ["headline", ...cfg.sections.map((s) => s.key), "actions", "watch"],
+        };
+        const role = user.role as Role;
+        return {
+          contents: userTurn(
+            `Write my ${cfg.title} brief from this AgriSync data (JSON), keyed by the tool it came from: ${cfg.about}. ` +
+              "Be specific: name products and places, and give numbers (LKR, quantities with units, %, dates). " +
+              `${cfg.focus[role] ?? ""} If there's no data, or a tool says it's unavailable, say so plainly and suggest ` +
+              "a next step in the portal.\n\n" +
+              JSON.stringify(data),
+          ),
+          config: this.briefConfig(user, `/${user.role === "BUYER" ? "dashboard" : user.role.toLowerCase()}/${page}`, schema),
+        };
       },
+      toDto: (p) => ({
+        ...stamp(),
+        headline: text(p.headline),
+        sections: cfg.sections.map((s) => ({ key: s.key, label: s.label, text: text(p[s.key]) })),
+        actions: list(p.actions),
+        watch: text(p.watch),
+      }),
     });
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(res.text ?? "");
-    } catch {
-      this.logger.warn(`Brief (${page}): Gemini didn't return valid JSON`);
-      throw new BadGatewayException(`The AI assistant couldn't write the ${cfg.title} brief. Try again later.`);
-    }
-    const text = (v: unknown) => (typeof v === "string" ? v : "");
-    return {
-      date: today(),
-      generatedAt: new Date().toISOString(),
-      headline: text(parsed.headline),
-      sections: cfg.sections.map((s) => ({ key: s.key, label: s.label, text: text(parsed[s.key]) })),
-      actions: Array.isArray(parsed.actions) ? parsed.actions.filter((a) => typeof a === "string").slice(0, 4) : [],
-      watch: text(parsed.watch),
-    };
-  }
-
-  private async buildBrief(user: User): Promise<DailyBriefDto> {
-    const [business, stocks, market] = await Promise.all([
-      this.tools.run(user, "get_business_finance"),
-      this.tools.run(user, "get_stock_insights"),
-      this.tools.run(user, "get_market_insights"),
-    ]);
-    const data = (o: typeof business) => (o.ok ? truncate(o.data) : { unavailable: o.error });
-    const res = await this.generate({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text:
-                "Write my daily brief from this AgriSync data (JSON). Be specific: name products and give numbers " +
-                "(LKR, quantities, %). If a section has no data, say so in a friendly way and suggest a next step.\n\n" +
-                JSON.stringify({ business: data(business), stocks: data(stocks), market: data(market) }),
-            },
-          ],
-        },
-      ],
-      config: {
-        systemInstruction: this.systemInstruction(user, pageContext("/dashboard")),
-        responseMimeType: "application/json",
-        responseJsonSchema: BRIEF_SCHEMA,
-        temperature: 0.4,
-      },
-    });
-    try {
-      const parsed = JSON.parse(res.text ?? "") as Omit<DailyBriefDto, "date" | "generatedAt">;
-      return {
-        date: today(),
-        generatedAt: new Date().toISOString(),
-        headline: String(parsed.headline ?? ""),
-        market: String(parsed.market ?? ""),
-        business: String(parsed.business ?? ""),
-        stocks: String(parsed.stocks ?? ""),
-      };
-    } catch {
-      this.logger.warn("Daily brief: Gemini didn't return valid JSON");
-      throw new BadGatewayException("The AI assistant couldn't write today's brief. Try again later.");
-    }
   }
 
   /** Tools the user's AI may call: none for admins, who have no trading data. */
@@ -571,13 +673,28 @@ export class AssistantService {
   }
 
   /** generateContent with Gemini errors turned into a 502 the portal can show. */
-  private async generate(req: { contents: Content[]; config: GenerateContentConfig }) {
+  private async generate(req: GenerateRequest) {
     try {
       return await this.gemini.ai.models.generateContent({ model: this.gemini.model, ...req });
     } catch (e) {
-      if (e instanceof HttpException) throw e;
-      this.logger.error("Gemini request failed", e instanceof Error ? e.message : String(e));
-      throw new BadGatewayException("The AI assistant couldn't answer right now. Try again in a moment.");
+      throw this.geminiError(e);
     }
+  }
+
+  /** generateContentStream as the reply's parts, in order. Ends quietly when the request's abortSignal fires. */
+  private async *stream(req: GenerateRequest): AsyncGenerator<Part> {
+    try {
+      const chunks = await this.gemini.ai.models.generateContentStream({ model: this.gemini.model, ...req });
+      for await (const chunk of chunks) yield* chunk.candidates?.[0]?.content?.parts ?? [];
+    } catch (e) {
+      if (req.config.abortSignal?.aborted) return;
+      throw this.geminiError(e);
+    }
+  }
+
+  private geminiError(e: unknown): HttpException {
+    if (e instanceof HttpException) return e;
+    this.logger.error("Gemini request failed", e instanceof Error ? e.message : String(e));
+    return new BadGatewayException("The AI assistant couldn't answer right now. Try again in a moment.");
   }
 }

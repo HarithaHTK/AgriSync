@@ -17,10 +17,11 @@ swagger_parser:
     unknown_enum_values: preserve
     # In updates, tells "leave as it is" apart from "clear it".
     use_presence_records: true
-    # The app doesn't use these.
+    # The app doesn't use these. assistant-stream is Server-Sent Events, which the generator can't model.
     operation_filters:
       exclude_tags:
         - admin
+        - assistant-stream
         - health
         - mcp
     prune_unused_models: true

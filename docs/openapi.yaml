@@ -4645,6 +4645,155 @@ paths:
       summary: A detailed brief for one Selling page
       tags:
         - assistant
+  /api/assistant/chat/stream:
+    post:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `delta` {text} — the next piece of the reply;
+        `tool` {name} — the assistant is reading that data tool; `done` {reply, toolsUsed} — the
+        whole reply (as AssistantChatResponse), last event.
+      operationId: chat
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Invalid messages or path.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: One chat turn with the assistant, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/brief/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the DailyBrief written so far (missing
+        fields are empty), sent while it's written; `done` — the whole DailyBrief, last event. A
+        cached brief comes as `done` only.
+      operationId: brief
+      parameters: []
+      responses:
+        '200':
+          description: The event stream.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Today's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/market-brief/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the MarketBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole MarketBrief, last
+        event. A cached brief comes as `done` only.
+      operationId: marketBrief
+      parameters: []
+      responses:
+        '200':
+          description: The event stream.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: The Market page's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/insights-brief/{tab}/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the InsightsBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole InsightsBrief, last
+        event. A cached brief comes as `done` only.
+      operationId: insightsBrief
+      parameters:
+        - name: tab
+          required: true
+          in: path
+          schema:
+            enum:
+              - business
+              - stocks
+              - market
+              - weather
+            type: string
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Unknown tab.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: An Insights tab's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/selling-brief/{page}/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the SellingBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole SellingBrief, last
+        event. A cached brief comes as `done` only.
+      operationId: sellingBrief
+      parameters:
+        - name: page
+          required: true
+          in: path
+          schema:
+            enum:
+              - stocks
+              - orders
+              - requests
+              - produce
+            type: string
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Unknown page.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A Selling page's brief, streamed as it's written
+      tags:
+        - assistant-stream
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.

@@ -12,6 +12,27 @@ const TABS = ["business", "stocks", "market", "weather"];
 /** Selling pages a seller has a brief on ("produce" is for suppliers only). */
 const SELLING = ["stocks", "orders", "requests"];
 const status = async (s: Session) => (await s.get<{ enabled: boolean }>("/assistant/status")).enabled;
+/** The streaming endpoints, beside the plain ones. */
+const STREAMS: [string, string][] = [
+  ["POST", "/assistant/chat/stream"],
+  ["GET", "/assistant/brief/stream"],
+  ["GET", "/assistant/market-brief/stream"],
+  ["GET", "/assistant/insights-brief/business/stream"],
+  ["GET", "/assistant/selling-brief/orders/stream"],
+];
+
+/** The events in a Server-Sent Events body, in order (keep-alive comments left out). */
+function sseEvents(body: string): { event: string; data: any }[] {
+  return body
+    .split("\n\n")
+    .map((block) => {
+      const lines = block.split("\n").filter((l) => l && !l.startsWith(":"));
+      const event = lines.find((l) => l.startsWith("event: "))?.slice(7);
+      const data = lines.find((l) => l.startsWith("data: "))?.slice(6);
+      return event && data ? { event, data: JSON.parse(data) } : null;
+    })
+    .filter((e) => e !== null);
+}
 
 describe("S14 AI assistant", () => {
   it("S14.1 requires a signed-in user", async () => {
@@ -23,6 +44,7 @@ describe("S14 AI assistant", () => {
       ["GET", "/assistant/market-brief"],
       ["GET", "/assistant/insights-brief/business"],
       ["GET", "/assistant/selling-brief/orders"],
+      ...STREAMS,
     ]) {
       const res = await fetch(`${BASE}${path}`, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
       assert.equal(res.status, 401, `${method} ${path}`);
@@ -42,8 +64,10 @@ describe("S14 AI assistant", () => {
       { messages: [{ role: "user", text: "hi" }], extra: true },
     ];
     for (const body of bad) {
-      const r = await seller.raw("POST", "/assistant/chat", body);
-      assert.equal(r.status, 400, JSON.stringify(body).slice(0, 80));
+      for (const path of ["/assistant/chat", "/assistant/chat/stream"]) {
+        const r = await seller.raw("POST", path, body);
+        assert.equal(r.status, 400, `${path} ${JSON.stringify(body).slice(0, 80)}`);
+      }
     }
   });
 
@@ -54,12 +78,15 @@ describe("S14 AI assistant", () => {
     assert.equal((await admin.raw("GET", "/assistant/market-brief")).status, 403);
     assert.equal((await admin.raw("GET", "/assistant/insights-brief/stocks")).status, 403);
     assert.equal((await admin.raw("GET", "/assistant/selling-brief/orders")).status, 403);
+    for (const [method, path] of STREAMS.filter(([m]) => m === "GET")) assert.equal((await admin.raw(method, path)).status, 403, path);
   });
 
   it("S14.8 rejects an unknown Selling page, and My produce for anyone but a supplier", async () => {
     const seller = await as("seller", 1);
     assert.equal((await seller.raw("GET", "/assistant/selling-brief/business")).status, 400);
     assert.equal((await seller.raw("GET", "/assistant/selling-brief/produce")).status, 403);
+    assert.equal((await seller.raw("GET", "/assistant/selling-brief/business/stream")).status, 400);
+    assert.equal((await seller.raw("GET", "/assistant/selling-brief/produce/stream")).status, 403);
     const buyer = await as("buyer", 1);
     assert.equal((await buyer.raw("GET", "/assistant/selling-brief/produce")).status, 403);
   });
@@ -67,6 +94,7 @@ describe("S14 AI assistant", () => {
   it("S14.7 rejects an unknown Insights tab", async () => {
     const seller = await as("seller", 1);
     assert.equal((await seller.raw("GET", "/assistant/insights-brief/orders")).status, 400);
+    assert.equal((await seller.raw("GET", "/assistant/insights-brief/orders/stream")).status, 400);
   });
 
   it("S14.4 greets, chats about the open page and briefs the dashboard (or says it's off)", async (t) => {
@@ -78,6 +106,10 @@ describe("S14 AI assistant", () => {
       assert.equal((await seller.raw("GET", "/assistant/market-brief")).status, 503);
       for (const tab of TABS) assert.equal((await seller.raw("GET", `/assistant/insights-brief/${tab}`)).status, 503, tab);
       for (const page of SELLING) assert.equal((await seller.raw("GET", `/assistant/selling-brief/${page}`)).status, 503, page);
+      for (const [method, path] of STREAMS) {
+        const body = method === "POST" ? { messages: [{ role: "user", text: "hi" }] } : undefined;
+        assert.equal((await seller.raw(method, path, body)).status, 503, path);
+      }
       t.diagnostic("Gemini isn't configured on the backend: checked the off state only.");
       return;
     }
@@ -120,5 +152,38 @@ describe("S14 AI assistant", () => {
       assert.ok(Array.isArray(sb.actions) && sb.actions.length <= 4, page);
       assert.equal((await seller.get<Record<string, string>>(`/assistant/selling-brief/${page}`)).generatedAt, sb.generatedAt, page);
     }
+  });
+
+  it("S14.9 streams a chat reply and a brief (when the assistant is on)", async (t) => {
+    const seller = await as("seller", 1);
+    if (!(await status(seller))) {
+      t.diagnostic("Gemini isn't configured on the backend: the off state is checked in S14.4.");
+      return;
+    }
+
+    const chat = await seller.raw<string>("POST", "/assistant/chat/stream", {
+      path: "/seller/insights/market",
+      messages: [{ role: "user", text: "Using my market insights, which products are short right now?" }],
+    });
+    assert.equal(chat.status, 200);
+    const events = sseEvents(chat.body);
+    const done = events.at(-1);
+    assert.equal(done?.event, "done", JSON.stringify(events.at(-1)));
+    const deltas = events.filter((e) => e.event === "delta").map((e) => e.data.text).join("");
+    assert.ok(deltas.length > 0);
+    assert.equal(done.data.reply, deltas.trim());
+    assert.ok(done.data.toolsUsed.includes("get_market_insights"), `tools used: ${done.data.toolsUsed.join(", ")}`);
+    assert.ok(events.some((e) => e.event === "tool" && e.data.name === "get_market_insights"));
+
+    // Partials while it's written (none if S14.4 already cached it), then done; the stream and the plain endpoint share the cache.
+    const brief = await seller.raw<string>("GET", "/assistant/insights-brief/weather/stream");
+    assert.equal(brief.status, 200);
+    const briefEvents = sseEvents(brief.body);
+    const last = briefEvents.at(-1);
+    assert.equal(last?.event, "done");
+    assert.equal(last.data.tab, "weather");
+    assert.equal(last.data.sections.length, 3);
+    for (const e of briefEvents.slice(0, -1)) assert.equal(e.event, "partial");
+    assert.equal((await seller.get<Record<string, string>>("/assistant/insights-brief/weather")).generatedAt, last.data.generatedAt);
   });
 });
