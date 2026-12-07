@@ -66,6 +66,7 @@ export const MAX_MESSAGE_CHARS = 4000;
 
 const CHAT_KEY = "agrisync.assistant.chat";
 const GREETED_KEY = "agrisync.assistant.greeted";
+const HI_KEY = "agrisync.assistant.hiDismissed";
 const ASK_EVENT = "agrisync:assistant-ask";
 
 function read<T>(key: string): T | null {
@@ -98,10 +99,15 @@ export function saveChat(userId: string, messages: AssistantMessage[]) {
 export const wasGreeted = (userId: string) => read<string>(GREETED_KEY) === userId;
 export const markGreeted = (userId: string) => write(GREETED_KEY, userId);
 
-/** Forgets the conversation and the greeting, so the next sign-in starts fresh with a new greeting. */
+/** Whether this user closed the "Hi" bubble by the chat button since signing in (in this tab). */
+export const wasHiDismissed = (userId: string) => read<string>(HI_KEY) === userId;
+export const dismissHi = (userId: string) => write(HI_KEY, userId);
+
+/** Forgets the conversation, the greeting and the closed "Hi" bubble, so the next sign-in starts fresh. */
 export function resetAssistant() {
   write(CHAT_KEY, null);
   write(GREETED_KEY, null);
+  write(HI_KEY, null);
 }
 
 /** Opens the assistant and asks it something, from anywhere on the page (e.g. the daily brief's "Ask more"). */

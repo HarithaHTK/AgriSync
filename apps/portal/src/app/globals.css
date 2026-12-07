@@ -401,9 +401,37 @@ html { scroll-padding-top: 4.5rem; }
   background: var(--surface-overlay, var(--surface-card)); color: var(--text-color);
   border: 1px solid var(--ds-border); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .18); overflow: hidden;
 }
+/* "Hi" by the closed chat button: above its left half, the tail curving down-right to the button. */
+.assistant-hi {
+  --bubble-bg: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
+  --bubble-border: color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
+  position: fixed; right: calc(1.5rem + 2rem); bottom: 5.25rem; z-index: 1000;
+  display: flex; align-items: center; max-width: calc(100vw - 5.5rem);
+  border: 1px solid var(--bubble-border); border-radius: 12px; background: var(--bubble-bg);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .08); color: var(--primary-color);
+  animation: daily-brief-in .18s ease-out;
+  transition: background .15s ease, border-color .15s ease;
+}
+.assistant-hi:has(.assistant-hi-text:hover) {
+  --bubble-bg: color-mix(in srgb, var(--primary-color) 18%, var(--surface-card)); --bubble-border: var(--primary-color);
+}
+.assistant-hi-text {
+  min-width: 0; padding: .45rem .25rem .45rem .85rem; border: 0; background: none; cursor: pointer;
+  color: inherit; font: inherit; font-size: .9rem; font-weight: 500; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 12px;
+}
+.assistant-hi-close {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+  margin-right: .3rem; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: var(--text-color-secondary); font-size: .7rem;
+}
+.assistant-hi-close:hover { background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
+.assistant-hi-text:focus-visible, .assistant-hi-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.assistant-hi-tail { right: 6px; }
 @media (max-width: 575px) {
   .assistant-fab { right: 1rem; bottom: 1rem; }
   .assistant-panel { right: 1rem; bottom: 5rem; height: calc(100vh - 6.5rem); }
+  .assistant-hi { right: calc(1rem + 2rem); bottom: 4.75rem; max-width: calc(100vw - 4.5rem); }
 }
 .assistant-header { padding: .75rem .75rem .75rem 1rem; border-bottom: 1px solid var(--ds-border); }
 .assistant-mark, .daily-brief-mark { color: var(--primary-color); }
@@ -426,7 +454,7 @@ html { scroll-padding-top: 4.5rem; }
 .assistant-typing span:nth-child(2) { animation-delay: .15s; }
 .assistant-typing span:nth-child(3) { animation-delay: .3s; }
 @keyframes assistant-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .assistant-typing span { animation: none; opacity: .6; } .assistant-fab { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .assistant-typing span { animation: none; opacity: .6; } .assistant-fab, .assistant-hi { transition: none; animation: none; } }
 .assistant-chip {
   border: 1px solid var(--ds-control-border); background: transparent; color: var(--text-color);
   border-radius: 999px; padding: .35rem .75rem; font: inherit; font-size: .925rem; cursor: pointer; text-align: left;
@@ -471,10 +499,13 @@ html { scroll-padding-top: 4.5rem; }
 }
 /* One line, cut with … on narrow screens (the tail sits outside the bubble, so only the text clips). */
 .daily-brief-bubble-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Speech-bubble tails (components/assistant/speech-tail.tsx): colours follow the bubble's --bubble-bg / --bubble-border. */
+.speech-tail { position: absolute; top: calc(100% - 1px); overflow: visible; }
+.speech-tail-flip { transform: scaleX(-1); }
+.speech-tail .fill { fill: var(--bubble-bg); transition: fill .15s ease; }
+.speech-tail .stroke { fill: none; stroke: var(--bubble-border); stroke-width: 1; transition: stroke .15s ease; }
 /* Starts on the bubble's bottom edge (overlapping its border by 1px, so the base is open) and curves down-left. */
-.daily-brief-bubble-tail { position: absolute; left: 3px; top: calc(100% - 1px); overflow: visible; }
-.daily-brief-bubble-tail .fill { fill: var(--bubble-bg); transition: fill .15s ease; }
-.daily-brief-bubble-tail .stroke { fill: none; stroke: var(--bubble-border); stroke-width: 1; transition: stroke .15s ease; }
+.daily-brief-bubble-tail { left: 3px; }
 .daily-brief, .daily-brief-reopen { animation: daily-brief-in .18s ease-out; }
 @keyframes daily-brief-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .daily-brief, .daily-brief-reopen, .daily-brief-pill, .daily-brief-bubble { animation: none; transition: none; } }

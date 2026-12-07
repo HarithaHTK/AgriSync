@@ -5,6 +5,7 @@ import { Skeleton } from "primereact/skeleton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { askAssistant } from "@/lib/assistant";
+import { SpeechTail } from "./speech-tail";
 
 /** What the closed brief's speech bubble says next to its sparkle icon. */
 const REOPEN_TEXT = "See what the AgriSync assistant thinks about this";
@@ -105,11 +106,7 @@ export function BriefCard<T extends { date: string }>({
         </span>
         <span className="daily-brief-bubble">
           <span className="daily-brief-bubble-text">{REOPEN_TEXT}</span>
-          {/* The tail, curving down to the icon so the bubble reads as the icon speaking. */}
-          <svg className="daily-brief-bubble-tail" width="18" height="13" viewBox="0 0 18 13" aria-hidden>
-            <path className="fill" d="M17 0 Q11 8 1 12 Q7 6 6 0 Z" />
-            <path className="stroke" d="M17 0 Q11 8 1 12 Q7 6 6 0" />
-          </svg>
+          <SpeechTail className="daily-brief-bubble-tail" />
         </span>
       </button>
     );
