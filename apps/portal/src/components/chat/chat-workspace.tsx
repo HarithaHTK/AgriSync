@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
-import { Sidebar } from "primereact/sidebar";
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { MarkdownLite } from "@/components/assistant/markdown-lite";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
@@ -14,11 +13,16 @@ import { MAX_MESSAGE_CHARS } from "@/lib/assistant";
 import { type Chat, CHAT_SUGGESTIONS, type ChatList, type ChatMessage, CHATS_API, type ChatSummary, type ChatTurn, LIMIT_TEXT, usage } from "@/lib/chat";
 import { streamRequest } from "@/lib/sse";
 
+/** Below this width the chat list floats over the chat instead of sitting beside it. */
+const NARROW = "(max-width: 767px)";
+const isNarrow = () => typeof window !== "undefined" && window.matchMedia(NARROW).matches;
+
 const summaryOf = ({ messages: _messages, ...summary }: Chat): ChatSummary => summary;
 
 /**
- * The AI chat page, like Gemini: the user's saved chats on the left (at most `maxChats`, kept on the server so they
- * can carry on later), the open chat on the right with replies streamed as they're written. Each chat has a token
+ * The AI chat page, like Gemini: the open chat, with replies streamed as they're written, and the user's saved chats
+ * (at most `maxChats`, kept on the server so they can carry on later) in a drawer on the right. The drawer starts open
+ * beside the chat; the header button closes and opens it. On small screens it floats over the chat and starts closed. Each chat has a token
  * limit; when it's reached the chat says so and takes no more messages. `/chat` opens the most recent chat, or an
  * empty one whose first message creates it.
  */
@@ -34,7 +38,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   const [draft, setDraft] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState(false);
+  const [listOpen, setListOpen] = useState(true);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState<ChatSummary | null>(null);
@@ -49,6 +53,11 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     const res = await apiRequest<ChatList>("GET", CHATS_API);
     if (res.ok) setList(res.data);
     return res.ok ? res.data : null;
+  }, []);
+
+  // Small screens: the drawer would cover the chat, so start with it closed.
+  useEffect(() => {
+    if (isNarrow()) setListOpen(false);
   }, []);
 
   // Is the assistant set up? Then load the chat list.
@@ -81,7 +90,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     setLoading(true);
     setNotFound(false);
     setError(null);
-    setDrawer(false);
+    if (isNarrow()) setListOpen(false);
     (async () => {
       const res = await apiRequest<Chat>("GET", `${CHATS_API}/${chatId}`);
       if (cancelled) return;
@@ -123,7 +132,7 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     }
     abortRef.current?.abort();
     setChat(res.data);
-    setDrawer(false);
+    if (isNarrow()) setListOpen(false);
     void reloadList();
     router.push(`${basePath}/${res.data.id}`);
   }
@@ -258,16 +267,8 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
 
   return (
     <div className="chat-page">
-      <aside className="chat-sessions hidden md:flex flex-column" aria-label="Your chats">
-        {sessions}
-      </aside>
-      <Sidebar visible={drawer} onHide={() => setDrawer(false)} className="md:hidden" style={{ width: "18rem" }} header="Your chats">
-        {sessions}
-      </Sidebar>
-
       <section className="chat-main flex flex-column" aria-label="Chat">
         <header className="chat-head flex align-items-center gap-2">
-          <Button type="button" icon="pi pi-list" text rounded severity="secondary" className="md:hidden" aria-label="Your chats" onClick={() => setDrawer(true)} />
           <span className="assistant-mark" aria-hidden>
             <i className="pi pi-sparkles" />
           </span>
@@ -288,6 +289,19 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
               <small>{Math.round(used * 100)}% used</small>
             </div>
           )}
+          <Button
+            type="button"
+            icon={listOpen ? "pi pi-angle-double-right" : "pi pi-history"}
+            text
+            rounded
+            severity="secondary"
+            aria-label={listOpen ? "Hide your chats" : "Show your chats"}
+            aria-expanded={listOpen}
+            aria-controls="chat-sessions"
+            tooltip={listOpen ? "Hide your chats" : "Your chats"}
+            tooltipOptions={{ position: "left" }}
+            onClick={() => setListOpen((o) => !o)}
+          />
         </header>
 
         <div ref={listRef} className="chat-messages flex-1" aria-live="polite">
@@ -376,6 +390,17 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
           <small className="chat-footnote">AI answers can be wrong. Check important numbers in Insights.</small>
         </div>
       </section>
+
+      {listOpen && <div className="chat-sessions-backdrop md:hidden" aria-hidden onClick={() => setListOpen(false)} />}
+      <aside id="chat-sessions" className={`chat-sessions ${listOpen ? "chat-sessions-open" : ""}`} aria-label="Your chats" aria-hidden={!listOpen} inert={!listOpen}>
+        <div className="chat-sessions-inner flex flex-column">
+          <div className="chat-sessions-head flex align-items-center">
+            <span className="font-semibold flex-1">Your chats</span>
+            <Button type="button" icon="pi pi-times" text rounded severity="secondary" size="small" aria-label="Close your chats" onClick={() => setListOpen(false)} />
+          </div>
+          {sessions}
+        </div>
+      </aside>
 
       {deleting && (
         <ConfirmDeleteDialog

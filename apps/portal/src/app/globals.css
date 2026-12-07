@@ -509,7 +509,19 @@ html { scroll-padding-top: 4.5rem; }
 
 /* AI chat page: saved chats on the left, the open chat filling the rest of the screen below the top bar. */
 .chat-page { display: flex; height: calc(100vh - 4.5rem); height: calc(100dvh - 4.5rem); min-height: 24rem; }
-.chat-sessions { width: 17rem; flex-shrink: 0; padding: 1rem; border-right: 1px solid var(--ds-border); }
+/* Saved chats: a drawer on the right. Docked beside the chat (width animates open/closed) on md+, over it on small screens. */
+.chat-sessions { width: 0; flex-shrink: 0; overflow: hidden; border-left: 1px solid transparent; transition: width .2s ease, border-color .2s ease; }
+.chat-sessions-open { width: 17rem; border-left-color: var(--ds-border); }
+.chat-sessions-inner { width: 17rem; height: 100%; padding: .75rem 1rem 1rem; gap: .5rem; }
+.chat-sessions-head { margin-bottom: .25rem; }
+.chat-sessions-backdrop { display: none; }
+@media (max-width: 767px) {
+  .chat-page { position: relative; }
+  .chat-sessions { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface-ground); }
+  .chat-sessions-open { box-shadow: -8px 0 24px rgb(0 0 0 / .12); }
+  .chat-sessions-backdrop { display: block; position: absolute; inset: 0; z-index: 19; background: rgb(0 0 0 / .25); }
+}
+@media (prefers-reduced-motion: reduce) { .chat-sessions { transition: none; } }
 .chat-count { color: var(--text-color-secondary); padding: 0 .25rem; }
 .chat-max-note { padding: .5rem .65rem; border-radius: 8px; background: var(--ds-muted); color: var(--text-color-secondary); line-height: 1.35; }
 .chat-session { display: flex; align-items: center; gap: .1rem; border-radius: 8px; padding-right: .25rem; }
