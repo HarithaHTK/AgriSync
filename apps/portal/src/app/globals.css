@@ -608,3 +608,4 @@ html { scroll-padding-top: 4.5rem; }
 .chat-source-lock { display: block; margin-top: .25rem; color: #b45309; font-size: .8rem; }
 .chat-source-lock a { color: inherit; }
 :root[data-theme="dark"] .chat-source-lock { color: #fbbf24; }
+.daily-brief-reload-error { display: block; margin-bottom: .5rem; color: var(--ds-danger-text); }
