@@ -6,6 +6,7 @@ import type { AppConfig } from "../config/configuration.js";
 import type { AssistantChat, AssistantChatMessage, User } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AssistantService } from "./assistant.service.js";
+import { allowedTools, sourcesFor } from "./chat-data-sources.js";
 import {
   type AssistantChatDto,
   type AssistantChatListDto,
@@ -14,6 +15,7 @@ import {
   type AssistantChatTurnDto,
   MAX_CHAT_TITLE_CHARS,
   MAX_CHATS,
+  type UpdateAssistantChatDto,
 } from "./dto/assistant-chat.dto.js";
 import { GeminiService } from "./gemini.service.js";
 import type { SseSink } from "./sse.js";
@@ -75,15 +77,18 @@ export class AssistantChatsService {
       this.prisma.assistantChat.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } }),
       this.tokenLimit(),
     ]);
-    return { chats: chats.map((c) => this.summary(c, limit)), maxChats: MAX_CHATS, tokenLimit: limit };
+    const dataSources = sourcesFor(user.role).map(({ key, label, description, tools }) => ({ key, label, description, tools }));
+    return { chats: chats.map((c) => this.summary(c, limit)), maxChats: MAX_CHATS, tokenLimit: limit, dataSources };
   }
 
-  async create(user: User, title?: string): Promise<AssistantChatDto> {
+  async create(user: User, title?: string, disabledSources: string[] = []): Promise<AssistantChatDto> {
     const chat = await this.prisma.$transaction(async (tx) => {
       // Lock the user so two requests can't both pass the count check.
       await lockRow(tx, "users", user.id);
       if ((await tx.assistantChat.count({ where: { userId: user.id } })) >= MAX_CHATS) throw new ConflictException(TOO_MANY);
-      return tx.assistantChat.create({ data: { userId: user.id, title: title?.trim() || DEFAULT_CHAT_TITLE } });
+      return tx.assistantChat.create({
+        data: { userId: user.id, title: title?.trim() || DEFAULT_CHAT_TITLE, disabledSources: unique(disabledSources) },
+      });
     });
     return { ...this.summary(chat, await this.tokenLimit()), messages: [] };
   }
@@ -93,9 +98,19 @@ export class AssistantChatsService {
     return { ...this.summary(chat, await this.tokenLimit()), messages: chat.messages.map(message) };
   }
 
-  async rename(user: User, id: string, title: string): Promise<AssistantChatSummaryDto> {
+  /** Renames a chat and/or sets which data tabs it may read. */
+  async update(user: User, id: string, dto: UpdateAssistantChatDto): Promise<AssistantChatSummaryDto> {
+    if (dto.title === undefined && dto.disabledSources === undefined) {
+      throw new BadRequestException("Send a title or the data tabs to turn off.");
+    }
     await this.owned(user, id);
-    const chat = await this.prisma.assistantChat.update({ where: { id }, data: { title: title.trim() } });
+    const chat = await this.prisma.assistantChat.update({
+      where: { id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.disabledSources !== undefined ? { disabledSources: unique(dto.disabledSources) } : {}),
+      },
+    });
     return this.summary(chat, await this.tokenLimit());
   }
 
@@ -140,7 +155,8 @@ export class AssistantChatsService {
 
       let turn: Awaited<ReturnType<AssistantService["chatSessionTurn"]>>;
       try {
-        turn = await this.assistant.chatSessionTurn(user, contents, sink);
+        const off = sourcesFor(user.role).filter((s) => chat.disabledSources.includes(s.key)).map((s) => s.label);
+        turn = await this.assistant.chatSessionTurn(user, contents, sink, { tools: allowedTools(user.role, chat.disabledSources), off });
       } catch (e) {
         // No answer: take the question back so the chat doesn't keep an unanswered turn (the client offers it again).
         await this.prisma.assistantChatMessage.delete({ where: { id: asked.id } }).catch(() => {});
@@ -194,11 +210,14 @@ export class AssistantChatsService {
       tokensUsed: c.tokensUsed,
       tokenLimit: limit,
       limitReached: c.limitReachedAt !== null,
+      disabledSources: c.disabledSources,
       createdAt: c.createdAt.toISOString(),
       updatedAt: c.updatedAt.toISOString(),
     };
   }
 }
+
+const unique = (keys: string[]) => [...new Set(keys)];
 
 const message = (m: AssistantChatMessage): AssistantChatMessageDto => ({
   id: m.id,

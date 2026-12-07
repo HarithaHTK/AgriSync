@@ -24,7 +24,7 @@ import {
   AssistantChatSummaryDto,
   CreateAssistantChatDto,
   MAX_CHATS,
-  RenameAssistantChatDto,
+  UpdateAssistantChatDto,
   SendAssistantChatMessageDto,
 } from "./dto/assistant-chat.dto.js";
 import { streamSse } from "./sse.js";
@@ -60,10 +60,10 @@ export class AssistantChatsController {
   @Post()
   @ApiOperation({ summary: "Start a new AI chat", description: `At most ${MAX_CHATS} chats per user: delete one to start another.` })
   @ApiCreatedResponse({ type: AssistantChatDto })
-  @ApiBadRequestResponse({ description: "Invalid title." })
+  @ApiBadRequestResponse({ description: "Invalid title or data tabs." })
   @ApiConflictResponse({ description: `You already have ${MAX_CHATS} chats.` })
   create(@CurrentUser() user: User, @Body() dto: CreateAssistantChatDto): Promise<AssistantChatDto> {
-    return this.chats.create(user, dto.title);
+    return this.chats.create(user, dto.title, dto.disabledSources);
   }
 
   @Get(":id")
@@ -75,12 +75,12 @@ export class AssistantChatsController {
   }
 
   @Patch(":id")
-  @ApiOperation({ summary: "Rename an AI chat" })
+  @ApiOperation({ summary: "Rename an AI chat, or choose which data tabs it may read" })
   @ApiOkResponse({ type: AssistantChatSummaryDto })
-  @ApiBadRequestResponse({ description: "Invalid title." })
+  @ApiBadRequestResponse({ description: "Invalid title or data tabs, or neither sent." })
   @ApiNotFoundResponse(NOT_FOUND)
-  rename(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: RenameAssistantChatDto): Promise<AssistantChatSummaryDto> {
-    return this.chats.rename(user, id, dto.title);
+  update(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateAssistantChatDto): Promise<AssistantChatSummaryDto> {
+    return this.chats.update(user, id, dto);
   }
 
   @Delete(":id")

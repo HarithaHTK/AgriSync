@@ -32,6 +32,7 @@ const MAX_TOOL_ROUNDS = 5;
 /** Tool results larger than this are cut before going to the model, to bound cost. */
 const MAX_TOOL_CHARS = 60_000;
 const TIME_ZONE = "Asia/Colombo";
+const TOOL_OFF = "The user turned off this data for this chat.";
 const NO_ANSWER = "Sorry, I couldn't come up with an answer to that. Could you rephrase it?";
 
 const ROLE_HELP: Record<User["role"], string> = {
@@ -447,19 +448,27 @@ export class AssistantService {
    * One streamed chat turn on a saved AI chat's history (the AI chat page): like chatStream, but the assistant also
    * answers general questions from its own knowledge, and there's no page. Sends `delta` and `tool` events only; the
    * caller sends `done`. `aborted`: the client left before the reply finished (`reply` is what was written so far).
+   * `access.tools`: the only data tools it may call (the chat's settings); `access.off`: the tabs turned off, by name.
    */
-  chatSessionTurn(user: User, contents: Content[], sink: SseSink): Promise<ChatTurn> {
+  chatSessionTurn(user: User, contents: Content[], sink: SseSink, access?: { tools: string[]; off: string[] }): Promise<ChatTurn> {
     this.gemini.assertEnabled();
-    return this.runChatStream(user, contents, this.systemInstruction(user, null, "chat"), sink);
+    const instruction = this.systemInstruction(user, null, "chat");
+    const off = access?.off.length
+      ? `\nThe user turned off your access to their ${access.off.join(", ")} data for this chat. If they ask about it, say ` +
+        "access is off for this chat and they can turn it on with the settings (gear) icon in the chat list; don't guess their numbers."
+      : "";
+    return this.runChatStream(user, contents, instruction + off, sink, access?.tools);
   }
 
   /**
    * The chat loop shared by the widget and the AI chat page: streams Gemini's reply as `delta` events, runs the data
    * tools it asks for (a `tool` event each, at most MAX_TOOL_ROUNDS rounds), and returns the whole reply with the
-   * conversation's size in tokens after it. `aborted` when the client disconnected part way.
+   * conversation's size in tokens after it. `aborted` when the client disconnected part way. `allowed`: the only
+   * tools it may call (all of the user's when missing); any other call is refused without running.
    */
-  private async runChatStream(user: User, contents: Content[], systemInstruction: string, sink: SseSink): Promise<ChatTurn> {
-    const declarations = this.declarations(user);
+  private async runChatStream(user: User, contents: Content[], systemInstruction: string, sink: SseSink, allowed?: string[]): Promise<ChatTurn> {
+    const declarations = this.declarations(user).filter((d) => !allowed || allowed.includes(d.name ?? ""));
+    const mayCall = (name: string) => declarations.some((d) => d.name === name);
     const config: GenerateContentConfig = {
       systemInstruction,
       ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
@@ -503,6 +512,8 @@ export class AssistantService {
       const responses: Part[] = await Promise.all(
         calls.map(async (call) => {
           const name = call.name ?? "";
+          // Only tools offered this turn run: a tab the user turned off is never read, even if the model asks.
+          if (!mayCall(name)) return { functionResponse: { id: call.id, name, response: { error: TOOL_OFF } } };
           toolsUsed.add(name);
           sink.send("tool", { name });
           const outcome = await this.tools.run(user, name, call.args ?? {});

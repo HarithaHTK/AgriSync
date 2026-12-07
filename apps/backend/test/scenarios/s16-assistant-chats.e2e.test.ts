@@ -141,4 +141,41 @@ describe("S16 Saved AI chats", () => {
     assert.equal(saved.tokensUsed, done.data.tokensUsed);
     assert.notEqual(saved.title, "New chat");
   });
+  it("S16.8 lets the user choose which data tabs a chat may read", async () => {
+    const seller = await fresh("seller", 2);
+    const supplier = await fresh("supplier", 1);
+    const keys = async (s: Session) => (await s.get("/assistant/chats")).dataSources.map((d: any) => d.key);
+    const sellerKeys = await keys(seller);
+    assert.ok(sellerKeys.includes("market") && !sellerKeys.includes("produce"), sellerKeys.join(","));
+    assert.ok((await keys(supplier)).includes("produce"));
+
+    const chat = await seller.post("/assistant/chats", { disabledSources: ["business", "business"] });
+    assert.deepEqual(chat.disabledSources, ["business"]);
+    const updated = await seller.patch(`/assistant/chats/${chat.id}`, { disabledSources: ["market", "weather"] });
+    assert.deepEqual(updated.disabledSources, ["market", "weather"]);
+    assert.equal(updated.title, chat.title);
+    assert.deepEqual((await seller.get(`/assistant/chats/${chat.id}`)).disabledSources, ["market", "weather"]);
+    assert.deepEqual((await seller.patch(`/assistant/chats/${chat.id}`, { disabledSources: [] })).disabledSources, []);
+
+    for (const body of [{}, { disabledSources: ["nope"] }, { disabledSources: "market" }, { disabledSources: [1] }]) {
+      assert.equal((await seller.raw("PATCH", `/assistant/chats/${chat.id}`, body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await seller.raw("POST", "/assistant/chats", { disabledSources: ["nope"] })).status, 400);
+  });
+
+  it("S16.9 never reads a tab that's turned off (when the assistant is on)", async (t) => {
+    const seller = await fresh("seller", 2);
+    if (!(await seller.get<{ enabled: boolean }>("/assistant/status")).enabled) {
+      t.diagnostic("Gemini isn't configured on the backend: skipped.");
+      return;
+    }
+    const chat = await seller.post("/assistant/chats", { disabledSources: ["market"] });
+    const res = await seller.raw<string>("POST", `/assistant/chats/${chat.id}/messages/stream`, { text: "Using my market data, which products are short in the market right now?" });
+    assert.equal(res.status, 200);
+    const done = sseEvents(res.body).at(-1);
+    assert.equal(done?.event, "done");
+    for (const tool of ["get_market_insights", "list_market_demands", "list_market_offers"]) {
+      assert.ok(!done.data.toolsUsed.includes(tool), `read ${tool} with Market off`);
+    }
+  });
 });

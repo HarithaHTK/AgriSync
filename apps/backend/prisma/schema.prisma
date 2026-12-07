@@ -1035,15 +1035,17 @@ enum AssistantRole {
 /// tokensUsed is the conversation's size in Gemini tokens after its last turn; when it reaches the chat limit
 /// (ASSISTANT_CHAT_MAX_TOKENS, capped at the model's input window) limitReachedAt is set and the chat takes no more messages.
 model AssistantChat {
-  id             String                 @id @default(uuid()) @db.Uuid
-  userId         String                 @map("user_id") @db.Uuid
-  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title          String
-  tokensUsed     Int                    @default(0) @map("tokens_used")
-  limitReachedAt DateTime?              @map("limit_reached_at") @db.Timestamptz(6)
-  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  messages       AssistantChatMessage[]
+  id              String                 @id @default(uuid()) @db.Uuid
+  userId          String                 @map("user_id") @db.Uuid
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  tokensUsed      Int                    @default(0) @map("tokens_used")
+  limitReachedAt  DateTime?              @map("limit_reached_at") @db.Timestamptz(6)
+  /// Data tabs the user turned off for this chat (keys from assistant/chat-data-sources.ts). Empty: the chat may read all.
+  disabledSources String[]               @default([]) @map("disabled_sources")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages        AssistantChatMessage[]
 
   @@index([userId])
   @@map("assistant_chats")
