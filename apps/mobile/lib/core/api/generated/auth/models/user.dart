@@ -10,6 +10,9 @@ class User {
     required this.firstName,
     required this.lastName,
     required this.role,
+
+    /// Whether the portal shows this user AI briefs. True unless they turned them off.
+    required this.aiBriefs,
     required this.createdAt,
     this.additionalProperties = const {},
   });
@@ -20,6 +23,7 @@ class User {
     firstName: json["firstName"] as String,
     lastName: json["lastName"] as String,
     role: Role.fromJson(json["role"]),
+    aiBriefs: json["aiBriefs"] as bool,
     createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
     additionalProperties: {
       for (final entry in json.entries)
@@ -37,6 +41,9 @@ class User {
 
   final Role role;
 
+  /// Whether the portal shows this user AI briefs. True unless they turned them off.
+  final bool aiBriefs;
+
   final DateTime createdAt;
 
   static const _knownKeys = <String>{
@@ -45,6 +52,7 @@ class User {
     "firstName",
     "lastName",
     "role",
+    "aiBriefs",
     "createdAt",
   };
 
@@ -58,6 +66,7 @@ class User {
     "firstName": this.firstName,
     "lastName": this.lastName,
     "role": this.role.toJson(),
+    "aiBriefs": this.aiBriefs,
     "createdAt": this.createdAt.toUtc().toIso8601String(),
   };
 }
