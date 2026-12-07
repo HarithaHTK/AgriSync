@@ -445,38 +445,36 @@ html { scroll-padding-top: 4.5rem; }
 .daily-brief-icon { color: var(--primary-color); margin-top: .2rem; }
 .brief-list { margin: 0; padding-left: 1.1rem; }
 .brief-list li + li { margin-top: .25rem; }
-/* Closed brief: its sparkle icon and a one-line speech bubble beside it (tail below); click either to open it again. */
+/* Closed brief: its sparkle icon, "saying" a one-line speech bubble above it; click either to open the brief again. */
 .daily-brief-reopen {
-  display: inline-flex; align-items: center; gap: .65rem; max-width: 100%;
+  --bubble-bg: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
+  --bubble-border: color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
+  /* Bubble on top, icon below it (the icon comes first in the markup for screen readers' sake: it's hidden). */
+  display: inline-flex; flex-direction: column-reverse; align-items: flex-start; max-width: 100%;
   padding: 0; border: 0; background: none; cursor: pointer; font: inherit; text-align: left;
 }
+.daily-brief-reopen:hover { --bubble-bg: color-mix(in srgb, var(--primary-color) 18%, var(--surface-card)); --bubble-border: var(--primary-color); }
 .daily-brief-reopen:focus-visible { outline: none; }
 .daily-brief-pill {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
-  background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card)); color: var(--primary-color); font-size: 1.1rem;
+  border: 1px solid var(--bubble-border); background: var(--bubble-bg); color: var(--primary-color); font-size: 1.1rem;
   transition: background .15s ease, border-color .15s ease;
 }
+.daily-brief-reopen:focus-visible .daily-brief-pill { box-shadow: var(--focus-ring); }
+/* Up and to the right of the icon, leaving room below for the tail to reach it. */
 .daily-brief-bubble {
-  position: relative; display: block; min-width: 0; padding: .45rem .85rem; border-radius: 12px; margin-bottom: .6rem;
-  border: 1px solid color-mix(in srgb, var(--primary-color) 35%, var(--ds-border));
-  background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
+  position: relative; display: block; box-sizing: border-box; max-width: calc(100% - 2rem); margin: 0 0 .5rem 2rem; padding: .45rem .85rem;
+  border-radius: 12px; border: 1px solid var(--bubble-border); background: var(--bubble-bg);
   color: var(--primary-color); font-size: .9rem; font-weight: 500;
   transition: background .15s ease, border-color .15s ease;
 }
 /* One line, cut with … on narrow screens (the tail sits outside the bubble, so only the text clips). */
 .daily-brief-bubble-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The bubble's tail: a point on its bottom edge, near the icon (a square turned 45° with the bubble's background and lower borders). */
-.daily-brief-bubble::before {
-  content: ""; position: absolute; left: 1rem; bottom: -6px; width: 10px; height: 10px;
-  transform: rotate(45deg) skew(8deg, 8deg);
-  background: inherit; border-right: inherit; border-bottom: inherit;
-}
-.daily-brief-reopen:hover .daily-brief-pill, .daily-brief-reopen:hover .daily-brief-bubble {
-  background: color-mix(in srgb, var(--primary-color) 18%, var(--surface-card)); border-color: var(--primary-color);
-}
-.daily-brief-reopen:focus-visible .daily-brief-pill { box-shadow: var(--focus-ring); }
+/* Starts on the bubble's bottom edge (overlapping its border by 1px, so the base is open) and curves down-left. */
+.daily-brief-bubble-tail { position: absolute; left: 3px; top: calc(100% - 1px); overflow: visible; }
+.daily-brief-bubble-tail .fill { fill: var(--bubble-bg); transition: fill .15s ease; }
+.daily-brief-bubble-tail .stroke { fill: none; stroke: var(--bubble-border); stroke-width: 1; transition: stroke .15s ease; }
 .daily-brief, .daily-brief-reopen { animation: daily-brief-in .18s ease-out; }
 @keyframes daily-brief-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .daily-brief, .daily-brief-reopen, .daily-brief-pill, .daily-brief-bubble { animation: none; transition: none; } }
