@@ -1907,6 +1907,380 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They withdrew this request.'**
   String get theyWithdrew;
+
+  /// Status of a lot not checked yet
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting inspection'**
+  String get lotAwaitingInspection;
+
+  /// Status of a lot close to best-before
+  ///
+  /// In en, this message translates to:
+  /// **'Use soon'**
+  String get lotUseSoon;
+
+  /// Status of a lot with stock to spare
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get lotExtra;
+
+  /// Status of an expired lot, and the reason offered when discarding it
+  ///
+  /// In en, this message translates to:
+  /// **'Past best-before'**
+  String get lotPastBestBefore;
+
+  /// Status of a lot with nothing left
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get lotUsedUp;
+
+  /// Quality of stock
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get qualityExcellent;
+
+  /// Quality of stock, and the status of a lot in good order
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get qualityGood;
+
+  /// Quality of stock
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get qualityFair;
+
+  /// Quality of stock
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get qualityPoor;
+
+  /// Stock taken out of a lot
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get releaseUsed;
+
+  /// Stock taken out of a lot
+  ///
+  /// In en, this message translates to:
+  /// **'Discarded'**
+  String get releaseDiscarded;
+
+  /// Stock taken out of a lot
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the market'**
+  String get releaseMarket;
+
+  /// One line of a lot history
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: {quantity}, {when}'**
+  String releaseLine({
+    required String what,
+    required String quantity,
+    required String when,
+  });
+
+  /// The lot was not found
+  ///
+  /// In en, this message translates to:
+  /// **'This lot is no longer in your stock.'**
+  String get lotGone;
+
+  /// Button when a lot was not found
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My stocks'**
+  String get backToStocks;
+
+  /// Field for finding a lot by its code
+  ///
+  /// In en, this message translates to:
+  /// **'Lot code'**
+  String get findLotHint;
+
+  /// The typed code matches no lot
+  ///
+  /// In en, this message translates to:
+  /// **'No stock lot with that code.'**
+  String get lotCodeUnknown;
+
+  /// Button finding a lot by its code
+  ///
+  /// In en, this message translates to:
+  /// **'Find lot'**
+  String get findLot;
+
+  /// My stocks is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No stock yet. Stock you harvest or receive appears here.'**
+  String get stocksEmpty;
+
+  /// How much is in a lot
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} in {code}'**
+  String quantityInLot({required String quantity, required String code});
+
+  /// Line in a list of lots
+  ///
+  /// In en, this message translates to:
+  /// **'Best before {day}'**
+  String bestBeforeOn({required String day});
+
+  /// Line in a list of lots
+  ///
+  /// In en, this message translates to:
+  /// **'Stocked {day}'**
+  String stockedOn({required String day});
+
+  /// How much is left in a lot
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} left'**
+  String quantityLeft({required String quantity});
+
+  /// Why a lot cannot be used yet
+  ///
+  /// In en, this message translates to:
+  /// **'Record its quality and best-before to use or sell it.'**
+  String get lotInspectFirst;
+
+  /// A lot past best-before
+  ///
+  /// In en, this message translates to:
+  /// **'It can\'t be used or sold. Discard it.'**
+  String get lotExpiredHelp;
+
+  /// A used up lot
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left in this lot.'**
+  String get lotNothingLeft;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect'**
+  String get inspectLot;
+
+  /// Button under an inspected lot
+  ///
+  /// In en, this message translates to:
+  /// **'Change quality check'**
+  String get changeInspection;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get sellStock;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardStock;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Lot code'**
+  String get lotCodeLabel;
+
+  /// Quantity that came into the lot
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get deliveredLabel;
+
+  /// Day a lot came into stock
+  ///
+  /// In en, this message translates to:
+  /// **'Stocked on'**
+  String get stockedLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get qualityLabelText;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Best before'**
+  String get bestBeforeLabel;
+
+  /// Day from which stock is spare to sell
+  ///
+  /// In en, this message translates to:
+  /// **'Extra from'**
+  String get sellFromLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Storage place'**
+  String get storageLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get temperatureLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture'**
+  String get moistureLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Checked by'**
+  String get checkedByLabel;
+
+  /// Unit of temperature
+  ///
+  /// In en, this message translates to:
+  /// **'°C'**
+  String get celsius;
+
+  /// Unit of moisture
+  ///
+  /// In en, this message translates to:
+  /// **'%'**
+  String get percent;
+
+  /// Heading
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get lotHistory;
+
+  /// Missing quality
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the quality.'**
+  String get chooseQuality;
+
+  /// Missing best-before
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the best-before day.'**
+  String get chooseBestBefore;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Save check'**
+  String get saveInspection;
+
+  /// Shown after inspecting
+  ///
+  /// In en, this message translates to:
+  /// **'Quality check saved'**
+  String get inspectionSaved;
+
+  /// Under the sell form
+  ///
+  /// In en, this message translates to:
+  /// **'On sale from today until {day}. The quantity is set aside from this lot now.'**
+  String sellLotExplained({required String day});
+
+  /// Choice when discarding
+  ///
+  /// In en, this message translates to:
+  /// **'Part of it'**
+  String get discardPart;
+
+  /// Choice when discarding
+  ///
+  /// In en, this message translates to:
+  /// **'All of it'**
+  String get discardEverything;
+
+  /// Field label
+  ///
+  /// In en, this message translates to:
+  /// **'How much to discard'**
+  String get discardQuantityLabel;
+
+  /// Field label for the reason of discarding
+  ///
+  /// In en, this message translates to:
+  /// **'Why'**
+  String get discardReasonLabel;
+
+  /// Missing quantity
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much to discard.'**
+  String get enterDiscardQuantity;
+
+  /// Missing reason
+  ///
+  /// In en, this message translates to:
+  /// **'Say why it is discarded.'**
+  String get enterDiscardReason;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this stock?'**
+  String get discardTitle;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product} from {code} will be discarded.'**
+  String discardFact({
+    required String quantity,
+    required String product,
+    required String code,
+  });
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'All the {product} left in {code} will be discarded.'**
+  String discardAllFact({required String product, required String code});
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still on the market comes off it and is discarded too. Requests waiting on it are cancelled.'**
+  String discardMarketFact({required String quantity});
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get cannotBeUndone;
+
+  /// Shown after discarding
+  ///
+  /// In en, this message translates to:
+  /// **'Stock discarded'**
+  String get discarded;
+
+  /// Button on a harvested crop
+  ///
+  /// In en, this message translates to:
+  /// **'Open its stock'**
+  String get openStock;
 }
 
 class _AppLocalizationsDelegate

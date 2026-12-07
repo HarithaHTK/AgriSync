@@ -66,6 +66,6 @@ Missing from the API: nothing. An offer can't be fetched by id, so it is found i
 
 ## Not included
 
-- Offering stock you have (2.6).
+- Offering stock you have: that is done from a lot, in [My stocks](stocks.md).
 - Deleting an offer, removing it from the market, taking stock back to its lot, changing its product, unit or who
   already sees it (web portal).

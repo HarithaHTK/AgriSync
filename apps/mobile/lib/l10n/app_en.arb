@@ -1517,5 +1517,312 @@
   "theyWithdrew": "They withdrew this request.",
   "@theyWithdrew": {
     "description": "Status explanation"
+  },
+  "lotAwaitingInspection": "Awaiting inspection",
+  "@lotAwaitingInspection": {
+    "description": "Status of a lot not checked yet"
+  },
+  "lotUseSoon": "Use soon",
+  "@lotUseSoon": {
+    "description": "Status of a lot close to best-before"
+  },
+  "lotExtra": "Extra",
+  "@lotExtra": {
+    "description": "Status of a lot with stock to spare"
+  },
+  "lotPastBestBefore": "Past best-before",
+  "@lotPastBestBefore": {
+    "description": "Status of an expired lot, and the reason offered when discarding it"
+  },
+  "lotUsedUp": "Used up",
+  "@lotUsedUp": {
+    "description": "Status of a lot with nothing left"
+  },
+  "qualityExcellent": "Excellent",
+  "@qualityExcellent": {
+    "description": "Quality of stock"
+  },
+  "qualityGood": "Good",
+  "@qualityGood": {
+    "description": "Quality of stock, and the status of a lot in good order"
+  },
+  "qualityFair": "Fair",
+  "@qualityFair": {
+    "description": "Quality of stock"
+  },
+  "qualityPoor": "Poor",
+  "@qualityPoor": {
+    "description": "Quality of stock"
+  },
+  "releaseUsed": "Used",
+  "@releaseUsed": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseDiscarded": "Discarded",
+  "@releaseDiscarded": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseMarket": "Put on the market",
+  "@releaseMarket": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseLine": "{what}: {quantity}, {when}",
+  "@releaseLine": {
+    "description": "One line of a lot history",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lotGone": "This lot is no longer in your stock.",
+  "@lotGone": {
+    "description": "The lot was not found"
+  },
+  "backToStocks": "Back to My stocks",
+  "@backToStocks": {
+    "description": "Button when a lot was not found"
+  },
+  "findLotHint": "Lot code",
+  "@findLotHint": {
+    "description": "Field for finding a lot by its code"
+  },
+  "lotCodeUnknown": "No stock lot with that code.",
+  "@lotCodeUnknown": {
+    "description": "The typed code matches no lot"
+  },
+  "findLot": "Find lot",
+  "@findLot": {
+    "description": "Button finding a lot by its code"
+  },
+  "stocksEmpty": "No stock yet. Stock you harvest or receive appears here.",
+  "@stocksEmpty": {
+    "description": "My stocks is empty"
+  },
+  "quantityInLot": "{quantity} in {code}",
+  "@quantityInLot": {
+    "description": "How much is in a lot",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "bestBeforeOn": "Best before {day}",
+  "@bestBeforeOn": {
+    "description": "Line in a list of lots",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "stockedOn": "Stocked {day}",
+  "@stockedOn": {
+    "description": "Line in a list of lots",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityLeft": "{quantity} left",
+  "@quantityLeft": {
+    "description": "How much is left in a lot",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "lotInspectFirst": "Record its quality and best-before to use or sell it.",
+  "@lotInspectFirst": {
+    "description": "Why a lot cannot be used yet"
+  },
+  "lotExpiredHelp": "It can't be used or sold. Discard it.",
+  "@lotExpiredHelp": {
+    "description": "A lot past best-before"
+  },
+  "lotNothingLeft": "Nothing is left in this lot.",
+  "@lotNothingLeft": {
+    "description": "A used up lot"
+  },
+  "inspectLot": "Inspect",
+  "@inspectLot": {
+    "description": "Button and screen title"
+  },
+  "changeInspection": "Change quality check",
+  "@changeInspection": {
+    "description": "Button under an inspected lot"
+  },
+  "sellStock": "Sell",
+  "@sellStock": {
+    "description": "Button and screen title"
+  },
+  "discardStock": "Discard",
+  "@discardStock": {
+    "description": "Button and screen title"
+  },
+  "lotCodeLabel": "Lot code",
+  "@lotCodeLabel": {
+    "description": "Label"
+  },
+  "deliveredLabel": "Delivered",
+  "@deliveredLabel": {
+    "description": "Quantity that came into the lot"
+  },
+  "stockedLabel": "Stocked on",
+  "@stockedLabel": {
+    "description": "Day a lot came into stock"
+  },
+  "qualityLabelText": "Quality",
+  "@qualityLabelText": {
+    "description": "Label"
+  },
+  "bestBeforeLabel": "Best before",
+  "@bestBeforeLabel": {
+    "description": "Label"
+  },
+  "sellFromLabel": "Extra from",
+  "@sellFromLabel": {
+    "description": "Day from which stock is spare to sell"
+  },
+  "storageLabel": "Storage place",
+  "@storageLabel": {
+    "description": "Label"
+  },
+  "temperatureLabel": "Temperature",
+  "@temperatureLabel": {
+    "description": "Label"
+  },
+  "moistureLabel": "Moisture",
+  "@moistureLabel": {
+    "description": "Label"
+  },
+  "checkedByLabel": "Checked by",
+  "@checkedByLabel": {
+    "description": "Label"
+  },
+  "celsius": "°C",
+  "@celsius": {
+    "description": "Unit of temperature"
+  },
+  "percent": "%",
+  "@percent": {
+    "description": "Unit of moisture"
+  },
+  "lotHistory": "History",
+  "@lotHistory": {
+    "description": "Heading"
+  },
+  "chooseQuality": "Choose the quality.",
+  "@chooseQuality": {
+    "description": "Missing quality"
+  },
+  "chooseBestBefore": "Choose the best-before day.",
+  "@chooseBestBefore": {
+    "description": "Missing best-before"
+  },
+  "saveInspection": "Save check",
+  "@saveInspection": {
+    "description": "Button"
+  },
+  "inspectionSaved": "Quality check saved",
+  "@inspectionSaved": {
+    "description": "Shown after inspecting"
+  },
+  "sellLotExplained": "On sale from today until {day}. The quantity is set aside from this lot now.",
+  "@sellLotExplained": {
+    "description": "Under the sell form",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "discardPart": "Part of it",
+  "@discardPart": {
+    "description": "Choice when discarding"
+  },
+  "discardEverything": "All of it",
+  "@discardEverything": {
+    "description": "Choice when discarding"
+  },
+  "discardQuantityLabel": "How much to discard",
+  "@discardQuantityLabel": {
+    "description": "Field label"
+  },
+  "discardReasonLabel": "Why",
+  "@discardReasonLabel": {
+    "description": "Field label for the reason of discarding"
+  },
+  "enterDiscardQuantity": "Enter how much to discard.",
+  "@enterDiscardQuantity": {
+    "description": "Missing quantity"
+  },
+  "enterDiscardReason": "Say why it is discarded.",
+  "@enterDiscardReason": {
+    "description": "Missing reason"
+  },
+  "discardTitle": "Discard this stock?",
+  "@discardTitle": {
+    "description": "Confirmation title"
+  },
+  "discardFact": "{quantity} of {product} from {code} will be discarded.",
+  "@discardFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "discardAllFact": "All the {product} left in {code} will be discarded.",
+  "@discardAllFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "discardMarketFact": "{quantity} still on the market comes off it and is discarded too. Requests waiting on it are cancelled.",
+  "@discardMarketFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotBeUndone": "This can't be undone.",
+  "@cannotBeUndone": {
+    "description": "Confirmation"
+  },
+  "discarded": "Stock discarded",
+  "@discarded": {
+    "description": "Shown after discarding"
+  },
+  "openStock": "Open its stock",
+  "@openStock": {
+    "description": "Button on a harvested crop"
   }
 }

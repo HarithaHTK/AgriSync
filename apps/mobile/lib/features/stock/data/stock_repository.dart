@@ -1,0 +1,43 @@
+import 'package:agrisync/core/api/api_providers.dart';
+import 'package:agrisync/core/api/app_failure.dart';
+import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final stockRepositoryProvider = Provider<StockRepository>(
+  (ref) => StockRepository(ref.watch(apiProvider)),
+);
+
+class StockRepository {
+  StockRepository(this._api);
+
+  final AgriSyncApi _api;
+
+  /// Lots with something left, or, with [used], those with nothing left.
+  Future<List<StockLot>> lots({bool used = false}) => apiCall(
+    () => _api.stock.getStockLots(
+      view: used ? GetApiStockLotsView.history : GetApiStockLotsView.inStock,
+    ),
+  );
+
+  Future<StockLot> findByCode(String code) =>
+      apiCall(() => _api.stock.getStockLotsByCodeByCode(code: code));
+
+  Future<void> inspect(String id, InspectStockLotRequest request) => apiCall(
+    () => _api.stock.patchStockLotsByIdInspection(id: id, body: request),
+  );
+
+  Future<void> sell(String id, SellStockRequest request) =>
+      apiCall(() => _api.stock.postStockLotsByIdMarket(id: id, body: request));
+
+  /// Throws away part of what is in the lot.
+  Future<void> discard(String id, DiscardStockRequest request) =>
+      apiCall(() => _api.stock.postStockLotsByIdDiscard(id: id, body: request));
+
+  /// Throws away everything, including what is on the market and unsold.
+  Future<void> wasteAll(String id, String reason) => apiCall(
+    () => _api.stock.postStockLotsByIdWaste(
+      id: id,
+      body: WasteStockRequest(reason: reason),
+    ),
+  );
+}

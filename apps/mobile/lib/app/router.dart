@@ -25,6 +25,11 @@ import 'package:agrisync/features/requests/presentation/received_detail_screen.d
 import 'package:agrisync/features/requests/presentation/received_screen.dart';
 import 'package:agrisync/features/requests/presentation/request_detail_screen.dart';
 import 'package:agrisync/features/requests/presentation/requests_screen.dart';
+import 'package:agrisync/features/stock/presentation/discard_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/inspect_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/sell_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/stocks_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -125,6 +130,7 @@ GoRoute _route(
     Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),
     Destination.offers => const OffersScreen(),
+    Destination.stocks => const StocksScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
@@ -161,6 +167,32 @@ GoRoute _route(
         ],
       ),
     ],
+    if (destination == Destination.stocks)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) => LotScreen(id: state.pathParameters['id']!),
+        routes: [
+          // Forms, so they cover the tab bar.
+          GoRoute(
+            path: 'inspect',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                InspectLotScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'sell',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                SellLotScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'discard',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                DiscardLotScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
     if (destination == Destination.offers)
       GoRoute(
         path: ':id',

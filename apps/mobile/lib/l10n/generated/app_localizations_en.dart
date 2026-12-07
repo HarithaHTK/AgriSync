@@ -1071,4 +1071,215 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get theyWithdrew => 'They withdrew this request.';
+
+  @override
+  String get lotAwaitingInspection => 'Awaiting inspection';
+
+  @override
+  String get lotUseSoon => 'Use soon';
+
+  @override
+  String get lotExtra => 'Extra';
+
+  @override
+  String get lotPastBestBefore => 'Past best-before';
+
+  @override
+  String get lotUsedUp => 'Used up';
+
+  @override
+  String get qualityExcellent => 'Excellent';
+
+  @override
+  String get qualityGood => 'Good';
+
+  @override
+  String get qualityFair => 'Fair';
+
+  @override
+  String get qualityPoor => 'Poor';
+
+  @override
+  String get releaseUsed => 'Used';
+
+  @override
+  String get releaseDiscarded => 'Discarded';
+
+  @override
+  String get releaseMarket => 'Put on the market';
+
+  @override
+  String releaseLine({
+    required String what,
+    required String quantity,
+    required String when,
+  }) {
+    return '$what: $quantity, $when';
+  }
+
+  @override
+  String get lotGone => 'This lot is no longer in your stock.';
+
+  @override
+  String get backToStocks => 'Back to My stocks';
+
+  @override
+  String get findLotHint => 'Lot code';
+
+  @override
+  String get lotCodeUnknown => 'No stock lot with that code.';
+
+  @override
+  String get findLot => 'Find lot';
+
+  @override
+  String get stocksEmpty =>
+      'No stock yet. Stock you harvest or receive appears here.';
+
+  @override
+  String quantityInLot({required String quantity, required String code}) {
+    return '$quantity in $code';
+  }
+
+  @override
+  String bestBeforeOn({required String day}) {
+    return 'Best before $day';
+  }
+
+  @override
+  String stockedOn({required String day}) {
+    return 'Stocked $day';
+  }
+
+  @override
+  String quantityLeft({required String quantity}) {
+    return '$quantity left';
+  }
+
+  @override
+  String get lotInspectFirst =>
+      'Record its quality and best-before to use or sell it.';
+
+  @override
+  String get lotExpiredHelp => 'It can\'t be used or sold. Discard it.';
+
+  @override
+  String get lotNothingLeft => 'Nothing is left in this lot.';
+
+  @override
+  String get inspectLot => 'Inspect';
+
+  @override
+  String get changeInspection => 'Change quality check';
+
+  @override
+  String get sellStock => 'Sell';
+
+  @override
+  String get discardStock => 'Discard';
+
+  @override
+  String get lotCodeLabel => 'Lot code';
+
+  @override
+  String get deliveredLabel => 'Delivered';
+
+  @override
+  String get stockedLabel => 'Stocked on';
+
+  @override
+  String get qualityLabelText => 'Quality';
+
+  @override
+  String get bestBeforeLabel => 'Best before';
+
+  @override
+  String get sellFromLabel => 'Extra from';
+
+  @override
+  String get storageLabel => 'Storage place';
+
+  @override
+  String get temperatureLabel => 'Temperature';
+
+  @override
+  String get moistureLabel => 'Moisture';
+
+  @override
+  String get checkedByLabel => 'Checked by';
+
+  @override
+  String get celsius => '°C';
+
+  @override
+  String get percent => '%';
+
+  @override
+  String get lotHistory => 'History';
+
+  @override
+  String get chooseQuality => 'Choose the quality.';
+
+  @override
+  String get chooseBestBefore => 'Choose the best-before day.';
+
+  @override
+  String get saveInspection => 'Save check';
+
+  @override
+  String get inspectionSaved => 'Quality check saved';
+
+  @override
+  String sellLotExplained({required String day}) {
+    return 'On sale from today until $day. The quantity is set aside from this lot now.';
+  }
+
+  @override
+  String get discardPart => 'Part of it';
+
+  @override
+  String get discardEverything => 'All of it';
+
+  @override
+  String get discardQuantityLabel => 'How much to discard';
+
+  @override
+  String get discardReasonLabel => 'Why';
+
+  @override
+  String get enterDiscardQuantity => 'Enter how much to discard.';
+
+  @override
+  String get enterDiscardReason => 'Say why it is discarded.';
+
+  @override
+  String get discardTitle => 'Discard this stock?';
+
+  @override
+  String discardFact({
+    required String quantity,
+    required String product,
+    required String code,
+  }) {
+    return '$quantity of $product from $code will be discarded.';
+  }
+
+  @override
+  String discardAllFact({required String product, required String code}) {
+    return 'All the $product left in $code will be discarded.';
+  }
+
+  @override
+  String discardMarketFact({required String quantity}) {
+    return '$quantity still on the market comes off it and is discarded too. Requests waiting on it are cancelled.';
+  }
+
+  @override
+  String get cannotBeUndone => 'This can\'t be undone.';
+
+  @override
+  String get discarded => 'Stock discarded';
+
+  @override
+  String get openStock => 'Open its stock';
 }

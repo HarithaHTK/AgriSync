@@ -15,7 +15,9 @@ class NumberField extends StatelessWidget {
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
     super.key,
-  }) : _decimals = 3;
+  }) : _decimals = 3,
+       _signed = false,
+       optional = false;
 
   /// Up to 2 decimals. [unit] is "Rs. per kg" or similar.
   const NumberField.money({
@@ -25,25 +27,48 @@ class NumberField extends StatelessWidget {
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
     super.key,
-  }) : _decimals = 2;
+  }) : _decimals = 2,
+       _signed = false,
+       optional = false;
+
+  /// An optional measurement with 1 decimal, such as a temperature. [signed]
+  /// allows it to be below zero.
+  const NumberField.reading({
+    required this.label,
+    required this.controller,
+    required this.unit,
+    this._signed = false,
+    this.enabled = true,
+    this.textInputAction = TextInputAction.next,
+    super.key,
+  }) : _decimals = 1,
+       optional = true;
 
   final String label;
   final TextEditingController controller;
   final String unit;
   final bool enabled;
   final TextInputAction textInputAction;
+  final bool optional;
   final int _decimals;
+  final bool _signed;
 
   @override
   Widget build(BuildContext context) {
     return LabeledField(
       label: label,
+      optional: optional,
       child: TextField(
         controller: controller,
         enabled: enabled,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        keyboardType: TextInputType.numberWithOptions(
+          decimal: true,
+          signed: _signed,
+        ),
         textInputAction: textInputAction,
-        inputFormatters: [DecimalInputFormatter(decimals: _decimals)],
+        inputFormatters: [
+          DecimalInputFormatter(decimals: _decimals, signed: _signed),
+        ],
         decoration: InputDecoration(
           // Unlike suffixText, this stays visible while the field is empty.
           suffixIconConstraints: const BoxConstraints(),
@@ -64,11 +89,12 @@ class NumberField extends StatelessWidget {
   }
 }
 
-/// Allows a positive decimal number. Some keyboards only offer a comma, so a
+/// Allows a decimal number, positive unless [DecimalInputFormatter.new] is
+/// told it may be signed. Some keyboards only offer a comma, so a
 /// comma becomes a point.
 class DecimalInputFormatter extends TextInputFormatter {
-  DecimalInputFormatter({required int decimals})
-    : _allowed = RegExp('^\\d*\\.?\\d{0,$decimals}\$');
+  DecimalInputFormatter({required int decimals, bool signed = false})
+    : _allowed = RegExp('^${signed ? '-?' : ''}\\d*\\.?\\d{0,$decimals}\$');
 
   final RegExp _allowed;
 

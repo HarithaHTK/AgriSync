@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:agrisync/core/api/app_failure.dart';
+import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/format/app_format.dart';
+import 'package:agrisync/core/format/business_day.dart';
+import 'package:agrisync/core/theme/app_sizes.dart';
+import 'package:agrisync/core/widgets/async_list.dart';
+import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/features/stock/application/stock_controller.dart';
+import 'package:agrisync/features/stock/presentation/widgets/lot_text.dart';
+import 'package:agrisync/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Your stock, lot by lot, with a way to find one by its code.
+class StocksScreen extends ConsumerStatefulWidget {
+  const StocksScreen({super.key});
+
+  @override
+  ConsumerState<StocksScreen> createState() => _StocksScreenState();
+}
+
+class _StocksScreenState extends ConsumerState<StocksScreen> {
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _find() async {
+    final code = _code.text.trim();
+    if (code.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final router = GoRouter.of(context);
+    final id = await ref.read(findLotControllerProvider.notifier).find(code);
+    if (id == null || !mounted) return;
+    _code.clear();
+    unawaited(router.push('/stocks/$id'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final find = ref.watch(findLotControllerProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.navStocks)),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Above the list, so a used up lot can be found with no stock left.
+          Padding(
+            padding: const EdgeInsets.all(Space.screen),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.sm,
+              children: [
+                TextField(
+                  controller: _code,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => unawaited(_find()),
+                  decoration: InputDecoration(
+                    hintText: l10n.findLotHint,
+                    suffixIcon: IconButton(
+                      tooltip: l10n.findLot,
+                      onPressed: find.busy ? null : () => unawaited(_find()),
+                      icon: const Icon(Icons.search),
+                    ),
+                  ),
+                ),
+                if (find.failure case final failure?)
+                  FormErrors(
+                    messages: failure.kind == FailureKind.notFound
+                        ? [l10n.lotCodeUnknown]
+                        : failure.messages(l10n),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: AsyncList<StockLot>(
+              value: ref.watch(lotsProvider),
+              onRefresh: () => ref.refresh(lotsProvider.future),
+              empty: EmptyState(message: l10n.stocksEmpty),
+              itemBuilder: _row,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, StockLot lot) {
+    final l10n = AppLocalizations.of(context);
+    final format = context.format;
+    return ListRow(
+      title: lot.product,
+      status: lotStateChip(l10n, lot.state),
+      lines: [
+        l10n.quantityInLot(
+          quantity: format.quantity(lot.remaining, lot.unit),
+          code: lot.code,
+        ),
+        if (lot.bestBefore case final day?)
+          l10n.bestBeforeOn(day: format.day(parseDay(day)))
+        else
+          l10n.stockedOn(day: format.day(parseDay(lot.stockedAt))),
+      ],
+      onTap: () => unawaited(context.push('/stocks/${lot.id}')),
+    );
+  }
+}
