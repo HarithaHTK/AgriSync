@@ -98,6 +98,7 @@ export const SUPPLIER_NAV: NavSection[] = [
     items: [
       { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Produce", href: "/supplier/insights/produce", icon: "pi pi-sun" },
       { label: "Market", href: "/supplier/insights/market", icon: "pi pi-globe" },
       { label: "Weather", href: "/supplier/insights/weather", icon: "pi pi-cloud" },
     ],

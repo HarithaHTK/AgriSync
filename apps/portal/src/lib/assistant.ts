@@ -18,6 +18,8 @@ export interface DailyBrief {
   market: string;
   business: string;
   stocks: string;
+  /** Suppliers only. */
+  produce?: string;
 }
 
 /** The Market page's brief: demand, supply, prices, what to do and a risk to watch. */
@@ -32,8 +34,8 @@ export interface MarketBrief {
   watch: string;
 }
 
-/** The Insights tabs that have a brief. */
-export type InsightsTab = "business" | "stocks" | "market" | "weather";
+/** The Insights tabs that have a brief ("produce" is suppliers only). */
+export type InsightsTab = "business" | "stocks" | "market" | "weather" | "produce";
 
 /** An Insights tab's brief: three sections (fixed per tab), what to do and a risk to watch. */
 export interface InsightsBrief {
@@ -146,6 +148,8 @@ export function suggestionsFor(path: string): string[] {
     return ["How is my profit looking?", "Where am I losing money?", "Summarise my open orders"];
   if (sub.startsWith("insights/stocks"))
     return ["What's expiring soon?", "Which products waste the most?", "How much stock do I have?"];
+  if (sub.startsWith("insights/produce"))
+    return ["What's coming to harvest soon?", "How much of my harvest is still unsold?", "Which crops are at risk?"];
   if (sub.startsWith("insights/weather") || sub === "locations")
     return ["Will it rain at my places this week?", "Any flood warnings near me?"];
   if (sub === "") return ["Give me today's highlights", "What should I focus on today?", "What can you help with?"];

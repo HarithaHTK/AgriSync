@@ -1055,6 +1055,36 @@ export interface ProducePlan {
   updatedAt: string;
 }
 
+/** One product's produce plans at a glance, in its unit (GET /api/produce-plans/insights). */
+export interface ProduceProductInsight {
+  product: string;
+  unit: string;
+  plans: number;
+  /** Plans still to harvest (planned, planted or growing). */
+  growing: number;
+  harvested: number;
+  failed: number;
+  atRisk: number;
+  /** Expected quantity of the plans still to harvest, and how much of it is committed or not. */
+  expected: number;
+  committed: number;
+  uncommitted: number;
+  /** Still available on open market posts made from these plans. */
+  onMarket: number;
+  harvestedQuantity: number;
+  /** Harvested as a % of what those plans expected; null before any harvest. */
+  yieldPct: number | null;
+  nextHarvest: string | null;
+}
+
+/** A supplier's produce at a glance, worked out by the backend from their plans. */
+export interface ProduceInsights {
+  products: ProduceProductInsight[];
+  statuses: Record<ProducePlanStatus, number>;
+  /** The next 8 weeks (from today): what comes to harvest each week. */
+  outlook: { weekStart: string; items: { product: string; unit: string; expected: number; committed: number }[] }[];
+}
+
 /** A place the user saved on the map. Exactly one is the default once they have any. */
 /** Which side of the market a location's owner is on. Suppliers sell, so they count as sellers. */
 export type MarketSide = "BUYER" | "SELLER";
