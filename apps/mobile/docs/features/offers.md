@@ -35,6 +35,7 @@ take it off the market.
 - An offer that can't go back on the market says why: its crop is over, its last day passed, or nothing is left.
 - Editing sends only what changed. Stock set aside from a lot keeps its quantity.
 - The list is fetched again each time the screen is opened.
+- Requests waiting on an offer are listed under it and open on [Requests received](requests-received.md).
 
 ## API
 
@@ -65,7 +66,6 @@ Missing from the API: nothing. An offer can't be fetched by id, so it is found i
 
 ## Not included
 
-- Answering requests on an offer (2.5).
 - Offering stock you have (2.6).
 - Deleting an offer, removing it from the market, taking stock back to its lot, changing its product, unit or who
   already sees it (web portal).

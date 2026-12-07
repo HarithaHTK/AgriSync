@@ -1664,12 +1664,6 @@ abstract class AppLocalizations {
   /// **'Seen by'**
   String get seenByLabel;
 
-  /// Requests on an offer cannot be answered in the app yet
-  ///
-  /// In en, this message translates to:
-  /// **'Answer them on the web portal for now.'**
-  String get answerOnPortal;
-
   /// Field label
   ///
   /// In en, this message translates to:
@@ -1729,6 +1723,190 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved, but not on the market yet. {reason}'**
   String offerSavedOffMarket({required String reason});
+
+  /// Row under More and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Requests received'**
+  String get navReceived;
+
+  /// Requests received is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet. When someone sends you one, it appears here.'**
+  String get receivedEmpty;
+
+  /// Button when a request was not found
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Requests received'**
+  String get backToReceived;
+
+  /// A request to supply you
+  ///
+  /// In en, this message translates to:
+  /// **'{name} offers {amount}'**
+  String theyOffer({required String name, required String amount});
+
+  /// A request to buy from your offer
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants {amount}'**
+  String theyWant({required String name, required String amount});
+
+  /// Delivery day in a list
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery {day}'**
+  String deliveryOn({required String day});
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Accept request'**
+  String get acceptRequest;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Reject request'**
+  String get rejectRequest;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Accept this request?'**
+  String get acceptTitle;
+
+  /// What is being accepted
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product} from {name} at {price}, on {day}.'**
+  String acceptFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  });
+
+  /// Result of accepting a request to supply your demand
+  ///
+  /// In en, this message translates to:
+  /// **'It is added to your supplies, and they get an order to fill.'**
+  String get acceptAddsSupply;
+
+  /// Result of accepting a request to supply your order
+  ///
+  /// In en, this message translates to:
+  /// **'They are added to your order as a supplier.'**
+  String get acceptAddsSupplier;
+
+  /// Result of accepting a request on your offer
+  ///
+  /// In en, this message translates to:
+  /// **'It becomes an order for you to fill.'**
+  String get acceptMakesOrder;
+
+  /// Result of accepting a purchase for stock
+  ///
+  /// In en, this message translates to:
+  /// **'The quantity is theirs and comes off your offer.'**
+  String get acceptSellsStock;
+
+  /// Second confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Accept more than you need?'**
+  String get acceptOverTitle;
+
+  /// Button accepting more than needed
+  ///
+  /// In en, this message translates to:
+  /// **'Accept anyway'**
+  String get acceptAnyway;
+
+  /// Shown after accepting
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted'**
+  String get requestAcceptedDone;
+
+  /// Sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this request?'**
+  String get rejectTitle;
+
+  /// What is being rejected
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s request for {quantity} of {product} will be rejected.'**
+  String rejectFact({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Field label in the reject sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Reason, shown to them'**
+  String get rejectReasonLabel;
+
+  /// Shown after rejecting
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected'**
+  String get requestRejectedDone;
+
+  /// Warning on a request over what a demand needs
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than you still need to arrange.'**
+  String get overDemand;
+
+  /// Warning on a request over what an order needs
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than is left to assign on your order.'**
+  String get overOrder;
+
+  /// Warning on a request over what an offer has
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than is left on your offer. Raise its quantity, or reject.'**
+  String get overOffer;
+
+  /// When a request arrived
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get receivedLabel;
+
+  /// Heading
+  ///
+  /// In en, this message translates to:
+  /// **'Their message'**
+  String get theirMessageLabel;
+
+  /// Status explanation
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted this request.'**
+  String get youAccepted;
+
+  /// Status explanation
+  ///
+  /// In en, this message translates to:
+  /// **'You rejected this request.'**
+  String get youRejected;
+
+  /// Status explanation
+  ///
+  /// In en, this message translates to:
+  /// **'They withdrew this request.'**
+  String get theyWithdrew;
 }
 
 class _AppLocalizationsDelegate

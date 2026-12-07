@@ -1,8 +1,8 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 
-/// A request you've sent, of either kind, so that both fit in one list.
-sealed class MyRequest {
-  const MyRequest();
+/// A request of either kind, sent or received, so that both fit in one list.
+sealed class RequestEntry {
+  const RequestEntry();
 
   String get id;
 
@@ -20,6 +20,12 @@ sealed class MyRequest {
   /// Who decides on it.
   String get otherName;
 
+  /// Who sent it.
+  String get requesterName;
+
+  /// Whether the server says accepting it would take more than there is.
+  bool get overLimit;
+
   String? get portionDueDate;
   String? get notes;
   String? get rejectReason;
@@ -33,7 +39,7 @@ sealed class MyRequest {
 }
 
 /// You offered to supply something.
-final class SupplyEntry extends MyRequest {
+final class SupplyEntry extends RequestEntry {
   const SupplyEntry(this.request);
 
   final SupplyRequest request;
@@ -56,6 +62,11 @@ final class SupplyEntry extends MyRequest {
   String get otherName =>
       '${request.buyer.firstName} ${request.buyer.lastName}';
   @override
+  String get requesterName =>
+      '${request.seller.firstName} ${request.seller.lastName}';
+  @override
+  bool get overLimit => request.overCommits;
+  @override
   String? get portionDueDate => request.portionDueDate;
   @override
   String? get notes => request.notes;
@@ -68,7 +79,7 @@ final class SupplyEntry extends MyRequest {
 }
 
 /// You asked for part of someone's offer.
-final class OfferEntry extends MyRequest {
+final class OfferEntry extends RequestEntry {
   const OfferEntry(this.request);
 
   final OfferRequest request;
@@ -90,6 +101,11 @@ final class OfferEntry extends MyRequest {
   @override
   String get otherName =>
       '${request.poster.firstName} ${request.poster.lastName}';
+  @override
+  String get requesterName =>
+      '${request.requester.firstName} ${request.requester.lastName}';
+  @override
+  bool get overLimit => request.exceedsAvailable;
   @override
   String? get portionDueDate => request.portionDueDate;
   @override

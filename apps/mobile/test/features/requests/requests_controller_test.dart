@@ -1,7 +1,7 @@
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
-import 'package:agrisync/features/requests/application/my_request.dart';
+import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,9 +42,9 @@ void main() {
     await pumpEventQueue();
   }
 
-  List<MyRequest> list() => container.read(myRequestsProvider).requireValue;
+  List<RequestEntry> list() => container.read(myRequestsProvider).requireValue;
 
-  Future<bool> withdraw(MyRequest request) =>
+  Future<bool> withdraw(RequestEntry request) =>
       container.read(withdrawControllerProvider.notifier).withdraw(request);
 
   test('puts both kinds in one list, newest first', () async {

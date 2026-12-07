@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
-import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
@@ -12,11 +11,13 @@ import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/offers/presentation/widgets/offer_loader.dart';
 import 'package:agrisync/features/offers/presentation/widgets/offer_text.dart';
 import 'package:agrisync/features/offers/presentation/widgets/publish_sheet.dart';
+import 'package:agrisync/features/requests/application/received_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -127,7 +128,6 @@ class _Offer extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final format = context.format;
     final send = ref.watch(offerUpdateControllerProvider);
-    final muted = AppText.body.copyWith(color: context.colors.textMuted);
     final draft = offer.status == ProduceOfferStatus.draft;
     final open = offer.status == ProduceOfferStatus.open;
     final closed = offer.status == ProduceOfferStatus.closed;
@@ -239,7 +239,31 @@ class _Offer extends ConsumerWidget {
         if (pending > 0)
           Section(
             title: l10n.requestsAwaitingYou(count: pending),
-            children: [Text(l10n.answerOnPortal, style: muted)],
+            children: [
+              // Answered on their own screen.
+              for (final request in offer.requests)
+                if (request.status == OfferRequestStatus.pending)
+                  ListRow(
+                    title:
+                        '${request.requester.firstName} '
+                        '${request.requester.lastName}',
+                    lines: [
+                      l10n.quantityAtPrice(
+                        quantity: quantity(request.quantity),
+                        price: format.unitPrice(
+                          request.unitPrice,
+                          request.unit,
+                        ),
+                      ),
+                      l10n.deliveryOn(day: format.day(parseDay(request.date))),
+                    ],
+                    onTap: () {
+                      // This request may be newer than the list there.
+                      invalidateReceived(ref.invalidate);
+                      unawaited(context.push('/received/${request.id}'));
+                    },
+                  ),
+            ],
           ),
       ],
     );

@@ -924,9 +924,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seenByLabel => 'Seen by';
 
   @override
-  String get answerOnPortal => 'Answer them on the web portal for now.';
-
-  @override
   String get quantityOfferedLabel => 'Quantity to offer';
 
   @override
@@ -962,4 +959,116 @@ class AppLocalizationsEn extends AppLocalizations {
   String offerSavedOffMarket({required String reason}) {
     return 'Saved, but not on the market yet. $reason';
   }
+
+  @override
+  String get navReceived => 'Requests received';
+
+  @override
+  String get receivedEmpty =>
+      'No requests yet. When someone sends you one, it appears here.';
+
+  @override
+  String get backToReceived => 'Back to Requests received';
+
+  @override
+  String theyOffer({required String name, required String amount}) {
+    return '$name offers $amount';
+  }
+
+  @override
+  String theyWant({required String name, required String amount}) {
+    return '$name wants $amount';
+  }
+
+  @override
+  String deliveryOn({required String day}) {
+    return 'Delivery $day';
+  }
+
+  @override
+  String get acceptRequest => 'Accept request';
+
+  @override
+  String get rejectRequest => 'Reject request';
+
+  @override
+  String get acceptTitle => 'Accept this request?';
+
+  @override
+  String acceptFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return '$quantity of $product from $name at $price, on $day.';
+  }
+
+  @override
+  String get acceptAddsSupply =>
+      'It is added to your supplies, and they get an order to fill.';
+
+  @override
+  String get acceptAddsSupplier =>
+      'They are added to your order as a supplier.';
+
+  @override
+  String get acceptMakesOrder => 'It becomes an order for you to fill.';
+
+  @override
+  String get acceptSellsStock =>
+      'The quantity is theirs and comes off your offer.';
+
+  @override
+  String get acceptOverTitle => 'Accept more than you need?';
+
+  @override
+  String get acceptAnyway => 'Accept anyway';
+
+  @override
+  String get requestAcceptedDone => 'Request accepted';
+
+  @override
+  String get rejectTitle => 'Reject this request?';
+
+  @override
+  String rejectFact({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name\'s request for $quantity of $product will be rejected.';
+  }
+
+  @override
+  String get rejectReasonLabel => 'Reason, shown to them';
+
+  @override
+  String get requestRejectedDone => 'Request rejected';
+
+  @override
+  String get overDemand => 'This is more than you still need to arrange.';
+
+  @override
+  String get overOrder => 'This is more than is left to assign on your order.';
+
+  @override
+  String get overOffer =>
+      'This is more than is left on your offer. Raise its quantity, or reject.';
+
+  @override
+  String get receivedLabel => 'Received';
+
+  @override
+  String get theirMessageLabel => 'Their message';
+
+  @override
+  String get youAccepted => 'You accepted this request.';
+
+  @override
+  String get youRejected => 'You rejected this request.';
+
+  @override
+  String get theyWithdrew => 'They withdrew this request.';
 }

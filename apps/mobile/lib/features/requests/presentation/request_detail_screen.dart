@@ -13,7 +13,7 @@ import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/item_loader.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
-import 'package:agrisync/features/requests/application/my_request.dart';
+import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:agrisync/features/requests/presentation/widgets/request_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -29,7 +29,7 @@ class RequestDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return ItemLoader<MyRequest>(
+    return ItemLoader<RequestEntry>(
       title: l10n.navRequests,
       items: ref.watch(myRequestsProvider),
       matches: (request) => request.id == id,
@@ -47,7 +47,7 @@ class RequestDetailScreen extends ConsumerWidget {
 class _Request extends ConsumerWidget {
   const _Request(this.request);
 
-  final MyRequest request;
+  final RequestEntry request;
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
