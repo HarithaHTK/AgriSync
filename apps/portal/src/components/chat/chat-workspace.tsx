@@ -16,14 +16,16 @@ import { streamRequest } from "@/lib/sse";
 
 /** Below this width the chat list floats over the chat instead of sitting beside it. */
 const NARROW = "(max-width: 767px)";
+const DRAWER_KEY = "agrisync.chat.drawer.collapsed";
 const isNarrow = () => typeof window !== "undefined" && window.matchMedia(NARROW).matches;
 
 const summaryOf = ({ messages: _messages, ...summary }: Chat): ChatSummary => summary;
 
 /**
  * The AI chat page, like Gemini: the open chat, with replies streamed as they're written, and the user's saved chats
- * (at most `maxChats`, kept on the server so they can carry on later) in a drawer on the right. The drawer starts open
- * beside the chat; the header button closes and opens it. On small screens it floats over the chat and starts closed. Each chat has a token
+ * (at most `maxChats`, kept on the server so they can carry on later) and the chat's settings in a drawer on the right.
+ * It works like the main menu: open by default, collapsing to a rail of icons (chats, settings) with the button on its
+ * edge, remembered per browser. On small screens the open drawer floats over the chat and starts collapsed. Each chat has a token
  * limit; when it's reached the chat says so and takes no more messages. `/chat` opens the most recent chat, or an
  * empty one whose first message creates it.
  */
@@ -60,9 +62,23 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     return res.ok ? res.data : null;
   }, []);
 
-  // Small screens: the drawer would cover the chat, so start with it closed.
+  // Open unless the user collapsed it before (remembered per browser, like the main menu). Small screens start
+  // collapsed, since the open drawer covers the chat there.
   useEffect(() => {
-    if (isNarrow()) setListOpen(false);
+    let collapsed = false;
+    try {
+      collapsed = localStorage.getItem(DRAWER_KEY) === "1";
+    } catch {}
+    if (collapsed || isNarrow()) setListOpen(false);
+  }, []);
+
+  /** Opens or collapses the drawer; on md+ the choice is remembered. */
+  const setDrawerOpen = useCallback((open: boolean) => {
+    setListOpen(open);
+    if (isNarrow()) return;
+    try {
+      localStorage.setItem(DRAWER_KEY, open ? "0" : "1");
+    } catch {}
   }, []);
 
   // Is the assistant set up? Then load the chat list.
@@ -286,10 +302,12 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   const dataSources = list?.dataSources ?? [];
   const off = chat ? chat.disabledSources : pendingOff;
   const offCount = dataSources.filter((d) => off.includes(d.key)).length;
-  const openSettings = () => {
-    setView("settings");
-    setListOpen(true);
+  const openOn = (v: "chats" | "settings") => {
+    setView(v);
+    setDrawerOpen(true);
   };
+  const openSettings = () => openOn("settings");
+  const toggleDrawer = () => setDrawerOpen(!listOpen);
   const used = chat ? usage(chat) : 0;
   const messages = chat?.messages ?? [];
   const closed = Boolean(chat?.limitReached);
@@ -326,19 +344,6 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
               </span>
             </button>
           )}
-          <Button
-            type="button"
-            icon={listOpen ? "pi pi-angle-double-right" : "pi pi-history"}
-            text
-            rounded
-            severity="secondary"
-            aria-label={listOpen ? "Hide your chats" : "Show your chats"}
-            aria-expanded={listOpen}
-            aria-controls="chat-sessions"
-            tooltip={listOpen ? "Hide your chats" : "Your chats"}
-            tooltipOptions={{ position: "left" }}
-            onClick={() => setListOpen((o) => !o)}
-          />
         </header>
 
         <div ref={listRef} className="chat-messages flex-1" aria-live="polite">
@@ -428,36 +433,42 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
         </div>
       </section>
 
-      {listOpen && <div className="chat-sessions-backdrop md:hidden" aria-hidden onClick={() => setListOpen(false)} />}
-      <aside id="chat-sessions" className={`chat-sessions ${listOpen ? "chat-sessions-open" : ""}`} aria-label="Your chats" aria-hidden={!listOpen} inert={!listOpen}>
-        <div className="chat-sessions-inner flex flex-column">
-          <div className="chat-sessions-head flex align-items-center gap-1">
-            {view === "settings" && (
-              <Button type="button" icon="pi pi-arrow-left" text rounded severity="secondary" size="small" aria-label="Back to your chats" onClick={() => setView("chats")} />
-            )}
-            <span className="font-semibold flex-1">{view === "settings" ? "Chat settings" : "Your chats"}</span>
-            {view === "chats" && (
-              <Button
-                type="button"
-                icon="pi pi-cog"
-                text
-                rounded
-                severity="secondary"
-                size="small"
-                aria-label="Chat settings"
-                tooltip="Chat settings"
-                tooltipOptions={{ position: "bottom" }}
-                onClick={() => setView("settings")}
-              />
-            )}
-            <Button type="button" icon="pi pi-times" text rounded severity="secondary" size="small" aria-label="Close the drawer" onClick={() => setListOpen(false)} />
-          </div>
-          {view === "settings" ? (
-            <ChatSettings sources={dataSources} off={off} chatTitle={chat?.title} loaded={list !== null} onChange={(next) => void setOff(next)} />
-          ) : (
-            sessions
-          )}
-        </div>
+      <aside id="chat-drawer" className={`chat-drawer ${listOpen ? "chat-drawer-open" : ""}`} aria-label="Chats and settings">
+        {/* Like the main menu's collapse button, on the drawer's inner (left) edge. */}
+        <button
+          type="button"
+          className="chat-drawer-toggle"
+          onClick={toggleDrawer}
+          aria-label={listOpen ? "Collapse chats" : "Expand chats"}
+          aria-expanded={listOpen}
+          title={listOpen ? "Collapse" : "Expand"}
+        >
+          <i className={`pi ${listOpen ? "pi-angle-double-right" : "pi-angle-double-left"}`} aria-hidden />
+        </button>
+
+        {listOpen ? (
+          <>
+            <div className="chat-drawer-backdrop" aria-hidden onClick={() => setDrawerOpen(false)} />
+            <div className="chat-drawer-panel flex flex-column">
+              <div className="chat-drawer-head flex align-items-center gap-1">
+                <span className="font-semibold flex-1">{view === "settings" ? "Chat settings" : "Your chats"}</span>
+                <DrawerViewButton icon="pi-history" label="Your chats" active={view === "chats"} onClick={() => setView("chats")} />
+                <DrawerViewButton icon="pi-cog" label="Chat settings" active={view === "settings"} onClick={() => setView("settings")} />
+              </div>
+              {view === "settings" ? (
+                <ChatSettings sources={dataSources} off={off} chatTitle={chat?.title} loaded={list !== null} onChange={(next) => void setOff(next)} />
+              ) : (
+                sessions
+              )}
+            </div>
+          </>
+        ) : (
+          // Collapsed: a rail of icons, like the main menu's; each opens the drawer on its view.
+          <nav className="chat-rail flex flex-column align-items-center gap-1" aria-label="Chat drawer">
+            <DrawerViewButton icon="pi-history" label="Your chats" active={false} onClick={() => openOn("chats")} />
+            <DrawerViewButton icon="pi-cog" label="Chat settings" active={false} badge={offCount > 0} onClick={() => openOn("settings")} />
+          </nav>
+        )}
       </aside>
 
       {deleting && (
@@ -484,6 +495,23 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
         </ConfirmDeleteDialog>
       )}
     </div>
+  );
+}
+
+/** An icon button in the chat drawer (its head, or the collapsed rail) that shows one of its views. */
+function DrawerViewButton({ icon, label, active, badge, onClick }: { icon: string; label: string; active: boolean; badge?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`chat-drawer-icon ${active ? "chat-drawer-icon-active" : ""}`}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      onClick={onClick}
+    >
+      <i className={`pi ${icon}`} aria-hidden />
+      {badge && <span className="chat-drawer-icon-badge" aria-hidden />}
+    </button>
   );
 }
 
