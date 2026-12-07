@@ -301,7 +301,8 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   );
   const dataSources = list?.dataSources ?? [];
   const off = chat ? chat.disabledSources : pendingOff;
-  const offCount = dataSources.filter((d) => off.includes(d.key)).length;
+  // Off for this chat, or for every AI (MCP server page), which a chat can't override.
+  const offCount = dataSources.filter((d) => d.blocked || off.includes(d.key)).length;
   const openOn = (v: "chats" | "settings") => {
     setView(v);
     setDrawerOpen(true);
@@ -456,7 +457,14 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
                 <DrawerViewButton icon="pi-cog" label="Chat settings" active={view === "settings"} onClick={() => setView("settings")} />
               </div>
               {view === "settings" ? (
-                <ChatSettings sources={dataSources} off={off} chatTitle={chat?.title} loaded={list !== null} onChange={(next) => void setOff(next)} />
+                <ChatSettings
+              sources={dataSources}
+              off={off}
+              chatTitle={chat?.title}
+              loaded={list !== null}
+              mcpHref={basePath.replace(/\/chat$/, "/mcp")}
+              onChange={(next) => void setOff(next)}
+            />
               ) : (
                 sessions
               )}
@@ -517,27 +525,33 @@ function DrawerViewButton({ icon, label, active, badge, onClick }: { icon: strin
 
 /**
  * The open chat's settings: one switch per data tab, deciding which of the user's data (through the insights / MCP
- * tools) this chat may read. Changes save at once and apply from the next message.
+ * tools) this chat may read. Changes save at once and apply from the next message. Tabs turned off for every AI on
+ * the MCP server page are locked off here, with a link to change them there.
  */
 function ChatSettings({
   sources,
   off,
   chatTitle,
   loaded,
+  mcpHref,
   onChange,
 }: {
   sources: ChatDataSource[];
   off: string[];
   chatTitle?: string;
   loaded: boolean;
+  mcpHref: string;
   onChange: (off: string[]) => void;
 }) {
   if (!loaded) return <small className="text-color-secondary">Loading…</small>;
   if (!sources.length) {
     return <p className="chat-settings-note m-0">Admins have no data tools: the chat answers from general knowledge.</p>;
   }
-  const allOn = sources.every((s) => !off.includes(s.key));
-  const allOff = sources.every((s) => off.includes(s.key));
+  // "All" means the tabs this chat can decide on: blocked ones stay off whatever it says.
+  const open = sources.filter((s) => !s.blocked);
+  const allOn = open.every((s) => !off.includes(s.key));
+  const allOff = open.every((s) => off.includes(s.key));
+  const blockedCount = sources.length - open.length;
   return (
     <div className="flex flex-column gap-2 overflow-y-auto">
       <div>
@@ -548,28 +562,45 @@ function ChatSettings({
         </small>
       </div>
       <div className="flex gap-3">
-        <button type="button" className="chat-settings-link" disabled={allOn} onClick={() => onChange(off.filter((k) => !sources.some((s) => s.key === k)))}>
+        <button type="button" className="chat-settings-link" disabled={allOn || !open.length} onClick={() => onChange(off.filter((k) => !open.some((s) => s.key === k)))}>
           Turn all on
         </button>
-        <button type="button" className="chat-settings-link" disabled={allOff} onClick={() => onChange([...new Set([...off, ...sources.map((s) => s.key)])])}>
+        <button type="button" className="chat-settings-link" disabled={allOff || !open.length} onClick={() => onChange([...new Set([...off, ...open.map((s) => s.key)])])}>
           Turn all off
         </button>
       </div>
       <ul className="list-none m-0 p-0 flex flex-column">
         {sources.map((s) => {
-          const on = !off.includes(s.key);
+          const on = !s.blocked && !off.includes(s.key);
           const id = `chat-source-${s.key}`;
           return (
-            <li key={s.key} className="chat-source flex align-items-start gap-3">
-              <label htmlFor={id} className="flex-1 min-w-0 cursor-pointer">
+            <li key={s.key} className={`chat-source flex align-items-start gap-3 ${s.blocked ? "chat-source-blocked" : ""}`}>
+              <label htmlFor={id} className={`flex-1 min-w-0 ${s.blocked ? "" : "cursor-pointer"}`}>
                 <span className="block font-medium">{s.label}</span>
                 <small className="block text-color-secondary">{s.description}</small>
+                {s.blocked && (
+                  <small className="chat-source-lock">
+                    <i className="pi pi-lock" aria-hidden /> Off for all AI ·{" "}
+                    <Link href={mcpHref}>change in MCP server settings</Link>
+                  </small>
+                )}
               </label>
-              <InputSwitch inputId={id} checked={on} onChange={(e) => onChange(e.value ? off.filter((k) => k !== s.key) : [...off, s.key])} />
+              <InputSwitch
+                inputId={id}
+                checked={on}
+                disabled={s.blocked}
+                onChange={(e) => onChange(e.value ? off.filter((k) => k !== s.key) : [...off, s.key])}
+              />
             </li>
           );
         })}
       </ul>
+      {blockedCount > 0 && (
+        <small className="chat-settings-note">
+          {blockedCount === 1 ? "One tab is" : `${blockedCount} tabs are`} off for every AI in your{" "}
+          <Link href={mcpHref}>MCP server settings</Link>, so no chat can read {blockedCount === 1 ? "it" : "them"}.
+        </small>
+      )}
       <small className="chat-settings-note">General answers still work with everything off. Changes apply from your next message.</small>
     </div>
   );

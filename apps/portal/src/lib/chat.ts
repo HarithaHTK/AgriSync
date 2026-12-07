@@ -33,6 +33,8 @@ export interface ChatDataSource {
   label: string;
   description: string;
   tools: string[];
+  /** Turned off for every AI on the MCP server page: no chat can read it, whatever its own setting. */
+  blocked: boolean;
 }
 
 export interface ChatList {
