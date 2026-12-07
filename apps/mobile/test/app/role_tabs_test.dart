@@ -29,6 +29,8 @@ void main() {
     when(requests.offerRequests).thenAnswer((_) async => []);
     when(market.openNeeds).thenAnswer((_) async => []);
     when(requests.supplyRequests).thenAnswer((_) async => []);
+    when(requests.receivedSupplyRequests).thenAnswer((_) async => []);
+    when(requests.receivedOfferRequests).thenAnswer((_) async => []);
     final produce = MockProducePlansRepository();
     when(produce.list).thenAnswer((_) async => []);
     tester.useSmallPhone(textScale: textScale);
@@ -61,15 +63,29 @@ void main() {
   final expected = {
     Role.supplier: (
       ['Home', 'Market', 'My produce', 'Orders', 'More'],
-      ['My requests', 'My offers', 'My stocks', 'Locations', 'Profile'],
+      [
+        'Requests received',
+        'My requests',
+        'My offers',
+        'My stocks',
+        'Locations',
+        'Profile',
+      ],
     ),
     Role.seller: (
       ['Home', 'Market', 'Orders', 'My stocks', 'More'],
-      ['My requests', 'My offers', 'Locations', 'Profile'],
+      ['Requests received', 'My requests', 'My offers', 'Locations', 'Profile'],
     ),
     Role.buyer: (
       ['Home', 'Market', 'Demands', 'My stocks', 'More'],
-      ['My requests', 'My offers', 'Orders', 'Locations', 'Profile'],
+      [
+        'Requests received',
+        'My requests',
+        'My offers',
+        'Orders',
+        'Locations',
+        'Profile',
+      ],
     ),
   };
 

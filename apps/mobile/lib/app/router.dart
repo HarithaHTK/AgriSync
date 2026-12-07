@@ -21,6 +21,8 @@ import 'package:agrisync/features/produce_plans/presentation/produce_screen.dart
 import 'package:agrisync/features/produce_plans/presentation/sell_crop_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
+import 'package:agrisync/features/requests/presentation/received_detail_screen.dart';
+import 'package:agrisync/features/requests/presentation/received_screen.dart';
 import 'package:agrisync/features/requests/presentation/request_detail_screen.dart';
 import 'package:agrisync/features/requests/presentation/requests_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -120,6 +122,7 @@ GoRoute _route(
     Destination.more => MoreScreen(items: menu.more),
     Destination.market => const MarketScreen(),
     Destination.produce => const ProduceScreen(),
+    Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),
     Destination.offers => const OffersScreen(),
     Destination.profile => const ProfileScreen(),
@@ -170,6 +173,12 @@ GoRoute _route(
                 EditOfferScreen(id: state.pathParameters['id']!),
           ),
         ],
+      ),
+    if (destination == Destination.received)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            ReceivedDetailScreen(id: state.pathParameters['id']!),
       ),
     if (destination == Destination.requests)
       GoRoute(

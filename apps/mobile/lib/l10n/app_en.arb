@@ -1298,10 +1298,6 @@
   "@seenByLabel": {
     "description": "Who sees an offer"
   },
-  "answerOnPortal": "Answer them on the web portal for now.",
-  "@answerOnPortal": {
-    "description": "Requests on an offer cannot be answered in the app yet"
-  },
   "quantityOfferedLabel": "Quantity to offer",
   "@quantityOfferedLabel": {
     "description": "Field label"
@@ -1356,5 +1352,170 @@
         "type": "String"
       }
     }
+  },
+  "navReceived": "Requests received",
+  "@navReceived": {
+    "description": "Row under More and screen title"
+  },
+  "receivedEmpty": "No requests yet. When someone sends you one, it appears here.",
+  "@receivedEmpty": {
+    "description": "Requests received is empty"
+  },
+  "backToReceived": "Back to Requests received",
+  "@backToReceived": {
+    "description": "Button when a request was not found"
+  },
+  "theyOffer": "{name} offers {amount}",
+  "@theyOffer": {
+    "description": "A request to supply you",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "theyWant": "{name} wants {amount}",
+  "@theyWant": {
+    "description": "A request to buy from your offer",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryOn": "Delivery {day}",
+  "@deliveryOn": {
+    "description": "Delivery day in a list",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptRequest": "Accept request",
+  "@acceptRequest": {
+    "description": "Button"
+  },
+  "rejectRequest": "Reject request",
+  "@rejectRequest": {
+    "description": "Button"
+  },
+  "acceptTitle": "Accept this request?",
+  "@acceptTitle": {
+    "description": "Confirmation title"
+  },
+  "acceptFact": "{quantity} of {product} from {name} at {price}, on {day}.",
+  "@acceptFact": {
+    "description": "What is being accepted",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptAddsSupply": "It is added to your supplies, and they get an order to fill.",
+  "@acceptAddsSupply": {
+    "description": "Result of accepting a request to supply your demand"
+  },
+  "acceptAddsSupplier": "They are added to your order as a supplier.",
+  "@acceptAddsSupplier": {
+    "description": "Result of accepting a request to supply your order"
+  },
+  "acceptMakesOrder": "It becomes an order for you to fill.",
+  "@acceptMakesOrder": {
+    "description": "Result of accepting a request on your offer"
+  },
+  "acceptSellsStock": "The quantity is theirs and comes off your offer.",
+  "@acceptSellsStock": {
+    "description": "Result of accepting a purchase for stock"
+  },
+  "acceptOverTitle": "Accept more than you need?",
+  "@acceptOverTitle": {
+    "description": "Second confirmation title"
+  },
+  "acceptAnyway": "Accept anyway",
+  "@acceptAnyway": {
+    "description": "Button accepting more than needed"
+  },
+  "requestAcceptedDone": "Request accepted",
+  "@requestAcceptedDone": {
+    "description": "Shown after accepting"
+  },
+  "rejectTitle": "Reject this request?",
+  "@rejectTitle": {
+    "description": "Sheet title"
+  },
+  "rejectFact": "{name}'s request for {quantity} of {product} will be rejected.",
+  "@rejectFact": {
+    "description": "What is being rejected",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectReasonLabel": "Reason, shown to them",
+  "@rejectReasonLabel": {
+    "description": "Field label in the reject sheet"
+  },
+  "requestRejectedDone": "Request rejected",
+  "@requestRejectedDone": {
+    "description": "Shown after rejecting"
+  },
+  "overDemand": "This is more than you still need to arrange.",
+  "@overDemand": {
+    "description": "Warning on a request over what a demand needs"
+  },
+  "overOrder": "This is more than is left to assign on your order.",
+  "@overOrder": {
+    "description": "Warning on a request over what an order needs"
+  },
+  "overOffer": "This is more than is left on your offer. Raise its quantity, or reject.",
+  "@overOffer": {
+    "description": "Warning on a request over what an offer has"
+  },
+  "receivedLabel": "Received",
+  "@receivedLabel": {
+    "description": "When a request arrived"
+  },
+  "theirMessageLabel": "Their message",
+  "@theirMessageLabel": {
+    "description": "Heading"
+  },
+  "youAccepted": "You accepted this request.",
+  "@youAccepted": {
+    "description": "Status explanation"
+  },
+  "youRejected": "You rejected this request.",
+  "@youRejected": {
+    "description": "Status explanation"
+  },
+  "theyWithdrew": "They withdrew this request.",
+  "@theyWithdrew": {
+    "description": "Status explanation"
   }
 }

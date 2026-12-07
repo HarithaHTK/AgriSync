@@ -52,7 +52,7 @@ The first version worth putting in a farmer's hands.
   *Done when:* a short harvest asks for confirmation before sending `confirmShortfall`.
 - [x] **2.4 My offers.** `feat/mobile-my-offers`
   Sell a crop before harvest; edit and close offers.
-- [ ] **2.5 Requests received.** `feat/mobile-requests-received`
+- [x] **2.5 Requests received.** `feat/mobile-requests-received`
   Accept and reject for both kinds of request.
   *Done when:* a request someone else already handled shows the server's message and refreshes.
 - [ ] **2.6 My stocks.** `feat/mobile-my-stocks`

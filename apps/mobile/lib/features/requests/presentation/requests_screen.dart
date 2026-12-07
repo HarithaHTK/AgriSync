@@ -6,7 +6,7 @@ import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
-import 'package:agrisync/features/requests/application/my_request.dart';
+import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:agrisync/features/requests/presentation/widgets/request_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -44,7 +44,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navRequests)),
-      body: AsyncList<MyRequest>(
+      body: AsyncList<RequestEntry>(
         value: ref.watch(myRequestsProvider),
         onRefresh: _refresh,
         empty: EmptyState(
@@ -57,7 +57,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
     );
   }
 
-  Widget _row(BuildContext context, MyRequest request) {
+  Widget _row(BuildContext context, RequestEntry request) {
     final l10n = AppLocalizations.of(context);
     final amount = requestAmount(context, request);
     final day = context.format.day(parseDay(request.date));

@@ -2,7 +2,7 @@ import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
-import 'package:agrisync/features/requests/application/my_request.dart';
+import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/features/requests/data/requests_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,12 +36,12 @@ class MyOfferRequests extends AsyncNotifier<List<OfferRequest>> {
 
 /// Both kinds in one list, newest first. Fails if either can't be loaded, so
 /// that a missing request is never taken for one that was never sent.
-final myRequestsProvider = FutureProvider.autoDispose<List<MyRequest>>((
+final myRequestsProvider = FutureProvider.autoDispose<List<RequestEntry>>((
   ref,
 ) async {
   final supply = ref.watch(mySupplyRequestsProvider.future);
   final offer = ref.watch(myOfferRequestsProvider.future);
-  final lists = await Future.wait<List<MyRequest>>([
+  final lists = await Future.wait<List<RequestEntry>>([
     supply.then((requests) => [for (final r in requests) SupplyEntry(r)]),
     offer.then((requests) => [for (final r in requests) OfferEntry(r)]),
   ]);
@@ -59,7 +59,7 @@ class WithdrawController extends Notifier<SendState> {
   SendState build() => const SendState();
 
   /// True if it was withdrawn.
-  Future<bool> withdraw(MyRequest request) async {
+  Future<bool> withdraw(RequestEntry request) async {
     if (state.busy) return false;
     state = const SendState(busy: true);
     // Kept in hand, so the list is refreshed even if the screen is closed.
