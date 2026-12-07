@@ -4997,6 +4997,10 @@ components:
           example: BUYER
           allOf:
             - $ref: '#/components/schemas/Role'
+        aiBriefs:
+          type: boolean
+          example: true
+          description: Whether the portal shows this user AI briefs. True unless they turned them off.
         createdAt:
           type: string
           format: date-time
@@ -5007,6 +5011,7 @@ components:
         - firstName
         - lastName
         - role
+        - aiBriefs
         - createdAt
     AuthResponse:
       type: object
@@ -5064,6 +5069,10 @@ components:
         email:
           type: string
           example: jane@example.com
+        aiBriefs:
+          type: boolean
+          example: false
+          description: Show AI briefs (dashboard, Market, Insights, Selling) in the portal.
         currentPassword:
           type: string
           description: Your current password. Required when changing your email.
@@ -11372,8 +11381,14 @@ components:
         enabled:
           type: boolean
           description: 'False when the server has no Gemini configuration: the portal hides the assistant.'
+        briefs:
+          type: boolean
+          description: >-
+            Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and
+            they haven't turned briefs off.
       required:
         - enabled
+        - briefs
     AssistantGreetingRequest:
       type: object
       properties:

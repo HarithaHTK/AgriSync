@@ -74,6 +74,7 @@ describe("S14 AI assistant", () => {
   it("S14.3 admins can't get a trading brief", async () => {
     const admin = new Session(process.env.ADMIN_EMAIL ?? "admin@agrisync.com");
     await admin.call("POST", "/auth/login", { email: admin.email, password: process.env.ADMIN_PASSWORD ?? "Password@123" });
+    assert.equal((await admin.get<{ briefs: boolean }>("/assistant/status")).briefs, false);
     assert.equal((await admin.raw("GET", "/assistant/brief")).status, 403);
     assert.equal((await admin.raw("GET", "/assistant/market-brief")).status, 403);
     assert.equal((await admin.raw("GET", "/assistant/insights-brief/stocks")).status, 403);

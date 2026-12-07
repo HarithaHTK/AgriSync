@@ -69,6 +69,10 @@ export class AssistantGreetingRequestDto {
 @ApiSchema({ name: "AssistantStatus" })
 export class AssistantStatusDto {
   @ApiProperty({ description: "False when the server has no Gemini configuration: the portal hides the assistant." }) enabled: boolean;
+  @ApiProperty({
+    description: "Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.",
+  })
+  briefs: boolean;
 }
 
 @ApiSchema({ name: "AssistantChatResponse" })

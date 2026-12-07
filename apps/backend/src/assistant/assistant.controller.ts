@@ -54,8 +54,9 @@ export class AssistantController {
   @Get("status")
   @ApiOperation({ summary: "Whether the AI assistant is available" })
   @ApiOkResponse({ type: AssistantStatusDto })
-  status(): AssistantStatusDto {
-    return { enabled: this.assistant.enabled };
+  status(@CurrentUser() user: User): AssistantStatusDto {
+    const enabled = this.assistant.enabled;
+    return { enabled, briefs: enabled && user.role !== "ADMIN" && user.aiBriefs };
   }
 
   @Post("greeting")
