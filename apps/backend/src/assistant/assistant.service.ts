@@ -246,19 +246,27 @@ const SELLING_BRIEFS: Record<SellingBriefPage, SectionBriefConfig & { page: stri
   produce: {
     title: "produce",
     page: "my-produce",
-    tools: [{ name: "list_my_produce_plans" }, { name: "list_my_offers" }],
+    tools: [
+      { name: "list_my_produce_plans" },
+      { name: "list_my_offers" },
+      { name: "get_weather", args: { view: "mine" } },
+      { name: "get_flood_warnings", args: { view: "mine" } },
+    ],
     about:
       "my produce plans (crop status, harvest dates, expected and harvested quantity, how much buyers committed to, " +
-      "crops at risk) and my own stock and produce on the market",
+      "crops at risk), my own stock and produce on the market, and the weather at my saved places (current " +
+      "conditions and a 10-day forecast) and river flood warnings near them",
     sections: [
-      { key: "harvests", label: "Harvests ahead", description: "2–3 sentences: crops still to harvest, with status, dates and expected quantities." },
+      { key: "harvests", label: "Harvests ahead", description: "2–3 sentences: crops still to harvest, with status, dates and expected quantities, and the weather expected around those harvest dates at my places." },
       { key: "committed", label: "Sold ahead", description: "2–3 sentences: how much of each crop buyers have committed to, what's still uncommitted, and offers on the market." },
-      { key: "risks", label: "At risk", description: "2–3 sentences: failed or short crops and the deals they affect, or crops not yet offered on the market." },
+      { key: "risks", label: "At risk", description: "2–3 sentences: failed or short crops and the deals they affect, weather or flood threats to crops or harvests (naming places and days), or crops not yet offered on the market." },
     ],
     focus: {
       BUYER: "",
       SELLER: "",
-      SUPPLIER: "As a supplier (producer), focus on selling uncommitted harvests ahead of time, and handling crops at risk.",
+      SUPPLIER:
+        "As a supplier (producer), focus on selling uncommitted harvests ahead of time, handling crops at risk, and " +
+        "planning harvests, crop protection and deliveries around the weather.",
     },
   },
 };

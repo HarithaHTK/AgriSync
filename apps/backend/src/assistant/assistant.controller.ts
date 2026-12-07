@@ -135,7 +135,8 @@ export class AssistantController {
     description:
       "Headline, three sections, 2–4 actions for you and a risk to watch, written from that page's MCP tools: " +
       "stocks / My stocks (list_stock_lots, get_stock_insights, list_my_offers), orders (list_my_orders), " +
-      "requests (list_my_requests), produce / My produce, suppliers only (list_my_produce_plans, list_my_offers). " +
+      "requests (list_my_requests), produce / My produce, suppliers only (list_my_produce_plans, list_my_offers, " +
+      "get_weather and get_flood_warnings for your places). " +
       "Cached per user and page for a while (ASSISTANT_BRIEF_CACHE_MINUTES).",
   })
   @ApiParam({ name: "page", enum: SELLING_BRIEF_PAGES })
