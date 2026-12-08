@@ -33,6 +33,7 @@ export 'assistant_chats/models/create_assistant_chat_request.dart';
 export 'assistant_chats/models/update_assistant_chat_request.dart';
 export 'auth/auth_client.dart';
 export 'auth/models/account_type.dart';
+export 'auth/models/ai_language.dart';
 export 'auth/models/auth_response.dart';
 export 'auth/models/change_password_request.dart';
 export 'auth/models/client_type.dart';
