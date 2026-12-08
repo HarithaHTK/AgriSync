@@ -14,7 +14,27 @@ import 'models/assistant_greeting_request.dart'
     show AssistantGreetingRequest;
 import 'models/assistant_status.dart' as models show AssistantStatus;
 import 'models/daily_brief.dart' as models show DailyBrief;
+import 'models/get_api_assistant_brief_refresh.dart'
+    as models
+    show GetApiAssistantBriefRefresh;
+import 'models/get_api_assistant_insights_brief_by_tab_refresh.dart'
+    as models
+    show GetApiAssistantInsightsBriefByTabRefresh;
+import 'models/get_api_assistant_insights_brief_by_tab_tab.dart'
+    as models
+    show GetApiAssistantInsightsBriefByTabTab;
+import 'models/get_api_assistant_market_brief_refresh.dart'
+    as models
+    show GetApiAssistantMarketBriefRefresh;
+import 'models/get_api_assistant_selling_brief_by_page_page.dart'
+    as models
+    show GetApiAssistantSellingBriefByPagePage;
+import 'models/get_api_assistant_selling_brief_by_page_refresh.dart'
+    as models
+    show GetApiAssistantSellingBriefByPageRefresh;
+import 'models/insights_brief.dart' as models show InsightsBrief;
 import 'models/market_brief.dart' as models show MarketBrief;
+import 'models/selling_brief.dart' as models show SellingBrief;
 
 class AssistantClient {
   AssistantClient(this._transport);
@@ -149,6 +169,9 @@ class AssistantClient {
     },
     CancelToken? cancelToken,
     Options? options,
+
+    /// true: write the brief again instead of using the cached one (a brief written in the last 30 seconds is returned as is, so repeated presses don't cost extra).
+    models.GetApiAssistantBriefRefresh? refresh,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -160,6 +183,9 @@ class AssistantClient {
     final response = await _transport.request<dynamic>(
       "/api/assistant/brief",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (refresh != null) "refresh": refresh.toJson(),
+      },
       cancelToken: cancelToken,
     );
     return models.DailyBrief.fromJson(response.data as Map<String, Object?>);
@@ -180,6 +206,9 @@ class AssistantClient {
     },
     CancelToken? cancelToken,
     Options? options,
+
+    /// true: write the brief again instead of using the cached one (a brief written in the last 30 seconds is returned as is, so repeated presses don't cost extra).
+    models.GetApiAssistantMarketBriefRefresh? refresh,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -191,8 +220,103 @@ class AssistantClient {
     final response = await _transport.request<dynamic>(
       "/api/assistant/market-brief",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (refresh != null) "refresh": refresh.toJson(),
+      },
       cancelToken: cancelToken,
     );
     return models.MarketBrief.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A detailed brief for one Insights tab
+  ///
+  /// Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's MCP insights tools: business (get_business_finance), stocks (get_stock_insights, list_stock_lots), market (get_market_insights), weather (get_weather, get_flood_warnings for your places), produce, suppliers only (list_my_produce_plans, get_weather, get_flood_warnings). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+  Future<models.InsightsBrief> getAssistantInsightsBriefByTab({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GetApiAssistantInsightsBriefByTabTab tab,
+
+    /// true: write the brief again instead of using the cached one (a brief written in the last 30 seconds is returned as is, so repeated presses don't cost extra).
+    models.GetApiAssistantInsightsBriefByTabRefresh? refresh,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((tab.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/assistant/insights-brief/" +
+          Uri.encodeComponent((tab.toJson()).toString()),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (refresh != null) "refresh": refresh.toJson(),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.InsightsBrief.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A detailed brief for one Selling page
+  ///
+  /// Headline, three sections, 2–4 actions for you and a risk to watch, written from that page's MCP tools: stocks / My stocks (list_stock_lots, get_stock_insights, list_my_offers), orders (list_my_orders), requests (list_my_requests), produce / My produce, suppliers only (list_my_produce_plans, list_my_offers, get_weather and get_flood_warnings for your places). Cached per user and page for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+  Future<models.SellingBrief> getAssistantSellingBriefByPage({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GetApiAssistantSellingBriefByPagePage page,
+
+    /// true: write the brief again instead of using the cached one (a brief written in the last 30 seconds is returned as is, so repeated presses don't cost extra).
+    models.GetApiAssistantSellingBriefByPageRefresh? refresh,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((page.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/assistant/selling-brief/" +
+          Uri.encodeComponent((page.toJson()).toString()),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (refresh != null) "refresh": refresh.toJson(),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.SellingBrief.fromJson(response.data as Map<String, Object?>);
   }
 }

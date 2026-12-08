@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { SellingBrief } from "@/components/assistant/selling-brief";
 import { PageHeader } from "@/components/page-header";
 import { ProducePlansView } from "@/components/produce-plans/produce-plans-view";
 import { backendFetch, requireSupplier } from "@/lib/session";
@@ -27,6 +28,7 @@ export default async function SupplierMyProducePage() {
         subtitle="Plan what you'll grow, keep each crop's status up to date, and sell it before you harvest"
         breadcrumbs={[{ label: "Dashboard", href: "/supplier" }, { label: "My produce" }]}
       />
+      <SellingBrief page="produce" />
       {!plans.ok && (
         <Message
           severity="error"

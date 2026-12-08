@@ -43,24 +43,35 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 
 The first version worth putting in a farmer's hands.
 
-- [ ] **2.1 Market: needs.** `feat/mobile-market-needs`
+- [x] **2.1 Market: needs.** `feat/mobile-market-needs`
   List, search by product, detail, send a supply request.
-- [ ] **2.2 My requests.** `feat/mobile-my-requests`
+- [x] **2.2 My requests.** `feat/mobile-my-requests`
   Both kinds of request in one list, with withdraw.
-- [ ] **2.3 My produce.** `feat/mobile-my-produce`
+- [x] **2.3 My produce.** `feat/mobile-my-produce`
   List, add a crop, update its status, record a harvest.
   *Done when:* a short harvest asks for confirmation before sending `confirmShortfall`.
-- [ ] **2.4 My offers.** `feat/mobile-my-offers`
+- [x] **2.4 My offers.** `feat/mobile-my-offers`
   Sell a crop before harvest; edit and close offers.
-- [ ] **2.5 Requests received.** `feat/mobile-requests-received`
+- [x] **2.5 Requests received.** `feat/mobile-requests-received`
   Accept and reject for both kinds of request.
   *Done when:* a request someone else already handled shows the server's message and refreshes.
-- [ ] **2.6 My stocks.** `feat/mobile-my-stocks`
+- [x] **2.6 My stocks.** `feat/mobile-my-stocks`
   Lots, inspect, sell from a lot, discard. Find a lot by typing its code.
-- [ ] **2.7 Orders.** `feat/mobile-orders`
+- [x] **2.7 Orders.** `feat/mobile-orders`
   List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.
-- [ ] **2.8 Home.** `feat/mobile-home`
+- [x] **2.8 Home.** `feat/mobile-home`
   The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
+- [x] **B8 Home summary.** `feat/api-home-summary`
+  `GET /home`: one call for what Home shows, in place of five. See `features/home.md`.
+- [x] **2.8a Home from one call.** `feat/mobile-home-summary`
+  Needs B8. Adds harvests coming up, what the market is short of, and weather warnings.
+- [x] **B9 Assistant knows the app.** `feat/api-assistant-mobile`
+  Chat accepts `client: MOBILE`, so it explains things by the app's screens. When a screen is added, update
+  `apps/backend/src/assistant/mobile-app.ts`.
+- [x] **2.8b Assistant.** `feat/mobile-assistant`
+  Needs B9. A button on Home opens a chat that can read the person's own data. See `features/assistant.md`.
+- [x] **2.8c Today's brief.** `feat/mobile-brief`
+  Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest. See `features/brief.md`.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
   going on.
 

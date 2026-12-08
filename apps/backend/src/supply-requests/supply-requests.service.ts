@@ -215,9 +215,9 @@ export class SupplyRequestsService {
   // ---- Recipient (buyer, or seller for their orders) ----
 
   /** Requests on the user's demands or orders, newest first, flagged when accepting would over-commit. */
-  async listForBuyer(buyer: User): Promise<SupplyRequestDto[]> {
+  async listForBuyer(buyer: User, status?: "PENDING"): Promise<SupplyRequestDto[]> {
     const rows = await this.prisma.supplyRequest.findMany({
-      where: { buyerId: buyer.id },
+      where: { buyerId: buyer.id, status },
       orderBy: { createdAt: "desc" },
       include: REQUEST_INCLUDE,
     });

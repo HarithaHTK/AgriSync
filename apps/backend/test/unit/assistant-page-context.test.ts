@@ -18,6 +18,14 @@ describe("Assistant page context", () => {
     assert.deepEqual(pageContext("/supplier/insights/weather")?.tools, ["get_weather", "get_flood_warnings"]);
   });
 
+  it("maps the Selling pages to the selling tools", () => {
+    assert.deepEqual(pageContext("/seller/produce")?.tools, ["list_stock_lots", "get_stock_insights", "list_my_offers"]);
+    assert.deepEqual(pageContext("/dashboard/orders")?.tools, ["list_my_orders", "get_business_finance"]);
+    assert.deepEqual(pageContext("/supplier/requests")?.tools, ["list_my_requests"]);
+    assert.deepEqual(pageContext("/supplier/my-produce")?.tools, ["list_my_produce_plans", "list_my_offers", "get_market_insights"]);
+    assert.ok(pageContext("/seller/orders/abc")?.tools.includes("list_my_orders"));
+  });
+
   it("reads ids from detail pages and prefers them over the list page", () => {
     const page = pageContext("/seller/orders/7d3c1a2b-0000-4000-8000-000000000000");
     assert.equal(page?.title, "Order details");

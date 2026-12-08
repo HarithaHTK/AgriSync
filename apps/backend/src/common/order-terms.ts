@@ -96,7 +96,11 @@ export function orderTerms(o: WithTerms): OrderTerms {
  * Why an order can't take more suppliers or stock because of the buyer, or null. Market orders need the buyer's supply
  * still there and not cancelled; off-market orders have no buyer supply to check.
  */
-export function buyerProblemOf(t: OrderTerms): string | null {
+export function buyerProblemOf(t: {
+  source: OrderTerms["source"];
+  supply: Pick<NonNullable<OrderTerms["supply"]>, "status"> | null;
+  piece: Pick<NonNullable<OrderTerms["piece"]>, "status"> | null;
+}): string | null {
   if (t.source === "MANUAL") return null;
   if (t.piece) return t.piece.status === "CANCELLED" ? "The seller cancelled this part of their order." : null;
   if (!t.supply || t.supply.status === "CANCELLED") return "The buyer cancelled or removed this supply.";

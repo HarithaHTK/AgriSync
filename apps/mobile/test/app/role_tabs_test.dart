@@ -3,13 +3,23 @@ import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
+import 'package:agrisync/features/market/data/market_repository.dart';
+import 'package:agrisync/features/orders/data/orders_repository.dart';
+import 'package:agrisync/features/produce_plans/data/produce_plans_repository.dart';
+import 'package:agrisync/features/requests/data/requests_repository.dart';
+import 'package:agrisync/features/stock/data/stock_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/auth_fakes.dart';
+import '../helpers/home_fakes.dart';
+import '../helpers/market_fakes.dart';
+import '../helpers/order_fakes.dart';
+import '../helpers/produce_fakes.dart';
 import '../helpers/pump.dart';
+import '../helpers/stock_fakes.dart';
 
 void main() {
   Future<void> signedInAs(
@@ -19,6 +29,19 @@ void main() {
   }) async {
     final repository = MockAuthRepository();
     when(repository.me).thenAnswer((_) async => testUser(role: role));
+    final market = MockMarketRepository();
+    final requests = MockRequestsRepository();
+    when(requests.offerRequests).thenAnswer((_) async => []);
+    when(market.openNeeds).thenAnswer((_) async => []);
+    when(requests.supplyRequests).thenAnswer((_) async => []);
+    when(requests.receivedSupplyRequests).thenAnswer((_) async => []);
+    when(requests.receivedOfferRequests).thenAnswer((_) async => []);
+    final produce = MockProducePlansRepository();
+    when(produce.list).thenAnswer((_) async => []);
+    final stock = MockStockRepository();
+    when(stock.lots).thenAnswer((_) async => []);
+    final orders = MockOrdersRepository();
+    when(orders.list).thenAnswer((_) async => []);
     tester.useSmallPhone(textScale: textScale);
     await tester.pumpWidget(
       ProviderScope(
@@ -26,6 +49,12 @@ void main() {
         overrides: [
           keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
           authRepositoryProvider.overrideWithValue(repository),
+          marketRepositoryProvider.overrideWithValue(market),
+          requestsRepositoryProvider.overrideWithValue(requests),
+          producePlansRepositoryProvider.overrideWithValue(produce),
+          stockRepositoryProvider.overrideWithValue(stock),
+          ordersRepositoryProvider.overrideWithValue(orders),
+          ...quietHome(),
         ],
         child: const AgriSyncApp(),
       ),
@@ -46,15 +75,29 @@ void main() {
   final expected = {
     Role.supplier: (
       ['Home', 'Market', 'My produce', 'Orders', 'More'],
-      ['My requests', 'My offers', 'My stocks', 'Locations', 'Profile'],
+      [
+        'Requests received',
+        'My requests',
+        'My offers',
+        'My stocks',
+        'Locations',
+        'Profile',
+      ],
     ),
     Role.seller: (
       ['Home', 'Market', 'Orders', 'My stocks', 'More'],
-      ['My requests', 'My offers', 'Locations', 'Profile'],
+      ['Requests received', 'My requests', 'My offers', 'Locations', 'Profile'],
     ),
     Role.buyer: (
       ['Home', 'Market', 'Demands', 'My stocks', 'More'],
-      ['My requests', 'My offers', 'Orders', 'Locations', 'Profile'],
+      [
+        'Requests received',
+        'My requests',
+        'My offers',
+        'Orders',
+        'Locations',
+        'Profile',
+      ],
     ),
   };
 

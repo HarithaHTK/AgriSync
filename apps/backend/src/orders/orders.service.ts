@@ -172,9 +172,10 @@ export class OrdersService {
     private readonly stockLots: StockLotsService,
   ) {}
 
-  async list(seller: User): Promise<OrderDto[]> {
+  /** The user's orders, newest first; with `open`, only those still to deliver. */
+  async list(seller: User, open = false): Promise<OrderDto[]> {
     const rows = await this.prisma.sellerOrder.findMany({
-      where: { sellerId: seller.id },
+      where: { sellerId: seller.id, ...(open ? { status: { in: ["IN_PROGRESS", "READY"] } } : {}) },
       orderBy: { createdAt: "desc" },
       include: ORDER_INCLUDE,
     });

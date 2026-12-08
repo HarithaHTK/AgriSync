@@ -23,7 +23,7 @@ farmer has to stop and work it out, it is wrong.
 - Rows of statistics tiles that nobody acts on
 - Colours outside the tokens, or colour used only for decoration
 - All-capitals labels, exclamation marks, or chatty text ("Great job!", "Let's get started")
-- Animation beyond the platform's normal transitions
+- Animation beyond the platform's normal transitions, except the dots while the AI works (see "AI at work")
 - `ColorScheme.fromSeed`: it tints every surface. Set the scheme from the tokens below.
 
 `test/design_rules_test.dart` finds the breaches that are visible in code: gradients, emojis, blur, shadows, and colours, text
@@ -88,6 +88,8 @@ Nothing is smaller than 14, except bottom navigation labels at 12. Use tabular f
 are outlined or text buttons. Destructive actions use danger text with an outline and always ask first. Labels are verbs:
 "Send request", not "Submit" or "OK". While working, the button is disabled and shows a small spinner.
 
+**Floating button.** Only on Home, to open the assistant. It has a word as well as an icon, and no shadow.
+
 **List rows.** Use rows, never tables:
 
 ```
@@ -118,6 +120,9 @@ Use figures from the API, such as the amount remaining. Leave a line out if the 
 **Progress.** A plain bar with words: "120 of 200 kg arranged". No rings or gauges.
 
 **Loading.** Plain grey placeholder rows on first load, without shimmer. Pull to refresh after that.
+
+**AI at work.** `WorkingText`: what it is doing ("Thinking"), and three small dots that fade in turn. An answer takes many
+seconds, and without movement it looks stuck. They stay still when animations are turned off on the phone.
 
 **Empty.** One sentence and, if useful, one button: "No orders yet. Orders appear here when a buyer accepts your request."
 

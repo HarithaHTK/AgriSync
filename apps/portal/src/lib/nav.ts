@@ -12,7 +12,11 @@ export interface NavSection {
   items: NavItem[];
 }
 
+/** The AI chat page (saved chats with the assistant), listed before Marketplace in every portal. */
+const chatSection = (href: string): NavSection => ({ label: "Assistant", items: [{ label: "AI chat", href, icon: "pi pi-comments" }] });
+
 export const ADMIN_NAV: NavSection[] = [
+  chatSection("/admin/chat"),
   { label: "Management", items: [{ label: "Users", href: "/admin", icon: "pi pi-users" }] },
   { label: "System", items: [{ label: "System health", href: "/admin/health", icon: "pi pi-heart" }] },
 ];
@@ -20,6 +24,7 @@ export const ADMIN_NAV: NavSection[] = [
 /** Buyer dashboard (/dashboard). */
 export const PORTAL_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/dashboard", icon: "pi pi-home" }] },
+  chatSection("/dashboard/chat"),
   { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
     label: "Insights",
@@ -54,6 +59,7 @@ export const PORTAL_NAV: NavSection[] = [
 /** Seller portal (/seller). */
 export const SELLER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/seller", icon: "pi pi-home" }] },
+  chatSection("/seller/chat"),
   {
     label: "Marketplace",
     items: [{ label: "Market", href: "/seller/feed", icon: "pi pi-shop" }],
@@ -89,6 +95,7 @@ export const SELLER_NAV: NavSection[] = [
 /** Supplier portal (/supplier): producers and growers. Same sections as the seller portal. */
 export const SUPPLIER_NAV: NavSection[] = [
   { label: "Main", items: [{ label: "Dashboard", href: "/supplier", icon: "pi pi-home" }] },
+  chatSection("/supplier/chat"),
   {
     label: "Marketplace",
     items: [{ label: "Market", href: "/supplier/feed", icon: "pi pi-shop" }],
@@ -98,6 +105,7 @@ export const SUPPLIER_NAV: NavSection[] = [
     items: [
       { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },
+      { label: "Produce", href: "/supplier/insights/produce", icon: "pi pi-sun" },
       { label: "Market", href: "/supplier/insights/market", icon: "pi pi-globe" },
       { label: "Weather", href: "/supplier/insights/weather", icon: "pi pi-cloud" },
     ],
@@ -132,6 +140,14 @@ export const PROFILE_HREF: Record<Role, string> = {
   BUYER: "/dashboard/profile",
   SELLER: "/seller/profile",
   SUPPLIER: "/supplier/profile",
+};
+
+/** Each portal's AI chat page. */
+export const CHAT_HREF: Record<Role, string> = {
+  ADMIN: "/admin/chat",
+  BUYER: "/dashboard/chat",
+  SELLER: "/seller/chat",
+  SUPPLIER: "/supplier/chat",
 };
 
 /** Each portal's saved-locations page, opened from the avatar menu. */

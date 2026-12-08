@@ -166,4 +166,26 @@ describe("S1 future produce planning", () => {
     assert.equal(pl.committed, 60);
     assert.equal(pl.risk, "FAILED");
   });
+
+  it("S1.13 produce insights sum a farmer's plans per product and show the harvest outlook (suppliers only)", async () => {
+    const name = uniq("Insight Okra");
+    await farmer.post("/produce-plans", { product: name, unit: "kg", expectedQuantity: 200, harvestFrom: day(10) });
+    await planOnMarket(name, 300, 20, 120);
+    const r = await farmer.get("/produce-plans/insights");
+    const p = r.products.find((x: any) => x.product === name);
+    assert.ok(p, "the new product is listed");
+    assert.equal(p.plans, 2);
+    assert.equal(p.growing, 2);
+    assert.equal(p.expected, 500);
+    assert.equal(p.committed, 0);
+    assert.equal(p.uncommitted, 500);
+    assert.equal(p.onMarket, 120);
+    assert.equal(p.nextHarvest, day(10));
+    assert.equal(r.outlook.length, 8);
+    const weekly = r.outlook.flatMap((w: any) => w.items.filter((i: any) => i.product === name).map((i: any) => i.expected));
+    assert.deepEqual(weekly, [200, 300]);
+    for (const key of ["PLANNED", "PLANTED", "GROWING", "HARVESTED", "FAILED"]) assert.equal(typeof r.statuses[key], "number", key);
+    assert.equal((await wholesaler.raw("GET", "/produce-plans/insights")).status, 403);
+    assert.equal((await hotel.raw("GET", "/produce-plans/insights")).status, 403);
+  });
 });

@@ -24,31 +24,42 @@ const PAGES: Page[] = [
     title: "Dashboard",
     description:
       "The home dashboard: a daily brief, then charts for business finance (money in stock, revenue, profit), stocks " +
-      "(lots, waste, shelf life) and the market (supply vs demand per product).",
-    tools: ["get_business_finance", "get_stock_insights", "get_market_insights"],
+      "(lots, waste, shelf life) and the market (supply vs demand per product). Suppliers see the market first, then " +
+      "their produce (crops growing, sold ahead, harvest outlook), then business and stocks. The daily brief also covers " +
+      "the weather and flood warnings at the user's saved places.",
+    tools: ["get_business_finance", "get_stock_insights", "get_market_insights", "list_my_produce_plans", "get_weather", "get_flood_warnings"],
   },
   {
     pattern: /^insights\/business$/,
     title: "Business insights",
-    description: "How money moves through the user's stock: cost of lots, in stock, used, on the market, sold or wasted, revenue and profit.",
+    description: "How money moves through the user's stock: cost of lots, in stock, used, on the market, sold or wasted, revenue and profit. An AI brief at the top sums it up.",
     tools: ["get_business_finance"],
   },
   {
     pattern: /^insights\/stocks$/,
     title: "Stock insights",
-    description: "Per-product stock behaviour: lots received, in stock, used, discarded, expired, waste % and shelf life.",
+    description: "Per-product stock behaviour: lots received, in stock, used, discarded, expired, waste % and shelf life. An AI brief at the top sums it up.",
     tools: ["get_stock_insights", "list_stock_lots"],
   },
   {
     pattern: /^insights\/market$/,
     title: "Market insights",
-    description: "Market-wide supply and demand per product, price ranges, status (short / covered) and an 8-week outlook.",
+    description: "Market-wide supply and demand per product, price ranges, status (short / covered) and an 8-week outlook. An AI brief at the top sums it up.",
     tools: ["get_market_insights"],
+  },
+  {
+    pattern: /^insights\/produce$/,
+    title: "Produce insights",
+    description:
+      "Suppliers only: their produce plans at a glance: per product what's growing, sold ahead (committed), " +
+      "uncommitted, on the market, harvested and the yield, failed or at risk, plans per status, and an 8-week harvest " +
+      "outlook. An AI brief at the top sums it up.",
+    tools: ["list_my_produce_plans", "get_weather", "get_flood_warnings"],
   },
   {
     pattern: /^insights\/weather$/,
     title: "Weather insights",
-    description: "A map of the user's places (or traders, the market, the whole country) with current weather, a 10-day forecast and flood warnings.",
+    description: "A map of the user's places (or traders, the market, the whole country) with current weather, a 10-day forecast and flood warnings. An AI brief at the top sums it up.",
     tools: ["get_weather", "get_flood_warnings"],
   },
   {
@@ -62,33 +73,41 @@ const PAGES: Page[] = [
   {
     pattern: /^produce$/,
     title: "My stocks",
-    description: "The user's stock lots: quantities, quality, expiry, and releasing stock to the market.",
-    tools: ["list_stock_lots", "get_stock_insights"],
+    description:
+      "The user's stock lots: quantities, quality, expiry, supply on its way, waste, and the stock they have on the market. " +
+      "An AI brief at the top sums it up.",
+    tools: ["list_stock_lots", "get_stock_insights", "list_my_offers"],
   },
   {
     pattern: /^my-produce$/,
     title: "My produce",
-    description: "What the supplier grows or produces and plans to harvest, offered to buyers ahead of time.",
-    tools: ["get_market_insights"],
+    description:
+      "What the supplier grows or produces and plans to harvest, offered to buyers ahead of time, and how much buyers " +
+      "already committed to. An AI brief at the top sums it up.",
+    tools: ["list_my_produce_plans", "list_my_offers", "get_market_insights"],
   },
   {
     pattern: /^orders\/([^/]+)$/,
     param: "orderId",
     title: "Order details",
     description: "One order: its items, quantities, prices, delivery terms and status, with actions to move it along.",
-    tools: ["get_business_finance"],
+    tools: ["list_my_orders", "get_business_finance"],
   },
   {
     pattern: /^orders$/,
     title: "Orders",
-    description: "Orders the user has placed or received, with their status.",
-    tools: ["get_business_finance"],
+    description:
+      "Orders the user has to fill and deliver (accepted selling requests, on the market and off it): status, delivery " +
+      "dates, what's assigned or still to source, and margin. An AI brief at the top sums it up.",
+    tools: ["list_my_orders", "get_business_finance"],
   },
   {
     pattern: /^requests$/,
     title: "My requests",
-    description: "Supply and trade requests the user has sent to suppliers or traders, and their responses.",
-    tools: [],
+    description:
+      "The user's requests, selling and buying, on the market and off it with their traders, and their responses; " +
+      "others' requests waiting for the user's reply too. An AI brief at the top sums it up.",
+    tools: ["list_my_requests"],
   },
   {
     pattern: /^supply-demand$/,

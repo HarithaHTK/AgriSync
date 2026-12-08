@@ -71,6 +71,7 @@ database. Results and the QA record are in `docs/qa/`.
 | `admin/` | Admin-only user management: `GET /api/admin/users`, `PATCH` / `DELETE /api/admin/users/:id` |
 | `mcp/` | MCP server (`/api/mcp`), personal tokens, OAuth 2.1 (`mcp/oauth/`); see [MCP server](#mcp-server-avatar-menu--mcp-server) |
 | `insights-tools/` | The read-only insights tools shared by the MCP server and the AI assistant |
+| `home/` | `GET /api/home`: the mobile app's Home in one call, from the same services as the full lists |
 | `assistant/` | AI assistant on Gemini (`/api/assistant`); see [AI assistant](#ai-assistant-gemini-on-gcp) |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
@@ -222,6 +223,10 @@ Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude
 | `list_market_demands` | Market page | `FeedService.listFeed` (open posts you can see, compacted; filter `product`, `limit`) |
 | `list_market_offers` | Market page | `OffersService.listMarket` (open offers from others, compacted; `availability`: now, upcoming; `product`, `limit`) |
 | `get_weather`, `get_flood_warnings` | Weather | `WeatherService.forView`, `FloodsService.forView` (`view`: mine, traders, market, country) |
+| `list_my_orders` | Selling → Orders | `OrdersService.list` (orders to deliver, open first by delivery date, with totals; `status`, `product`, `limit`) |
+| `list_my_offers` | Selling → My stocks | `OffersService.listMine` (your stock and produce on the market, with requests waiting for you; `product`, `limit`) |
+| `list_my_requests` | Selling → My requests | `SupplyRequestsService.listMine` / `listForBuyer`, `OffersService.listSent` / `listReceived`, `TradeRequestsService.list` (ones waiting for your reply first; `side`: selling, buying; `place`: market, off_market; `status`, `product`, `limit`) |
+| `list_my_produce_plans` | Selling → My produce | `ProducePlansService.list` (suppliers only; crops to harvest first, with what's committed and at risk; `product`, `limit`) |
 
 **Two ways to sign in**, both scoped to `insights:read` and to one user (admins can't use it):
 
@@ -249,10 +254,23 @@ Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom r
 - **Reads your own data.** It uses Gemini function calling with the same read-only tools as the [MCP server](#mcp-server-avatar-menu--mcp-server) (`insights-tools/`). They run as the signed-in user, so it sees exactly what that user sees and can't change anything. Admins get the chat without data tools.
 - **Greets you after sign-in.** The first page after signing in opens the assistant with a short greeting that offers help (`POST /api/assistant/greeting`). It falls back to a fixed line if Gemini is unavailable.
 - **Market brief.** The Market page starts with a **Market brief**: what's needed, what's for sale and coming, prices, 2–4 opportunities for you (advice depends on whether you're a buyer, seller or supplier) and a risk to watch (`GET /api/assistant/market-brief`). It's written from the same market tools the MCP server offers (`get_market_insights`, `list_market_demands`, `list_market_offers`) and cached like the daily brief.
-- **Closing a brief.** Both briefs close to a sparkle icon and open again from it, remembered per browser. A closed brief isn't fetched, so it costs no Gemini call.
+- **Insights briefs.** Each Insights tab (Business, Stocks, Market, Weather) starts with a detailed brief: a headline, three sections fixed per tab, 2–4 actions for you (by role) and a risk to watch (`GET /api/assistant/insights-brief/:tab`, `tab` = `business`, `stocks`, `market` or `weather`). Each is written only from that tab's MCP tools: `get_business_finance`; `get_stock_insights` and `list_stock_lots`; `get_market_insights`; `get_weather` and `get_flood_warnings` for your places. Cached per user and tab like the daily brief.
+- **Selling briefs.** Each Selling page starts with a detailed brief like the Insights tabs: headline, three sections fixed per page, 2–4 actions for you (by role) and a risk to watch (`GET /api/assistant/selling-brief/:page`). `stocks` (My stocks) reads `list_stock_lots`, `get_stock_insights` and `list_my_offers`; `orders` reads `list_my_orders`; `requests` reads `list_my_requests`; `produce` (My produce, suppliers only, 403 for others) reads `list_my_produce_plans` and `list_my_offers`. Cached per user and page like the daily brief.
+- **Closing a brief.** Every brief closes to a sparkle icon and opens again from it, remembered per browser and per brief. A closed brief isn't fetched, so it costs no Gemini call.
 - **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
 
-Chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
+The mobile app uses the same chat and daily brief. It sends `client: "MOBILE"` with each message, so the assistant explains things by the app's screens (`assistant/mobile-app.ts`) instead of the portal's pages.
+
+The floating assistant's chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout.
+
+### AI chat (saved chats)
+
+**AI chat** (in every portal's menu before Marketplace, and in the top bar) is a full-page chat like Gemini's, for long conversations you can come back to:
+
+- **Saved on the server.** Each user can have up to **5 chats** (`assistant_chats`, `assistant_chat_messages`). Leave and come back later, from any browser, and carry on. At 5 chats, starting another answers 409: delete one first. A chat is titled from its first message and can be renamed.
+- **General knowledge plus your data.** It answers general questions (farming, crops, pests, markets, business) from Gemini's own knowledge, and reads your AgriSync data with the same read-only insights tools as the MCP server.
+- **Token limit per chat.** Each turn sends the whole conversation, so a chat grows. After each reply the chat's size (Gemini's `usageMetadata`: prompt plus reply tokens) is stored. When it reaches the limit, the chat is closed: the stream sends a `limit` event, the portal says *You've reached the maximum length for this chat*, and further messages answer 409. The limit is `ASSISTANT_CHAT_MAX_TOKENS` (default 200,000), never more than the model's input window (read from Gemini's model info on first use).
+- **Endpoints:** `GET`/`POST /api/assistant/chats`, `GET`/`PATCH`/`DELETE /api/assistant/chats/:id`, and `POST /api/assistant/chats/:id/messages/stream` (Server-Sent Events: `delta`, `tool`, `limit`, `done`). If the client leaves part way, the reply so far is still saved. If Gemini fails, the message isn't kept, so it can be sent again. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
 
 It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@google/genai`), on **Vertex AI** in your GCP project, or on a Gemini API key:
 
@@ -261,7 +279,7 @@ It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@go
    - Deployed (Vercel, which has no Google identity): create a service account with the **Vertex AI User** role (`roles/aiplatform.user`) and a JSON key, then paste the key as one line into `GOOGLE_APPLICATION_CREDENTIALS_JSON`. The project is taken from the key if `GOOGLE_CLOUD_PROJECT` isn't set. On Cloud Run or GKE, use the attached service account instead (Application Default Credentials) and leave the variable unset.
    - `GOOGLE_CLOUD_LOCATION` defaults to `global`.
 2. **Gemini API key (fallback).** Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. It is used only when `GOOGLE_GENAI_USE_VERTEXAI` isn't `true`.
-3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`). Restart the backend after changing any of these.
+3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`), `ASSISTANT_CHAT_MAX_TOKENS` (default `200000`, AI chat's limit per chat). Restart the backend after changing any of these.
 
 The backend logs which one it uses on startup (`AI assistant on Vertex AI with …`).
 

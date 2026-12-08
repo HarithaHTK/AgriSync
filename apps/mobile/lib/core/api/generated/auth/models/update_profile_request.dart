@@ -7,34 +7,40 @@ class UpdateProfileRequest {
     this.lastName,
     this.email,
 
+    /// Show AI briefs (dashboard, Market, Insights, Selling) in the portal.
+    this.aiBriefs,
+
     /// Your current password. Required when changing your email.
     this.currentPassword,
     this.additionalProperties = const {},
   });
 
-  factory UpdateProfileRequest.fromJson(Map<String, Object?> json) =>
-      UpdateProfileRequest(
-        firstName: json.containsKey("firstName")
-            ? json["firstName"] as String
-            : null,
-        lastName: json.containsKey("lastName")
-            ? json["lastName"] as String
-            : null,
-        email: json.containsKey("email") ? json["email"] as String : null,
-        currentPassword: json.containsKey("currentPassword")
-            ? json["currentPassword"] as String
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory UpdateProfileRequest.fromJson(
+    Map<String, Object?> json,
+  ) => UpdateProfileRequest(
+    firstName: json.containsKey("firstName")
+        ? json["firstName"] as String
+        : null,
+    lastName: json.containsKey("lastName") ? json["lastName"] as String : null,
+    email: json.containsKey("email") ? json["email"] as String : null,
+    aiBriefs: json.containsKey("aiBriefs") ? json["aiBriefs"] as bool : null,
+    currentPassword: json.containsKey("currentPassword")
+        ? json["currentPassword"] as String
+        : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final String? firstName;
 
   final String? lastName;
 
   final String? email;
+
+  /// Show AI briefs (dashboard, Market, Insights, Selling) in the portal.
+  final bool? aiBriefs;
 
   /// Your current password. Required when changing your email.
   final String? currentPassword;
@@ -43,6 +49,7 @@ class UpdateProfileRequest {
     "firstName",
     "lastName",
     "email",
+    "aiBriefs",
     "currentPassword",
   };
 
@@ -54,6 +61,7 @@ class UpdateProfileRequest {
     if (this.firstName != null) "firstName": this.firstName,
     if (this.lastName != null) "lastName": this.lastName,
     if (this.email != null) "email": this.email,
+    if (this.aiBriefs != null) "aiBriefs": this.aiBriefs,
     if (this.currentPassword != null) "currentPassword": this.currentPassword,
   };
 }

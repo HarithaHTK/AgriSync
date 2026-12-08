@@ -9,8 +9,8 @@ const MAX_NOTES = 200;
 
 type Person = { firstName: string; lastName: string };
 /** "Nimal P.": enough to tell posters apart without full names. */
-const shortName = (p: Person) => `${p.firstName} ${p.lastName ? `${p.lastName[0]}.` : ""}`.trim();
-const cut = (s: string | null, n = MAX_NOTES) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const shortName = (p: Person) => `${p.firstName} ${p.lastName ? `${p.lastName[0]}.` : ""}`.trim();
+export const cut = (s: string | null, n = MAX_NOTES) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** What an AI needs from an open demand post: no ids, no change history. */
 export type DemandInput = Pick<

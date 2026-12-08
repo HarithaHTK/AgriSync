@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { SellingBrief } from "@/components/assistant/selling-brief";
 import { MyOffersView } from "@/components/offers/my-offers-view";
 import { PageHeader } from "@/components/page-header";
 import { StockTabs } from "@/components/stock/stock-tabs";
@@ -51,6 +52,7 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
         subtitle="Allocate stock you need, see what was released, track lots and their quality, and what's on its way"
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "My stocks" }]}
       />
+      <SellingBrief page="stocks" />
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(", ")}.`} className="w-full justify-content-start mb-3" />
       )}

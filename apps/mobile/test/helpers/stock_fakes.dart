@@ -1,0 +1,50 @@
+import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/features/stock/data/stock_repository.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockStockRepository extends Mock implements StockRepository {}
+
+StockLot testLot({
+  String id = 'lot-1',
+  String code = 'LOT-2030-0001',
+  String product = 'Tomatoes',
+  String state = 'FRESH',
+  num remaining = 80,
+  num onMarket = 0,
+  String? quality = 'GOOD',
+  String? bestBefore = '2030-03-20',
+  String? storage,
+  num? temperature,
+  List<Map<String, Object?>> releases = const [],
+}) {
+  final inspected = state != 'AWAITING_INSPECTION';
+  return StockLot.fromJson({
+    'id': id,
+    'code': code,
+    'supplyId': null,
+    'offerRequestId': null,
+    'pieceId': null,
+    'productId': null,
+    'product': product,
+    'category': null,
+    'unit': 'kg',
+    'supplierName': 'Sunil Perera',
+    'quantity': 100,
+    'remaining': remaining,
+    'stockedAt': '2030-03-05',
+    'quality': inspected ? quality : null,
+    'bestBefore': inspected ? bestBefore : null,
+    'sellFrom': null,
+    'onMarket': onMarket,
+    'daysLeft': null,
+    'state': state,
+    'inspectedBy': null,
+    'inspectedAt': inspected ? '2030-03-06T04:00:00.000Z' : null,
+    'storageLocation': storage,
+    'temperatureC': temperature,
+    'moisturePct': null,
+    'notes': null,
+    'releases': releases,
+    'createdAt': '2030-03-05T04:00:00.000Z',
+  });
+}

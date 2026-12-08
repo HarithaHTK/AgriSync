@@ -6,13 +6,40 @@ import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/app/start_screen.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
+import 'package:agrisync/features/assistant/presentation/assistant_screen.dart';
+import 'package:agrisync/features/assistant/presentation/brief_screen.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
+import 'package:agrisync/features/home/presentation/home_screen.dart';
+import 'package:agrisync/features/market/presentation/market_screen.dart';
+import 'package:agrisync/features/market/presentation/need_screen.dart';
+import 'package:agrisync/features/market/presentation/request_screen.dart';
+import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
+import 'package:agrisync/features/offers/presentation/offer_screen.dart';
+import 'package:agrisync/features/offers/presentation/offers_screen.dart';
+import 'package:agrisync/features/orders/presentation/assign_stock_screen.dart';
+import 'package:agrisync/features/orders/presentation/order_screen.dart';
+import 'package:agrisync/features/orders/presentation/orders_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/add_crop_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/crop_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/crop_status_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/produce_screen.dart';
+import 'package:agrisync/features/produce_plans/presentation/sell_crop_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
+import 'package:agrisync/features/requests/presentation/received_detail_screen.dart';
+import 'package:agrisync/features/requests/presentation/received_screen.dart';
+import 'package:agrisync/features/requests/presentation/request_detail_screen.dart';
+import 'package:agrisync/features/requests/presentation/requests_screen.dart';
+import 'package:agrisync/features/stock/presentation/discard_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/inspect_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/sell_lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/stocks_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _login = '/login';
 const _register = '/login/register';
@@ -34,7 +61,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Where a signed-in person starts.
   final start = menu == null ? '/' : menu.tabs.first.path;
 
+  // For screens that cover the tab bar.
+  final root = GlobalKey<NavigatorState>();
+
   final router = GoRouter(
+    navigatorKey: root,
     initialLocation: _splash,
     refreshListenable: changed,
     redirect: (context, state) {
@@ -77,11 +108,20 @@ final routerProvider = Provider<GoRouter>((ref) {
               RoleShell(tabs: menu.tabs, shell: shell),
           branches: [
             for (final tab in menu.tabs)
-              StatefulShellBranch(routes: [_route(tab, menu)]),
+              StatefulShellBranch(routes: [_route(tab, menu, root)]),
           ],
         ),
+        // Opened from Home, over the tabs.
+        GoRoute(
+          path: '/assistant',
+          builder: (context, state) => const AssistantScreen(),
+        ),
+        GoRoute(
+          path: '/brief',
+          builder: (context, state) => const BriefScreen(),
+        ),
         // Opened from More, over the tabs.
-        for (final item in menu.more) _route(item, menu),
+        for (final item in menu.more) _route(item, menu, root),
       ],
       if (kDebugMode) galleryRoute,
     ],
@@ -92,10 +132,24 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// The screen of a destination. Feature tasks replace [ComingScreen] here.
-GoRoute _route(Destination destination, RoleMenu menu) => GoRoute(
+GoRoute _route(
+  Destination destination,
+  RoleMenu menu,
+  GlobalKey<NavigatorState> root,
+) => GoRoute(
   path: destination.path,
   builder: (context, state) => switch (destination) {
     Destination.more => MoreScreen(items: menu.more),
+    Destination.market => MarketScreen(
+      product: state.uri.queryParameters['product'],
+    ),
+    Destination.produce => const ProduceScreen(),
+    Destination.received => const ReceivedScreen(),
+    Destination.requests => const RequestsScreen(),
+    Destination.offers => const OffersScreen(),
+    Destination.home => const HomeScreen(),
+    Destination.orders => const OrdersScreen(),
+    Destination.stocks => const StocksScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
@@ -104,6 +158,114 @@ GoRoute _route(Destination destination, RoleMenu menu) => GoRoute(
       GoRoute(
         path: 'password',
         builder: (context, state) => const PasswordScreen(),
+      ),
+    if (destination == Destination.produce) ...[
+      // Before ':id', which would otherwise take "new" for a crop.
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: root,
+        builder: (context, state) => const AddCropScreen(),
+      ),
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            CropScreen(id: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'status',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                CropStatusScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'sell',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                SellCropScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+    ],
+    if (destination == Destination.orders)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            OrderScreen(id: state.pathParameters['id']!),
+        routes: [
+          // A form, so it covers the tab bar.
+          GoRoute(
+            path: 'assign',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                AssignStockScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+    if (destination == Destination.stocks)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) => LotScreen(id: state.pathParameters['id']!),
+        routes: [
+          // Forms, so they cover the tab bar.
+          GoRoute(
+            path: 'inspect',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                InspectLotScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'sell',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                SellLotScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'discard',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                DiscardLotScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+    if (destination == Destination.offers)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            OfferScreen(id: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                EditOfferScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+    if (destination == Destination.received)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            ReceivedDetailScreen(id: state.pathParameters['id']!),
+      ),
+    if (destination == Destination.requests)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            RequestDetailScreen(id: state.pathParameters['id']!),
+      ),
+    if (destination == Destination.market)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            NeedScreen(id: state.pathParameters['id']!),
+        routes: [
+          // A form, so it covers the tab bar.
+          GoRoute(
+            path: 'request',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                RequestScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
   ],
 );

@@ -263,4 +263,1395 @@ class AppLocalizationsEn extends AppLocalizations {
   String notInAppYet({required String name}) {
     return '$name isn\'t in the app yet. Use the web portal for now.';
   }
+
+  @override
+  String dateRange({required String start, required String end}) {
+    return '$start to $end';
+  }
+
+  @override
+  String get searchByProduct => 'Search by product';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get marketEmpty =>
+      'Nothing needs supply right now. New needs appear here.';
+
+  @override
+  String marketNoMatch({required String query}) {
+    return 'Nothing matching \"$query\" needs supply right now.';
+  }
+
+  @override
+  String stillNeeded({required String quantity}) {
+    return '$quantity still needed';
+  }
+
+  @override
+  String posterNeedsBy({required String name, required String when}) {
+    return '$name, needed $when';
+  }
+
+  @override
+  String get requestAwaitingReview => 'Awaiting review';
+
+  @override
+  String get needGone => 'This is no longer on the market.';
+
+  @override
+  String get backToMarket => 'Back to Market';
+
+  @override
+  String get requestToSupply => 'Request to supply';
+
+  @override
+  String arrangedOf({required String arranged, required String total}) {
+    return '$arranged of $total arranged';
+  }
+
+  @override
+  String get neededLabel => 'Needed';
+
+  @override
+  String get postedByLabel => 'Posted by';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get portionsTitle => 'Portions';
+
+  @override
+  String get yourRequests => 'Your requests';
+
+  @override
+  String requestSummary({
+    required String quantity,
+    required String price,
+    required String day,
+  }) {
+    return '$quantity at $price, on $day';
+  }
+
+  @override
+  String get buyersViewOnly =>
+      'Buyer accounts can look, but can\'t offer to supply.';
+
+  @override
+  String get withdrawToChange =>
+      'To change your request, withdraw it in My requests first.';
+
+  @override
+  String get nothingLeftToRequest => 'Nothing is left to request here.';
+
+  @override
+  String get sendRequest => 'Send request';
+
+  @override
+  String get requestSent => 'Request sent';
+
+  @override
+  String posterNeeds({
+    required String name,
+    required String quantity,
+    required String when,
+  }) {
+    return '$name needs $quantity, $when';
+  }
+
+  @override
+  String get portionQuestion => 'Which portion can you supply?';
+
+  @override
+  String get choosePortion => 'Choose which portion you\'d supply.';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get enterSupplyQuantity => 'Enter how much you can supply.';
+
+  @override
+  String get yourPriceLabel => 'Your price';
+
+  @override
+  String get enterPrice => 'Enter your price.';
+
+  @override
+  String rupeesPerUnit({required String unit}) {
+    return 'Rs. per $unit';
+  }
+
+  @override
+  String get deliveryDayLabel => 'Delivery day';
+
+  @override
+  String get moreDetails => 'More details';
+
+  @override
+  String get messageLabel => 'Message';
+
+  @override
+  String get buyerReviews =>
+      'The buyer reviews your request. If they accept, it becomes an order for you.';
+
+  @override
+  String get orderOwnerReviews =>
+      'They review your request. If they accept, you\'re added to their order as a supplier.';
+
+  @override
+  String get requestAccepted => 'Accepted';
+
+  @override
+  String get requestRejected => 'Rejected';
+
+  @override
+  String get requestWithdrawn => 'Withdrawn';
+
+  @override
+  String get requestCancelled => 'Cancelled';
+
+  @override
+  String quantityAtPrice({required String quantity, required String price}) {
+    return '$quantity at $price';
+  }
+
+  @override
+  String youSupply({required String amount}) {
+    return 'Supply $amount';
+  }
+
+  @override
+  String youBuy({required String amount}) {
+    return 'Buy $amount';
+  }
+
+  @override
+  String toOnDay({required String name, required String day}) {
+    return 'To $name, on $day';
+  }
+
+  @override
+  String fromOnDay({required String name, required String day}) {
+    return 'From $name, on $day';
+  }
+
+  @override
+  String get requestsEmpty =>
+      'No requests yet. Requests you send from Market appear here.';
+
+  @override
+  String get openMarket => 'Open Market';
+
+  @override
+  String get requestGone => 'This request is no longer available.';
+
+  @override
+  String get backToRequests => 'Back to My requests';
+
+  @override
+  String get withdrawRequest => 'Withdraw request';
+
+  @override
+  String get withdrawTitle => 'Withdraw this request?';
+
+  @override
+  String withdrawSupplyFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return 'Your offer to supply $quantity of $product to $name at $price, on $day, will be withdrawn.';
+  }
+
+  @override
+  String withdrawOfferFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return 'Your request to buy $quantity of $product from $name at $price, on $day, will be withdrawn.';
+  }
+
+  @override
+  String get requestWithdrawnDone => 'Request withdrawn';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get portionDueLabel => 'Portion needed';
+
+  @override
+  String get onTheOrderLabel => 'On the order';
+
+  @override
+  String get sentLabel => 'Sent';
+
+  @override
+  String get reasonLabel => 'Reason given';
+
+  @override
+  String get yourMessageLabel => 'Your message';
+
+  @override
+  String get piecePending => 'Pending';
+
+  @override
+  String get pieceConfirmed => 'Confirmed';
+
+  @override
+  String get pieceReceived => 'Received';
+
+  @override
+  String get acceptedOntoOrder => 'You\'re a supplier on their order.';
+
+  @override
+  String get acceptedAsOrder =>
+      'Added to the buyer\'s supplies. It\'s now one of your orders.';
+
+  @override
+  String get acceptedIntoSupplies => 'Added to your supplies.';
+
+  @override
+  String get acceptedIntoOrder => 'Added to your order.';
+
+  @override
+  String get acceptedIntoStock => 'Bought for your stock.';
+
+  @override
+  String get theyRejected => 'They rejected this request.';
+
+  @override
+  String get youWithdrew => 'You withdrew this request.';
+
+  @override
+  String get cancelledOrderClosed =>
+      'They removed the post, or the order closed.';
+
+  @override
+  String get cancelledNotShared =>
+      'The buyer removed the post or stopped sharing it.';
+
+  @override
+  String get cancelledDemandGone => 'The buyer withdrew the demand.';
+
+  @override
+  String get cancelledGeneric => 'This request was cancelled.';
+
+  @override
+  String get postSinceClosed => 'The post has since closed.';
+
+  @override
+  String get cropFailed => 'Crop failed';
+
+  @override
+  String get cropFailedHelp =>
+      'The farmer\'s crop failed. Cancel, or find this elsewhere.';
+
+  @override
+  String get harvestShort => 'Harvest short';
+
+  @override
+  String get harvestShortHelp =>
+      'The harvest came in below what was sold. Agree what will be delivered, or find the rest elsewhere.';
+
+  @override
+  String get dealAtRisk => 'At risk';
+
+  @override
+  String get dealAtRiskHelp => 'This deal is at risk. Check with them.';
+
+  @override
+  String get clearDate => 'Clear date';
+
+  @override
+  String get cropPlanned => 'Planned';
+
+  @override
+  String get cropPlanted => 'Planted';
+
+  @override
+  String get cropGrowing => 'Growing';
+
+  @override
+  String get cropHarvested => 'Harvested';
+
+  @override
+  String get cropFailedStatus => 'Failed';
+
+  @override
+  String get soldCropFailed => 'Sold, crop failed';
+
+  @override
+  String cropRiskHelp({required String quantity}) {
+    return '$quantity was sold before harvest. Cancel those orders or find it elsewhere.';
+  }
+
+  @override
+  String get produceEmpty => 'No crops yet. Add what you expect to grow.';
+
+  @override
+  String get addCrop => 'Add crop';
+
+  @override
+  String quantityExpected({required String quantity}) {
+    return '$quantity expected';
+  }
+
+  @override
+  String quantityHarvested({required String quantity}) {
+    return '$quantity harvested';
+  }
+
+  @override
+  String harvestOn({required String when}) {
+    return 'Harvest $when';
+  }
+
+  @override
+  String harvestedOn({required String day}) {
+    return 'Harvested $day';
+  }
+
+  @override
+  String get cropGone => 'This crop is no longer in your list.';
+
+  @override
+  String get backToProduce => 'Back to My produce';
+
+  @override
+  String get updateCrop => 'Update crop';
+
+  @override
+  String get expectedLabel => 'Expected';
+
+  @override
+  String get harvestedLabel => 'Harvested';
+
+  @override
+  String get soldBeforeHarvestLabel => 'Sold before harvest';
+
+  @override
+  String get plantingLabel => 'Planting day';
+
+  @override
+  String get harvestLabel => 'Harvest';
+
+  @override
+  String get harvestedOnLabel => 'Harvested on';
+
+  @override
+  String get plantedOnLabel => 'Planted on';
+
+  @override
+  String get fieldLabel => 'Field or plot';
+
+  @override
+  String get stockLotLabel => 'Stock lot';
+
+  @override
+  String get onTheMarket => 'On the market';
+
+  @override
+  String offerSummary({
+    required String available,
+    required String price,
+    required String taken,
+  }) {
+    return '$available left at $price, $taken taken';
+  }
+
+  @override
+  String requestsAwaitingYou({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests awaiting you',
+      one: '1 request awaiting you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cropIsHarvested =>
+      'This crop is harvested. Its stock is under My stocks.';
+
+  @override
+  String get productLabel => 'Product';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String get expectedHarvestLabel => 'Expected harvest';
+
+  @override
+  String get harvestFromLabel => 'Harvest from';
+
+  @override
+  String get harvestUntilLabel => 'Harvest until';
+
+  @override
+  String get enterProduct => 'Enter the product.';
+
+  @override
+  String get enterExpected => 'Enter how much you expect to harvest.';
+
+  @override
+  String get chooseHarvestDay => 'Choose when you expect to harvest.';
+
+  @override
+  String get cropAdded => 'Crop added';
+
+  @override
+  String cropNow({required String status}) {
+    return 'Now: $status';
+  }
+
+  @override
+  String get harvestedQuantityLabel => 'How much you harvested';
+
+  @override
+  String get noteLabel => 'Note';
+
+  @override
+  String get saveStatus => 'Save status';
+
+  @override
+  String get recordHarvest => 'Record harvest';
+
+  @override
+  String get enterHarvested => 'Enter how much you harvested.';
+
+  @override
+  String get harvestFact =>
+      'It goes into My stocks as a new lot, ready for its quality check. This can\'t be undone.';
+
+  @override
+  String harvestSoldFact({required String quantity}) {
+    return '$quantity was sold before harvest. Its offers close and those orders are filled from the lot.';
+  }
+
+  @override
+  String get shortHarvestTitle => 'Record a short harvest?';
+
+  @override
+  String get cropUpdated => 'Crop updated';
+
+  @override
+  String harvestRecorded({required String lot}) {
+    return 'Harvest recorded as lot $lot';
+  }
+
+  @override
+  String get markFailedTitle => 'Mark this crop as failed?';
+
+  @override
+  String markFailedFact({required String product}) {
+    return '$product will show as failed.';
+  }
+
+  @override
+  String get markFailedOffers =>
+      'Its offers on the market close and pending requests are cancelled.';
+
+  @override
+  String markFailedSold({required String quantity}) {
+    return '$quantity already sold stays as orders. Fill them from other stock or cancel them.';
+  }
+
+  @override
+  String get markFailed => 'Mark as failed';
+
+  @override
+  String get whoCanSeeIt => 'Who can see it';
+
+  @override
+  String get audienceBuyers => 'Buyers';
+
+  @override
+  String get audienceSellers => 'Sellers';
+
+  @override
+  String get audienceSuppliers => 'Suppliers';
+
+  @override
+  String get chooseAudience =>
+      'Tick at least one: buyers, sellers or suppliers.';
+
+  @override
+  String get offerNotOnMarket => 'Not on market';
+
+  @override
+  String get offerClosed => 'Closed';
+
+  @override
+  String get offerSoldOut => 'Sold out';
+
+  @override
+  String get offerExpired => 'Expired';
+
+  @override
+  String fromDay({required String day}) {
+    return 'From $day';
+  }
+
+  @override
+  String quantityLeftAt({required String quantity, required String price}) {
+    return '$quantity left at $price';
+  }
+
+  @override
+  String get offersEmpty => 'No offers yet. Offers you create appear here.';
+
+  @override
+  String get offersEmptySupplier =>
+      'No offers yet. Open a crop in My produce to sell it before harvest.';
+
+  @override
+  String get openProduce => 'Open My produce';
+
+  @override
+  String get offerGone => 'This offer is no longer in your list.';
+
+  @override
+  String get backToOffers => 'Back to My offers';
+
+  @override
+  String get editOffer => 'Edit offer';
+
+  @override
+  String get addToMarket => 'Add to market';
+
+  @override
+  String get addToMarketTitle => 'Add to the market?';
+
+  @override
+  String offerFact({
+    required String quantity,
+    required String product,
+    required String price,
+  }) {
+    return '$quantity of $product at $price.';
+  }
+
+  @override
+  String get offerAdded => 'Added to the market';
+
+  @override
+  String get reopenOffer => 'Reopen offer';
+
+  @override
+  String get reopenTitle => 'Put it back on the market?';
+
+  @override
+  String get offerReopened => 'Back on the market';
+
+  @override
+  String get closeOffer => 'Close offer';
+
+  @override
+  String get closeOfferTitle => 'Close this offer?';
+
+  @override
+  String closeOfferFact({required String product}) {
+    return '$product will no longer be on the market.';
+  }
+
+  @override
+  String closeOfferPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests awaiting you are cancelled.',
+      one: '1 request awaiting you is cancelled.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String closeOfferTaken({required String quantity}) {
+    return '$quantity already sold stays as orders.';
+  }
+
+  @override
+  String get offerClosedDone => 'Offer closed';
+
+  @override
+  String get offerCropOver =>
+      'The crop is harvested or failed, so this can\'t go on the market again.';
+
+  @override
+  String get offerPastLastDay =>
+      'Its last day has passed. Change it to put this on the market again.';
+
+  @override
+  String get offerNothingLeft =>
+      'Nothing is left. Raise the quantity to put this on the market again.';
+
+  @override
+  String get priceLabel => 'Price';
+
+  @override
+  String get leftLabel => 'Left';
+
+  @override
+  String get offeredLabel => 'Offered';
+
+  @override
+  String get takenLabel => 'Taken';
+
+  @override
+  String get availableLabel => 'Available';
+
+  @override
+  String get locationLabel => 'Location';
+
+  @override
+  String get seenByLabel => 'Seen by';
+
+  @override
+  String get quantityOfferedLabel => 'Quantity to offer';
+
+  @override
+  String get enterOfferQuantity => 'Enter how much to offer.';
+
+  @override
+  String alreadyTaken({required String quantity}) {
+    return '$quantity is already taken.';
+  }
+
+  @override
+  String offerFromLot({required String lot}) {
+    return 'Set aside from lot $lot. Its quantity changes only in My stocks.';
+  }
+
+  @override
+  String get availableFromLabel => 'Available from';
+
+  @override
+  String get availableUntilLabel => 'Available until';
+
+  @override
+  String get offerSaved => 'Offer saved';
+
+  @override
+  String get sellBeforeHarvest => 'Sell before harvest';
+
+  @override
+  String get sellExplained =>
+      'People you pick can request part of it now. Accepting a request becomes an order you fill from the harvest.';
+
+  @override
+  String offerSavedOffMarket({required String reason}) {
+    return 'Saved, but not on the market yet. $reason';
+  }
+
+  @override
+  String get navReceived => 'Requests received';
+
+  @override
+  String get receivedEmpty =>
+      'No requests yet. When someone sends you one, it appears here.';
+
+  @override
+  String get backToReceived => 'Back to Requests received';
+
+  @override
+  String theyOffer({required String name, required String amount}) {
+    return '$name offers $amount';
+  }
+
+  @override
+  String theyWant({required String name, required String amount}) {
+    return '$name wants $amount';
+  }
+
+  @override
+  String deliveryOn({required String day}) {
+    return 'Delivery $day';
+  }
+
+  @override
+  String get acceptRequest => 'Accept request';
+
+  @override
+  String get rejectRequest => 'Reject request';
+
+  @override
+  String get acceptTitle => 'Accept this request?';
+
+  @override
+  String acceptFact({
+    required String quantity,
+    required String product,
+    required String name,
+    required String price,
+    required String day,
+  }) {
+    return '$quantity of $product from $name at $price, on $day.';
+  }
+
+  @override
+  String get acceptAddsSupply =>
+      'It is added to your supplies, and they get an order to fill.';
+
+  @override
+  String get acceptAddsSupplier =>
+      'They are added to your order as a supplier.';
+
+  @override
+  String get acceptMakesOrder => 'It becomes an order for you to fill.';
+
+  @override
+  String get acceptSellsStock =>
+      'The quantity is theirs and comes off your offer.';
+
+  @override
+  String get acceptOverTitle => 'Accept more than you need?';
+
+  @override
+  String get acceptAnyway => 'Accept anyway';
+
+  @override
+  String get requestAcceptedDone => 'Request accepted';
+
+  @override
+  String get rejectTitle => 'Reject this request?';
+
+  @override
+  String rejectFact({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name\'s request for $quantity of $product will be rejected.';
+  }
+
+  @override
+  String get rejectReasonLabel => 'Reason, shown to them';
+
+  @override
+  String get requestRejectedDone => 'Request rejected';
+
+  @override
+  String get overDemand => 'This is more than you still need to arrange.';
+
+  @override
+  String get overOrder => 'This is more than is left to assign on your order.';
+
+  @override
+  String get overOffer =>
+      'This is more than is left on your offer. Raise its quantity, or reject.';
+
+  @override
+  String get receivedLabel => 'Received';
+
+  @override
+  String get theirMessageLabel => 'Their message';
+
+  @override
+  String get youAccepted => 'You accepted this request.';
+
+  @override
+  String get youRejected => 'You rejected this request.';
+
+  @override
+  String get theyWithdrew => 'They withdrew this request.';
+
+  @override
+  String get lotAwaitingInspection => 'Awaiting inspection';
+
+  @override
+  String get lotUseSoon => 'Use soon';
+
+  @override
+  String get lotExtra => 'Extra';
+
+  @override
+  String get lotPastBestBefore => 'Past best-before';
+
+  @override
+  String get lotUsedUp => 'Used up';
+
+  @override
+  String get qualityExcellent => 'Excellent';
+
+  @override
+  String get qualityGood => 'Good';
+
+  @override
+  String get qualityFair => 'Fair';
+
+  @override
+  String get qualityPoor => 'Poor';
+
+  @override
+  String get releaseUsed => 'Used';
+
+  @override
+  String get releaseDiscarded => 'Discarded';
+
+  @override
+  String get releaseMarket => 'Put on the market';
+
+  @override
+  String releaseLine({
+    required String what,
+    required String quantity,
+    required String when,
+  }) {
+    return '$what: $quantity, $when';
+  }
+
+  @override
+  String get lotGone => 'This lot is no longer in your stock.';
+
+  @override
+  String get backToStocks => 'Back to My stocks';
+
+  @override
+  String get findLotHint => 'Lot code';
+
+  @override
+  String get lotCodeUnknown => 'No stock lot with that code.';
+
+  @override
+  String get findLot => 'Find lot';
+
+  @override
+  String get stocksEmpty =>
+      'No stock yet. Stock you harvest or receive appears here.';
+
+  @override
+  String quantityInLot({required String quantity, required String code}) {
+    return '$quantity in $code';
+  }
+
+  @override
+  String bestBeforeOn({required String day}) {
+    return 'Best before $day';
+  }
+
+  @override
+  String stockedOn({required String day}) {
+    return 'Stocked $day';
+  }
+
+  @override
+  String quantityLeft({required String quantity}) {
+    return '$quantity left';
+  }
+
+  @override
+  String get lotInspectFirst =>
+      'Record its quality and best-before to use or sell it.';
+
+  @override
+  String get lotExpiredHelp => 'It can\'t be used or sold. Discard it.';
+
+  @override
+  String get lotNothingLeft => 'Nothing is left in this lot.';
+
+  @override
+  String get inspectLot => 'Inspect';
+
+  @override
+  String get changeInspection => 'Change quality check';
+
+  @override
+  String get sellStock => 'Sell';
+
+  @override
+  String get discardStock => 'Discard';
+
+  @override
+  String get lotCodeLabel => 'Lot code';
+
+  @override
+  String get deliveredLabel => 'Delivered';
+
+  @override
+  String get stockedLabel => 'Stocked on';
+
+  @override
+  String get qualityLabelText => 'Quality';
+
+  @override
+  String get bestBeforeLabel => 'Best before';
+
+  @override
+  String get sellFromLabel => 'Extra from';
+
+  @override
+  String get storageLabel => 'Storage place';
+
+  @override
+  String get temperatureLabel => 'Temperature';
+
+  @override
+  String get moistureLabel => 'Moisture';
+
+  @override
+  String get checkedByLabel => 'Checked by';
+
+  @override
+  String get celsius => '°C';
+
+  @override
+  String get percent => '%';
+
+  @override
+  String get lotHistory => 'History';
+
+  @override
+  String get chooseQuality => 'Choose the quality.';
+
+  @override
+  String get chooseBestBefore => 'Choose the best-before day.';
+
+  @override
+  String get saveInspection => 'Save check';
+
+  @override
+  String get inspectionSaved => 'Quality check saved';
+
+  @override
+  String sellLotExplained({required String day}) {
+    return 'On sale from today until $day. The quantity is set aside from this lot now.';
+  }
+
+  @override
+  String get discardPart => 'Part of it';
+
+  @override
+  String get discardEverything => 'All of it';
+
+  @override
+  String get discardQuantityLabel => 'How much to discard';
+
+  @override
+  String get discardReasonLabel => 'Why';
+
+  @override
+  String get enterDiscardQuantity => 'Enter how much to discard.';
+
+  @override
+  String get enterDiscardReason => 'Say why it is discarded.';
+
+  @override
+  String get discardTitle => 'Discard this stock?';
+
+  @override
+  String discardFact({
+    required String quantity,
+    required String product,
+    required String code,
+  }) {
+    return '$quantity of $product from $code will be discarded.';
+  }
+
+  @override
+  String discardAllFact({required String product, required String code}) {
+    return 'All the $product left in $code will be discarded.';
+  }
+
+  @override
+  String discardMarketFact({required String quantity}) {
+    return '$quantity still on the market comes off it and is discarded too. Requests waiting on it are cancelled.';
+  }
+
+  @override
+  String get cannotBeUndone => 'This can\'t be undone.';
+
+  @override
+  String get discarded => 'Stock discarded';
+
+  @override
+  String get openStock => 'Open its stock';
+
+  @override
+  String get orderInProgress => 'In progress';
+
+  @override
+  String get orderReady => 'Ready';
+
+  @override
+  String get orderDelivered => 'Delivered';
+
+  @override
+  String get orderNotWanted => 'Buyer cancelled';
+
+  @override
+  String get orderBuyerCancelledHelp =>
+      'The buyer cancelled or removed this. Contact them, then cancel the order.';
+
+  @override
+  String get orderPieceCancelledHelp =>
+      'The seller cancelled this part of their order. Contact them, then cancel the order.';
+
+  @override
+  String get orderCropFailedHelp =>
+      'The crop this was sold from failed. Source it elsewhere, or cancel.';
+
+  @override
+  String get orderHarvestShortHelp =>
+      'The harvest came in below what was sold. Agree what will be delivered, or source the rest elsewhere.';
+
+  @override
+  String get ordersEmpty =>
+      'No orders yet. Orders appear here when a buyer accepts your request.';
+
+  @override
+  String get ordersEmptyBuyer =>
+      'No orders yet. Orders appear here when you sell stock on the market.';
+
+  @override
+  String get orderGone => 'This order is no longer in your list.';
+
+  @override
+  String get backToOrders => 'Back to Orders';
+
+  @override
+  String quantityFor({required String quantity, required String name}) {
+    return '$quantity for $name';
+  }
+
+  @override
+  String quantityFrom({required String quantity, required String name}) {
+    return '$quantity from $name';
+  }
+
+  @override
+  String deliverOn({required String day}) {
+    return 'Deliver $day';
+  }
+
+  @override
+  String deliverOnShort({required String day, required String quantity}) {
+    return 'Deliver $day, $quantity to source';
+  }
+
+  @override
+  String deliveredOn({required String day}) {
+    return 'Delivered $day';
+  }
+
+  @override
+  String get forLabel => 'For';
+
+  @override
+  String get phoneLabel => 'Phone';
+
+  @override
+  String get deliveredOnLabel => 'Delivered on';
+
+  @override
+  String get orderValueLabel => 'Order value';
+
+  @override
+  String get assignedLabel => 'Sourced';
+
+  @override
+  String get toSourceLabel => 'Still to source';
+
+  @override
+  String get sourceBeforeDelivering =>
+      'All of it has to be sourced before it can be marked delivered.';
+
+  @override
+  String get fromSuppliers => 'From suppliers';
+
+  @override
+  String get supplierParts => 'Supplier parts';
+
+  @override
+  String get fromYourStock => 'From your stock';
+
+  @override
+  String get assignStock => 'Assign stock';
+
+  @override
+  String get markDelivered => 'Mark delivered';
+
+  @override
+  String get markReady => 'Mark ready';
+
+  @override
+  String get cancelOrder => 'Cancel order';
+
+  @override
+  String get deliverTitle => 'Mark as delivered?';
+
+  @override
+  String deliverFact({
+    required String quantity,
+    required String product,
+    required String name,
+  }) {
+    return '$quantity of $product to $name.';
+  }
+
+  @override
+  String get deliverMarketFact => 'It is recorded as supplied for the buyer.';
+
+  @override
+  String get deliverPieceFact =>
+      'The seller confirms receiving it on their side.';
+
+  @override
+  String get cancelOrderTitle => 'Cancel this order?';
+
+  @override
+  String get cancelMarketFact =>
+      'The buyer\'s demand reopens for others to supply.';
+
+  @override
+  String get cancelPieceFact => 'This part reopens on the seller\'s order.';
+
+  @override
+  String get cancelStockFact =>
+      'Stock assigned to it goes back into your lots.';
+
+  @override
+  String get cancelSuppliersFact => 'Your suppliers\' parts are cancelled.';
+
+  @override
+  String get orderDeliveredDone => 'Marked as delivered';
+
+  @override
+  String get orderReadyDone => 'Marked as ready';
+
+  @override
+  String get orderCancelledDone => 'Order cancelled';
+
+  @override
+  String stillToSource({required String quantity, required String day}) {
+    return '$quantity still to source, for $day';
+  }
+
+  @override
+  String get assignQuantityLabel => 'How much to assign';
+
+  @override
+  String get showLots => 'Show lots';
+
+  @override
+  String get showLotsHint => 'Show lots to see which would be used.';
+
+  @override
+  String get lotsToUse => 'Lots to use';
+
+  @override
+  String stockCovers({required String covered, required String requested}) {
+    return 'Your stock covers only $covered of $requested.';
+  }
+
+  @override
+  String get noUsableStock =>
+      'You have no stock that can be used for this order.';
+
+  @override
+  String lotsAwaitingCheck({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lots of this await their quality check and aren\'t used.',
+      one: '1 lot of this awaits its quality check and isn\'t used.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lotsTooOld({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lots will be past best-before by then and aren\'t used.',
+      one: '1 lot will be past best-before by then and isn\'t used.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openMyStocks => 'Open My stocks';
+
+  @override
+  String assignQuantity({required String quantity}) {
+    return 'Assign $quantity';
+  }
+
+  @override
+  String get stockAssigned => 'Stock assigned';
+
+  @override
+  String get homeEmpty => 'Nothing needs you right now.';
+
+  @override
+  String get homeAtRisk => 'Orders at risk';
+
+  @override
+  String get homeDealsAtRisk => 'Purchases at risk';
+
+  @override
+  String get homeToAnswer => 'Requests to answer';
+
+  @override
+  String get homeOrdersDue => 'Orders to deliver';
+
+  @override
+  String get homeStock => 'Stock to look at';
+
+  @override
+  String get allMyRequests => 'All my requests';
+
+  @override
+  String get allRequestsReceived => 'All requests received';
+
+  @override
+  String get allOrders => 'All orders';
+
+  @override
+  String get allStocks => 'All stock';
+
+  @override
+  String get homeAlerts => 'Weather warnings';
+
+  @override
+  String get homeHarvests => 'Harvests coming up';
+
+  @override
+  String get homeNeeds => 'Needed on the market';
+
+  @override
+  String get allCrops => 'All crops';
+
+  @override
+  String get allNeeds => 'All needs';
+
+  @override
+  String get overdue => 'Overdue';
+
+  @override
+  String neededBy({required String day}) {
+    return 'Needed by $day';
+  }
+
+  @override
+  String get heavyRain => 'Heavy rain';
+
+  @override
+  String get floodExtreme => 'Extreme flood risk';
+
+  @override
+  String get floodSevere => 'Severe flood risk';
+
+  @override
+  String get floodAboveNormal => 'River above normal';
+
+  @override
+  String get weatherWarning => 'Warning';
+
+  @override
+  String get millimetres => 'mm';
+
+  @override
+  String rainExpected({required String amount, required String day}) {
+    return '$amount expected, $day';
+  }
+
+  @override
+  String riverFrom({required String river, required String day}) {
+    return '$river, from $day';
+  }
+
+  @override
+  String get askAssistant => 'Ask';
+
+  @override
+  String get assistantTitle => 'Assistant';
+
+  @override
+  String get assistantIntro =>
+      'Ask about your orders, stock, crops, the market or the weather. The assistant reads your data but can\'t change anything.';
+
+  @override
+  String get askWhatFirst => 'What should I do first today?';
+
+  @override
+  String get askStockToUse => 'Which stock should I use soon?';
+
+  @override
+  String get askMarketNeeds => 'What does the market need?';
+
+  @override
+  String get askQuestionHint => 'Ask a question';
+
+  @override
+  String get sendQuestion => 'Send question';
+
+  @override
+  String get clearChat => 'Clear';
+
+  @override
+  String get assistantThinking => 'Thinking';
+
+  @override
+  String get assistantReading => 'Reading your data';
+
+  @override
+  String get assistantCanBeWrong =>
+      'Answers can be wrong. Check important numbers.';
+
+  @override
+  String get briefTitle => 'Today\'s brief';
+
+  @override
+  String get briefWriting => 'Writing it now';
+
+  @override
+  String briefWrittenAt({required String time}) {
+    return 'Written by AI, $time';
+  }
+
+  @override
+  String get briefNone => 'There is no brief right now.';
+
+  @override
+  String get briefMarket => 'Market';
+
+  @override
+  String get briefProduce => 'Produce';
+
+  @override
+  String get briefBusiness => 'Business';
+
+  @override
+  String get briefStocks => 'Stocks';
+
+  @override
+  String get briefWeather => 'Weather';
+
+  @override
+  String get askAboutBrief => 'Ask about this';
+
+  @override
+  String get askAboutBriefQuestion =>
+      'Tell me more about today\'s brief. What should I do first?';
+
+  @override
+  String get writeAgain => 'Write again';
 }
