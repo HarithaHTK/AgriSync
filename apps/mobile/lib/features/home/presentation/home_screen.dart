@@ -125,6 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _heading(l10n.briefTitle),
       ListRow(
         title: brief?.headline ?? l10n.briefWriting,
+        working: brief == null,
         lines: [
           if (brief != null)
             l10n.briefWrittenAt(

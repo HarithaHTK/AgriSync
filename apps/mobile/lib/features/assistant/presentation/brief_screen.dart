@@ -10,6 +10,7 @@ import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/section.dart';
+import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -34,7 +35,15 @@ class BriefScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.briefTitle)),
         body: writing
-            ? const LoadingRows()
+            ? ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(Space.screen),
+                    child: WorkingText(l10n.briefWriting),
+                  ),
+                  const LoadingRows(),
+                ],
+              )
             : failure == null
             ? EmptyState(message: l10n.briefNone)
             : ErrorState(

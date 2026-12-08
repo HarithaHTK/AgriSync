@@ -18,6 +18,7 @@ import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -358,6 +359,10 @@ class _States extends StatelessWidget {
       body: ListView(
         children: [
           const LoadingRows(count: 3),
+          const Padding(
+            padding: EdgeInsets.all(Space.screen),
+            child: WorkingText('Thinking'),
+          ),
           const SizedBox(height: Space.lg),
           EmptyState(
             message:

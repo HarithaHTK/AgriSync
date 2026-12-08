@@ -38,7 +38,9 @@ void main() {
   Future<void> openApp(WidgetTester tester, {double textScale = 1}) async {
     final auth = MockAuthRepository();
     when(auth.me).thenAnswer((_) async => testUser());
-    tester.useSmallPhone(textScale: textScale);
+    tester
+      ..useSmallPhone(textScale: textScale)
+      ..turnAnimationsOff();
     await tester.pumpWidget(
       ProviderScope(
         retry: (count, error) => null,

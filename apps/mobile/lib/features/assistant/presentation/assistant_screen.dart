@@ -4,6 +4,7 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/assistant/data/assistant_repository.dart';
 import 'package:agrisync/features/assistant/presentation/widgets/reply_text.dart';
@@ -125,9 +126,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         if (answer.text.isEmpty || answer.reading)
           Semantics(
             liveRegion: true,
-            child: Text(
+            child: WorkingText(
               answer.reading ? l10n.assistantReading : l10n.assistantThinking,
-              style: AppText.body.copyWith(color: context.colors.textMuted),
             ),
           ),
       ],

@@ -33,4 +33,7 @@ abstract final class Sizes {
   static const double icon = 24;
   static const double spinner = 20;
   static const double progressBar = 8;
+
+  /// One of the dots shown while the AI works.
+  static const double dot = 6;
 }
