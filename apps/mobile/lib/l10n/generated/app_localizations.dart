@@ -2909,6 +2909,130 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write again'**
   String get writeAgain;
+
+  /// Market tab: what others need supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get marketNeedsTab;
+
+  /// Market tab: what others have for sale.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce'**
+  String get marketProduceTab;
+
+  /// Empty produce market.
+  ///
+  /// In en, this message translates to:
+  /// **'No produce is on sale right now. New offers appear here.'**
+  String get produceMarketEmpty;
+
+  /// Search found no produce.
+  ///
+  /// In en, this message translates to:
+  /// **'No produce matching \"{query}\" is on sale right now.'**
+  String produceMarketNoMatch({required String query});
+
+  /// How much of an offer is left, and its price.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} available at {price}'**
+  String availableAt({required String quantity, required String price});
+
+  /// Who sells it; it can be had today.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, available now'**
+  String sellerAvailableNow({required String name});
+
+  /// Who sells it, and the first day it can be had.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, from {day}'**
+  String sellerFromDay({required String name, required String day});
+
+  /// Who sells a crop that is not harvested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, harvest from {day}'**
+  String sellerHarvestFrom({required String name, required String day});
+
+  /// Value for a crop sold before harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Not harvested yet, due from {day}'**
+  String notHarvestedYet({required String day});
+
+  /// Button and title: ask for some of an offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request produce'**
+  String get requestProduce;
+
+  /// Why a buyer has no button.
+  ///
+  /// In en, this message translates to:
+  /// **'To request this for one of your demands, use the web portal.'**
+  String get buyersRequestOnWeb;
+
+  /// Above the choice of an order or own stock.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s it for?'**
+  String get requestForQuestion;
+
+  /// Choice: buy into your stock, not for an order.
+  ///
+  /// In en, this message translates to:
+  /// **'My own stock'**
+  String get myOwnStock;
+
+  /// An order that the produce could go to.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} for {name}'**
+  String orderFor({required String product, required String name});
+
+  /// What that order lacks, and when it is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still to arrange, deliver {day}'**
+  String orderStillOpen({required String quantity, required String day});
+
+  /// Above the request form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has {quantity} at {price}'**
+  String sellerHas({
+    required String name,
+    required String quantity,
+    required String price,
+  });
+
+  /// Quantity was left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you want.'**
+  String get enterRequestQuantity;
+
+  /// Under the delivery day.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s outside the days it\'s offered. You can still send it.'**
+  String get outsideOfferDays;
+
+  /// Under the form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, you buy it for your own stock at this price.'**
+  String sellerReviewsStock({required String name});
+
+  /// Under the form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, they join your order as a supplier at this price.'**
+  String sellerReviewsOrder({required String name});
 }
 
 class _AppLocalizationsDelegate

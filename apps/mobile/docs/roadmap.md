@@ -73,11 +73,11 @@ The first version worth putting in a farmer's hands.
 - [x] **2.8c Today's brief.** `feat/mobile-brief`
   Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest. See `features/brief.md`.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
-  going on.
+  going on. Skipped for now (owner, 8 December): section 3 started without it.
 
 ## 3. Seller can source
 
-- [ ] **3.1 Market: produce.** `feat/mobile-market-produce`
+- [x] **3.1 Market: produce.** `feat/mobile-market-produce`
   Stock and upcoming harvests; request part of an offer for an order or for stock.
 - [ ] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
   Progress, add a supplier piece, ask the market for the rest.

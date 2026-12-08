@@ -12,6 +12,7 @@ import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/offer_dates.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/offers/presentation/widgets/offer_loader.dart';

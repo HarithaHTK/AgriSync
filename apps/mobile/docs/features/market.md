@@ -1,19 +1,21 @@
-# Market: needs
+# Market
 
-Roadmap task: 2.1.
+Roadmap tasks: 2.1 (Needs) and 3.1 (Produce). The market has a tab for each, and one search for both.
 
-## Who and why
+## Needs
+
+### Who and why
 
 A supplier or seller needs to see what others are short of, and offer to supply part of it, while away from a desk.
 Buyers see other buyers' demands, view only.
 
-## Flow
+### Flow
 
 1. Open **Market**, and search by product if the list is long.
 2. Open a need.
 3. **Request to supply**: quantity and day are filled in, enter a price, **Send request**.
 
-## Screens
+### Screens
 
 | Screen | Path | Shows | Main action |
 |---|---|---|---|
@@ -29,7 +31,7 @@ Buyers see other buyers' demands, view only.
 - With a request already pending (and no portion left to ask for), the button gives way to "To change your request,
   withdraw it in My requests first."
 
-## API
+### API
 
 | Action | Endpoint | Refetch afterwards |
 |---|---|---|
@@ -39,7 +41,7 @@ Buyers see other buyers' demands, view only.
 
 Missing from the API: nothing. There is no `GET /feed/{id}`, so a need is found in the open list.
 
-## What can go wrong
+### What can go wrong
 
 | Situation | What the user sees |
 |---|---|
@@ -49,7 +51,7 @@ Missing from the API: nothing. There is no `GET /feed/{id}`, so a need is found 
 | No connection | "Can't reach the server…"; what was typed stays |
 | Your requests can't be loaded | The needs still show, without chips. The server still refuses a duplicate |
 
-## Acceptance criteria
+### Acceptance criteria
 
 - [x] Given open posts, when Market is opened, then each shows its product, what's still needed, who and when.
 - [x] Given a typed product name, then only matching posts show.
@@ -58,6 +60,64 @@ Missing from the API: nothing. There is no `GET /feed/{id}`, so a need is found 
 - [x] Given a demand in portions, then the request names the chosen portion.
 - [x] Given a buyer, then there is no way to send a request.
 
-## Not included
+### Not included
 
-- Stock and upcoming harvests (3.1), withdrawing a request (2.2), closed posts and a post's history (web portal).
+- Withdrawing a request (2.2), closed posts and a post's history (web portal).
+
+## Produce
+
+### Who and why
+
+A seller or supplier needs to buy from others, to fill one of their orders or to have in stock. Buyers can look; they
+request from a demand, which comes with task 4.2.
+
+### Flow
+
+1. **Market** → **Produce** → an offer.
+2. **Request produce**: what it's for, quantity and day are filled in, **Send request**.
+
+### Screens
+
+| Screen | Path | Shows | Main action |
+|---|---|---|---|
+| Produce | `/market` | Open offers: product, how much at what price, who has it and when | |
+| Offer | `/market/produce/:id` | Available days, harvest, who sells it, location, notes, your pending requests | Request produce |
+| Request | `/market/produce/:id/request` | What it's for, quantity, delivery day, message under "More details" | Send request |
+
+- "What's it for?" lists your open orders in the offer's unit that still need supply, then **My own stock**. It starts
+  on an order for the same product, or else on your own stock.
+- The quantity starts at what the order still lacks, up to what's offered; for your own stock, at all that's offered.
+- The day starts on the order's delivery day, else the first day offered, never in the past.
+- The price is the offer's, so it isn't asked.
+- Offers whose last day has passed aren't listed.
+- Each order, and your own stock, can have one request awaiting review.
+
+### API
+
+| Action | Endpoint | Refetch afterwards |
+|---|---|---|
+| List and detail | `GET /offers?status=OPEN` | |
+| Which offers you've asked about | `GET /offer-requests/mine` | |
+| Orders to choose from | `GET /orders`, each time the form opens | |
+| Send a request | `POST /offer-requests` | All of the above, also after a failure |
+
+Missing from the API: nothing.
+
+### What can go wrong
+
+| Situation | What the user sees |
+|---|---|
+| More than is available or than the order lacks, or the offer closed (400) | The server's message at the top of the form |
+| A request is already pending (409) | The server's message at the top of the form |
+| Your orders can't be loaded | An error with a retry, so an order isn't missed |
+
+### Acceptance criteria
+
+- [x] Given stock and crops on sale, then each shows what's left, the price, who has it and when.
+- [x] Given an order for the same product, when a request is sent, then it names that order.
+- [x] Given "My own stock", then the request names no order.
+- [x] Given a buyer, then there is no way to send a request.
+
+### Not included
+
+- A buyer's request for a demand (4.2), a seller's request for a stock demand, receiving what was bought (3.3).
