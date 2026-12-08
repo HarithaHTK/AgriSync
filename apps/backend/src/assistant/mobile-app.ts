@@ -29,11 +29,12 @@ export function describeMobileApp(role: User["role"]): string {
         "their stock, or send an order's supply straight to the buyer. ") +
     (role === "BUYER"
       ? "On Demands they say what they need, add it to the market and follow how much is arranged and by whom. " +
-        "A demand is for one of their products. "
+        "A demand is for one of their products. When a supply arrives, they receive it from the demand or from My stocks, Incoming, " +
+        "and check the new lot's quality. "
       : "") +
     "These are only on the web portal: insights charts, " +
     (role === "BUYER"
-      ? "adding products, editing or deleting a demand, taking it off the market, demands in portions, receiving deliveries, "
+      ? "adding products, editing or deleting a demand, taking it off the market, demands in portions, receiving a different quantity than arranged, "
       : "stock demands, ") +
     "saved locations, prices, traders and settings for AI. " +
     "The screen is small and they may be outdoors: answer in a few short sentences or bullets, in plain everyday words, with no " +
