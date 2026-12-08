@@ -5331,6 +5331,15 @@ components:
         - BUYER
         - SELLER
         - SUPPLIER
+    AiLanguage:
+      type: string
+      enum:
+        - EN
+        - SI
+        - TA
+      description: >-
+        The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+        Sinhala, TA Tamil.
     User:
       type: object
       properties:
@@ -5354,6 +5363,13 @@ components:
           type: boolean
           example: true
           description: Whether the portal shows this user AI briefs. True unless they turned them off.
+        aiLanguage:
+          example: EN
+          description: >-
+            The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
         createdAt:
           type: string
           format: date-time
@@ -5365,6 +5381,7 @@ components:
         - lastName
         - role
         - aiBriefs
+        - aiLanguage
         - createdAt
     AuthResponse:
       type: object
@@ -5426,6 +5443,13 @@ components:
           type: boolean
           example: false
           description: Show AI briefs (dashboard, Market, Insights, Selling) in the portal.
+        aiLanguage:
+          example: SI
+          description: >-
+            The language AI answers are written in, whatever language you write in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
         currentPassword:
           type: string
           description: Your current password. Required when changing your email.

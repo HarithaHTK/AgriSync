@@ -71,4 +71,20 @@ describe("S10 profile", () => {
     assert.equal((await s.patch("/auth/me", { aiBriefs: true })).aiBriefs, true);
     assert.equal((await s.get<{ briefs: boolean }>("/assistant/status")).briefs, enabled);
   });
+
+  it("S10.6 a user picks the language AI answers come in", async () => {
+    const s = await register("p6");
+    assert.equal((await s.get("/auth/me")).user.aiLanguage, "EN", "English by default");
+
+    for (const bad of ["FR", "si", 1, null]) {
+      assert.equal((await s.raw("PATCH", "/auth/me", { aiLanguage: bad })).status, 400, String(bad));
+    }
+    assert.equal((await s.patch("/auth/me", { aiLanguage: "SI" })).aiLanguage, "SI");
+    assert.equal((await s.get("/auth/me")).user.aiLanguage, "SI");
+    // Other profile edits leave the choice alone.
+    assert.equal((await s.patch("/auth/me", { firstName: "Sam", aiBriefs: false })).aiLanguage, "SI");
+
+    assert.equal((await s.patch("/auth/me", { aiLanguage: "TA" })).aiLanguage, "TA");
+    assert.equal((await s.patch("/auth/me", { aiLanguage: "EN" })).aiLanguage, "EN");
+  });
 });

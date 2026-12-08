@@ -45,6 +45,23 @@ const ROLE_HELP: Record<User["role"], string> = {
   ADMIN: "an administrator of AgriSync (manages users and system health; has no trading data)",
 };
 
+/** The languages AI answers can be written in (User.aiLanguage), as the model should read them. */
+export const LANGUAGE_NAMES: Record<User["aiLanguage"], string> = {
+  EN: "English",
+  SI: "Sinhala (සිංහල)",
+  TA: "Tamil (தமிழ்)",
+};
+
+/** The system-instruction line that makes every answer come in the user's chosen language. */
+export function languageInstruction(lang: User["aiLanguage"]): string {
+  const name = LANGUAGE_NAMES[lang] ?? LANGUAGE_NAMES.EN;
+  return (
+    `Always write your answer in ${name}${lang === "EN" ? "" : ", in its own script"}, whatever language the user ` +
+    "writes in and whatever language the data or earlier messages are in. Keep product names, numbers, units, dates " +
+    "and LKR amounts clear; leave a term in English only where translating it would confuse."
+  );
+}
+
 /** Today's date in Sri Lanka, e.g. "Sunday, 6 December 2026". */
 export function today(now = new Date()): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
@@ -342,6 +359,9 @@ const text = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 4) : []);
 const stamp = () => ({ date: today(), generatedAt: new Date().toISOString() });
 const userTurn = (text: string): Content[] => [{ role: "user", parts: [{ text }] }];
+/** A brief's request, ending with the language to write it in (JSON output tends to drift to English otherwise). */
+const briefTurn = (user: User, text: string): Content[] =>
+  userTurn(`${text}\n\nWrite every text value of the JSON in ${LANGUAGE_NAMES[user.aiLanguage] ?? LANGUAGE_NAMES.EN}.`);
 
 /**
  * The in-portal AI assistant on Gemini: page-aware chat with the read-only insights tools, a sign-in greeting, and the
@@ -566,7 +586,8 @@ export class AssistantService {
         ]);
         const data = (o: typeof business) => (o.ok ? truncate(o.data) : { unavailable: o.error });
         return {
-          contents: userTurn(
+          contents: briefTurn(
+            user,
             "Write my daily brief from this AgriSync data (JSON). Be specific: name products and give numbers " +
               "(LKR, quantities, %). If a section has no data, say so in a friendly way and suggest a next step.\n\n" +
               JSON.stringify({
@@ -605,7 +626,8 @@ export class AssistantService {
         ]);
         const data = (o: typeof insights) => (o.ok ? truncate(o.data) : { unavailable: o.error });
         return {
-          contents: userTurn(
+          contents: briefTurn(
+            user,
             "Write my market brief from this AgriSync market data (JSON): market-wide supply vs demand per product, " +
               "the open demand posts I can see, and the open offers for sale I can see. Be specific: name products and " +
               "give quantities with units, due dates and prices in LKR. " +
@@ -671,8 +693,9 @@ export class AssistantService {
    */
   private async cachedBrief<T>(kind: string, user: User, build: () => Promise<T>, refresh = false): Promise<T> {
     this.gemini.assertEnabled();
-    // The account-wide data switches are part of the key: changing them never serves a brief built from data now off.
-    const key = `${kind}:${user.id}:${[...user.aiDisabledSources].sort().join(",")}`;
+    // The account-wide data switches and the answer language are part of the key: changing them never serves a brief
+    // built from data now off, or written in the old language.
+    const key = `${kind}:${user.id}:${user.aiLanguage}:${[...user.aiDisabledSources].sort().join(",")}`;
     const day = dayKey();
     const cached = this.briefs.get(key);
     const age = cached ? Date.now() - cached.at : Infinity;
@@ -742,7 +765,8 @@ export class AssistantService {
         };
         const role = user.role as Role;
         return {
-          contents: userTurn(
+          contents: briefTurn(
+            user,
             `Write my ${cfg.title} brief from this AgriSync data (JSON), keyed by the tool it came from: ${cfg.about}. ` +
               "Be specific: name products and places, and give numbers (LKR, quantities with units, %, dates). " +
               `${cfg.focus[role] ?? ""} If there's no data, or a tool says it's unavailable, say so plainly and suggest ` +
@@ -798,6 +822,7 @@ export class AssistantService {
       "Money is in Sri Lankan rupees (LKR); quantities are in each product's unit.",
       "Be concise and practical: short paragraphs or bullet lists, light markdown (bold, bullets) only. " +
         "If a tool says data isn't available, explain that plainly.",
+      languageInstruction(user.aiLanguage),
     ].join("\n");
   }
 
