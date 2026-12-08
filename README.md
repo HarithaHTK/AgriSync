@@ -119,6 +119,8 @@ docker build -f apps/portal/Dockerfile  -t agrisync-portal  .
 | `agrisync-backend` | 3001 | `DATABASE_URL` (or `POSTGRES_*`), `PORTAL_URL` (the portal's public URL), `ADMIN_*`, plus the optional ones in `.env.example` (Maps, Gemini, MCP, sessions). `PORTAL_HEALTH_URL` if the backend reaches the portal at another address. |
 | `agrisync-portal` | 3000 (`PORT`) | `BACKEND_URL` (where `/api/*` goes, read at runtime), `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID` |
 
+Starting points for each image: `.env.backend.example` and `.env.portal.example`. Copy them to `.env.backend` / `.env.portal` (git-ignored) and run with `docker run --env-file`.
+
 - The backend runs `prisma migrate deploy` every time it starts, before the API, so a new image brings its migrations with it.
 - Neither image needs build args; the same images work in every environment.
 - With `NODE_ENV=production` the session cookie is `Secure` (`SECURE_COOKIES`), so serve the portal over HTTPS (browsers make an exception for `localhost`).
