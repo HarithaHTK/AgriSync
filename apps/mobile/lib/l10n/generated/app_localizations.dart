@@ -3469,6 +3469,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} reviews your request. If accepted, it is added to your demand\'s supplies at this price.'**
   String sellerReviewsDemand({required String name});
+
+  /// A buyer's incoming tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on its way. Supplies for your demands show here.'**
+  String get deliveriesEmpty;
+
+  /// The day a supply is due.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {day}'**
+  String expectedOn({required String day});
+
+  /// Label of the arrival date.
+  ///
+  /// In en, this message translates to:
+  /// **'Day it arrived'**
+  String get arrivedOnLabel;
+
+  /// What receiving does, for a buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.'**
+  String get buyerReceiveFact;
+
+  /// Received, but the new lot couldn't be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Received. Check it in My stocks.'**
+  String get receivedCheckStocks;
 }
 
 class _AppLocalizationsDelegate

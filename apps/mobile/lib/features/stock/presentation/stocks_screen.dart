@@ -12,14 +12,15 @@ import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
+import 'package:agrisync/features/stock/presentation/widgets/delivery_list.dart';
 import 'package:agrisync/features/stock/presentation/widgets/incoming_list.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Your stock, lot by lot, with a way to find one by its code. Sellers and
-/// suppliers also see what is still on its way.
+/// Your stock, lot by lot, with a way to find one by its code, and what is
+/// still on its way.
 class StocksScreen extends ConsumerStatefulWidget {
   const StocksScreen({super.key});
 
@@ -52,8 +53,12 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
     final l10n = AppLocalizations.of(context);
     final role = ref.watch(sessionProvider).value?.role;
     final lots = _lots(context);
-    // Buyers receive on their demands instead.
-    if (role != Role.seller && role != Role.supplier) {
+    final incoming = switch (role) {
+      Role.buyer => const DeliveryList(),
+      Role.seller || Role.supplier => const IncomingList(),
+      _ => null,
+    };
+    if (incoming == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.navStocks)),
         body: lots,
@@ -71,7 +76,7 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
             ],
           ),
         ),
-        body: TabBarView(children: [lots, const IncomingList()]),
+        body: TabBarView(children: [lots, incoming]),
       ),
     );
   }

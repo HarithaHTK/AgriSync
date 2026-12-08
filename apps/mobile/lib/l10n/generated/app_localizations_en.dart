@@ -2002,4 +2002,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String sellerReviewsDemand({required String name}) {
     return '$name reviews your request. If accepted, it is added to your demand\'s supplies at this price.';
   }
+
+  @override
+  String get deliveriesEmpty =>
+      'Nothing on its way. Supplies for your demands show here.';
+
+  @override
+  String expectedOn({required String day}) {
+    return 'Expected $day';
+  }
+
+  @override
+  String get arrivedOnLabel => 'Day it arrived';
+
+  @override
+  String get buyerReceiveFact =>
+      'It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.';
+
+  @override
+  String get receivedCheckStocks => 'Received. Check it in My stocks.';
 }

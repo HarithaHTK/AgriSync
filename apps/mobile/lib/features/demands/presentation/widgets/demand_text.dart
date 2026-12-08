@@ -13,14 +13,3 @@ StatusChip demandStatusChip(AppLocalizations l10n, DemandStatus status) {
   };
   return StatusChip(label: label, tone: tone);
 }
-
-StatusChip supplyStatusChip(AppLocalizations l10n, SupplyStatus status) {
-  final (label, tone) = switch (status) {
-    SupplyStatus.pending => (l10n.supplyPending, StatusTone.neutral),
-    SupplyStatus.agreed => (l10n.supplyAgreed, StatusTone.info),
-    SupplyStatus.supplied => (l10n.supplySupplied, StatusTone.success),
-    SupplyStatus.cancelled => (l10n.requestCancelled, StatusTone.danger),
-    _ => (status.toJson(), StatusTone.neutral),
-  };
-  return StatusChip(label: label, tone: tone);
-}
