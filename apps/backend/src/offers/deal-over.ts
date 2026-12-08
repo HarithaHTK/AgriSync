@@ -11,6 +11,10 @@ export interface DealState {
   piece?: { status: string } | null;
 }
 
+/** What an accepted request on an offer was for. */
+export const purposeOf = (r: { forStock: boolean; demandId: string | null; requester: { role: string } }): DealState["purpose"] =>
+  r.forStock ? "STOCK" : r.demandId || r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
+
 /** Whether the goods arrived, or either side called the deal off. */
 export function isDealOver(d: DealState): boolean {
   if (d.receivedAt) return true;

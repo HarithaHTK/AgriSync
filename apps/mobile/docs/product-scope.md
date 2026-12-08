@@ -50,7 +50,7 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Locations | All | Save a place, using the phone's position | `/locations` |
 | Assistant | All | Ask about their own data, from a button on Home. It can't change anything | `GET /assistant/status`, `POST /assistant/chat/stream` |
 | Today's brief | All | Read the day's headline on Home, written by AI from their own data; tap for the rest | `GET /assistant/status`, `GET /assistant/brief/stream` |
-| Notifications | All | Push messages and an inbox | New: roadmap task B2 |
+| Notifications | All | A list with a count on Home, and a switch per category. Push later | `features/notifications.md` |
 
 ### Keep these flows short
 
