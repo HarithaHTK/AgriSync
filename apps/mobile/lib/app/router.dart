@@ -10,6 +10,9 @@ import 'package:agrisync/features/assistant/presentation/assistant_screen.dart';
 import 'package:agrisync/features/assistant/presentation/brief_screen.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
+import 'package:agrisync/features/demands/presentation/demand_screen.dart';
+import 'package:agrisync/features/demands/presentation/demands_screen.dart';
+import 'package:agrisync/features/demands/presentation/new_demand_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
 import 'package:agrisync/features/market/presentation/market_offer_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
@@ -28,6 +31,7 @@ import 'package:agrisync/features/produce_plans/presentation/crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_status_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/produce_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/sell_crop_screen.dart';
+import 'package:agrisync/features/profile/presentation/edit_profile_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:agrisync/features/requests/presentation/received_detail_screen.dart';
@@ -160,15 +164,21 @@ GoRoute _route(
     Destination.home => const HomeScreen(),
     Destination.orders => const OrdersScreen(),
     Destination.stocks => const StocksScreen(),
+    Destination.demands => const DemandsScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
   },
   routes: [
-    if (destination == Destination.profile)
+    if (destination == Destination.profile) ...[
+      GoRoute(
+        path: 'edit',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
       GoRoute(
         path: 'password',
         builder: (context, state) => const PasswordScreen(),
       ),
+    ],
     if (destination == Destination.produce) ...[
       // Before ':id', which would otherwise take "new" for a crop.
       GoRoute(
@@ -194,6 +204,19 @@ GoRoute _route(
                 SellCropScreen(id: state.pathParameters['id']!),
           ),
         ],
+      ),
+    ],
+    if (destination == Destination.demands) ...[
+      // Before ':id', which would otherwise take "new" for a demand.
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: root,
+        builder: (context, state) => const NewDemandScreen(),
+      ),
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            DemandScreen(id: state.pathParameters['id']!),
       ),
     ],
     if (destination == Destination.orders)

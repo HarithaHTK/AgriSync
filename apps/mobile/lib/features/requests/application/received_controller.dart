@@ -2,6 +2,7 @@ import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
+import 'package:agrisync/features/demands/application/demands_controller.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
 import 'package:agrisync/features/produce_plans/application/produce_plans_controller.dart';
@@ -138,6 +139,9 @@ class DecideController extends Notifier<SendState> {
     container
       ..invalidate(myOffersProvider)
       ..invalidate(producePlansProvider)
+      ..invalidate(demandsProvider)
+      ..invalidate(demandSuppliesProvider)
+      ..invalidate(myPostsProvider)
       // Accepting a request on your offer makes an order.
       ..invalidate(ordersProvider);
     List<RequestEntry>? requests;

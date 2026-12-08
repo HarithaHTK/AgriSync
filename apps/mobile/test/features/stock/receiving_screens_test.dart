@@ -151,13 +151,6 @@ void main() {
       await tap(tester, find.text('Try again'));
       expect(find.text('Carrots'), findsOneWidget);
     });
-
-    testWidgets('a buyer has no incoming tab', (tester) async {
-      await openStocks(tester, role: Role.buyer);
-      expect(find.text('Incoming'), findsNothing);
-      expect(find.text('Tomatoes'), findsOneWidget);
-      verifyNever(stock.incoming);
-    });
   });
 
   testWidgets("a supplier's crop opens the crop, where it is harvested", (

@@ -2,6 +2,7 @@ import 'package:agrisync/app/app.dart';
 import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
+import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
 import 'package:agrisync/features/orders/data/orders_repository.dart';
@@ -110,9 +111,23 @@ void main() {
 
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      for (final row in [...more, 'Sign out']) {
-        expect(find.text(row), findsWidgets, reason: row);
+      for (final row in more) {
+        await tester.scrollUntilVisible(
+          find.text(row).last,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(
+          find.ancestor(
+            of: find.text(row).last,
+            matching: find.byType(ListRow),
+          ),
+          findsOneWidget,
+          reason: row,
+        );
       }
+      expect(find.text('Sign out'), findsNothing);
+      expect(find.text('Widget gallery'), findsNothing);
     });
 
     testWidgets('every tab and row of a $name opens and comes back', (
@@ -133,6 +148,8 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       for (final row in more) {
+        await tester.ensureVisible(find.text(row).last);
+        await tester.pumpAndSettle();
         await tester.tap(find.text(row).last);
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, row), findsOneWidget);
@@ -143,9 +160,23 @@ void main() {
     });
   }
 
+  for (final role in expected.keys) {
+    final name = role.toJson().toLowerCase();
+
+    testWidgets("a $name's initials on Home open the profile", (tester) async {
+      await signedInAs(tester, role);
+      expect(find.text('JF'), findsOneWidget);
+      await tester.tap(find.byTooltip('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Profile'), findsOneWidget);
+      expect(find.text('JF'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+    });
+  }
+
   testWidgets('the sign-out sheet covers the tabs', (tester) async {
     await signedInAs(tester, Role.supplier);
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
@@ -154,9 +185,8 @@ void main() {
     // further.
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
-    expect(find.text('Home').hitTestable(), findsNothing);
+    expect(find.text('Sign out?'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Profile'), findsOneWidget);
   });
 
   testWidgets('an admin is sent to the web portal', (tester) async {

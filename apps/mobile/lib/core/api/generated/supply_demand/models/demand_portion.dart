@@ -11,6 +11,9 @@ class DemandPortion {
 
     /// Quantity arranged for this portion: every supply except CANCELLED ones.
     required this.committed,
+
+    /// What this portion still has no supplier for: quantity − committed, never below 0.
+    required this.notArranged,
     this.additionalProperties = const {},
   });
 
@@ -20,6 +23,7 @@ class DemandPortion {
     quantity: json["quantity"] as num,
     supplied: json["supplied"] as num,
     committed: json["committed"] as num,
+    notArranged: json["notArranged"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,12 +42,16 @@ class DemandPortion {
   /// Quantity arranged for this portion: every supply except CANCELLED ones.
   final num committed;
 
+  /// What this portion still has no supplier for: quantity − committed, never below 0.
+  final num notArranged;
+
   static const _knownKeys = <String>{
     "id",
     "dueDate",
     "quantity",
     "supplied",
     "committed",
+    "notArranged",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -56,5 +64,6 @@ class DemandPortion {
     "quantity": this.quantity,
     "supplied": this.supplied,
     "committed": this.committed,
+    "notArranged": this.notArranged,
   };
 }

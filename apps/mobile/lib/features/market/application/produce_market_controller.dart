@@ -3,10 +3,15 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
+import 'package:agrisync/core/format/business_day.dart';
+import 'package:agrisync/features/demands/application/demands_controller.dart';
+import 'package:agrisync/features/demands/data/demands_repository.dart';
+import 'package:agrisync/features/market/application/request_target.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
 import 'package:agrisync/features/orders/data/orders_repository.dart';
 import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 
 /// The produce on the market that can still be requested.
 final marketOffersProvider =
@@ -39,31 +44,65 @@ final pendingOfferRequestsProvider = Provider<Map<String, List<OfferRequest>>>((
   return byOffer;
 });
 
-/// Your orders that produce in this unit could go to: those of the same product
-/// first, then by delivery day. Fetched each time the form is opened.
-final ordersToSourceProvider = FutureProvider.autoDispose
-    .family<List<SellerOrder>, ({String product, String unit})>((
+/// What produce in this unit could go to: your demands if you buy, your orders
+/// and your own stock if you sell. Those for the same product come first, then
+/// by day. Fetched each time the form is opened.
+final requestTargetsProvider = FutureProvider.autoDispose
+    .family<List<RequestTarget>, ({String product, String unit})>((
       ref,
       offer,
     ) async {
+      final role = ref.watch(
+        sessionProvider.select((session) => session.value?.role),
+      );
       ref.watch(sessionProvider.select((session) => session.value?.id));
-      final orders = await ref.watch(ordersRepositoryProvider).list();
+
       final product = offer.product.toLowerCase();
-      int other(SellerOrder order) =>
-          order.product.toLowerCase() == product ? 0 : 1;
-      return orders
-          .where(
-            (order) =>
-                isOpenOrder(order) &&
-                !isUnwanted(order) &&
-                order.unassigned > 0 &&
-                order.unit == offer.unit,
-          )
-          .toList()
-        ..sort((a, b) {
-          final byProduct = other(a).compareTo(other(b));
-          return byProduct != 0 ? byProduct : a.date.compareTo(b.date);
-        });
+      int other(RequestTarget target) =>
+          target.product?.toLowerCase() == product ? 0 : 1;
+      List<RequestTarget> sorted(Iterable<RequestTarget> targets) =>
+          targets.toList()..sort((a, b) {
+            final byProduct = other(a).compareTo(other(b));
+            return byProduct != 0 ? byProduct : a.day!.compareTo(b.day!);
+          });
+
+      if (role == Role.buyer) {
+        final demands = await ref.watch(demandsRepositoryProvider).list();
+        final today = DateUtils.dateOnly(DateTime.now());
+        return sorted(
+          demands
+              .where(
+                (demand) =>
+                    demand.unit == offer.unit &&
+                    !parseDay(demand.periodEnd).isBefore(today),
+              )
+              .expand(
+                (demand) => demand.portions.isEmpty
+                    ? [DemandTarget(demand)]
+                    : [
+                        for (final portion in demand.portions)
+                          DemandTarget(demand, portion),
+                      ],
+              )
+              .where((target) => target.needed > 0),
+        );
+      }
+
+      final orders = await ref.watch(ordersRepositoryProvider).list();
+      return [
+        ...sorted(
+          orders
+              .where(
+                (order) =>
+                    isOpenOrder(order) &&
+                    !isUnwanted(order) &&
+                    order.unassigned > 0 &&
+                    order.unit == offer.unit,
+              )
+              .map(OrderTarget.new),
+        ),
+        const StockTarget(),
+      ];
     });
 
 final requestProduceControllerProvider =
@@ -89,12 +128,13 @@ class RequestProduceController extends Notifier<SendState> {
       if (ref.mounted) state = SendState(failure: failure);
       return false;
     } finally {
-      // After a failure too: the offer or the order may have changed, or a
-      // timed out send may have arrived.
+      // After a failure too: the offer, order or demand may have changed, or
+      // a timed out send may have arrived.
       container
         ..invalidate(marketOffersProvider)
         ..invalidate(myOfferRequestsProvider)
-        ..invalidate(ordersToSourceProvider);
+        ..invalidate(requestTargetsProvider)
+        ..invalidate(demandsProvider);
     }
   }
 }

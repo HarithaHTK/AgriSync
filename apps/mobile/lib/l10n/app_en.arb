@@ -2418,10 +2418,6 @@
   "@requestProduce": {
     "description": "Button and title: ask for some of an offer."
   },
-  "buyersRequestOnWeb": "To request this for one of your demands, use the web portal.",
-  "@buyersRequestOnWeb": {
-    "description": "Why a buyer has no button."
-  },
   "requestForQuestion": "What's it for?",
   "@requestForQuestion": {
     "description": "Above the choice of an order or own stock."
@@ -2709,5 +2705,241 @@
   "incomingGone": "This delivery isn't waiting to be received.",
   "@incomingGone": {
     "description": "The delivery is not in the list."
+  },
+  "newDemand": "New demand",
+  "@newDemand": {
+    "description": "Button and title for adding a demand."
+  },
+  "demandsEmpty": "No demands yet. Add what you need, and let others offer to supply it.",
+  "@demandsEmpty": {
+    "description": "Demands is empty."
+  },
+  "demandNeed": "{quantity}, {when}",
+  "@demandNeed": {
+    "description": "How much is needed and when.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "demandNotSupplied": "Not supplied",
+  "@demandNotSupplied": {
+    "description": "Demand status."
+  },
+  "demandPartly": "Partly supplied",
+  "@demandPartly": {
+    "description": "Demand status."
+  },
+  "demandFulfilled": "Fulfilled",
+  "@demandFulfilled": {
+    "description": "Demand status."
+  },
+  "demandOver": "Over-supplied",
+  "@demandOver": {
+    "description": "Demand status."
+  },
+  "supplyPending": "Pending",
+  "@supplyPending": {
+    "description": "Supply status."
+  },
+  "supplyAgreed": "Agreed",
+  "@supplyAgreed": {
+    "description": "Supply status."
+  },
+  "supplySupplied": "Supplied",
+  "@supplySupplied": {
+    "description": "Supply status."
+  },
+  "suppliedSoFarLabel": "Delivered so far",
+  "@suppliedSoFarLabel": {
+    "description": "Quantity marked supplied."
+  },
+  "whoIsSupplying": "Who is supplying",
+  "@whoIsSupplying": {
+    "description": "Heading for a demand's supplies."
+  },
+  "suppliesFailed": "Couldn't load who is supplying.",
+  "@suppliesFailed": {
+    "description": "Supplies failed to load."
+  },
+  "marketTitle": "Market",
+  "@marketTitle": {
+    "description": "Heading for a demand's market state."
+  },
+  "demandNotOnMarket": "Only you can see this. Add it to the market so others can offer to supply it.",
+  "@demandNotOnMarket": {
+    "description": "Demand not published."
+  },
+  "demandClosedOnMarket": "No longer on the market: all of it is arranged.",
+  "@demandClosedOnMarket": {
+    "description": "Demand post closed."
+  },
+  "demandMarketFact": "Others will see that you need {product}, and how much is still to arrange.",
+  "@demandMarketFact": {
+    "description": "Fact in the publish sheet.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToMarket": "Added to the market",
+  "@addedToMarket": {
+    "description": "Shown after publishing."
+  },
+  "periodQuestion": "When do you need it?",
+  "@periodQuestion": {
+    "description": "Label above the period choices."
+  },
+  "periodDay": "On one day",
+  "@periodDay": {
+    "description": "Daily demand."
+  },
+  "periodWeek": "Over a week",
+  "@periodWeek": {
+    "description": "Weekly demand."
+  },
+  "periodMonth": "Over a month",
+  "@periodMonth": {
+    "description": "Monthly demand."
+  },
+  "dayNeededLabel": "Day",
+  "@dayNeededLabel": {
+    "description": "Date field for a daily demand."
+  },
+  "weekStartLabel": "First day of the week",
+  "@weekStartLabel": {
+    "description": "Date field for a weekly demand."
+  },
+  "monthLabel": "Any day in the month",
+  "@monthLabel": {
+    "description": "Date field for a monthly demand."
+  },
+  "quantityNeededLabel": "How much you need",
+  "@quantityNeededLabel": {
+    "description": "Quantity field."
+  },
+  "chooseProductHint": "Choose a product",
+  "@chooseProductHint": {
+    "description": "Product list with nothing chosen."
+  },
+  "chooseProduct": "Choose a product.",
+  "@chooseProduct": {
+    "description": "No product chosen."
+  },
+  "enterNeeded": "Enter how much you need.",
+  "@enterNeeded": {
+    "description": "No quantity."
+  },
+  "noProducts": "You have no products yet. Add them on the web portal, then come back.",
+  "@noProducts": {
+    "description": "A buyer without products."
+  },
+  "saveDemand": "Add demand",
+  "@saveDemand": {
+    "description": "Button that saves a demand."
+  },
+  "demandAdded": "Demand added",
+  "@demandAdded": {
+    "description": "Shown after saving."
+  },
+  "demandGone": "This demand isn't there any more.",
+  "@demandGone": {
+    "description": "Demand not found."
+  },
+  "backToDemands": "Back to Demands",
+  "@backToDemands": {
+    "description": "Button when a demand was not found."
+  },
+  "whichDemandQuestion": "Which demand is it for?",
+  "@whichDemandQuestion": {
+    "description": "Above a buyer's choice of demand."
+  },
+  "demandStillNeeds": "{quantity} still needed, {when}",
+  "@demandStillNeeds": {
+    "description": "What a demand or portion lacks, and when it is wanted.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseDemand": "Choose which demand this is for.",
+  "@chooseDemand": {
+    "description": "No demand was chosen."
+  },
+  "noDemandForOffer": "You have no demand in {unit} that still needs supply.",
+  "@noDemandForOffer": {
+    "description": "A buyer has nothing the produce could go to.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsDemand": "{name} reviews your request. If accepted, it is added to your demand's supplies at this price.",
+  "@sellerReviewsDemand": {
+    "description": "Under the form, for a buyer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveriesEmpty": "Nothing on its way. Supplies for your demands show here.",
+  "@deliveriesEmpty": {
+    "description": "A buyer's incoming tab is empty."
+  },
+  "expectedOn": "Expected {day}",
+  "@expectedOn": {
+    "description": "The day a supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedOnLabel": "Day it arrived",
+  "@arrivedOnLabel": {
+    "description": "Label of the arrival date."
+  },
+  "buyerReceiveFact": "It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.",
+  "@buyerReceiveFact": {
+    "description": "What receiving does, for a buyer."
+  },
+  "receivedCheckStocks": "Received. Check it in My stocks.",
+  "@receivedCheckStocks": {
+    "description": "Received, but the new lot couldn't be loaded."
+  },
+  "moreRequests": "Requests",
+  "@moreRequests": {
+    "description": "Group of rows under More."
+  },
+  "moreSelling": "Selling and stock",
+  "@moreSelling": {
+    "description": "Group of rows under More."
+  },
+  "moreSettings": "Settings",
+  "@moreSettings": {
+    "description": "Group of rows under More."
+  },
+  "profileAccountSection": "Account",
+  "@profileAccountSection": {
+    "description": "Heading on the profile."
+  },
+  "profileSecuritySection": "Security",
+  "@profileSecuritySection": {
+    "description": "Heading on the profile."
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "Opens the form for name and email."
   }
 }
