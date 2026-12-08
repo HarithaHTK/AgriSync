@@ -10,6 +10,7 @@ import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/stock/data/stock_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -169,7 +170,9 @@ void main() {
       when(() => stock.lots(used: true)).thenAnswer((_) async => [used]);
       await openStocks(tester);
       await tester.enterText(find.byType(TextField), ' LOT-OLD ');
-      await tap(tester, find.byTooltip('Find lot'));
+      // Not `tap`, whose scrolling would also swipe to the next tab.
+      await tester.tap(find.byTooltip('Find lot'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Nothing is left in this lot.'), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing);
@@ -181,9 +184,24 @@ void main() {
           .thenThrow(const AppFailure(FailureKind.notFound));
       await openStocks(tester);
       await tester.enterText(find.byType(TextField), 'NOPE');
-      await tap(tester, find.byTooltip('Find lot'));
+      // Not `tap`, whose scrolling would also swipe to the next tab.
+      await tester.tap(find.byTooltip('Find lot'));
+      await tester.pumpAndSettle();
       expect(find.text('No stock lot with that code.'), findsOneWidget);
     });
+  });
+
+  testWidgets('a lot with nothing free is checked at its full amount', (
+    tester,
+  ) async {
+    only(testLot(state: 'AWAITING_INSPECTION', remaining: 0));
+    await openLot(tester);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).last))
+          .push('/stocks/lot-1/inspect'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('100 kg in LOT-2030-0001'), findsOneWidget);
   });
 
   group('lot', () {

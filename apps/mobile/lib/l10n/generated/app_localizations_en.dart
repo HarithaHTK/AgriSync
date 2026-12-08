@@ -1363,9 +1363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderValueLabel => 'Order value';
 
   @override
-  String get assignedLabel => 'Sourced';
-
-  @override
   String get toSourceLabel => 'Still to source';
 
   @override
@@ -1654,4 +1651,228 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get writeAgain => 'Write again';
+
+  @override
+  String get marketNeedsTab => 'Needs';
+
+  @override
+  String get marketProduceTab => 'Produce';
+
+  @override
+  String get produceMarketEmpty =>
+      'No produce is on sale right now. New offers appear here.';
+
+  @override
+  String produceMarketNoMatch({required String query}) {
+    return 'No produce matching \"$query\" is on sale right now.';
+  }
+
+  @override
+  String availableAt({required String quantity, required String price}) {
+    return '$quantity available at $price';
+  }
+
+  @override
+  String sellerAvailableNow({required String name}) {
+    return '$name, available now';
+  }
+
+  @override
+  String sellerFromDay({required String name, required String day}) {
+    return '$name, from $day';
+  }
+
+  @override
+  String sellerHarvestFrom({required String name, required String day}) {
+    return '$name, harvest from $day';
+  }
+
+  @override
+  String notHarvestedYet({required String day}) {
+    return 'Not harvested yet, due from $day';
+  }
+
+  @override
+  String get requestProduce => 'Request produce';
+
+  @override
+  String get buyersRequestOnWeb =>
+      'To request this for one of your demands, use the web portal.';
+
+  @override
+  String get requestForQuestion => 'What\'s it for?';
+
+  @override
+  String get myOwnStock => 'My own stock';
+
+  @override
+  String orderFor({required String product, required String name}) {
+    return '$product for $name';
+  }
+
+  @override
+  String orderStillOpen({required String quantity, required String day}) {
+    return '$quantity still to arrange, deliver $day';
+  }
+
+  @override
+  String sellerHas({
+    required String name,
+    required String quantity,
+    required String price,
+  }) {
+    return '$name has $quantity at $price';
+  }
+
+  @override
+  String get enterRequestQuantity => 'Enter how much you want.';
+
+  @override
+  String get outsideOfferDays =>
+      'That\'s outside the days it\'s offered. You can still send it.';
+
+  @override
+  String sellerReviewsStock({required String name}) {
+    return '$name reviews your request. If accepted, you buy it for your own stock at this price.';
+  }
+
+  @override
+  String sellerReviewsOrder({required String name}) {
+    return '$name reviews your request. If accepted, they join your order as a supplier at this price.';
+  }
+
+  @override
+  String sourcedOf({required String sourced, required String total}) {
+    return '$sourced of $total sourced';
+  }
+
+  @override
+  String get getTheRest => 'Get the rest';
+
+  @override
+  String get addSupplier => 'Add supplier';
+
+  @override
+  String get askTheMarket => 'Ask the market';
+
+  @override
+  String askMarketFact({required String quantity, required String product}) {
+    return 'Others can see that you need $quantity of $product, and offer to supply it.';
+  }
+
+  @override
+  String onMarketFor({required String audience}) {
+    return 'On the market, seen by: $audience';
+  }
+
+  @override
+  String get supplierNameLabel => 'Supplier\'s name';
+
+  @override
+  String get pickupDayLabel => 'Pickup day';
+
+  @override
+  String get youPayLabel => 'You pay';
+
+  @override
+  String get enterSupplierName => 'Enter the supplier\'s name.';
+
+  @override
+  String get enterPieceQuantity => 'Enter how much they supply.';
+
+  @override
+  String get supplierAdded => 'Supplier added';
+
+  @override
+  String youPayPrice({required String price}) {
+    return 'You pay $price';
+  }
+
+  @override
+  String get stocksInStockTab => 'In stock';
+
+  @override
+  String get stocksIncomingTab => 'Incoming';
+
+  @override
+  String get incomingEmpty =>
+      'Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.';
+
+  @override
+  String dueForOrder({required String day, required String name}) {
+    return '$day, order for $name';
+  }
+
+  @override
+  String dueForStock({required String day}) {
+    return '$day, for your stock';
+  }
+
+  @override
+  String dueOwnCrop({required String day}) {
+    return '$day, your own crop';
+  }
+
+  @override
+  String cropExpected({required String quantity}) {
+    return '$quantity expected';
+  }
+
+  @override
+  String get receiveSupply => 'Receive';
+
+  @override
+  String get receiveIntoStock => 'Into my stock';
+
+  @override
+  String get receiveDirect => 'Straight to the buyer';
+
+  @override
+  String get receiveStockFact => 'It gets a lot code. Check its quality next.';
+
+  @override
+  String get receiveOrderStockFact =>
+      'It gets a lot code, and what the order needs is set aside from it. Check its quality next.';
+
+  @override
+  String receiveDirectFact({required String name}) {
+    return 'It goes to $name with the order and doesn\'t enter your stock.';
+  }
+
+  @override
+  String get arrivedLabel => 'How much arrived';
+
+  @override
+  String get enterArrived => 'Enter how much arrived.';
+
+  @override
+  String get pricePaidLabel => 'Price you pay';
+
+  @override
+  String get enterPricePaid => 'Enter the price you pay.';
+
+  @override
+  String receivedAsLot({required String code}) {
+    return 'Received as $code.';
+  }
+
+  @override
+  String receivedForOrder({
+    required String code,
+    required String quantity,
+    required String name,
+  }) {
+    return 'Received as $code. $quantity set aside for $name.';
+  }
+
+  @override
+  String get receivedDirectDone => 'Received. Deliver it with the order.';
+
+  @override
+  String receiveFrom({required String name}) {
+    return 'Receive from $name';
+  }
+
+  @override
+  String get incomingGone => 'This delivery isn\'t waiting to be received.';
 }

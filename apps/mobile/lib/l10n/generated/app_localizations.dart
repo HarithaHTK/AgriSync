@@ -2408,12 +2408,6 @@ abstract class AppLocalizations {
   /// **'Order value'**
   String get orderValueLabel;
 
-  /// How much of an order is covered
-  ///
-  /// In en, this message translates to:
-  /// **'Sourced'**
-  String get assignedLabel;
-
   /// How much of an order is not covered
   ///
   /// In en, this message translates to:
@@ -2909,6 +2903,344 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write again'**
   String get writeAgain;
+
+  /// Market tab: what others need supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get marketNeedsTab;
+
+  /// Market tab: what others have for sale.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce'**
+  String get marketProduceTab;
+
+  /// Empty produce market.
+  ///
+  /// In en, this message translates to:
+  /// **'No produce is on sale right now. New offers appear here.'**
+  String get produceMarketEmpty;
+
+  /// Search found no produce.
+  ///
+  /// In en, this message translates to:
+  /// **'No produce matching \"{query}\" is on sale right now.'**
+  String produceMarketNoMatch({required String query});
+
+  /// How much of an offer is left, and its price.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} available at {price}'**
+  String availableAt({required String quantity, required String price});
+
+  /// Who sells it; it can be had today.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, available now'**
+  String sellerAvailableNow({required String name});
+
+  /// Who sells it, and the first day it can be had.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, from {day}'**
+  String sellerFromDay({required String name, required String day});
+
+  /// Who sells a crop that is not harvested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, harvest from {day}'**
+  String sellerHarvestFrom({required String name, required String day});
+
+  /// Value for a crop sold before harvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Not harvested yet, due from {day}'**
+  String notHarvestedYet({required String day});
+
+  /// Button and title: ask for some of an offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request produce'**
+  String get requestProduce;
+
+  /// Why a buyer has no button.
+  ///
+  /// In en, this message translates to:
+  /// **'To request this for one of your demands, use the web portal.'**
+  String get buyersRequestOnWeb;
+
+  /// Above the choice of an order or own stock.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s it for?'**
+  String get requestForQuestion;
+
+  /// Choice: buy into your stock, not for an order.
+  ///
+  /// In en, this message translates to:
+  /// **'My own stock'**
+  String get myOwnStock;
+
+  /// An order that the produce could go to.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} for {name}'**
+  String orderFor({required String product, required String name});
+
+  /// What that order lacks, and when it is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still to arrange, deliver {day}'**
+  String orderStillOpen({required String quantity, required String day});
+
+  /// Above the request form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has {quantity} at {price}'**
+  String sellerHas({
+    required String name,
+    required String quantity,
+    required String price,
+  });
+
+  /// Quantity was left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you want.'**
+  String get enterRequestQuantity;
+
+  /// Under the delivery day.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s outside the days it\'s offered. You can still send it.'**
+  String get outsideOfferDays;
+
+  /// Under the form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, you buy it for your own stock at this price.'**
+  String sellerReviewsStock({required String name});
+
+  /// Under the form.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, they join your order as a supplier at this price.'**
+  String sellerReviewsOrder({required String name});
+
+  /// Progress of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'{sourced} of {total} sourced'**
+  String sourcedOf({required String sourced, required String total});
+
+  /// Heading above the ways to source what an order lacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the rest'**
+  String get getTheRest;
+
+  /// Button and title: record a supplier for part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Add supplier'**
+  String get addSupplier;
+
+  /// Button: let others offer to supply the rest of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the market'**
+  String get askTheMarket;
+
+  /// Before an order goes on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can see that you need {quantity} of {product}, and offer to supply it.'**
+  String askMarketFact({required String quantity, required String product});
+
+  /// The order is on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'On the market, seen by: {audience}'**
+  String onMarketFor({required String audience});
+
+  /// Label of a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier\'s name'**
+  String get supplierNameLabel;
+
+  /// The day you collect from the supplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup day'**
+  String get pickupDayLabel;
+
+  /// Label of the price paid to a supplier.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay'**
+  String get youPayLabel;
+
+  /// The name is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the supplier\'s name.'**
+  String get enterSupplierName;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much they supply.'**
+  String get enterPieceQuantity;
+
+  /// Shown after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier added'**
+  String get supplierAdded;
+
+  /// What a supplier is paid for their part.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {price}'**
+  String youPayPrice({required String price});
+
+  /// Tab of My stocks.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get stocksInStockTab;
+
+  /// Tab of My stocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get stocksIncomingTab;
+
+  /// No incoming supply.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.'**
+  String get incomingEmpty;
+
+  /// When incoming supply is due and what for.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, order for {name}'**
+  String dueForOrder({required String day, required String name});
+
+  /// When incoming supply is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, for your stock'**
+  String dueForStock({required String day});
+
+  /// When your crop is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, your own crop'**
+  String dueOwnCrop({required String day});
+
+  /// A crop not harvested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} expected'**
+  String cropExpected({required String quantity});
+
+  /// Title and button for taking in a delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get receiveSupply;
+
+  /// Choice when receiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Into my stock'**
+  String get receiveIntoStock;
+
+  /// Choice when receiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight to the buyer'**
+  String get receiveDirect;
+
+  /// What receiving into stock does.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets a lot code. Check its quality next.'**
+  String get receiveStockFact;
+
+  /// What receiving into stock does for an order.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets a lot code, and what the order needs is set aside from it. Check its quality next.'**
+  String get receiveOrderStockFact;
+
+  /// What sending straight to the buyer does.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to {name} with the order and doesn\'t enter your stock.'**
+  String receiveDirectFact({required String name});
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'How much arrived'**
+  String get arrivedLabel;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much arrived.'**
+  String get enterArrived;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Price you pay'**
+  String get pricePaidLabel;
+
+  /// The price is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the price you pay.'**
+  String get enterPricePaid;
+
+  /// Shown after receiving into stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Received as {code}.'**
+  String receivedAsLot({required String code});
+
+  /// Shown after receiving an order's supply into stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Received as {code}. {quantity} set aside for {name}.'**
+  String receivedForOrder({
+    required String code,
+    required String quantity,
+    required String name,
+  });
+
+  /// Shown after receiving straight to the buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'Received. Deliver it with the order.'**
+  String get receivedDirectDone;
+
+  /// Button on a supplier's part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive from {name}'**
+  String receiveFrom({required String name});
+
+  /// The delivery is not in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'This delivery isn\'t waiting to be received.'**
+  String get incomingGone;
 }
 
 class _AppLocalizationsDelegate

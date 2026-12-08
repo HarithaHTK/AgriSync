@@ -18,4 +18,12 @@ class MarketRepository {
 
   Future<void> send(SendSupplyRequestRequest request) =>
       apiCall(() => _api.supplyRequests.postSupplyRequests(body: request));
+
+  /// What others have for sale, as the server orders it.
+  Future<List<ProduceOffer>> openOffers() => apiCall(
+    () => _api.produceOffers.getOffers(status: MarketOfferStatus.open),
+  );
+
+  Future<void> requestProduce(SendOfferRequestRequest request) =>
+      apiCall(() => _api.produceOffers.postOfferRequests(body: request));
 }

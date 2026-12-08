@@ -7,6 +7,7 @@ import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/orders/data/orders_repository.dart';
 import 'package:agrisync/features/produce_plans/application/produce_plans_controller.dart';
 import 'package:agrisync/features/requests/application/received_controller.dart';
+import 'package:agrisync/features/stock/application/incoming_controller.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +45,7 @@ final orderControllerProvider =
       OrderController.new,
     );
 
-/// Changing an order's status and assigning stock to it.
+/// Changing an order's status, and finding what fills it.
 class OrderController extends Notifier<SendState> {
   @override
   SendState build() => const SendState();
@@ -54,6 +55,12 @@ class OrderController extends Notifier<SendState> {
 
   Future<bool> assignStock(String id, AssignOrderStockRequest request) =>
       _send((orders) => orders.assignStock(id, request));
+
+  Future<bool> addSupplier(String id, CreateOrderPieceRequest piece) =>
+      _send((orders) => orders.addSupplier(id, piece));
+
+  Future<bool> askMarket(String id, List<MarketRole> visibleTo) =>
+      _send((orders) => orders.askMarket(id, visibleTo));
 
   /// True if it was saved.
   Future<bool> _send(
@@ -74,6 +81,7 @@ class OrderController extends Notifier<SendState> {
     // until the orders are up to date.
     container
       ..invalidate(ordersProvider)
+      ..invalidate(incomingProvider)
       ..invalidate(lotsProvider)
       ..invalidate(usedLotsProvider)
       ..invalidate(myOffersProvider)

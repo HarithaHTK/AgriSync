@@ -19,6 +19,13 @@ class StockRepository {
     ),
   );
 
+  /// What a seller or supplier is still waiting for, soonest first.
+  Future<List<SellerIncoming>> incoming() =>
+      apiCall(_api.stock.getStockSellerIncoming);
+
+  Future<ReceiveStockResult> receive(ReceiveStockRequest request) =>
+      apiCall(() => _api.stock.postStockSellerReceive(body: request));
+
   Future<StockLot> findByCode(String code) =>
       apiCall(() => _api.stock.getStockLotsByCodeByCode(code: code));
 
