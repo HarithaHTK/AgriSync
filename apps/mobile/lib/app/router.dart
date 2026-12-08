@@ -6,6 +6,7 @@ import 'package:agrisync/app/splash_screen.dart';
 import 'package:agrisync/app/start_screen.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
+import 'package:agrisync/features/assistant/presentation/assistant_screen.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
@@ -108,6 +109,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             for (final tab in menu.tabs)
               StatefulShellBranch(routes: [_route(tab, menu, root)]),
           ],
+        ),
+        // Opened from Home, over the tabs.
+        GoRoute(
+          path: '/assistant',
+          builder: (context, state) => const AssistantScreen(),
         ),
         // Opened from More, over the tabs.
         for (final item in menu.more) _route(item, menu, root),

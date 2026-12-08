@@ -2241,5 +2241,53 @@
         "type": "String"
       }
     }
+  },
+  "askAssistant": "Ask",
+  "@askAssistant": {
+    "description": "Button on Home that opens the assistant"
+  },
+  "assistantTitle": "Assistant",
+  "@assistantTitle": {
+    "description": "Screen title"
+  },
+  "assistantIntro": "Ask about your orders, stock, crops, the market or the weather. The assistant reads your data but can't change anything.",
+  "@assistantIntro": {
+    "description": "Assistant before the first question"
+  },
+  "askWhatFirst": "What should I do first today?",
+  "@askWhatFirst": {
+    "description": "Suggested question"
+  },
+  "askStockToUse": "Which stock should I use soon?",
+  "@askStockToUse": {
+    "description": "Suggested question"
+  },
+  "askMarketNeeds": "What does the market need?",
+  "@askMarketNeeds": {
+    "description": "Suggested question"
+  },
+  "askQuestionHint": "Ask a question",
+  "@askQuestionHint": {
+    "description": "Hint in the text field"
+  },
+  "sendQuestion": "Send question",
+  "@sendQuestion": {
+    "description": "Tooltip of the send button"
+  },
+  "clearChat": "Clear",
+  "@clearChat": {
+    "description": "Button that removes the conversation"
+  },
+  "assistantThinking": "Thinking",
+  "@assistantThinking": {
+    "description": "Shown before the first words of an answer"
+  },
+  "assistantReading": "Reading your data",
+  "@assistantReading": {
+    "description": "Shown while the assistant looks something up"
+  },
+  "assistantCanBeWrong": "Answers can be wrong. Check important numbers.",
+  "@assistantCanBeWrong": {
+    "description": "Under the question field"
   }
 }
