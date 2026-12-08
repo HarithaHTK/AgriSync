@@ -27,7 +27,14 @@ class _ReceivedScreenState extends ConsumerState<ReceivedScreen> {
   void initState() {
     super.initState();
     // Others send requests, so ask again each time the screen is opened.
-    invalidateReceived(ref.invalidate);
+    // After this frame: Home may be listening, and can't be rebuilt while
+    // this screen is being built.
+    unawaited(
+      Future.microtask(() {
+        if (!mounted) return;
+        invalidateReceived(ref.invalidate);
+      }),
+    );
   }
 
   Future<Object?> _refresh() {

@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
-import 'package:agrisync/features/orders/presentation/widgets/order_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +28,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   void initState() {
     super.initState();
     // Orders are made by other people accepting, so look again on opening.
-    ref.invalidate(ordersProvider);
+    // After this frame: Home may be listening, and can't be rebuilt while
+    // this screen is being built.
+    unawaited(
+      Future.microtask(() {
+        if (!mounted) return;
+        ref.invalidate(ordersProvider);
+      }),
+    );
   }
 
   @override

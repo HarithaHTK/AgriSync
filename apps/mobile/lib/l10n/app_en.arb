@@ -2120,5 +2120,45 @@
   "stockAssigned": "Stock assigned",
   "@stockAssigned": {
     "description": "Shown after assigning"
+  },
+  "homeEmpty": "Nothing needs you right now.",
+  "@homeEmpty": {
+    "description": "Home with nothing to do"
+  },
+  "homeAtRisk": "Orders at risk",
+  "@homeAtRisk": {
+    "description": "Heading on Home"
+  },
+  "homeDealsAtRisk": "Purchases at risk",
+  "@homeDealsAtRisk": {
+    "description": "Heading on Home"
+  },
+  "homeToAnswer": "Requests to answer",
+  "@homeToAnswer": {
+    "description": "Heading on Home"
+  },
+  "homeOrdersDue": "Orders to deliver",
+  "@homeOrdersDue": {
+    "description": "Heading on Home"
+  },
+  "homeStock": "Stock to look at",
+  "@homeStock": {
+    "description": "Heading on Home"
+  },
+  "allMyRequests": "All my requests",
+  "@allMyRequests": {
+    "description": "Row opening the whole list"
+  },
+  "allRequestsReceived": "All requests received",
+  "@allRequestsReceived": {
+    "description": "Row opening the whole list"
+  },
+  "allOrders": "All orders",
+  "@allOrders": {
+    "description": "Row opening the whole list"
+  },
+  "allStocks": "All stock",
+  "@allStocks": {
+    "description": "Row opening the whole list"
   }
 }

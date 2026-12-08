@@ -1,7 +1,7 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
-import 'package:agrisync/features/orders/application/orders_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 
 StatusChip orderStatusChip(AppLocalizations l10n, SellerOrderStatus status) {
@@ -14,16 +14,6 @@ StatusChip orderStatusChip(AppLocalizations l10n, SellerOrderStatus status) {
   };
   return StatusChip(label: label, tone: tone);
 }
-
-/// Whether the one who ordered no longer wants it: they cancelled or removed
-/// their side. The server then refuses to deliver or source it.
-bool isUnwanted(SellerOrder order) =>
-    order.buyerPieceStatus?.toJson() == 'CANCELLED' ||
-    // A market order has the buyer's supply, or is part of a seller's order.
-    order.source == SellerOrderSource.market &&
-        order.buyerPieceStatus == null &&
-        (order.buyerSupplyStatus == null ||
-            order.buyerSupplyStatus == SellerOrderBuyerSupplyStatus.cancelled);
 
 /// Why an open order is in trouble, or null.
 ({StatusChip chip, String explanation})? orderRisk(
