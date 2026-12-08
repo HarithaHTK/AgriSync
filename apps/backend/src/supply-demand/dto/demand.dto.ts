@@ -130,6 +130,9 @@ export class DemandPortionDto {
 
   @ApiProperty({ example: 25, description: "Quantity arranged for this portion: every supply except CANCELLED ones." })
   committed: number;
+
+  @ApiProperty({ example: 0, description: "What this portion still has no supplier for: quantity − committed, never below 0." })
+  notArranged: number;
 }
 
 @ApiSchema({
@@ -184,6 +187,9 @@ export class DemandDto {
 
   @ApiProperty({ example: 80, description: "supplied + agreed + pending: everything arranged except CANCELLED supplies." })
   committed: number;
+
+  @ApiProperty({ example: 20, description: "What still has no supplier: quantity − committed, never below 0." })
+  notArranged: number;
 
   @ApiProperty({
     enum: DEMAND_STATUSES,

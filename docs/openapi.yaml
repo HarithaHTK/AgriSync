@@ -7577,12 +7577,17 @@ components:
           type: number
           example: 25
           description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
+        notArranged:
+          type: number
+          example: 0
+          description: 'What this portion still has no supplier for: quantity − committed, never below 0.'
       required:
         - id
         - dueDate
         - quantity
         - supplied
         - committed
+        - notArranged
     DemandStatus:
       type: string
       enum:
@@ -7655,6 +7660,10 @@ components:
           type: number
           example: 80
           description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
+        notArranged:
+          type: number
+          example: 20
+          description: 'What still has no supplier: quantity − committed, never below 0.'
         status:
           description: >-
             From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
@@ -7684,6 +7693,7 @@ components:
         - agreed
         - pending
         - committed
+        - notArranged
         - status
         - createdAt
     DemandPortionRequest:

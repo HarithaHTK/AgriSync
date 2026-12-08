@@ -19,7 +19,7 @@ export function describeMobileApp(role: User["role"]): string {
     (role === "SUPPLIER" ? ", and plan, update, harvest and sell crops" : "") +
     ". Market in the app has two tabs: Needs, what others want supplied, and Produce, what others have for sale. " +
     (role === "BUYER"
-      ? "They can look at produce there, but request it on the web portal. "
+      ? "From Produce they can request some for one of their demands that is still short. "
       : "From Produce they can request some for one of their orders or for their own stock. ") +
     (role === "BUYER"
       ? ""

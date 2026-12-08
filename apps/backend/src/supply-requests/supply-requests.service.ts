@@ -27,8 +27,7 @@ export const fullName = (u: { firstName: string; lastName: string }) => `${u.fir
 /** What the demand (or one portion) still has no supplier for, counting PENDING supplies: quantity − committed. */
 export function notArrangedOf(d: DemandDto, portionId: string | null): number {
   const target = portionId ? d.portions.find((p) => p.id === portionId) : d;
-  if (!target) return 0;
-  return fromMilli(Math.max(0, milli(target.quantity) - milli(target.committed)));
+  return target?.notArranged ?? 0;
 }
 
 function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
