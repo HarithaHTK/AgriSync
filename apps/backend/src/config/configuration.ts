@@ -1,4 +1,4 @@
-import { buildDatabaseUrl } from "./database-url.js";
+import { buildDatabaseUrl, describeDatabaseUrl } from "./database-url.js";
 
 export const configuration = () => ({
   port: Number(process.env.BACKEND_PORT ?? 3001),
@@ -7,9 +7,11 @@ export const configuration = () => ({
   // different address than browsers do (e.g. http://portal:3000 between Docker containers).
   portalHealthUrl:
     process.env.PORTAL_HEALTH_URL ?? process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`,
+  // True when neither is set, so the health page can flag a deployment still probing the local default.
+  portalUrlIsDefault: !process.env.PORTAL_HEALTH_URL && !process.env.PORTAL_URL,
   db: {
-    host: process.env.POSTGRES_HOST ?? "localhost",
-    port: Number(process.env.POSTGRES_PORT ?? 5432),
+    // Taken from the connection URL itself (DATABASE_URL or the POSTGRES_* vars), so it matches what we connect to.
+    address: describeDatabaseUrl(buildDatabaseUrl()),
     url: buildDatabaseUrl(),
   },
   auth: {
