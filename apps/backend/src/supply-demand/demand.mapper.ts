@@ -32,6 +32,9 @@ interface Totals {
 const committedOf = (t: Totals) => t.supplied + t.agreed + t.pending;
 const total0 = (): Totals => ({ supplied: 0, agreed: 0, pending: 0 });
 
+/** What still has no supplier: quantity − committed, never below 0. */
+const notArranged = (quantity: number, committed: number) => fromMilli(Math.max(0, milli(quantity) - committed));
+
 export function toDemandDto(d: DemandRow): DemandDto {
   const quantity = d.quantity.toNumber();
   const total = total0();
@@ -65,12 +68,14 @@ export function toDemandDto(d: DemandRow): DemandDto {
       quantity: p.quantity.toNumber(),
       supplied: fromMilli(byPortion.get(p.id)?.supplied ?? 0),
       committed: fromMilli(committedOf(byPortion.get(p.id) ?? total0())),
+      notArranged: notArranged(p.quantity.toNumber(), committedOf(byPortion.get(p.id) ?? total0())),
     })),
     notes: d.notes,
     supplied: fromMilli(total.supplied),
     agreed: fromMilli(total.agreed),
     pending: fromMilli(total.pending),
     committed: fromMilli(committedOf(total)),
+    notArranged: notArranged(quantity, committedOf(total)),
     status: statusOf(quantity, fromMilli(total.supplied)),
     createdAt: d.createdAt.toISOString(),
   };

@@ -13,6 +13,7 @@ Demand testDemand({
   String status = 'PENDING',
   num committed = 40,
   num supplied = 0,
+  String unit = 'kg',
   List<Map<String, Object?>> portions = const [],
 }) => Demand.fromJson({
   'id': id,
@@ -23,7 +24,7 @@ Demand testDemand({
   'periodStart': start,
   'periodEnd': end,
   'quantity': 100,
-  'unit': 'kg',
+  'unit': unit,
   'fulfillment': portions.isEmpty ? 'AT_ONCE' : 'PORTIONS',
   'portions': portions,
   'notes': null,
@@ -31,9 +32,20 @@ Demand testDemand({
   'agreed': committed - supplied,
   'pending': 0,
   'committed': committed,
+  'notArranged': committed < 100 ? 100 - committed : 0,
   'status': status,
   'createdAt': '2030-03-01T04:00:00.000Z',
 });
+
+Map<String, Object?> testPortion(String id, String due, {num committed = 0}) =>
+    {
+      'id': id,
+      'dueDate': due,
+      'quantity': 50,
+      'supplied': 0,
+      'committed': committed,
+      'notArranged': 50 - committed,
+    };
 
 FeedPost testDemandPost({
   String demandId = 'demand-1',
