@@ -14,6 +14,7 @@ import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/offer_dates.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/offers/presentation/widgets/offer_loader.dart';
@@ -242,28 +243,35 @@ class _Offer extends ConsumerWidget {
             title: l10n.requestsAwaitingYou(count: pending),
             children: [
               // Answered on their own screen.
-              for (final request in offer.requests)
-                if (request.status == OfferRequestStatus.pending)
-                  ListRow(
-                    title:
-                        '${request.requester.firstName} '
-                        '${request.requester.lastName}',
-                    lines: [
-                      l10n.quantityAtPrice(
-                        quantity: quantity(request.quantity),
-                        price: format.unitPrice(
-                          request.unitPrice,
-                          request.unit,
+              RowGroup(
+                inset: false,
+                children: [
+                  for (final request in offer.requests)
+                    if (request.status == OfferRequestStatus.pending)
+                      ListRow(
+                        title:
+                            '${request.requester.firstName} '
+                            '${request.requester.lastName}',
+                        fact: l10n.quantityAtPrice(
+                          quantity: quantity(request.quantity),
+                          price: format.unitPrice(
+                            request.unitPrice,
+                            request.unit,
+                          ),
                         ),
+                        lines: [
+                          l10n.deliveryOn(
+                            day: format.day(parseDay(request.date)),
+                          ),
+                        ],
+                        onTap: () {
+                          // This request may be newer than the list there.
+                          invalidateReceived(ref.invalidate);
+                          unawaited(context.push('/received/${request.id}'));
+                        },
                       ),
-                      l10n.deliveryOn(day: format.day(parseDay(request.date))),
-                    ],
-                    onTap: () {
-                      // This request may be newer than the list there.
-                      invalidateReceived(ref.invalidate);
-                      unawaited(context.push('/received/${request.id}'));
-                    },
-                  ),
+                ],
+              ),
             ],
           ),
       ],

@@ -136,7 +136,7 @@ class _AssignFormState extends ConsumerState<_AssignForm> {
         if (stale)
           Text(l10n.showLotsHint, style: muted)
         else if (preview.isLoading)
-          const LoadingRows(count: 2)
+          const LoadingRows(count: 2, inset: false)
         else if (preview.error case final error?)
           ErrorState(
             message: AppFailure.from(error).messages(l10n).join('\n'),

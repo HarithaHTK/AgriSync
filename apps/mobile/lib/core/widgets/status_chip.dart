@@ -16,7 +16,7 @@ class StatusChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: Corners.control,
+        borderRadius: Corners.chip,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(

@@ -19,6 +19,8 @@ import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
+import 'package:agrisync/core/widgets/search_field.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/core/widgets/working_text.dart';
@@ -56,17 +58,19 @@ class _GalleryHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Widget gallery')),
-      body: ListView.separated(
-        itemCount: _pages.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final (title, line, path) = _pages[index];
-          return ListRow(
-            title: title,
-            lines: [line],
-            onTap: () => context.go('/gallery/$path'),
-          );
-        },
+      body: ListView(
+        children: [
+          RowGroup(
+            children: [
+              for (final (title, line, path) in _pages)
+                ListRow(
+                  title: title,
+                  lines: [line],
+                  onTap: () => context.go('/gallery/$path'),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -119,7 +123,8 @@ class _SampleList extends StatelessWidget {
           final (title, terms, who, status) = row;
           return ListRow(
             title: title,
-            lines: [terms, who],
+            fact: terms,
+            lines: [who],
             status: status,
             onTap: () => context.go('/gallery/detail'),
           );
@@ -135,6 +140,7 @@ class _SampleList extends StatelessWidget {
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
               label: 'Home',
             ),
             NavigationDestination(
@@ -317,6 +323,8 @@ class _Buttons extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.screen),
         children: [
+          const _SampleSearch(),
+          const SizedBox(height: Space.lg),
           AppButton.primary(label: 'Main action', onPressed: () {}),
           const SizedBox(height: Space.md),
           AppButton.primary(label: 'Sending', onPressed: () {}, busy: true),
@@ -342,6 +350,30 @@ class _Buttons extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SampleSearch extends StatefulWidget {
+  const _SampleSearch();
+
+  @override
+  State<_SampleSearch> createState() => _SampleSearchState();
+}
+
+class _SampleSearchState extends State<_SampleSearch> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SearchField(
+    controller: _search,
+    hint: 'Search by product',
+    leading: const Icon(Icons.search),
+  );
 }
 
 class _Brand extends StatelessWidget {

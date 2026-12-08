@@ -40,11 +40,10 @@ class IncomingList extends ConsumerWidget {
     return ListRow(
       title: item.product,
       status: _status(l10n, item),
+      fact: crop
+          ? l10n.cropExpected(quantity: quantity)
+          : l10n.quantityFrom(quantity: quantity, name: item.supplierName),
       lines: [
-        if (crop)
-          l10n.cropExpected(quantity: quantity)
-        else
-          l10n.quantityFrom(quantity: quantity, name: item.supplierName),
         if (crop)
           l10n.dueOwnCrop(day: day)
         else if (item.orderBuyer case final buyer?)

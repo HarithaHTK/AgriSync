@@ -25,7 +25,7 @@ class ProgressLine extends StatelessWidget {
           child: LinearProgressIndicator(
             value: value.clamp(0, 1),
             minHeight: Sizes.progressBar,
-            borderRadius: Corners.control,
+            borderRadius: Corners.chip,
             color: context.colors.primary,
             backgroundColor: context.colors.border,
           ),

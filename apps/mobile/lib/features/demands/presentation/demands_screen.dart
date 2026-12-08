@@ -7,6 +7,7 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/demand_dates.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/main_app_bar.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/features/demands/application/demands_controller.dart';
 import 'package:agrisync/features/demands/presentation/widgets/demand_text.dart';
@@ -23,7 +24,7 @@ class DemandsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navDemands)),
+      appBar: MainAppBar(title: l10n.navDemands),
       body: Column(
         children: [
           Expanded(
@@ -53,11 +54,11 @@ class DemandsScreen extends ConsumerWidget {
     return ListRow(
       title: demand.product,
       status: demandStatusChip(l10n, demand.status),
+      fact: l10n.demandNeed(
+        quantity: quantity(demand.quantity),
+        when: demandWhen(context, demand),
+      ),
       lines: [
-        l10n.demandNeed(
-          quantity: quantity(demand.quantity),
-          when: demandWhen(context, demand),
-        ),
         l10n.arrangedOf(
           arranged: quantity(demand.committed),
           total: quantity(demand.quantity),

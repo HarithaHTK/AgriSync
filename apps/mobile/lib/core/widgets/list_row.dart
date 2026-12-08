@@ -5,12 +5,14 @@ import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One item in a list: a heading, up to two muted lines and a status. The whole
-/// row opens the item, if there is more to see. Put a [Divider] between rows.
+/// One item in a list: a heading, the fact that matters most, up to two muted
+/// lines and a status. The whole row opens the item, if there is more to see.
+/// Put rows in a `RowGroup`.
 class ListRow extends StatelessWidget {
   const ListRow({
     required this.title,
     this.onTap,
+    this.fact,
     this.lines = const [],
     this.status,
     this.working = false,
@@ -19,6 +21,10 @@ class ListRow extends StatelessWidget {
   }) : assert(lines.length <= 2, 'Show the rest on the detail screen.');
 
   final String title;
+
+  /// Usually the quantity.
+  final String? fact;
+
   final List<String> lines;
   final StatusChip? status;
 
@@ -63,6 +69,11 @@ class ListRow extends StatelessWidget {
                         Text(title, style: AppText.heading),
                         ?status,
                       ],
+                    ),
+                  if (fact case final fact?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Text(fact, style: AppText.fact),
                     ),
                   for (final line in lines)
                     Padding(

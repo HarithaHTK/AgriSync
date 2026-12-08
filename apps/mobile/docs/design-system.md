@@ -18,12 +18,12 @@ farmer has to stop and work it out, it is wrong.
 - Blur, glass effects, glows, coloured shadows, background shapes or patterns
 - Stock illustrations or mascots, including on empty and sign-in screens
 - A large coloured header, hero banner or greeting card
-- Cards inside cards, or a card around everything
+- Cards inside cards, or a card around everything. A group of rows is one panel, not a card for each
 - An icon beside every label, or icons in coloured circles
 - Rows of statistics tiles that nobody acts on
 - Colours outside the tokens, or colour used only for decoration
 - All-capitals labels, exclamation marks, or chatty text ("Great job!", "Let's get started")
-- Animation beyond the platform's normal transitions, except the dots while the AI works (see "AI at work")
+- Animation that decorates, loops, or makes someone wait. See "Motion" for what is allowed
 - `ColorScheme.fromSeed`: it tints every surface. Set the scheme from the tokens below.
 
 `test/design_rules_test.dart` finds the breaches that are visible in code: gradients, emojis, blur, shadows, and colours, text
@@ -38,11 +38,12 @@ Greys do most of the work. Green marks the main action and the selected item.
 | `background` | `#FAFAFA` | `#09090B` | Screen |
 | `surface` | `#FFFFFF` | `#18181B` | Cards, sheets, bars, fields |
 | `border` | `#E4E4E7` | `#27272A` | Card edges and dividers |
-| `controlBorder` | `#71717A` | `#A1A1AA` | Edges of text fields and outlined buttons |
+| `controlBorder` | `#8C8C95` | `#71717A` | Edges of text fields and outlined buttons |
 | `text` | `#18181B` | `#FAFAFA` | Main text |
 | `textMuted` | `#71717A` | `#A1A1AA` | Secondary text |
 | `primary` | `#347614` | `#6BBF3B` | Main button, selected tab, links |
 | `onPrimary` | `#FFFFFF` | `#0B1F06` | Text on primary |
+| `primarySoft` | `#E3F1DB` | `#1E3314` | Behind the selected tab's icon, nowhere else |
 
 The primary green is a darker version of the logo's leaf green (about `#429219`). White text on the logo green has a
 contrast of only 3.9:1; on `#347614` it is 5.6:1.
@@ -68,9 +69,11 @@ Use the phone's own font. It is familiar, adds nothing to the download and cover
 
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
+| `largeTitle` | 28 / 34 | 700 | Title of a tab, until its list is scrolled |
 | `title` | 22 / 28 | 600 | Screen title, the key figure on a detail screen |
 | `heading` | 17 / 24 | 600 | Section heading, main line of a list row |
 | `body` | 16 / 24 | 400 | Text, fields |
+| `fact` | 16 / 24 | 500 | The quantity in a list row |
 | `button` | 16 / 24 | 600 | Buttons |
 | `label` | 14 / 20 | 500 | Field labels, chips |
 | `small` | 14 / 20 | 400 | Secondary lines |
@@ -78,7 +81,7 @@ Use the phone's own font. It is familiar, adds nothing to the download and cover
 Nothing is smaller than 14, except bottom navigation labels at 12. Use tabular figures for columns of numbers.
 
 - **Spacing:** 4, 8, 12, 16, 24, 32. Screen edges 16, between sections 24.
-- **Corners:** 8 for buttons, fields and chips; 12 for cards and sheets.
+- **Corners:** 8 for chips; 12 for buttons and fields; 16 for cards, groups of rows and sheets.
 - **Depth:** no shadows. Separate things with space first, then a 1 px border.
 - **Touch targets:** at least 48 × 48, with 8 between them.
 
@@ -98,8 +101,15 @@ Tomatoes                          Awaiting review
 Green Valley Hotel, needed Thu, 3 Dec
 ```
 
-Heading, then one or two muted lines, with a status chip at the top right. The whole row opens the detail screen. Rows sit
-on the surface with dividers between them, not each in its own card.
+Heading, then the `fact` (usually the quantity) in dark text, then one or two muted lines, with a status chip at the top
+right. The whole row opens the detail screen. Rows that belong together share one rounded panel (`RowGroup`), 16 from the
+screen edges, with dividers between them. `AsyncList` does this for you.
+
+**Titles.** Screens that can be a tab use `MainAppBar`: a large title that shrinks when the list is scrolled.
+
+**Search.** `SearchField`: a soft filled box without an outline, so it isn't mistaken for a form field.
+
+**Bottom navigation.** The selected tab has a filled icon on a `primarySoft` pill.
 
 **Detail screens.** Product and quantity at the top with the status chip, then label and value pairs, then related items,
 with the main action fixed at the bottom. If nothing can be done, say why in one sentence.
@@ -123,6 +133,9 @@ Use figures from the API, such as the amount remaining. Leave a line out if the 
 
 **AI at work.** `WorkingText`: what it is doing ("Thinking"), and three small dots that fade in turn. An answer takes many
 seconds, and without movement it looks stuck. They stay still when animations are turned off on the phone.
+
+**Motion.** Short (`Motion.short`, 200 ms, never over 250), once, and only to show what changed. Nothing moves when
+animations are turned off on the phone: check `MediaQuery.disableAnimationsOf`.
 
 **Empty.** One sentence and, if useful, one button: "No orders yet. Orders appear here when a buyer accepts your request."
 

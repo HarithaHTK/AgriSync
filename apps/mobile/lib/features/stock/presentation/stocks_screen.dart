@@ -10,7 +10,9 @@ import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
+import 'package:agrisync/core/widgets/main_app_bar.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/search_field.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
 import 'package:agrisync/features/stock/presentation/widgets/delivery_list.dart';
 import 'package:agrisync/features/stock/presentation/widgets/incoming_list.dart';
@@ -60,15 +62,15 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
     };
     if (incoming == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.navStocks)),
+        appBar: MainAppBar(title: l10n.navStocks),
         body: lots,
       );
     }
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.navStocks),
+        appBar: MainAppBar(
+          title: l10n.navStocks,
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.stocksInStockTab),
@@ -91,24 +93,26 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
           children: [
             // Above the list, so a used up lot can be found with no stock left.
             Padding(
-              padding: const EdgeInsets.all(Space.screen),
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.md,
+                Space.screen,
+                Space.sm,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: Space.sm,
                 children: [
-                  TextField(
+                  SearchField(
                     controller: _code,
+                    hint: l10n.findLotHint,
                     textCapitalization: TextCapitalization.characters,
                     autocorrect: false,
-                    textInputAction: TextInputAction.search,
                     onSubmitted: (_) => unawaited(_find()),
-                    decoration: InputDecoration(
-                      hintText: l10n.findLotHint,
-                      suffixIcon: IconButton(
-                        tooltip: l10n.findLot,
-                        onPressed: find.busy ? null : () => unawaited(_find()),
-                        icon: const Icon(Icons.search),
-                      ),
+                    trailing: IconButton(
+                      tooltip: l10n.findLot,
+                      onPressed: find.busy ? null : () => unawaited(_find()),
+                      icon: const Icon(Icons.search),
                     ),
                   ),
                   if (find.failure case final failure?)
@@ -140,11 +144,11 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
     return ListRow(
       title: lot.product,
       status: lotStateChip(l10n, lot.state),
+      fact: l10n.quantityInLot(
+        quantity: format.quantity(lot.remaining, lot.unit),
+        code: lot.code,
+      ),
       lines: [
-        l10n.quantityInLot(
-          quantity: format.quantity(lot.remaining, lot.unit),
-          code: lot.code,
-        ),
         if (lot.bestBefore case final day?)
           l10n.bestBeforeOn(day: format.day(parseDay(day)))
         else

@@ -37,6 +37,14 @@ void main() {
 
       test('field edges are visible', () {
         expect(contrast(c.controlBorder, c.surface), greaterThanOrEqualTo(3));
+        expect(
+          contrast(c.controlBorder, c.background),
+          greaterThanOrEqualTo(3),
+        );
+      });
+
+      test('the selected tab icon is visible', () {
+        expect(contrast(c.primary, c.primarySoft), greaterThanOrEqualTo(3));
       });
     });
   }

@@ -2,6 +2,14 @@ import 'package:flutter/widgets.dart';
 
 /// Text styles. They carry no colour, so text takes the colour around it.
 abstract final class AppText {
+  /// Title of a tab, until its list is scrolled.
+  static const largeTitle = TextStyle(
+    fontSize: 28,
+    height: 34 / 28,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+  );
+
   /// Screen title, or the key figure on a detail screen.
   static const title = TextStyle(
     fontSize: 22,
@@ -22,6 +30,14 @@ abstract final class AppText {
     fontSize: 16,
     height: 24 / 16,
     fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  /// The fact that matters most in a list row, usually the quantity.
+  static const fact = TextStyle(
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w500,
     letterSpacing: 0,
   );
 

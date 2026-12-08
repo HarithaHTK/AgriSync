@@ -64,10 +64,8 @@ class _ReceivedScreenState extends ConsumerState<ReceivedScreen> {
       status:
           cropRisk(l10n, request)?.chip ??
           requestStatusChip(l10n, request.status),
-      lines: [
-        receivedSummary(context, request),
-        l10n.deliveryOn(day: context.format.day(parseDay(request.date))),
-      ],
+      fact: receivedSummary(context, request),
+      lines: [l10n.deliveryOn(day: context.format.day(parseDay(request.date)))],
       onTap: () => unawaited(context.push('/received/${request.id}')),
     );
   }

@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:agrisync/app/destinations.dart';
+import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/widgets/list_heading.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/main_app_bar.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,21 +33,23 @@ class MoreScreen extends StatelessWidget {
       ],
     };
     return Scaffold(
-      appBar: AppBar(title: Text(Destination.more.label(l10n))),
+      appBar: MainAppBar(title: Destination.more.label(l10n)),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: Space.lg),
         children: [
           for (final MapEntry(key: title, value: group) in groups.entries) ...[
             ListHeading(title),
-            // Only what this kind of account has.
-            for (final (index, item)
-                in group.where(items.contains).indexed) ...[
-              if (index > 0) const Divider(),
-              ListRow(
-                title: item.label(l10n),
-                icon: item.icon,
-                onTap: () => unawaited(context.push(item.path)),
-              ),
-            ],
+            RowGroup(
+              children: [
+                // Only what this kind of account has.
+                for (final item in group.where(items.contains))
+                  ListRow(
+                    title: item.label(l10n),
+                    icon: item.icon,
+                    onTap: () => unawaited(context.push(item.path)),
+                  ),
+              ],
+            ),
           ],
         ],
       ),

@@ -16,6 +16,7 @@ import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/supply_status_chip.dart';
 import 'package:agrisync/features/demands/application/demands_controller.dart';
@@ -125,12 +126,17 @@ class _Demand extends ConsumerWidget {
           Section(
             title: l10n.navReceived,
             children: [
-              ListRow(
-                title: l10n.requestsAwaitingYou(count: waiting),
-                onTap: () {
-                  invalidateReceived(ref.invalidate);
-                  unawaited(context.push('/received'));
-                },
+              RowGroup(
+                inset: false,
+                children: [
+                  ListRow(
+                    title: l10n.requestsAwaitingYou(count: waiting),
+                    onTap: () {
+                      invalidateReceived(ref.invalidate);
+                      unawaited(context.push('/received'));
+                    },
+                  ),
+                ],
               ),
             ],
           ),

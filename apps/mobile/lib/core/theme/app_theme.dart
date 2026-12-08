@@ -108,7 +108,7 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         elevation: 0,
-        indicatorColor: Colors.transparent,
+        indicatorColor: c.primarySoft,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: Sizes.icon,

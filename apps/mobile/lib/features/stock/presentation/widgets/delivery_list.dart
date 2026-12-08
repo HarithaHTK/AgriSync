@@ -34,13 +34,11 @@ class DeliveryList extends ConsumerWidget {
     return ListRow(
       title: delivery.product,
       status: supplyStatusChip(l10n, delivery.status.toJson()),
-      lines: [
-        l10n.quantityFrom(
-          quantity: format.quantity(delivery.quantity, delivery.unit),
-          name: delivery.supplierName,
-        ),
-        l10n.expectedOn(day: format.day(parseDay(delivery.date))),
-      ],
+      fact: l10n.quantityFrom(
+        quantity: format.quantity(delivery.quantity, delivery.unit),
+        name: delivery.supplierName,
+      ),
+      lines: [l10n.expectedOn(day: format.day(parseDay(delivery.date)))],
       onTap: () => unawaited(context.push('/incoming/${delivery.id}')),
     );
   }

@@ -66,11 +66,11 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
     return ListRow(
       title: offer.product,
       status: offerChip(l10n, offer),
+      fact: l10n.quantityLeftAt(
+        quantity: format.quantity(offer.available, offer.unit),
+        price: format.unitPrice(offer.unitPrice, offer.unit),
+      ),
       lines: [
-        l10n.quantityLeftAt(
-          quantity: format.quantity(offer.available, offer.unit),
-          price: format.unitPrice(offer.unitPrice, offer.unit),
-        ),
         // Someone waiting for an answer matters more than the dates.
         if (pending > 0)
           l10n.requestsAwaitingYou(count: pending)

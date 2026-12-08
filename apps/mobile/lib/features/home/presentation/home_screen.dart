@@ -14,11 +14,13 @@ import 'package:agrisync/core/widgets/list_heading.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
+import 'package:agrisync/core/widgets/main_app_bar.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/assistant/application/brief_controller.dart';
@@ -118,8 +120,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.navHome),
+      appBar: MainAppBar(
+        title: l10n.navHome,
         actions: [
           NotificationBell(
             unread: ref.watch(unreadCountProvider).value ?? 0,
@@ -157,16 +159,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (brief == null && !writing) return const [];
     return [
       ListHeading(l10n.briefTitle),
-      ListRow(
-        title: brief?.headline ?? l10n.briefWriting,
-        working: brief == null,
-        lines: [
-          if (brief != null)
-            l10n.briefWrittenAt(
-              time: context.format.timestamp(brief.generatedAt),
-            ),
+      RowGroup(
+        children: [
+          ListRow(
+            title: brief?.headline ?? l10n.briefWriting,
+            working: brief == null,
+            lines: [
+              if (brief != null)
+                l10n.briefWrittenAt(
+                  time: context.format.timestamp(brief.generatedAt),
+                ),
+            ],
+            onTap: () => unawaited(context.push('/brief')),
+          ),
         ],
-        onTap: () => unawaited(context.push('/brief')),
       ),
     ];
   }
@@ -191,13 +197,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       title: order.product,
       status:
           orderRisk(l10n, order)?.chip ?? orderStatusChip(l10n, order.status),
-      lines: [
-        l10n.quantityFor(
-          quantity: format.quantity(order.quantity, order.unit),
-          name: order.buyerName,
-        ),
-        l10n.deliverOn(day: day(order.date)),
-      ],
+      fact: l10n.quantityFor(
+        quantity: format.quantity(order.quantity, order.unit),
+        name: order.buyerName,
+      ),
+      lines: [l10n.deliverOn(day: day(order.date))],
       onTap: () => open('/orders/${order.id}', [ordersProvider]),
     );
 
@@ -211,14 +215,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (rows.isEmpty) return const [];
       return [
         ListHeading(title),
-        for (final (index, row) in rows.indexed) ...[
-          if (index > 0) const Divider(),
-          row,
-        ],
-        if (path != null && total > rows.length) ...[
-          const Divider(),
-          ListRow(title: all!, onTap: () => open(path)),
-        ],
+        RowGroup(
+          children: [
+            ...rows,
+            if (path != null && total > rows.length)
+              ListRow(title: all!, onTap: () => open(path)),
+          ],
+        ),
       ];
     }
 
@@ -240,14 +243,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ListRow(
               title: request.product,
               status: planRiskChip(l10n, request.planRisk!.toJson()),
-              lines: [
-                l10n.quantityFrom(
-                  quantity: format.quantity(request.quantity, request.unit),
-                  name:
-                      '${request.poster.firstName} ${request.poster.lastName}',
-                ),
-                l10n.deliverOn(day: day(request.date)),
-              ],
+              fact: l10n.quantityFrom(
+                quantity: format.quantity(request.quantity, request.unit),
+                name: '${request.poster.firstName} ${request.poster.lastName}',
+              ),
+              lines: [l10n.deliverOn(day: day(request.date))],
               onTap: () =>
                   open('/requests/${request.id}', [myOfferRequestsProvider]),
             ),
@@ -264,19 +264,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ListRow(
               title: request.product,
               status: requestStatusChip(l10n, request.status),
-              lines: [
-                switch (request) {
-                  SupplyEntry() => l10n.theyOffer(
-                    name: request.requesterName,
-                    amount: format.quantity(request.quantity, request.unit),
-                  ),
-                  OfferEntry() => l10n.theyWant(
-                    name: request.requesterName,
-                    amount: format.quantity(request.quantity, request.unit),
-                  ),
-                },
-                l10n.deliveryOn(day: day(request.date)),
-              ],
+              fact: switch (request) {
+                SupplyEntry() => l10n.theyOffer(
+                  name: request.requesterName,
+                  amount: format.quantity(request.quantity, request.unit),
+                ),
+                OfferEntry() => l10n.theyWant(
+                  name: request.requesterName,
+                  amount: format.quantity(request.quantity, request.unit),
+                ),
+              },
+              lines: [l10n.deliveryOn(day: day(request.date))],
               onTap: () => open('/received/${request.id}', [
                 receivedSupplyRequestsProvider,
                 receivedOfferRequestsProvider,
@@ -303,12 +301,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               status: overdue
                   ? StatusChip(label: l10n.overdue, tone: StatusTone.warning)
                   : cropStatusChip(l10n, plan.status),
-              lines: [
-                l10n.quantityExpected(
-                  quantity: format.quantity(plan.expectedQuantity, plan.unit),
-                ),
-                l10n.harvestOn(when: harvestWindow(context, plan)),
-              ],
+              fact: l10n.quantityExpected(
+                quantity: format.quantity(plan.expectedQuantity, plan.unit),
+              ),
+              lines: [l10n.harvestOn(when: harvestWindow(context, plan))],
               onTap: () => open('/produce/${plan.id}', [producePlansProvider]),
             ),
         ],
@@ -323,11 +319,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ListRow(
               title: lot.product,
               status: lotStateChip(l10n, lot.state),
+              fact: l10n.quantityInLot(
+                quantity: format.quantity(lot.remaining, lot.unit),
+                code: lot.code,
+              ),
               lines: [
-                l10n.quantityInLot(
-                  quantity: format.quantity(lot.remaining, lot.unit),
-                  code: lot.code,
-                ),
                 if (lot.bestBefore case final value?)
                   l10n.bestBeforeOn(day: day(value))
                 else
@@ -346,10 +342,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           for (final need in home.needs.items)
             ListRow(
               title: need.product,
+              fact: l10n.stillNeeded(
+                quantity: format.quantity(need.needed, need.unit),
+              ),
               lines: [
-                l10n.stillNeeded(
-                  quantity: format.quantity(need.needed, need.unit),
-                ),
                 if (need.neededBy case final value?)
                   l10n.neededBy(day: day(value)),
               ],

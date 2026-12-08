@@ -3,6 +3,7 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,15 +89,22 @@ class AsyncList<T> extends StatelessWidget {
                         EmptyState(message: noMatch!),
                     ],
                   )
-                : ListView.separated(
+                : ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(
+                      top: Space.xs,
+                      bottom: Space.lg,
+                    ),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: shown.length + (footer == null ? 0 : 1),
-                    separatorBuilder: (context, index) => const Divider(),
                     itemBuilder: (context, index) => index == shown.length
                         ? footer!
-                        : itemBuilder(context, shown[index]),
+                        : GroupedRow(
+                            first: index == 0,
+                            last: index == shown.length - 1,
+                            child: itemBuilder(context, shown[index]),
+                          ),
                   ),
           ),
         ),

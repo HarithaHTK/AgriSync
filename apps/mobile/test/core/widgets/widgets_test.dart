@@ -9,6 +9,7 @@ import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,16 +198,22 @@ void main() {
   });
 
   testWidgets('LoadingRows lines up with real rows', (tester) async {
-    await tester.pumpApp(const LoadingRows(count: 1));
-    final row = find.descendant(
-      of: find.byType(LoadingRows),
-      matching: find.byType(ColoredBox),
+    await tester.pumpApp(
+      Column(
+        children: [
+          const LoadingRows(count: 1),
+          RowGroup(children: [ListRow(title: 'Leeks')]),
+        ],
+      ),
     );
-    expect(tester.getSize(row).width, 360);
-    final bars = find.descendant(of: row, matching: find.byType(DecoratedBox));
-    for (final bar in bars.evaluate()) {
-      expect(tester.getTopLeft(find.byWidget(bar.widget)).dx, 16);
-    }
+    final bar = find.descendant(
+      of: find.byType(LoadingRows),
+      matching: find.byType(FractionallySizedBox),
+    );
+    expect(
+      tester.getTopLeft(bar.first).dx,
+      tester.getTopLeft(find.text('Leeks')).dx,
+    );
   });
 
   group('showConfirmSheet', () {

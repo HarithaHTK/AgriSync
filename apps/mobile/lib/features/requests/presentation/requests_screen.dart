@@ -84,7 +84,8 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
       status:
           cropRisk(l10n, request)?.chip ??
           requestStatusChip(l10n, request.status),
-      lines: [what, who],
+      fact: what,
+      lines: [who],
       onTap: () => unawaited(context.push('/requests/${request.id}')),
     );
   }

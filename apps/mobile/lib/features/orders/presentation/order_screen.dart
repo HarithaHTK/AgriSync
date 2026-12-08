@@ -19,6 +19,7 @@ import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/piece_status_chip.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
 import 'package:agrisync/features/orders/presentation/widgets/order_loader.dart';
@@ -277,14 +278,19 @@ class _OrderState extends ConsumerState<_Order> {
           Section(
             title: l10n.fromSuppliers,
             children: [
-              ListRow(
-                title: l10n.requestsAwaitingYou(
-                  count: order.pendingRequests.toInt(),
-                ),
-                onTap: () {
-                  invalidateReceived(ref.invalidate);
-                  unawaited(context.push('/received'));
-                },
+              RowGroup(
+                inset: false,
+                children: [
+                  ListRow(
+                    title: l10n.requestsAwaitingYou(
+                      count: order.pendingRequests.toInt(),
+                    ),
+                    onTap: () {
+                      invalidateReceived(ref.invalidate);
+                      unawaited(context.push('/received'));
+                    },
+                  ),
+                ],
               ),
             ],
           ),

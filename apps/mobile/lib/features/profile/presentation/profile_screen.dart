@@ -11,6 +11,7 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_heading.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,16 +62,24 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 ListHeading(l10n.profileAccountSection),
-                ListRow(
-                  title: l10n.editProfile,
-                  icon: Icons.edit_outlined,
-                  onTap: () => unawaited(context.push('/profile/edit')),
+                RowGroup(
+                  children: [
+                    ListRow(
+                      title: l10n.editProfile,
+                      icon: Icons.edit_outlined,
+                      onTap: () => unawaited(context.push('/profile/edit')),
+                    ),
+                  ],
                 ),
                 ListHeading(l10n.profileSecuritySection),
-                ListRow(
-                  title: l10n.changePassword,
-                  icon: Icons.lock_outlined,
-                  onTap: () => unawaited(context.push('/profile/password')),
+                RowGroup(
+                  children: [
+                    ListRow(
+                      title: l10n.changePassword,
+                      icon: Icons.lock_outlined,
+                      onTap: () => unawaited(context.push('/profile/password')),
+                    ),
+                  ],
                 ),
               ],
             ),
