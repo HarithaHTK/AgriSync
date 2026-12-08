@@ -22,6 +22,17 @@ class OrdersRepository {
     ),
   );
 
+  /// Records part of the order as coming from a supplier you know.
+  Future<void> addSupplier(String id, CreateOrderPieceRequest piece) =>
+      apiCall(() => _api.orders.postOrdersByIdPieces(id: id, body: piece));
+
+  /// Lets others offer to supply what the order still lacks.
+  Future<void> askMarket(String id, List<MarketRole> visibleTo) => apiCall(
+    () => _api.feed.postFeedOrders(
+      body: PublishOrderPostRequest(orderId: id, visibleTo: visibleTo),
+    ),
+  );
+
   /// Which of your lots would cover this much of the order. Changes nothing.
   Future<OrderStockPlan> previewStock(String id, num quantity) => apiCall(
     () => _api.orders.postOrdersByIdStockPreview(

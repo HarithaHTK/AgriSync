@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
@@ -11,12 +12,14 @@ import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
+import 'package:agrisync/features/stock/presentation/widgets/incoming_list.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Your stock, lot by lot, with a way to find one by its code.
+/// Your stock, lot by lot, with a way to find one by its code. Sellers and
+/// suppliers also see what is still on its way.
 class StocksScreen extends ConsumerStatefulWidget {
   const StocksScreen({super.key});
 
@@ -47,53 +50,82 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final find = ref.watch(findLotControllerProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navStocks)),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Above the list, so a used up lot can be found with no stock left.
-          Padding(
-            padding: const EdgeInsets.all(Space.screen),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.sm,
-              children: [
-                TextField(
-                  controller: _code,
-                  textCapitalization: TextCapitalization.characters,
-                  autocorrect: false,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => unawaited(_find()),
-                  decoration: InputDecoration(
-                    hintText: l10n.findLotHint,
-                    suffixIcon: IconButton(
-                      tooltip: l10n.findLot,
-                      onPressed: find.busy ? null : () => unawaited(_find()),
-                      icon: const Icon(Icons.search),
+    final role = ref.watch(sessionProvider).value?.role;
+    final lots = _lots(context);
+    // Buyers receive on their demands instead.
+    if (role != Role.seller && role != Role.supplier) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.navStocks)),
+        body: lots,
+      );
+    }
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.navStocks),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: l10n.stocksInStockTab),
+              Tab(text: l10n.stocksIncomingTab),
+            ],
+          ),
+        ),
+        body: TabBarView(children: [lots, const IncomingList()]),
+      ),
+    );
+  }
+
+  Widget _lots(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Consumer(
+      builder: (context, ref, _) {
+        final find = ref.watch(findLotControllerProvider);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Above the list, so a used up lot can be found with no stock left.
+            Padding(
+              padding: const EdgeInsets.all(Space.screen),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.sm,
+                children: [
+                  TextField(
+                    controller: _code,
+                    textCapitalization: TextCapitalization.characters,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => unawaited(_find()),
+                    decoration: InputDecoration(
+                      hintText: l10n.findLotHint,
+                      suffixIcon: IconButton(
+                        tooltip: l10n.findLot,
+                        onPressed: find.busy ? null : () => unawaited(_find()),
+                        icon: const Icon(Icons.search),
+                      ),
                     ),
                   ),
-                ),
-                if (find.failure case final failure?)
-                  FormErrors(
-                    messages: failure.kind == FailureKind.notFound
-                        ? [l10n.lotCodeUnknown]
-                        : failure.messages(l10n),
-                  ),
-              ],
+                  if (find.failure case final failure?)
+                    FormErrors(
+                      messages: failure.kind == FailureKind.notFound
+                          ? [l10n.lotCodeUnknown]
+                          : failure.messages(l10n),
+                    ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: AsyncList<StockLot>(
-              value: ref.watch(lotsProvider),
-              onRefresh: () => ref.refresh(lotsProvider.future),
-              empty: EmptyState(message: l10n.stocksEmpty),
-              itemBuilder: _row,
+            Expanded(
+              child: AsyncList<StockLot>(
+                value: ref.watch(lotsProvider),
+                onRefresh: () => ref.refresh(lotsProvider.future),
+                empty: EmptyState(message: l10n.stocksEmpty),
+                itemBuilder: _row,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 

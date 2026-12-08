@@ -1943,10 +1943,6 @@
   "@orderValueLabel": {
     "description": "Label"
   },
-  "assignedLabel": "Sourced",
-  "@assignedLabel": {
-    "description": "How much of an order is covered"
-  },
   "toSourceLabel": "Still to source",
   "@toSourceLabel": {
     "description": "How much of an order is not covered"
@@ -2342,5 +2338,376 @@
   "writeAgain": "Write again",
   "@writeAgain": {
     "description": "Button that asks for a new brief"
+  },
+  "marketNeedsTab": "Needs",
+  "@marketNeedsTab": {
+    "description": "Market tab: what others need supplied."
+  },
+  "marketProduceTab": "Produce",
+  "@marketProduceTab": {
+    "description": "Market tab: what others have for sale."
+  },
+  "produceMarketEmpty": "No produce is on sale right now. New offers appear here.",
+  "@produceMarketEmpty": {
+    "description": "Empty produce market."
+  },
+  "produceMarketNoMatch": "No produce matching \"{query}\" is on sale right now.",
+  "@produceMarketNoMatch": {
+    "description": "Search found no produce.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "availableAt": "{quantity} available at {price}",
+  "@availableAt": {
+    "description": "How much of an offer is left, and its price.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerAvailableNow": "{name}, available now",
+  "@sellerAvailableNow": {
+    "description": "Who sells it; it can be had today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerFromDay": "{name}, from {day}",
+  "@sellerFromDay": {
+    "description": "Who sells it, and the first day it can be had.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHarvestFrom": "{name}, harvest from {day}",
+  "@sellerHarvestFrom": {
+    "description": "Who sells a crop that is not harvested yet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notHarvestedYet": "Not harvested yet, due from {day}",
+  "@notHarvestedYet": {
+    "description": "Value for a crop sold before harvest.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestProduce": "Request produce",
+  "@requestProduce": {
+    "description": "Button and title: ask for some of an offer."
+  },
+  "buyersRequestOnWeb": "To request this for one of your demands, use the web portal.",
+  "@buyersRequestOnWeb": {
+    "description": "Why a buyer has no button."
+  },
+  "requestForQuestion": "What's it for?",
+  "@requestForQuestion": {
+    "description": "Above the choice of an order or own stock."
+  },
+  "myOwnStock": "My own stock",
+  "@myOwnStock": {
+    "description": "Choice: buy into your stock, not for an order."
+  },
+  "orderFor": "{product} for {name}",
+  "@orderFor": {
+    "description": "An order that the produce could go to.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderStillOpen": "{quantity} still to arrange, deliver {day}",
+  "@orderStillOpen": {
+    "description": "What that order lacks, and when it is due.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHas": "{name} has {quantity} at {price}",
+  "@sellerHas": {
+    "description": "Above the request form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "enterRequestQuantity": "Enter how much you want.",
+  "@enterRequestQuantity": {
+    "description": "Quantity was left empty."
+  },
+  "outsideOfferDays": "That's outside the days it's offered. You can still send it.",
+  "@outsideOfferDays": {
+    "description": "Under the delivery day."
+  },
+  "sellerReviewsStock": "{name} reviews your request. If accepted, you buy it for your own stock at this price.",
+  "@sellerReviewsStock": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsOrder": "{name} reviews your request. If accepted, they join your order as a supplier at this price.",
+  "@sellerReviewsOrder": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcedOf": "{sourced} of {total} sourced",
+  "@sourcedOf": {
+    "description": "Progress of an order.",
+    "placeholders": {
+      "sourced": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "getTheRest": "Get the rest",
+  "@getTheRest": {
+    "description": "Heading above the ways to source what an order lacks."
+  },
+  "addSupplier": "Add supplier",
+  "@addSupplier": {
+    "description": "Button and title: record a supplier for part of an order."
+  },
+  "askTheMarket": "Ask the market",
+  "@askTheMarket": {
+    "description": "Button: let others offer to supply the rest of an order."
+  },
+  "askMarketFact": "Others can see that you need {quantity} of {product}, and offer to supply it.",
+  "@askMarketFact": {
+    "description": "Before an order goes on the market.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "onMarketFor": "On the market, seen by: {audience}",
+  "@onMarketFor": {
+    "description": "The order is on the market.",
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierNameLabel": "Supplier's name",
+  "@supplierNameLabel": {
+    "description": "Label of a field."
+  },
+  "pickupDayLabel": "Pickup day",
+  "@pickupDayLabel": {
+    "description": "The day you collect from the supplier."
+  },
+  "youPayLabel": "You pay",
+  "@youPayLabel": {
+    "description": "Label of the price paid to a supplier."
+  },
+  "enterSupplierName": "Enter the supplier's name.",
+  "@enterSupplierName": {
+    "description": "The name is empty."
+  },
+  "enterPieceQuantity": "Enter how much they supply.",
+  "@enterPieceQuantity": {
+    "description": "The quantity is empty."
+  },
+  "supplierAdded": "Supplier added",
+  "@supplierAdded": {
+    "description": "Shown after saving."
+  },
+  "youPayPrice": "You pay {price}",
+  "@youPayPrice": {
+    "description": "What a supplier is paid for their part.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stocksInStockTab": "In stock",
+  "@stocksInStockTab": {
+    "description": "Tab of My stocks."
+  },
+  "stocksIncomingTab": "Incoming",
+  "@stocksIncomingTab": {
+    "description": "Tab of My stocks."
+  },
+  "incomingEmpty": "Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.",
+  "@incomingEmpty": {
+    "description": "No incoming supply."
+  },
+  "dueForOrder": "{day}, order for {name}",
+  "@dueForOrder": {
+    "description": "When incoming supply is due and what for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueForStock": "{day}, for your stock",
+  "@dueForStock": {
+    "description": "When incoming supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOwnCrop": "{day}, your own crop",
+  "@dueOwnCrop": {
+    "description": "When your crop is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cropExpected": "{quantity} expected",
+  "@cropExpected": {
+    "description": "A crop not harvested yet.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveSupply": "Receive",
+  "@receiveSupply": {
+    "description": "Title and button for taking in a delivery."
+  },
+  "receiveIntoStock": "Into my stock",
+  "@receiveIntoStock": {
+    "description": "Choice when receiving."
+  },
+  "receiveDirect": "Straight to the buyer",
+  "@receiveDirect": {
+    "description": "Choice when receiving."
+  },
+  "receiveStockFact": "It gets a lot code. Check its quality next.",
+  "@receiveStockFact": {
+    "description": "What receiving into stock does."
+  },
+  "receiveOrderStockFact": "It gets a lot code, and what the order needs is set aside from it. Check its quality next.",
+  "@receiveOrderStockFact": {
+    "description": "What receiving into stock does for an order."
+  },
+  "receiveDirectFact": "It goes to {name} with the order and doesn't enter your stock.",
+  "@receiveDirectFact": {
+    "description": "What sending straight to the buyer does.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedLabel": "How much arrived",
+  "@arrivedLabel": {
+    "description": "Field label."
+  },
+  "enterArrived": "Enter how much arrived.",
+  "@enterArrived": {
+    "description": "The quantity is empty."
+  },
+  "pricePaidLabel": "Price you pay",
+  "@pricePaidLabel": {
+    "description": "Field label."
+  },
+  "enterPricePaid": "Enter the price you pay.",
+  "@enterPricePaid": {
+    "description": "The price is empty."
+  },
+  "receivedAsLot": "Received as {code}.",
+  "@receivedAsLot": {
+    "description": "Shown after receiving into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedForOrder": "Received as {code}. {quantity} set aside for {name}.",
+  "@receivedForOrder": {
+    "description": "Shown after receiving an order's supply into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedDirectDone": "Received. Deliver it with the order.",
+  "@receivedDirectDone": {
+    "description": "Shown after receiving straight to the buyer."
+  },
+  "receiveFrom": "Receive from {name}",
+  "@receiveFrom": {
+    "description": "Button on a supplier's part of an order.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingGone": "This delivery isn't waiting to be received.",
+  "@incomingGone": {
+    "description": "The delivery is not in the list."
   }
 }

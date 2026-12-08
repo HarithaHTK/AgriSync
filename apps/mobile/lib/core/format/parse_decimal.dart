@@ -10,3 +10,7 @@ num? parseDecimal(String text) {
 /// [value] as it would be typed, to fill a `NumberField`: "500", not "500.0".
 String decimalText(num value) =>
     value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+/// A number as it would be typed into a field: no separators, no trailing ".0".
+String typedNumber(num value) =>
+    value == value.roundToDouble() ? '${value.round()}' : '$value';

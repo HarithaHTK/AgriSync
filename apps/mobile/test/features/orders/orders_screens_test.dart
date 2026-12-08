@@ -30,7 +30,17 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(SellerOrderStatus.ready);
+    registerFallbackValue(
+      const ReceiveStockRequest(
+        kind: ReceiveStockRequestKind.piece,
+        id: '',
+        mode: ReceiveStockRequestMode.stock,
+      ),
+    );
     registerFallbackValue(const AssignOrderStockRequest(quantity: 0));
+    registerFallbackValue(
+      const CreateOrderPieceRequest(supplierName: '', quantity: 0, date: ''),
+    );
   });
 
   setUp(() {
@@ -38,6 +48,8 @@ void main() {
     when(orders.list).thenAnswer((_) async => [testOrder()]);
     when(() => orders.setStatus(any(), any())).thenAnswer((_) async {});
     when(() => orders.assignStock(any(), any())).thenAnswer((_) async {});
+    when(() => orders.addSupplier(any(), any())).thenAnswer((_) async {});
+    when(() => orders.askMarket(any(), any())).thenAnswer((_) async {});
     when(() => orders.previewStock(any(), any()))
         .thenAnswer((_) async => testStockPlan());
   });
@@ -80,6 +92,13 @@ void main() {
     when(auth.me).thenAnswer((_) async => testUser(role: role));
     final stock = MockStockRepository();
     when(stock.lots).thenAnswer((_) async => []);
+    when(() => stock.lots(used: true)).thenAnswer((_) async => []);
+    when(stock.incoming)
+        .thenAnswer((_) async => [testIncoming(id: 'p1', product: 'Tomatoes')]);
+    when(() => stock.receive(any())).thenAnswer((_) async {
+      when(stock.lots).thenAnswer((_) async => [testLot()]);
+      return testReceived();
+    });
     final requests = MockRequestsRepository();
     when(requests.receivedSupplyRequests).thenAnswer((_) async => []);
     when(requests.receivedOfferRequests).thenAnswer((_) async => []);
@@ -289,6 +308,45 @@ void main() {
     });
   }
 
+  for (final role in [Role.seller, Role.supplier]) {
+    testWidgets('a ${role.toJson()} receives a part from the order', (
+      tester,
+    ) async {
+      only(
+        testOrder(
+          pieces: [
+            {
+              'id': 'p1',
+              'supplierName': 'Kamal',
+              'supplierPhone': null,
+              'quantity': 40,
+              'unitPrice': 100,
+              'date': '2030-03-09',
+              'notes': null,
+              'status': 'PENDING',
+              'supplierUserId': null,
+              'lotId': null,
+              'lotCode': null,
+              'createdAt': '2030-03-02T04:00:00.000Z',
+            },
+          ],
+        ),
+      );
+      await openOrders(tester, role: role);
+      await tap(tester, find.text('Tomatoes'));
+      await reveal(tester, find.text('Receive from Kamal'));
+      await tap(tester, find.text('Receive from Kamal'));
+      expect(find.widgetWithText(AppBar, 'Receive'), findsOneWidget);
+      await tap(tester, button('Receive'));
+      expect(find.text('Save check'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Receive from Kamal'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   group('assign stock', () {
     Future<void> openAssign(WidgetTester tester) async {
       await openOrder(tester);
@@ -411,5 +469,140 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('sourcing', () {
+    Future<void> openSupplierForm(
+      WidgetTester tester, {
+      double textScale = 1,
+    }) async {
+      await openOrder(tester, textScale: textScale);
+      await reveal(tester, outlined('Add supplier'));
+      await tap(tester, outlined('Add supplier'));
+    }
+
+    CreateOrderPieceRequest added() =>
+        verify(() => orders.addSupplier('order-1', captureAny()))
+                .captured
+                .single
+            as CreateOrderPieceRequest;
+
+    testWidgets('shows how much is sourced', (tester) async {
+      only(testOrder(assigned: 30));
+      await openOrder(tester);
+      expect(find.text('30 kg of 80 kg sourced'), findsOneWidget);
+    });
+
+    testWidgets('adds a supplier for what is left', (tester) async {
+      only(testOrder(assigned: 30));
+      await openSupplierForm(tester);
+      await tester.enterText(find.byType(TextField).at(0), ' Sunil ');
+      await tap(tester, button('Add supplier'));
+
+      final piece = added();
+      expect(piece.supplierName, 'Sunil');
+      expect(piece.quantity, 50);
+      expect(piece.date, '2030-03-10');
+      expect(piece.supplierPhone, isNull);
+      expect(piece.unitPrice, isNull);
+      expect(find.text('Supplier added'), findsOneWidget);
+    });
+
+    testWidgets('sends the optional details', (tester) async {
+      await openSupplierForm(tester);
+      await tester.enterText(find.byType(TextField).at(0), 'Sunil');
+      await tap(tester, find.text('More details'));
+      await tester.enterText(find.byType(TextField).at(2), '0771234567');
+      await tester.enterText(find.byType(TextField).at(3), '120');
+      await tap(tester, button('Add supplier'));
+
+      final piece = added();
+      expect(piece.supplierPhone, (value: '0771234567'));
+      expect(piece.unitPrice, (value: 120));
+    });
+
+    testWidgets('shows what a supplier is paid and their phone', (
+      tester,
+    ) async {
+      only(
+        testOrder(
+          assigned: 20,
+          pieces: [
+            {
+              'id': 'piece-1',
+              'supplierName': 'Sunil',
+              'supplierPhone': '0771234567',
+              'quantity': 20,
+              'unitPrice': 120,
+              'date': '2030-03-09',
+              'notes': null,
+              'status': 'PENDING',
+              'supplierUserId': null,
+              'lotId': null,
+              'lotCode': null,
+              'createdAt': '2030-03-01T04:00:00.000Z',
+            },
+          ],
+        ),
+      );
+      await openOrder(tester);
+      await reveal(tester, find.text('You pay Rs. 120.00 per kg'));
+      expect(find.text('0771234567'), findsOneWidget);
+    });
+
+    testWidgets('needs a name', (tester) async {
+      await openSupplierForm(tester);
+      await tap(tester, button('Add supplier'));
+      expect(find.text("Enter the supplier's name."), findsOneWidget);
+      verifyNever(() => orders.addSupplier(any(), any()));
+    });
+
+    testWidgets('keeps the input when refused', (tester) async {
+      when(() => orders.addSupplier(any(), any())).thenThrow(
+        const AppFailure(
+          FailureKind.invalid,
+          serverMessages: ['Only 10 kg is left.'],
+        ),
+      );
+      await openSupplierForm(tester);
+      await tester.enterText(find.byType(TextField).at(0), 'Sunil');
+      await tap(tester, button('Add supplier'));
+      expect(find.text('Only 10 kg is left.'), findsOneWidget);
+      expect(find.text('Sunil'), findsOneWidget);
+    });
+
+    testWidgets('asks the market, suppliers ticked to start', (tester) async {
+      await openOrder(tester);
+      await reveal(tester, outlined('Ask the market'));
+      await tap(tester, outlined('Ask the market'));
+      await tap(tester, button('Add to market'));
+      verify(() => orders.askMarket('order-1', [MarketRole.supplier]))
+          .called(1);
+      expect(find.text('Added to the market'), findsOneWidget);
+    });
+
+    testWidgets('says when it is already on the market', (tester) async {
+      only(testOrder(postFor: ['SUPPLIER']));
+      await openOrder(tester);
+      await reveal(tester, find.text('On the market, seen by: Suppliers'));
+      expect(outlined('Ask the market'), findsNothing);
+    });
+
+    testWidgets('a buyer cannot split an order', (tester) async {
+      await openOrders(tester, role: Role.buyer);
+      await tap(tester, find.text('Tomatoes'));
+      expect(find.text('Get the rest'), findsNothing);
+    });
+
+    testWidgets('nothing more to get once covered', (tester) async {
+      only(testOrder(assigned: 80));
+      await openOrder(tester);
+      expect(find.text('Get the rest'), findsNothing);
+    });
+
+    testWidgets('fits at 200% text', (tester) async {
+      await openSupplierForm(tester, textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

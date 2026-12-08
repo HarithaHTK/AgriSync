@@ -48,3 +48,37 @@ StockLot testLot({
     'createdAt': '2030-03-05T04:00:00.000Z',
   });
 }
+
+SellerIncoming testIncoming({
+  String id = 'in-1',
+  String kind = 'PIECE',
+  String product = 'Carrots',
+  num quantity = 40,
+  num? unitPrice = 100,
+  String status = 'PENDING',
+  String? orderBuyer = 'City Grocers',
+  String? cropStatus,
+}) => SellerIncoming.fromJson({
+  'kind': kind,
+  'id': id,
+  'product': product,
+  'unit': 'kg',
+  'quantity': quantity,
+  'unitPrice': unitPrice,
+  'supplierName': 'Kamal',
+  'date': '2030-03-09',
+  'status': status,
+  'orderId': orderBuyer == null ? null : 'order-1',
+  'orderBuyer': orderBuyer,
+  'demandId': null,
+  'demandLabel': null,
+  'cropStatus': cropStatus,
+  'notes': null,
+});
+
+ReceiveStockResult testReceived({String? lotId = 'lot-1', num assigned = 0}) =>
+    ReceiveStockResult(
+      lotId: lotId,
+      lotCode: lotId == null ? null : 'LOT-2030-0001',
+      assigned: assigned,
+    );

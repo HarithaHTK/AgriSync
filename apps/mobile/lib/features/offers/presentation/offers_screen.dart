@@ -6,6 +6,7 @@ import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/offer_dates.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/offers/presentation/widgets/offer_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
