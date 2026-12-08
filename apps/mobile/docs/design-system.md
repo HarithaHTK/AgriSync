@@ -88,6 +88,8 @@ Nothing is smaller than 14, except bottom navigation labels at 12. Use tabular f
 are outlined or text buttons. Destructive actions use danger text with an outline and always ask first. Labels are verbs:
 "Send request", not "Submit" or "OK". While working, the button is disabled and shows a small spinner.
 
+**Floating button.** Only on Home, to open the assistant. It has a word as well as an icon, and no shadow.
+
 **List rows.** Use rows, never tables:
 
 ```

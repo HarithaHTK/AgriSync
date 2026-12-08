@@ -3,6 +3,8 @@ import 'package:agrisync/features/home/data/home_repository.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'assistant_fakes.dart';
+
 class MockHomeRepository extends Mock implements HomeRepository {}
 
 /// Home with nothing in it but what is given. [totals] is for sections with
@@ -72,9 +74,9 @@ MarketProductInsight testShortage({String product = 'Okra'}) =>
       'status': 'SHORT',
     });
 
-/// Home with nothing to do.
+/// Home with nothing to do, and no AI.
 List<Override> quietHome() {
   final home = MockHomeRepository();
   when(home.summary).thenAnswer((_) async => testHome());
-  return [homeRepositoryProvider.overrideWithValue(home)];
+  return [homeRepositoryProvider.overrideWithValue(home), noAssistant()];
 }

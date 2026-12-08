@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/assistant_fakes.dart';
 import '../../helpers/auth_fakes.dart';
 import '../../helpers/home_fakes.dart';
 import '../../helpers/market_fakes.dart';
@@ -108,6 +109,7 @@ void main() {
           keyValueStorageProvider.overrideWithValue(MemoryStorage.signedIn()),
           authRepositoryProvider.overrideWithValue(auth),
           homeRepositoryProvider.overrideWithValue(home),
+          noAssistant(),
           ...lists(),
         ],
         child: const AgriSyncApp(),

@@ -1577,4 +1577,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String riverFrom({required String river, required String day}) {
     return '$river, from $day';
   }
+
+  @override
+  String get askAssistant => 'Ask';
+
+  @override
+  String get assistantTitle => 'Assistant';
+
+  @override
+  String get assistantIntro =>
+      'Ask about your orders, stock, crops, the market or the weather. The assistant reads your data but can\'t change anything.';
+
+  @override
+  String get askWhatFirst => 'What should I do first today?';
+
+  @override
+  String get askStockToUse => 'Which stock should I use soon?';
+
+  @override
+  String get askMarketNeeds => 'What does the market need?';
+
+  @override
+  String get askQuestionHint => 'Ask a question';
+
+  @override
+  String get sendQuestion => 'Send question';
+
+  @override
+  String get clearChat => 'Clear';
+
+  @override
+  String get assistantThinking => 'Thinking';
+
+  @override
+  String get assistantReading => 'Reading your data';
+
+  @override
+  String get assistantCanBeWrong =>
+      'Answers can be wrong. Check important numbers.';
 }

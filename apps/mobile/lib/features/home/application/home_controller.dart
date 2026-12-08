@@ -1,7 +1,9 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
+import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/home/data/home_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 
 /// What needs you now. The server decides what that is.
 final homeProvider = AsyncNotifierProvider<Home, HomeSummary>(Home.new);
@@ -13,6 +15,12 @@ class Home extends AsyncNotifier<HomeSummary> {
     ref.watch(sessionProvider.select((session) => session.value?.id));
     return ref.watch(homeRepositoryProvider).summary();
   }
+}
+
+/// Fetches everything on Home again.
+void refreshHome(void Function(ProviderOrFamily) invalidate) {
+  invalidate(homeProvider);
+  invalidate(assistantStatusProvider);
 }
 
 extension HomeSummaryState on HomeSummary {

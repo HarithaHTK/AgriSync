@@ -46,6 +46,7 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Demands | Buyer | Create (delivered all at once), publish, follow progress | `/demands`, `POST /feed` |
 | Receiving (buyer) | Buyer | Mark a supply as supplied, which creates a lot, then inspect it | `GET /stock/incoming`, `PATCH /supplies/{id}/status` |
 | Locations | All | Save a place, using the phone's position | `/locations` |
+| Assistant | All | Ask about their own data, from a button on Home. It can't change anything | `GET /assistant/status`, `POST /assistant/chat/stream` |
 | Notifications | All | Push messages and an inbox | New: roadmap task B2 |
 
 ### Keep these flows short
@@ -81,4 +82,4 @@ Admin, system health, CSV import and export, managing products and categories, f
 
 ## Not in the product
 
-Payments, invoices, delivery tracking, chat. Don't add screens or placeholders for them.
+Payments, invoices, delivery tracking, chat between people. Don't add screens or placeholders for them.

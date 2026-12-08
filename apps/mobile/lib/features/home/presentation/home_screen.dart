@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
@@ -15,6 +17,7 @@ import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/home/application/home_controller.dart';
 import 'package:agrisync/features/home/presentation/widgets/home_alert_text.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
@@ -39,6 +42,7 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(homeProvider);
     final summary = home.value;
+    final canAsk = ref.watch(assistantStatusProvider).value?.enabled ?? false;
     final error = home.isLoading ? null : home.error;
     final reasons = error == null
         ? const <String>[]
@@ -50,15 +54,18 @@ class HomeScreen extends ConsumerWidget {
           ? const LoadingRows()
           : ErrorState(
               message: reasons.join('\n'),
-              onRetry: () => ref.invalidate(homeProvider),
+              onRetry: () => refreshHome(ref.invalidate),
             );
     } else {
       body = RefreshIndicator(
-        onRefresh: () =>
-            ref.refresh(homeProvider.future).then((_) {}, onError: (_) {}),
+        onRefresh: () {
+          refreshHome(ref.invalidate);
+          return ref.read(homeProvider.future).then((_) {}, onError: (_) {});
+        },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: Space.xl),
+          // The last row can be scrolled clear of the button.
+          padding: const EdgeInsets.only(bottom: Sizes.button + Space.xxl),
           children: [
             // What is shown may be out of date, so say so.
             if (error != null)
@@ -76,6 +83,13 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navHome)),
+      floatingActionButton: canAsk
+          ? FloatingActionButton.extended(
+              onPressed: () => unawaited(context.push('/assistant')),
+              icon: const Icon(Icons.chat_outlined),
+              label: Text(l10n.askAssistant),
+            )
+          : null,
       body: body,
     );
   }

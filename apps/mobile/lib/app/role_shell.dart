@@ -27,7 +27,7 @@ class RoleShell extends ConsumerWidget {
           selectedIndex: shell.currentIndex,
           onDestinationSelected: (index) {
             // Others act on what Home lists, so ask again on coming to it.
-            if (tabs[index] == Destination.home) ref.invalidate(homeProvider);
+            if (tabs[index] == Destination.home) refreshHome(ref.invalidate);
             // Tapping the current tab goes back to its first screen.
             shell.goBranch(index, initialLocation: index == shell.currentIndex);
           },

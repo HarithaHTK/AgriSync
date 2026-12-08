@@ -2765,6 +2765,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{river}, from {day}'**
   String riverFrom({required String river, required String day});
+
+  /// Button on Home that opens the assistant
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get askAssistant;
+
+  /// Screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistantTitle;
+
+  /// Assistant before the first question
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your orders, stock, crops, the market or the weather. The assistant reads your data but can\'t change anything.'**
+  String get assistantIntro;
+
+  /// Suggested question
+  ///
+  /// In en, this message translates to:
+  /// **'What should I do first today?'**
+  String get askWhatFirst;
+
+  /// Suggested question
+  ///
+  /// In en, this message translates to:
+  /// **'Which stock should I use soon?'**
+  String get askStockToUse;
+
+  /// Suggested question
+  ///
+  /// In en, this message translates to:
+  /// **'What does the market need?'**
+  String get askMarketNeeds;
+
+  /// Hint in the text field
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a question'**
+  String get askQuestionHint;
+
+  /// Tooltip of the send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send question'**
+  String get sendQuestion;
+
+  /// Button that removes the conversation
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearChat;
+
+  /// Shown before the first words of an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get assistantThinking;
+
+  /// Shown while the assistant looks something up
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your data'**
+  String get assistantReading;
+
+  /// Under the question field
+  ///
+  /// In en, this message translates to:
+  /// **'Answers can be wrong. Check important numbers.'**
+  String get assistantCanBeWrong;
 }
 
 class _AppLocalizationsDelegate
