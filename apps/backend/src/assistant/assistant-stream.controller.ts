@@ -67,7 +67,7 @@ export class AssistantStreamController {
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   async chat(@CurrentUser() user: User, @Body() body: AssistantChatDto, @Req() req: Request, @Res() res: Response): Promise<void> {
     this.assistant.assertEnabled();
-    await streamSse(req, res, (sink) => this.assistant.chatStream(user, body.messages, body.path, sink));
+    await streamSse(req, res, (sink) => this.assistant.chatStream(user, body.messages, body.path, sink, body.client));
   }
 
   @Get("brief/stream")

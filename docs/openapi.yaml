@@ -12013,6 +12013,12 @@ components:
           example: /seller/insights/market
           maxLength: 200
           description: The portal page the user has open. The server works out what the page shows from it.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app: the assistant then explains things by the app's
+            screens. `path` is ignored.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
       required:
         - messages
     AssistantChatResponse:
