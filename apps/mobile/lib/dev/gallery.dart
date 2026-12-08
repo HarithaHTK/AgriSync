@@ -11,6 +11,7 @@ import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
@@ -351,7 +352,21 @@ class _Brand extends StatelessWidget {
       appBar: AppBar(title: const Text('Logo and tagline')),
       body: ListView(
         padding: const EdgeInsets.all(Space.screen),
-        children: const [BrandHeader()],
+        children: const [
+          BrandHeader(),
+          SizedBox(height: Space.xl),
+          Row(
+            spacing: Space.lg,
+            children: [
+              InitialsAvatar(firstName: 'Jane', lastName: 'Perera'),
+              InitialsAvatar(
+                firstName: 'Jane',
+                lastName: 'Perera',
+                size: Sizes.avatarLarge,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

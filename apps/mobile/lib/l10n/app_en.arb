@@ -2917,5 +2917,29 @@
   "receivedCheckStocks": "Received. Check it in My stocks.",
   "@receivedCheckStocks": {
     "description": "Received, but the new lot couldn't be loaded."
+  },
+  "moreRequests": "Requests",
+  "@moreRequests": {
+    "description": "Group of rows under More."
+  },
+  "moreSelling": "Selling and stock",
+  "@moreSelling": {
+    "description": "Group of rows under More."
+  },
+  "moreSettings": "Settings",
+  "@moreSettings": {
+    "description": "Group of rows under More."
+  },
+  "profileAccountSection": "Account",
+  "@profileAccountSection": {
+    "description": "Heading on the profile."
+  },
+  "profileSecuritySection": "Security",
+  "@profileSecuritySection": {
+    "description": "Heading on the profile."
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "Opens the form for name and email."
   }
 }

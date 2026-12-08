@@ -2021,4 +2021,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receivedCheckStocks => 'Received. Check it in My stocks.';
+
+  @override
+  String get moreRequests => 'Requests';
+
+  @override
+  String get moreSelling => 'Selling and stock';
+
+  @override
+  String get moreSettings => 'Settings';
+
+  @override
+  String get profileAccountSection => 'Account';
+
+  @override
+  String get profileSecuritySection => 'Security';
+
+  @override
+  String get editProfile => 'Edit profile';
 }

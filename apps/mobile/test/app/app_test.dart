@@ -176,7 +176,7 @@ void main() {
     expect(home, findsOneWidget);
     expect(storage.values['session_token'], 'tok-1');
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();

@@ -22,7 +22,7 @@ enum Destination {
 
   const Destination(this.icon);
 
-  /// Used only by the bottom navigation.
+  /// Shown in the bottom navigation and beside its row under More.
   final IconData icon;
 
   String get path => '/$name';
@@ -50,7 +50,7 @@ class RoleMenu {
   /// The bottom navigation, left to right.
   final List<Destination> tabs;
 
-  /// The rows under More, before Sign out.
+  /// The rows under More.
   final List<Destination> more;
 
   /// Null for roles that use the web portal only: admins, and any role this

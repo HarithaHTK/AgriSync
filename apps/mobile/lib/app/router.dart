@@ -31,6 +31,7 @@ import 'package:agrisync/features/produce_plans/presentation/crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_status_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/produce_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/sell_crop_screen.dart';
+import 'package:agrisync/features/profile/presentation/edit_profile_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:agrisync/features/requests/presentation/received_detail_screen.dart';
@@ -168,11 +169,16 @@ GoRoute _route(
     _ => ComingScreen(destination),
   },
   routes: [
-    if (destination == Destination.profile)
+    if (destination == Destination.profile) ...[
+      GoRoute(
+        path: 'edit',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
       GoRoute(
         path: 'password',
         builder: (context, state) => const PasswordScreen(),
       ),
+    ],
     if (destination == Destination.produce) ...[
       // Before ':id', which would otherwise take "new" for a crop.
       GoRoute(

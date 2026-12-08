@@ -4,6 +4,7 @@ import 'package:agrisync/core/auth/key_value_storage.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
 import 'package:agrisync/features/profile/data/profile_repository.dart';
+import 'package:agrisync/features/profile/presentation/edit_profile_screen.dart';
 import 'package:agrisync/features/profile/presentation/password_screen.dart';
 import 'package:agrisync/features/profile/presentation/profile_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,11 +73,28 @@ void main() {
           .toJson();
 
   group('profile', () {
-    testWidgets('starts with the signed-in details', (tester) async {
+    testWidgets('shows who is signed in and what can be done', (tester) async {
       await open(tester, const ProfileScreen());
+      expect(find.text('JF'), findsOneWidget);
+      expect(find.text('Supplier'), findsOneWidget);
+      expect(find.text('Jane Farmer'), findsOneWidget);
+      expect(find.text('jane@example.com'), findsOneWidget);
+      expect(find.text('Edit profile'), findsOneWidget);
+      expect(find.text('Change password'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Sign out'), findsOneWidget);
+    });
+
+    testWidgets('fits at 200% text', (tester) async {
+      await open(tester, const ProfileScreen(), textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('edit profile', () {
+    testWidgets('starts with the signed-in details', (tester) async {
+      await open(tester, const EditProfileScreen());
       expect(find.text('Jane'), findsOneWidget);
       expect(find.text('jane@example.com'), findsOneWidget);
-      expect(find.text('Supplier'), findsOneWidget);
       expect(find.text('Current password'), findsNothing);
     });
 
@@ -85,7 +103,7 @@ void main() {
     ) async {
       when(() => profile.update(any()))
           .thenAnswer((_) async => testUser(firstName: 'Janaki'));
-      final container = await open(tester, const ProfileScreen());
+      final container = await open(tester, const EditProfileScreen());
 
       await tester.enterText(field(0), ' Janaki ');
       await tester.tap(save);
@@ -102,7 +120,7 @@ void main() {
     ) async {
       when(() => profile.update(any()))
           .thenAnswer((_) async => testUser(email: 'new@example.com'));
-      await open(tester, const ProfileScreen());
+      await open(tester, const EditProfileScreen());
 
       await tester.enterText(field(2), 'New@Example.com');
       await tester.pump();
@@ -116,13 +134,11 @@ void main() {
         'email': 'New@Example.com',
         'currentPassword': 'secret-pw',
       });
-      // Shows what the server stored.
-      expect(find.text('new@example.com'), findsOneWidget);
-      expect(find.text('Current password'), findsNothing);
+      expect(find.text('Profile saved'), findsOneWidget);
     });
 
     testWidgets('sends nothing when nothing changed', (tester) async {
-      await open(tester, const ProfileScreen());
+      await open(tester, const EditProfileScreen());
       await tester.tap(save);
       await tester.pumpAndSettle();
       verifyNever(() => profile.update(any()));
@@ -137,7 +153,7 @@ void main() {
           serverMessages: ['An account with this email already exists.'],
         ),
       );
-      await open(tester, const ProfileScreen());
+      await open(tester, const EditProfileScreen());
       await tester.enterText(field(0), 'Janaki');
 
       await tester.tap(save);
@@ -152,7 +168,7 @@ void main() {
     });
 
     testWidgets('fits at 200% text', (tester) async {
-      await open(tester, const ProfileScreen(), textScale: 2);
+      await open(tester, const EditProfileScreen(), textScale: 2);
       expect(tester.takeException(), isNull);
     });
   });
