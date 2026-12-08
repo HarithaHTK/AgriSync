@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/format/parse_decimal.dart';
@@ -13,6 +14,7 @@ import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/item_loader.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/features/stock/application/incoming_controller.dart';
+import 'package:agrisync/features/stock/presentation/buyer_receive_screen.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +29,10 @@ class ReceiveScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A buyer's deliveries are supplies on their demands.
+    final role = ref.watch(sessionProvider).value?.role;
+    if (role == Role.buyer) return BuyerReceiveScreen(id: id);
+
     final l10n = AppLocalizations.of(context);
     return ItemLoader<SellerIncoming>(
       title: l10n.receiveSupply,

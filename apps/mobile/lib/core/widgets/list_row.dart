@@ -14,6 +14,7 @@ class ListRow extends StatelessWidget {
     this.lines = const [],
     this.status,
     this.working = false,
+    this.icon,
     super.key,
   }) : assert(lines.length <= 2, 'Show the rest on the detail screen.');
 
@@ -23,6 +24,9 @@ class ListRow extends StatelessWidget {
 
   /// The AI is still writing this row, and [title] says so.
   final bool working;
+
+  /// On the left, for a row that names a place or an action.
+  final IconData? icon;
 
   /// Null when there is nothing to open.
   final VoidCallback? onTap;
@@ -41,36 +45,50 @@ class ListRow extends StatelessWidget {
               horizontal: Space.screen,
               vertical: Space.md,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The status moves below a title that needs the whole width.
-                if (working)
-                  WorkingText(title)
-                else
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: Space.sm,
-                    runSpacing: Space.xs,
-                    children: [
-                      Text(title, style: AppText.heading),
-                      ?status,
-                    ],
-                  ),
-                for (final line in lines)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.xs),
-                    child: Text(
-                      line,
-                      style: AppText.small.copyWith(color: colors.textMuted),
+            child: _beside(
+              colors,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The status moves below a title that needs the whole width.
+                  if (working)
+                    WorkingText(title)
+                  else
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.sm,
+                      runSpacing: Space.xs,
+                      children: [
+                        Text(title, style: AppText.heading),
+                        ?status,
+                      ],
                     ),
-                  ),
-              ],
+                  for (final line in lines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Text(
+                        line,
+                        style: AppText.small.copyWith(color: colors.textMuted),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// Puts the icon, if there is one, to the left of the text.
+  Widget _beside(AppColors colors, Widget text) => icon == null
+      ? text
+      : Row(
+          spacing: Space.lg,
+          children: [
+            Icon(icon, size: Sizes.icon, color: colors.textMuted),
+            Expanded(child: text),
+          ],
+        );
 }

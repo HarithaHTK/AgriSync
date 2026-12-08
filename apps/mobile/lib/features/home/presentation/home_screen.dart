@@ -2,13 +2,15 @@ import 'dart:async';
 
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
-import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/crop_text.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/initials_avatar.dart';
+import 'package:agrisync/core/widgets/list_heading.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
@@ -104,7 +106,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navHome)),
+      appBar: AppBar(
+        title: Text(l10n.navHome),
+        actions: [
+          if (ref.watch(sessionProvider).value case final user?)
+            Padding(
+              padding: const EdgeInsets.only(right: Space.sm),
+              child: IconButton(
+                tooltip: l10n.navProfile,
+                onPressed: () => unawaited(context.push('/profile')),
+                icon: InitialsAvatar(
+                  firstName: user.firstName,
+                  lastName: user.lastName,
+                ),
+              ),
+            ),
+        ],
+      ),
       floatingActionButton: canAsk
           ? FloatingActionButton.extended(
               onPressed: () => unawaited(context.push('/assistant')),
@@ -122,7 +140,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final BriefState(:brief, :writing) = ref.watch(briefControllerProvider);
     if (brief == null && !writing) return const [];
     return [
-      _heading(l10n.briefTitle),
+      ListHeading(l10n.briefTitle),
       ListRow(
         title: brief?.headline ?? l10n.briefWriting,
         working: brief == null,
@@ -136,16 +154,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     ];
   }
-
-  Widget _heading(String title) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Space.screen,
-      Space.xl,
-      Space.screen,
-      Space.sm,
-    ),
-    child: Semantics(header: true, child: Text(title, style: AppText.heading)),
-  );
 
   List<Widget> _sections(BuildContext context, HomeSummary home) {
     final l10n = AppLocalizations.of(context);
@@ -186,7 +194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }) {
       if (rows.isEmpty) return const [];
       return [
-        _heading(title),
+        ListHeading(title),
         for (final (index, row) in rows.indexed) ...[
           if (index > 0) const Divider(),
           row,

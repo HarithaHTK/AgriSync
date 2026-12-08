@@ -19,8 +19,10 @@ Suppliers and sellers come first. Admins use the web portal only.
 | Seller | Home | Market | Orders | My stocks | More |
 | Buyer | Home | Market | Demands | My stocks | More |
 
-**More** is a plain list of everything else for that role: Requests received, My requests, My offers, My stocks (supplier),
-Orders (buyer, for excess stock they sold), Locations, Profile, Sign out.
+**More** is everything else for that role, in groups. **Requests:** Requests received, My requests. **Selling and stock:**
+My offers, My stocks (supplier), Orders (buyer, for excess stock they sold). **Settings:** Locations, Profile.
+
+**Profile** is also opened by the initials at the top of Home, and is where you sign out.
 
 **Home** is a to-do list, not a dashboard: weather warnings, deals at risk, requests to answer, orders due, harvests coming
 up, stock to inspect or use soon, and what the market is short of. A row opens the thing to act on. With nothing to do, it

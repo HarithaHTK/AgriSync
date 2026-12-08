@@ -86,11 +86,11 @@ The first version worth putting in a farmer's hands.
 
 ## 4. Buyer can buy
 
-- [ ] **4.1 Demands.** `feat/mobile-demands`
+- [x] **4.1 Demands.** `feat/mobile-demands`
   Create, choose who sees it, publish, follow progress.
-- [ ] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
+- [x] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
   Adds the buyer's path to 3.1.
-- [ ] **4.3 Receive and inspect.** `feat/mobile-buyer-receiving`
+- [x] **4.3 Receive and inspect.** `feat/mobile-buyer-receiving`
   Mark as supplied, then go straight to inspecting the new lot.
 
 ## 5. Ready for daily use

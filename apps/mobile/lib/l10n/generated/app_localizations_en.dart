@@ -1696,10 +1696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestProduce => 'Request produce';
 
   @override
-  String get buyersRequestOnWeb =>
-      'To request this for one of your demands, use the web portal.';
-
-  @override
   String get requestForQuestion => 'What\'s it for?';
 
   @override
@@ -1875,4 +1871,172 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incomingGone => 'This delivery isn\'t waiting to be received.';
+
+  @override
+  String get newDemand => 'New demand';
+
+  @override
+  String get demandsEmpty =>
+      'No demands yet. Add what you need, and let others offer to supply it.';
+
+  @override
+  String demandNeed({required String quantity, required String when}) {
+    return '$quantity, $when';
+  }
+
+  @override
+  String get demandNotSupplied => 'Not supplied';
+
+  @override
+  String get demandPartly => 'Partly supplied';
+
+  @override
+  String get demandFulfilled => 'Fulfilled';
+
+  @override
+  String get demandOver => 'Over-supplied';
+
+  @override
+  String get supplyPending => 'Pending';
+
+  @override
+  String get supplyAgreed => 'Agreed';
+
+  @override
+  String get supplySupplied => 'Supplied';
+
+  @override
+  String get suppliedSoFarLabel => 'Delivered so far';
+
+  @override
+  String get whoIsSupplying => 'Who is supplying';
+
+  @override
+  String get suppliesFailed => 'Couldn\'t load who is supplying.';
+
+  @override
+  String get marketTitle => 'Market';
+
+  @override
+  String get demandNotOnMarket =>
+      'Only you can see this. Add it to the market so others can offer to supply it.';
+
+  @override
+  String get demandClosedOnMarket =>
+      'No longer on the market: all of it is arranged.';
+
+  @override
+  String demandMarketFact({required String product}) {
+    return 'Others will see that you need $product, and how much is still to arrange.';
+  }
+
+  @override
+  String get addedToMarket => 'Added to the market';
+
+  @override
+  String get periodQuestion => 'When do you need it?';
+
+  @override
+  String get periodDay => 'On one day';
+
+  @override
+  String get periodWeek => 'Over a week';
+
+  @override
+  String get periodMonth => 'Over a month';
+
+  @override
+  String get dayNeededLabel => 'Day';
+
+  @override
+  String get weekStartLabel => 'First day of the week';
+
+  @override
+  String get monthLabel => 'Any day in the month';
+
+  @override
+  String get quantityNeededLabel => 'How much you need';
+
+  @override
+  String get chooseProductHint => 'Choose a product';
+
+  @override
+  String get chooseProduct => 'Choose a product.';
+
+  @override
+  String get enterNeeded => 'Enter how much you need.';
+
+  @override
+  String get noProducts =>
+      'You have no products yet. Add them on the web portal, then come back.';
+
+  @override
+  String get saveDemand => 'Add demand';
+
+  @override
+  String get demandAdded => 'Demand added';
+
+  @override
+  String get demandGone => 'This demand isn\'t there any more.';
+
+  @override
+  String get backToDemands => 'Back to Demands';
+
+  @override
+  String get whichDemandQuestion => 'Which demand is it for?';
+
+  @override
+  String demandStillNeeds({required String quantity, required String when}) {
+    return '$quantity still needed, $when';
+  }
+
+  @override
+  String get chooseDemand => 'Choose which demand this is for.';
+
+  @override
+  String noDemandForOffer({required String unit}) {
+    return 'You have no demand in $unit that still needs supply.';
+  }
+
+  @override
+  String sellerReviewsDemand({required String name}) {
+    return '$name reviews your request. If accepted, it is added to your demand\'s supplies at this price.';
+  }
+
+  @override
+  String get deliveriesEmpty =>
+      'Nothing on its way. Supplies for your demands show here.';
+
+  @override
+  String expectedOn({required String day}) {
+    return 'Expected $day';
+  }
+
+  @override
+  String get arrivedOnLabel => 'Day it arrived';
+
+  @override
+  String get buyerReceiveFact =>
+      'It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.';
+
+  @override
+  String get receivedCheckStocks => 'Received. Check it in My stocks.';
+
+  @override
+  String get moreRequests => 'Requests';
+
+  @override
+  String get moreSelling => 'Selling and stock';
+
+  @override
+  String get moreSettings => 'Settings';
+
+  @override
+  String get profileAccountSection => 'Account';
+
+  @override
+  String get profileSecuritySection => 'Security';
+
+  @override
+  String get editProfile => 'Edit profile';
 }

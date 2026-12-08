@@ -2964,12 +2964,6 @@ abstract class AppLocalizations {
   /// **'Request produce'**
   String get requestProduce;
 
-  /// Why a buyer has no button.
-  ///
-  /// In en, this message translates to:
-  /// **'To request this for one of your demands, use the web portal.'**
-  String get buyersRequestOnWeb;
-
   /// Above the choice of an order or own stock.
   ///
   /// In en, this message translates to:
@@ -3241,6 +3235,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This delivery isn\'t waiting to be received.'**
   String get incomingGone;
+
+  /// Button and title for adding a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'New demand'**
+  String get newDemand;
+
+  /// Demands is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No demands yet. Add what you need, and let others offer to supply it.'**
+  String get demandsEmpty;
+
+  /// How much is needed and when.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity}, {when}'**
+  String demandNeed({required String quantity, required String when});
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supplied'**
+  String get demandNotSupplied;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly supplied'**
+  String get demandPartly;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfilled'**
+  String get demandFulfilled;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-supplied'**
+  String get demandOver;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get supplyPending;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get supplyAgreed;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplied'**
+  String get supplySupplied;
+
+  /// Quantity marked supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered so far'**
+  String get suppliedSoFarLabel;
+
+  /// Heading for a demand's supplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is supplying'**
+  String get whoIsSupplying;
+
+  /// Supplies failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load who is supplying.'**
+  String get suppliesFailed;
+
+  /// Heading for a demand's market state.
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get marketTitle;
+
+  /// Demand not published.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see this. Add it to the market so others can offer to supply it.'**
+  String get demandNotOnMarket;
+
+  /// Demand post closed.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the market: all of it is arranged.'**
+  String get demandClosedOnMarket;
+
+  /// Fact in the publish sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Others will see that you need {product}, and how much is still to arrange.'**
+  String demandMarketFact({required String product});
+
+  /// Shown after publishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the market'**
+  String get addedToMarket;
+
+  /// Label above the period choices.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you need it?'**
+  String get periodQuestion;
+
+  /// Daily demand.
+  ///
+  /// In en, this message translates to:
+  /// **'On one day'**
+  String get periodDay;
+
+  /// Weekly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a week'**
+  String get periodWeek;
+
+  /// Monthly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a month'**
+  String get periodMonth;
+
+  /// Date field for a daily demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayNeededLabel;
+
+  /// Date field for a weekly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the week'**
+  String get weekStartLabel;
+
+  /// Date field for a monthly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day in the month'**
+  String get monthLabel;
+
+  /// Quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'How much you need'**
+  String get quantityNeededLabel;
+
+  /// Product list with nothing chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product'**
+  String get chooseProductHint;
+
+  /// No product chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product.'**
+  String get chooseProduct;
+
+  /// No quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you need.'**
+  String get enterNeeded;
+
+  /// A buyer without products.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no products yet. Add them on the web portal, then come back.'**
+  String get noProducts;
+
+  /// Button that saves a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demand'**
+  String get saveDemand;
+
+  /// Shown after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand added'**
+  String get demandAdded;
+
+  /// Demand not found.
+  ///
+  /// In en, this message translates to:
+  /// **'This demand isn\'t there any more.'**
+  String get demandGone;
+
+  /// Button when a demand was not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Demands'**
+  String get backToDemands;
+
+  /// Above a buyer's choice of demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Which demand is it for?'**
+  String get whichDemandQuestion;
+
+  /// What a demand or portion lacks, and when it is wanted.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still needed, {when}'**
+  String demandStillNeeds({required String quantity, required String when});
+
+  /// No demand was chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which demand this is for.'**
+  String get chooseDemand;
+
+  /// A buyer has nothing the produce could go to.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no demand in {unit} that still needs supply.'**
+  String noDemandForOffer({required String unit});
+
+  /// Under the form, for a buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, it is added to your demand\'s supplies at this price.'**
+  String sellerReviewsDemand({required String name});
+
+  /// A buyer's incoming tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on its way. Supplies for your demands show here.'**
+  String get deliveriesEmpty;
+
+  /// The day a supply is due.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {day}'**
+  String expectedOn({required String day});
+
+  /// Label of the arrival date.
+  ///
+  /// In en, this message translates to:
+  /// **'Day it arrived'**
+  String get arrivedOnLabel;
+
+  /// What receiving does, for a buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.'**
+  String get buyerReceiveFact;
+
+  /// Received, but the new lot couldn't be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Received. Check it in My stocks.'**
+  String get receivedCheckStocks;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get moreRequests;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling and stock'**
+  String get moreSelling;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get moreSettings;
+
+  /// Heading on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profileAccountSection;
+
+  /// Heading on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get profileSecuritySection;
+
+  /// Opens the form for name and email.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
 }
 
 class _AppLocalizationsDelegate

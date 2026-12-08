@@ -4,7 +4,6 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
-import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
@@ -42,8 +41,8 @@ class _Offer extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final format = context.format;
     final role = ref.watch(sessionProvider).value?.role;
-    // Buyers ask from a demand, which the app doesn't have yet.
-    final canRequest = role == Role.seller || role == Role.supplier;
+    final canRequest =
+        role == Role.buyer || role == Role.seller || role == Role.supplier;
     final pending =
         ref.watch(pendingOfferRequestsProvider)[offer.id] ?? const [];
 
@@ -120,14 +119,6 @@ class _Offer extends ConsumerWidget {
                   ),
                 ),
             ],
-          ),
-        if (!canRequest)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xl),
-            child: Text(
-              l10n.buyersRequestOnWeb,
-              style: AppText.body.copyWith(color: context.colors.textMuted),
-            ),
           ),
       ],
     );
