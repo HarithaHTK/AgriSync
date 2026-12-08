@@ -17,8 +17,11 @@ export function describeMobileApp(role: User["role"]): string {
     "answer, Orders to deliver, Harvests coming up, Stock to look at, Needed on the market. In the app they can answer and send requests, follow orders, " +
     "assign stock, inspect, sell and discard stock" +
     (role === "SUPPLIER" ? ", and plan, update, harvest and sell crops" : "") +
-    ". Market in the app shows what others need, not what they sell. " +
-    "These are only on the web portal: insights charts, browsing produce for sale, creating demands, receiving deliveries, " +
+    ". Market in the app has two tabs: Needs, what others want supplied, and Produce, what others have for sale. " +
+    (role === "BUYER"
+      ? "They can look at produce there, but request it on the web portal. "
+      : "From Produce they can request some for one of their orders or for their own stock. ") +
+    "These are only on the web portal: insights charts, creating demands, receiving deliveries, " +
     "saved locations, prices, traders and settings for AI. " +
     "The screen is small and they may be outdoors: answer in a few short sentences or bullets, in plain everyday words, with no " +
     "tables and no emojis."
