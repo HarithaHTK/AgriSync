@@ -2408,12 +2408,6 @@ abstract class AppLocalizations {
   /// **'Order value'**
   String get orderValueLabel;
 
-  /// How much of an order is covered
-  ///
-  /// In en, this message translates to:
-  /// **'Sourced'**
-  String get assignedLabel;
-
   /// How much of an order is not covered
   ///
   /// In en, this message translates to:
@@ -3033,6 +3027,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} reviews your request. If accepted, they join your order as a supplier at this price.'**
   String sellerReviewsOrder({required String name});
+
+  /// Progress of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'{sourced} of {total} sourced'**
+  String sourcedOf({required String sourced, required String total});
+
+  /// Heading above the ways to source what an order lacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the rest'**
+  String get getTheRest;
+
+  /// Button and title: record a supplier for part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Add supplier'**
+  String get addSupplier;
+
+  /// Button: let others offer to supply the rest of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the market'**
+  String get askTheMarket;
+
+  /// Before an order goes on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can see that you need {quantity} of {product}, and offer to supply it.'**
+  String askMarketFact({required String quantity, required String product});
+
+  /// The order is on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'On the market, seen by: {audience}'**
+  String onMarketFor({required String audience});
+
+  /// Label of a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier\'s name'**
+  String get supplierNameLabel;
+
+  /// The day you collect from the supplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup day'**
+  String get pickupDayLabel;
+
+  /// Label of the price paid to a supplier.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay'**
+  String get youPayLabel;
+
+  /// The name is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the supplier\'s name.'**
+  String get enterSupplierName;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much they supply.'**
+  String get enterPieceQuantity;
+
+  /// Shown after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier added'**
+  String get supplierAdded;
+
+  /// What a supplier is paid for their part.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {price}'**
+  String youPayPrice({required String price});
 }
 
 class _AppLocalizationsDelegate

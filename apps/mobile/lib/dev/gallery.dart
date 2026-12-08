@@ -16,6 +16,7 @@ import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
+import 'package:agrisync/core/widgets/publish_sheet.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/core/widgets/working_text.dart';
@@ -183,6 +184,13 @@ class _SampleDetail extends StatelessWidget {
             facts: const ['Nimal Perera will see that you rejected it.'],
             confirmLabel: 'Reject request',
             danger: true,
+          ),
+        ),
+        AppButton.secondary(
+          label: 'Add to market',
+          onPressed: () => showPublishSheet(
+            context,
+            facts: const ['Others can offer to supply it.'],
           ),
         ),
       ],

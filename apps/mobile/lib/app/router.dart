@@ -19,6 +19,7 @@ import 'package:agrisync/features/market/presentation/request_screen.dart';
 import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offers_screen.dart';
+import 'package:agrisync/features/orders/presentation/add_supplier_screen.dart';
 import 'package:agrisync/features/orders/presentation/assign_stock_screen.dart';
 import 'package:agrisync/features/orders/presentation/order_screen.dart';
 import 'package:agrisync/features/orders/presentation/orders_screen.dart';
@@ -200,6 +201,12 @@ GoRoute _route(
             parentNavigatorKey: root,
             builder: (context, state) =>
                 AssignStockScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'supplier',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                AddSupplierScreen(id: state.pathParameters['id']!),
           ),
         ],
       ),

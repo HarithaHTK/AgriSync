@@ -87,4 +87,21 @@ void main() {
     expect(await first, isTrue);
     verify(() => orders.setStatus(any(), any())).called(1);
   });
+
+  test('adding a supplier or asking the market refetches too', () async {
+    const piece = CreateOrderPieceRequest(
+      supplierName: 'Sunil',
+      quantity: 10,
+      date: '2030-03-10',
+    );
+    when(() => orders.addSupplier('next', piece)).thenAnswer((_) async {});
+    when(() => orders.askMarket('next', [MarketRole.supplier]))
+        .thenAnswer((_) async {});
+    clearInteractions(orders);
+
+    final controller = container.read(orderControllerProvider.notifier);
+    expect(await controller.addSupplier('next', piece), isTrue);
+    expect(await controller.askMarket('next', [MarketRole.supplier]), isTrue);
+    verify(orders.list).called(2);
+  });
 }

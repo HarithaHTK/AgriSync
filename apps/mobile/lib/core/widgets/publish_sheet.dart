@@ -6,30 +6,32 @@ import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Asks who should see an offer before it goes on the market. Null if the
-/// person backed out.
+/// Asks who should see something before it goes on the market, starting with
+/// [initial] ticked. Null if the person backed out.
 Future<List<MarketRole>?> showPublishSheet(
   BuildContext context, {
   required List<String> facts,
+  Set<MarketRole>? initial,
 }) => showModalBottomSheet<List<MarketRole>>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (context) => _PublishSheet(facts),
+  builder: (context) => _PublishSheet(facts, initial),
 );
 
 class _PublishSheet extends StatefulWidget {
-  const _PublishSheet(this.facts);
+  const _PublishSheet(this.facts, this.initial);
 
   final List<String> facts;
+  final Set<MarketRole>? initial;
 
   @override
   State<_PublishSheet> createState() => _PublishSheetState();
 }
 
 class _PublishSheetState extends State<_PublishSheet> {
-  var _audience = marketRoles.toSet();
+  late var _audience = widget.initial ?? marketRoles.toSet();
 
   @override
   Widget build(BuildContext context) {
