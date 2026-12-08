@@ -127,7 +127,9 @@ The first version worth putting in a farmer's hands.
 - [ ] **B7 Minimum app version.** `feat/api-min-app-version`
   An endpoint that lets old versions ask the user to update.
 - [ ] **6.2 Release build.** `chore/mobile-release`
-  Icon, name, signing, HTTPS address, privacy policy, crash reporting.
+  Done: the name, and the icon and launch screen (from the portal's icon, redrawn with `swift tool/make_icons.swift`;
+  the source is only 202 pixels wide, so get a 1024 pixel one before publishing).
+  Left: signing, HTTPS address, privacy policy, crash reporting.
   The register form's "Privacy Policy" link says it isn't available yet: point it at the real policy.
   *Owner:* confirm the app id. It is `com.agrisync.agrisync` and can't change once published.
 
