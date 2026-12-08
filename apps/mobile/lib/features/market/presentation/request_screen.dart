@@ -76,17 +76,13 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   /// Starts the quantity and day from the portion, or from the whole post.
   void _fill() {
     final portion = _portion;
-    _quantity.text = _plain(portion?.remaining ?? _post.remaining);
+    _quantity.text = typedNumber(portion?.remaining ?? _post.remaining);
     final wanted = parseDay(
       portion?.dueDate ?? _post.dueDate ?? _post.periodStart,
     );
     final today = DateUtils.dateOnly(DateTime.now());
     _day = wanted.isBefore(today) ? today : wanted;
   }
-
-  /// A number as it would be typed: no separators, no trailing ".0".
-  static String _plain(num value) =>
-      value == value.roundToDouble() ? '${value.round()}' : '$value';
 
   @override
   void dispose() {

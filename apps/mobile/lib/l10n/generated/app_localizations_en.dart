@@ -1654,4 +1654,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get writeAgain => 'Write again';
+
+  @override
+  String get marketNeedsTab => 'Needs';
+
+  @override
+  String get marketProduceTab => 'Produce';
+
+  @override
+  String get produceMarketEmpty =>
+      'No produce is on sale right now. New offers appear here.';
+
+  @override
+  String produceMarketNoMatch({required String query}) {
+    return 'No produce matching \"$query\" is on sale right now.';
+  }
+
+  @override
+  String availableAt({required String quantity, required String price}) {
+    return '$quantity available at $price';
+  }
+
+  @override
+  String sellerAvailableNow({required String name}) {
+    return '$name, available now';
+  }
+
+  @override
+  String sellerFromDay({required String name, required String day}) {
+    return '$name, from $day';
+  }
+
+  @override
+  String sellerHarvestFrom({required String name, required String day}) {
+    return '$name, harvest from $day';
+  }
+
+  @override
+  String notHarvestedYet({required String day}) {
+    return 'Not harvested yet, due from $day';
+  }
+
+  @override
+  String get requestProduce => 'Request produce';
+
+  @override
+  String get buyersRequestOnWeb =>
+      'To request this for one of your demands, use the web portal.';
+
+  @override
+  String get requestForQuestion => 'What\'s it for?';
+
+  @override
+  String get myOwnStock => 'My own stock';
+
+  @override
+  String orderFor({required String product, required String name}) {
+    return '$product for $name';
+  }
+
+  @override
+  String orderStillOpen({required String quantity, required String day}) {
+    return '$quantity still to arrange, deliver $day';
+  }
+
+  @override
+  String sellerHas({
+    required String name,
+    required String quantity,
+    required String price,
+  }) {
+    return '$name has $quantity at $price';
+  }
+
+  @override
+  String get enterRequestQuantity => 'Enter how much you want.';
+
+  @override
+  String get outsideOfferDays =>
+      'That\'s outside the days it\'s offered. You can still send it.';
+
+  @override
+  String sellerReviewsStock({required String name}) {
+    return '$name reviews your request. If accepted, you buy it for your own stock at this price.';
+  }
+
+  @override
+  String sellerReviewsOrder({required String name}) {
+    return '$name reviews your request. If accepted, they join your order as a supplier at this price.';
+  }
 }

@@ -11,8 +11,10 @@ import 'package:agrisync/features/assistant/presentation/brief_screen.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
+import 'package:agrisync/features/market/presentation/market_offer_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
+import 'package:agrisync/features/market/presentation/produce_request_screen.dart';
 import 'package:agrisync/features/market/presentation/request_screen.dart';
 import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offer_screen.dart';
@@ -252,7 +254,21 @@ GoRoute _route(
         builder: (context, state) =>
             RequestDetailScreen(id: state.pathParameters['id']!),
       ),
-    if (destination == Destination.market)
+    if (destination == Destination.market) ...[
+      GoRoute(
+        path: 'produce/:id',
+        builder: (context, state) =>
+            MarketOfferScreen(id: state.pathParameters['id']!),
+        routes: [
+          // A form, so it covers the tab bar.
+          GoRoute(
+            path: 'request',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                ProduceRequestScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
         path: ':id',
         builder: (context, state) =>
@@ -267,5 +283,6 @@ GoRoute _route(
           ),
         ],
       ),
+    ],
   ],
 );

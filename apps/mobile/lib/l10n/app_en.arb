@@ -2342,5 +2342,161 @@
   "writeAgain": "Write again",
   "@writeAgain": {
     "description": "Button that asks for a new brief"
+  },
+  "marketNeedsTab": "Needs",
+  "@marketNeedsTab": {
+    "description": "Market tab: what others need supplied."
+  },
+  "marketProduceTab": "Produce",
+  "@marketProduceTab": {
+    "description": "Market tab: what others have for sale."
+  },
+  "produceMarketEmpty": "No produce is on sale right now. New offers appear here.",
+  "@produceMarketEmpty": {
+    "description": "Empty produce market."
+  },
+  "produceMarketNoMatch": "No produce matching \"{query}\" is on sale right now.",
+  "@produceMarketNoMatch": {
+    "description": "Search found no produce.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "availableAt": "{quantity} available at {price}",
+  "@availableAt": {
+    "description": "How much of an offer is left, and its price.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerAvailableNow": "{name}, available now",
+  "@sellerAvailableNow": {
+    "description": "Who sells it; it can be had today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerFromDay": "{name}, from {day}",
+  "@sellerFromDay": {
+    "description": "Who sells it, and the first day it can be had.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHarvestFrom": "{name}, harvest from {day}",
+  "@sellerHarvestFrom": {
+    "description": "Who sells a crop that is not harvested yet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notHarvestedYet": "Not harvested yet, due from {day}",
+  "@notHarvestedYet": {
+    "description": "Value for a crop sold before harvest.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestProduce": "Request produce",
+  "@requestProduce": {
+    "description": "Button and title: ask for some of an offer."
+  },
+  "buyersRequestOnWeb": "To request this for one of your demands, use the web portal.",
+  "@buyersRequestOnWeb": {
+    "description": "Why a buyer has no button."
+  },
+  "requestForQuestion": "What's it for?",
+  "@requestForQuestion": {
+    "description": "Above the choice of an order or own stock."
+  },
+  "myOwnStock": "My own stock",
+  "@myOwnStock": {
+    "description": "Choice: buy into your stock, not for an order."
+  },
+  "orderFor": "{product} for {name}",
+  "@orderFor": {
+    "description": "An order that the produce could go to.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderStillOpen": "{quantity} still to arrange, deliver {day}",
+  "@orderStillOpen": {
+    "description": "What that order lacks, and when it is due.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHas": "{name} has {quantity} at {price}",
+  "@sellerHas": {
+    "description": "Above the request form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "enterRequestQuantity": "Enter how much you want.",
+  "@enterRequestQuantity": {
+    "description": "Quantity was left empty."
+  },
+  "outsideOfferDays": "That's outside the days it's offered. You can still send it.",
+  "@outsideOfferDays": {
+    "description": "Under the delivery day."
+  },
+  "sellerReviewsStock": "{name} reviews your request. If accepted, you buy it for your own stock at this price.",
+  "@sellerReviewsStock": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsOrder": "{name} reviews your request. If accepted, they join your order as a supplier at this price.",
+  "@sellerReviewsOrder": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
