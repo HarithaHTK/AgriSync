@@ -1943,10 +1943,6 @@
   "@orderValueLabel": {
     "description": "Label"
   },
-  "assignedLabel": "Sourced",
-  "@assignedLabel": {
-    "description": "How much of an order is covered"
-  },
   "toSourceLabel": "Still to source",
   "@toSourceLabel": {
     "description": "How much of an order is not covered"
@@ -2495,6 +2491,84 @@
     "description": "Under the form.",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcedOf": "{sourced} of {total} sourced",
+  "@sourcedOf": {
+    "description": "Progress of an order.",
+    "placeholders": {
+      "sourced": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "getTheRest": "Get the rest",
+  "@getTheRest": {
+    "description": "Heading above the ways to source what an order lacks."
+  },
+  "addSupplier": "Add supplier",
+  "@addSupplier": {
+    "description": "Button and title: record a supplier for part of an order."
+  },
+  "askTheMarket": "Ask the market",
+  "@askTheMarket": {
+    "description": "Button: let others offer to supply the rest of an order."
+  },
+  "askMarketFact": "Others can see that you need {quantity} of {product}, and offer to supply it.",
+  "@askMarketFact": {
+    "description": "Before an order goes on the market.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "onMarketFor": "On the market, seen by: {audience}",
+  "@onMarketFor": {
+    "description": "The order is on the market.",
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierNameLabel": "Supplier's name",
+  "@supplierNameLabel": {
+    "description": "Label of a field."
+  },
+  "pickupDayLabel": "Pickup day",
+  "@pickupDayLabel": {
+    "description": "The day you collect from the supplier."
+  },
+  "youPayLabel": "You pay",
+  "@youPayLabel": {
+    "description": "Label of the price paid to a supplier."
+  },
+  "enterSupplierName": "Enter the supplier's name.",
+  "@enterSupplierName": {
+    "description": "The name is empty."
+  },
+  "enterPieceQuantity": "Enter how much they supply.",
+  "@enterPieceQuantity": {
+    "description": "The quantity is empty."
+  },
+  "supplierAdded": "Supplier added",
+  "@supplierAdded": {
+    "description": "Shown after saving."
+  },
+  "youPayPrice": "You pay {price}",
+  "@youPayPrice": {
+    "description": "What a supplier is paid for their part.",
+    "placeholders": {
+      "price": {
         "type": "String"
       }
     }

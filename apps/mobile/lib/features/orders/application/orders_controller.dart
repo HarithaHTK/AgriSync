@@ -44,7 +44,7 @@ final orderControllerProvider =
       OrderController.new,
     );
 
-/// Changing an order's status and assigning stock to it.
+/// Changing an order's status, and finding what fills it.
 class OrderController extends Notifier<SendState> {
   @override
   SendState build() => const SendState();
@@ -54,6 +54,12 @@ class OrderController extends Notifier<SendState> {
 
   Future<bool> assignStock(String id, AssignOrderStockRequest request) =>
       _send((orders) => orders.assignStock(id, request));
+
+  Future<bool> addSupplier(String id, CreateOrderPieceRequest piece) =>
+      _send((orders) => orders.addSupplier(id, piece));
+
+  Future<bool> askMarket(String id, List<MarketRole> visibleTo) =>
+      _send((orders) => orders.askMarket(id, visibleTo));
 
   /// True if it was saved.
   Future<bool> _send(

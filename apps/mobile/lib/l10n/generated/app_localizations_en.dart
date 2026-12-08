@@ -1363,9 +1363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderValueLabel => 'Order value';
 
   @override
-  String get assignedLabel => 'Sourced';
-
-  @override
   String get toSourceLabel => 'Still to source';
 
   @override
@@ -1742,5 +1739,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sellerReviewsOrder({required String name}) {
     return '$name reviews your request. If accepted, they join your order as a supplier at this price.';
+  }
+
+  @override
+  String sourcedOf({required String sourced, required String total}) {
+    return '$sourced of $total sourced';
+  }
+
+  @override
+  String get getTheRest => 'Get the rest';
+
+  @override
+  String get addSupplier => 'Add supplier';
+
+  @override
+  String get askTheMarket => 'Ask the market';
+
+  @override
+  String askMarketFact({required String quantity, required String product}) {
+    return 'Others can see that you need $quantity of $product, and offer to supply it.';
+  }
+
+  @override
+  String onMarketFor({required String audience}) {
+    return 'On the market, seen by: $audience';
+  }
+
+  @override
+  String get supplierNameLabel => 'Supplier\'s name';
+
+  @override
+  String get pickupDayLabel => 'Pickup day';
+
+  @override
+  String get youPayLabel => 'You pay';
+
+  @override
+  String get enterSupplierName => 'Enter the supplier\'s name.';
+
+  @override
+  String get enterPieceQuantity => 'Enter how much they supply.';
+
+  @override
+  String get supplierAdded => 'Supplier added';
+
+  @override
+  String youPayPrice({required String price}) {
+    return 'You pay $price';
   }
 }

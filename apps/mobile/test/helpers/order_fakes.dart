@@ -17,6 +17,7 @@ SellerOrder testOrder({
   String? pieceStatus,
   String? planRisk,
   num pendingRequests = 0,
+  List<String>? postFor,
   List<Map<String, Object?>> stock = const [],
   List<Map<String, Object?>> pieces = const [],
 }) => SellerOrder.fromJson({
@@ -51,7 +52,9 @@ SellerOrder testOrder({
   'cost': 0,
   'margin': 12000,
   'costIncomplete': false,
-  'post': null,
+  'post': postFor == null
+      ? null
+      : {'id': 'post-1', 'status': 'OPEN', 'visibleTo': postFor},
   'pendingRequests': pendingRequests,
   'deliveredAt': status == 'DELIVERED' ? '2030-03-10T04:00:00.000Z' : null,
   'createdAt': '2030-03-01T04:00:00.000Z',

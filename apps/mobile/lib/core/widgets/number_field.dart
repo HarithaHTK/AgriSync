@@ -28,10 +28,10 @@ class NumberField extends StatelessWidget {
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
     this.onChanged,
+    this.optional = false,
     super.key,
   }) : _decimals = 2,
-       _signed = false,
-       optional = false;
+       _signed = false;
 
   /// An optional measurement with 1 decimal, such as a temperature. [signed]
   /// allows it to be below zero.

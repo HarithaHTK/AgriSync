@@ -79,7 +79,7 @@ The first version worth putting in a farmer's hands.
 
 - [x] **3.1 Market: produce.** `feat/mobile-market-produce`
   Stock and upcoming harvests; request part of an offer for an order or for stock.
-- [ ] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
+- [x] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
   Progress, add a supplier piece, ask the market for the rest.
 - [ ] **3.3 Receiving.** `feat/mobile-receiving`
   Incoming supply, into stock or straight to an order.
