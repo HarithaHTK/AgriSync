@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
@@ -12,11 +13,11 @@ import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/piece_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
 import 'package:agrisync/features/orders/presentation/widgets/order_loader.dart';
-import 'package:agrisync/features/orders/presentation/widgets/order_text.dart';
 import 'package:agrisync/features/requests/application/received_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

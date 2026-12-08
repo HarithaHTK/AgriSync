@@ -1,6 +1,6 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
-import 'package:agrisync/core/theme/app_colors.dart';
+import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -21,17 +21,13 @@ String requestAmount(BuildContext context, RequestEntry request) =>
   if (request is! OfferEntry) return null;
   final risk = request.request.planRisk;
   if (risk == null) return null;
-  final (label, explanation) = switch (risk) {
-    OfferRequestPlanRisk.failed => (l10n.cropFailed, l10n.cropFailedHelp),
-    OfferRequestPlanRisk.shortfall => (
-      l10n.harvestShort,
-      l10n.harvestShortHelp,
-    ),
-    _ => (l10n.dealAtRisk, l10n.dealAtRiskHelp),
-  };
   return (
-    chip: StatusChip(label: label, tone: StatusTone.danger),
-    explanation: explanation,
+    chip: planRiskChip(l10n, risk.toJson()),
+    explanation: switch (risk) {
+      OfferRequestPlanRisk.failed => l10n.cropFailedHelp,
+      OfferRequestPlanRisk.shortfall => l10n.harvestShortHelp,
+      _ => l10n.dealAtRiskHelp,
+    },
   );
 }
 

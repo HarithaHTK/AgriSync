@@ -1,5 +1,6 @@
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
+import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/offers/application/offers_controller.dart';
@@ -8,11 +9,6 @@ import 'package:agrisync/features/produce_plans/application/produce_plans_contro
 import 'package:agrisync/features/requests/application/received_controller.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Whether there is still something to do about an order.
-bool isOpenOrder(SellerOrder order) =>
-    order.status == SellerOrderStatus.inProgress ||
-    order.status == SellerOrderStatus.ready;
 
 /// Your orders. Open ones come first, the next delivery at the top. The rest
 /// stay as the server sends them.

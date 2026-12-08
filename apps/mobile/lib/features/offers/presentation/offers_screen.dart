@@ -26,7 +26,12 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
   void initState() {
     super.initState();
     // Others send requests, so ask again each time the screen is opened.
-    ref.invalidate(myOffersProvider);
+    // After this frame, as the other list screens do.
+    unawaited(
+      Future.microtask(() {
+        if (mounted) ref.invalidate(myOffersProvider);
+      }),
+    );
   }
 
   @override

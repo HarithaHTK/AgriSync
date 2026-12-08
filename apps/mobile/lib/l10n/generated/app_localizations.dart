@@ -2615,6 +2615,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stock assigned'**
   String get stockAssigned;
+
+  /// Home with nothing to do
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you right now.'**
+  String get homeEmpty;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Orders at risk'**
+  String get homeAtRisk;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases at risk'**
+  String get homeDealsAtRisk;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to answer'**
+  String get homeToAnswer;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Orders to deliver'**
+  String get homeOrdersDue;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Stock to look at'**
+  String get homeStock;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All my requests'**
+  String get allMyRequests;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All requests received'**
+  String get allRequestsReceived;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All orders'**
+  String get allOrders;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All stock'**
+  String get allStocks;
 }
 
 class _AppLocalizationsDelegate

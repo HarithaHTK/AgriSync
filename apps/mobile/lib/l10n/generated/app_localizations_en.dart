@@ -1496,4 +1496,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockAssigned => 'Stock assigned';
+
+  @override
+  String get homeEmpty => 'Nothing needs you right now.';
+
+  @override
+  String get homeAtRisk => 'Orders at risk';
+
+  @override
+  String get homeDealsAtRisk => 'Purchases at risk';
+
+  @override
+  String get homeToAnswer => 'Requests to answer';
+
+  @override
+  String get homeOrdersDue => 'Orders to deliver';
+
+  @override
+  String get homeStock => 'Stock to look at';
+
+  @override
+  String get allMyRequests => 'All my requests';
+
+  @override
+  String get allRequestsReceived => 'All requests received';
+
+  @override
+  String get allOrders => 'All orders';
+
+  @override
+  String get allStocks => 'All stock';
 }

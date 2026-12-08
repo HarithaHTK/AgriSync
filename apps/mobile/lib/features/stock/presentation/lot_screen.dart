@@ -9,6 +9,7 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/lot_state_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/stock/presentation/widgets/lot_loader.dart';
 import 'package:agrisync/features/stock/presentation/widgets/lot_text.dart';

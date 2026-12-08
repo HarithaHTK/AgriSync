@@ -8,6 +8,7 @@ import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
+import 'package:agrisync/features/home/presentation/home_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
 import 'package:agrisync/features/market/presentation/request_screen.dart';
@@ -133,6 +134,7 @@ GoRoute _route(
     Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),
     Destination.offers => const OffersScreen(),
+    Destination.home => const HomeScreen(),
     Destination.orders => const OrdersScreen(),
     Destination.stocks => const StocksScreen(),
     Destination.profile => const ProfileScreen(),

@@ -27,9 +27,16 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
   void initState() {
     super.initState();
     // Others answer requests, so ask again each time the screen is opened.
-    ref
-      ..invalidate(mySupplyRequestsProvider)
-      ..invalidate(myOfferRequestsProvider);
+    // After this frame: Home may be listening, and can't be rebuilt while
+    // this screen is being built.
+    unawaited(
+      Future.microtask(() {
+        if (!mounted) return;
+        ref
+          ..invalidate(mySupplyRequestsProvider)
+          ..invalidate(myOfferRequestsProvider);
+      }),
+    );
   }
 
   Future<Object?> _refresh() {
