@@ -65,6 +65,13 @@ The first version worth putting in a farmer's hands.
   `GET /home`: one call for what Home shows, in place of five. See `features/home.md`.
 - [x] **2.8a Home from one call.** `feat/mobile-home-summary`
   Needs B8. Adds harvests coming up, what the market is short of, and weather warnings.
+- [x] **B9 Assistant knows the app.** `feat/api-assistant-mobile`
+  Chat accepts `client: MOBILE`, so it explains things by the app's screens. When a screen is added, update
+  `apps/backend/src/assistant/mobile-app.ts`.
+- [ ] **2.8b Assistant.** `feat/mobile-assistant`
+  Needs B9. A button on Home opens a chat that can read the person's own data. See `features/assistant.md`.
+- [ ] **2.8c Today's brief.** `feat/mobile-brief`
+  Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
   going on.
 

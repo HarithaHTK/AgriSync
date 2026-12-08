@@ -9,6 +9,7 @@ import {
   type GenerateContentResponseUsageMetadata,
   type Part,
 } from "@google/genai";
+import type { ClientType } from "../auth/dto/auth.dto.js";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { INSIGHTS_TOOLS, toolJsonSchema, VIEW_HELP, type InsightsToolName } from "../insights-tools/insights-tools.js";
@@ -24,6 +25,7 @@ import type {
   SellingBriefPage,
 } from "./dto/assistant.dto.js";
 import { GeminiService } from "./gemini.service.js";
+import { describeMobileApp } from "./mobile-app.js";
 import { pageContext, type PageContext } from "./page-context.js";
 import { parsePartialJson } from "./partial-json.js";
 import type { SseSink } from "./sse.js";
@@ -393,11 +395,10 @@ export class AssistantService {
   }
 
   /** One chat turn: the conversation so far (ending with the user's message) → the assistant's reply. */
-  async chat(user: User, messages: AssistantMessageDto[], path?: string): Promise<{ reply: string; toolsUsed: string[] }> {
-    const page = pageContext(path);
+  async chat(user: User, messages: AssistantMessageDto[], path?: string, client?: ClientType): Promise<{ reply: string; toolsUsed: string[] }> {
     const declarations = this.declarations(user);
     const config: GenerateContentConfig = {
-      systemInstruction: this.systemInstruction(user, page),
+      systemInstruction: this.chatInstruction(user, path, client),
       ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
     };
     const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
@@ -458,10 +459,10 @@ export class AssistantService {
 
   /** One chat turn, streamed: `delta` events with the reply's text as it's written, a `tool` event for each data
    * tool it reads, then `done` with the whole reply. Stops when the client disconnects. */
-  async chatStream(user: User, messages: AssistantMessageDto[], path: string | undefined, sink: SseSink): Promise<void> {
+  async chatStream(user: User, messages: AssistantMessageDto[], path: string | undefined, sink: SseSink, client?: ClientType): Promise<void> {
     this.gemini.assertEnabled();
     const contents: Content[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
-    const turn = await this.runChatStream(user, contents, this.systemInstruction(user, pageContext(path)), sink);
+    const turn = await this.runChatStream(user, contents, this.chatInstruction(user, path, client), sink);
     if (turn.aborted) return;
     if (!turn.reply) sink.send("delta", { text: NO_ANSWER });
     sink.send("done", { reply: turn.reply || NO_ANSWER, toolsUsed: turn.toolsUsed });
@@ -796,9 +797,14 @@ export class AssistantService {
     });
   }
 
-  private systemInstruction(user: User, page: PageContext | null, mode: "page" | "chat" = "page"): string {
+  private chatInstruction(user: User, path?: string, client?: ClientType): string {
+    return client === "MOBILE" ? this.systemInstruction(user, null, "mobile") : this.systemInstruction(user, pageContext(path));
+  }
+
+  private systemInstruction(user: User, page: PageContext | null, mode: "page" | "chat" | "mobile" = "page"): string {
+    const where = mode === "mobile" ? "app" : "portal";
     return [
-      `You are the AgriSync assistant, built into the AgriSync portal: a platform that connects Sri Lankan produce ` +
+      `You are the AgriSync assistant, built into the AgriSync ${where}: a platform that connects Sri Lankan produce ` +
         `suppliers, sellers and buyers to plan supply and demand, manage stock and trade on a marketplace.`,
       `You are talking to ${user.firstName} ${user.lastName}, ${ROLE_HELP[user.role]}. Today is ${today()} (Sri Lanka time).`,
       mode === "chat"
@@ -806,16 +812,18 @@ export class AssistantService {
           "crops, pests, soil, markets, prices, business, writing, anything else) from your own knowledge. Use the tools " +
           "for the user's own AgriSync data, and never invent their numbers. You may use fuller answers here, with " +
           "headings and lists where they help."
-        : describePage(page),
+        : mode === "mobile"
+          ? describeMobileApp(user.role)
+          : describePage(page),
       user.role === "ADMIN"
-        ? "You have no data tools for administrators; help with how the portal works."
+        ? `You have no data tools for administrators; help with how the ${where} works.`
         : "Use the tools to read the user's own live data before answering questions about it; never invent numbers. " +
-          "The tools are read-only: you can't change anything, so tell the user where in the portal to do it instead. " +
+          `The tools are read-only: you can't change anything, so tell the user where in the ${where} to do it instead. ` +
           `Weather and flood tools take a view: ${VIEW_HELP}`,
       ...(accountOff(user).length
         ? [
             `The user turned off AI access to their ${accountOff(user).map((s) => s.label).join(", ")} data for every AI, in ` +
-              "the MCP server settings (avatar menu → MCP server). If they ask about it, say so and that only they can turn it " +
+              `the MCP server settings (${mode === "mobile" ? "on the web portal: " : ""}avatar menu → MCP server). If they ask about it, say so and that only they can turn it ` +
               "back on there; don't guess their numbers.",
           ]
         : []),

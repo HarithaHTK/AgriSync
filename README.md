@@ -284,6 +284,8 @@ Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom r
 - **Closing a brief.** Every brief closes to a sparkle icon and opens again from it, remembered per browser and per brief. A closed brief isn't fetched, so it costs no Gemini call.
 - **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
 
+The mobile app uses the same chat and daily brief. It sends `client: "MOBILE"` with each message, so the assistant explains things by the app's screens (`assistant/mobile-app.ts`) instead of the portal's pages.
+
 The floating assistant's chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout.
 
 ### AI chat (saved chats)

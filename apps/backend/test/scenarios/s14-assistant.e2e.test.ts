@@ -62,6 +62,7 @@ describe("S14 AI assistant", () => {
       { messages: Array.from({ length: 31 }, () => ({ role: "user", text: "hi" })) },
       { messages: [{ role: "user", text: "hi" }], path: "https://evil.example/" },
       { messages: [{ role: "user", text: "hi" }], extra: true },
+      { messages: [{ role: "user", text: "hi" }], client: "PORTAL" },
     ];
     for (const body of bad) {
       for (const path of ["/assistant/chat", "/assistant/chat/stream"]) {
