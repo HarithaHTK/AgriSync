@@ -113,7 +113,7 @@ export class HealthService {
 
   private async checkPortal(): Promise<ServiceHealthDto> {
     const start = performance.now();
-    const portalUrl = this.config.get("portalUrl", { infer: true });
+    const portalUrl = this.config.get("portalHealthUrl", { infer: true });
     const base = { id: "portal" as const, name: "Portal (Frontend)" };
     try {
       const res = await fetch(portalUrl, { signal: AbortSignal.timeout(3000) });
