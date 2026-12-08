@@ -24,8 +24,11 @@ export function describeMobileApp(role: User["role"]): string {
     (role === "BUYER"
       ? ""
       : "On an open order that is short, they can add a supplier they arranged it with, or ask the market for the rest. " +
-        "Changing or removing a supplier's part is done on the web portal. ") +
-    "These are only on the web portal: insights charts, creating demands, receiving deliveries, " +
+        "Changing or removing a supplier's part is done on the web portal. " +
+        "My stocks has an Incoming tab with what is still to come. There, or from the order, they receive a delivery into " +
+        "their stock, or send an order's supply straight to the buyer. ") +
+    "These are only on the web portal: insights charts, creating demands, " +
+    (role === "BUYER" ? "receiving deliveries, " : "") +
     "saved locations, prices, traders and settings for AI. " +
     "The screen is small and they may be outdoors: answer in a few short sentences or bullets, in plain everyday words, with no " +
     "tables and no emojis."
