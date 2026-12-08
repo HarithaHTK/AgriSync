@@ -2281,6 +2281,340 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open its stock'**
   String get openStock;
+
+  /// Order status
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get orderInProgress;
+
+  /// Order status
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get orderReady;
+
+  /// Order status
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get orderDelivered;
+
+  /// Warning on an order the buyer no longer wants
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer cancelled'**
+  String get orderNotWanted;
+
+  /// Why an order is at risk
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer cancelled or removed this. Contact them, then cancel the order.'**
+  String get orderBuyerCancelledHelp;
+
+  /// Why an order is at risk
+  ///
+  /// In en, this message translates to:
+  /// **'The seller cancelled this part of their order. Contact them, then cancel the order.'**
+  String get orderPieceCancelledHelp;
+
+  /// Why an order is at risk
+  ///
+  /// In en, this message translates to:
+  /// **'The crop this was sold from failed. Source it elsewhere, or cancel.'**
+  String get orderCropFailedHelp;
+
+  /// Why an order is at risk
+  ///
+  /// In en, this message translates to:
+  /// **'The harvest came in below what was sold. Agree what will be delivered, or source the rest elsewhere.'**
+  String get orderHarvestShortHelp;
+
+  /// Orders is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet. Orders appear here when a buyer accepts your request.'**
+  String get ordersEmpty;
+
+  /// Orders is empty, for a buyer
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet. Orders appear here when you sell stock on the market.'**
+  String get ordersEmptyBuyer;
+
+  /// The order was not found
+  ///
+  /// In en, this message translates to:
+  /// **'This order is no longer in your list.'**
+  String get orderGone;
+
+  /// Button when an order was not found
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Orders'**
+  String get backToOrders;
+
+  /// How much an order is for, and who
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} for {name}'**
+  String quantityFor({required String quantity, required String name});
+
+  /// A supplier part of an order
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} from {name}'**
+  String quantityFrom({required String quantity, required String name});
+
+  /// Line in a list of orders
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver {day}'**
+  String deliverOn({required String day});
+
+  /// Line in a list of orders
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver {day}, {quantity} to source'**
+  String deliverOnShort({required String day, required String quantity});
+
+  /// Line in a list of orders
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered {day}'**
+  String deliveredOn({required String day});
+
+  /// Who an order is for
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get forLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered on'**
+  String get deliveredOnLabel;
+
+  /// Label
+  ///
+  /// In en, this message translates to:
+  /// **'Order value'**
+  String get orderValueLabel;
+
+  /// How much of an order is covered
+  ///
+  /// In en, this message translates to:
+  /// **'Sourced'**
+  String get assignedLabel;
+
+  /// How much of an order is not covered
+  ///
+  /// In en, this message translates to:
+  /// **'Still to source'**
+  String get toSourceLabel;
+
+  /// Under an order
+  ///
+  /// In en, this message translates to:
+  /// **'All of it has to be sourced before it can be marked delivered.'**
+  String get sourceBeforeDelivering;
+
+  /// Heading
+  ///
+  /// In en, this message translates to:
+  /// **'From suppliers'**
+  String get fromSuppliers;
+
+  /// Heading, when requests from suppliers are listed above
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier parts'**
+  String get supplierParts;
+
+  /// Heading
+  ///
+  /// In en, this message translates to:
+  /// **'From your stock'**
+  String get fromYourStock;
+
+  /// Button and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Assign stock'**
+  String get assignStock;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Mark delivered'**
+  String get markDelivered;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Mark ready'**
+  String get markReady;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get cancelOrder;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as delivered?'**
+  String get deliverTitle;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product} to {name}.'**
+  String deliverFact({
+    required String quantity,
+    required String product,
+    required String name,
+  });
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'It is recorded as supplied for the buyer.'**
+  String get deliverMarketFact;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'The seller confirms receiving it on their side.'**
+  String get deliverPieceFact;
+
+  /// Confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get cancelOrderTitle;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'The buyer\'s demand reopens for others to supply.'**
+  String get cancelMarketFact;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'This part reopens on the seller\'s order.'**
+  String get cancelPieceFact;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Stock assigned to it goes back into your lots.'**
+  String get cancelStockFact;
+
+  /// Confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Your suppliers\' parts are cancelled.'**
+  String get cancelSuppliersFact;
+
+  /// Shown after delivering
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as delivered'**
+  String get orderDeliveredDone;
+
+  /// Shown after marking ready
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as ready'**
+  String get orderReadyDone;
+
+  /// Shown after cancelling
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get orderCancelledDone;
+
+  /// Above the assign form
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still to source, for {day}'**
+  String stillToSource({required String quantity, required String day});
+
+  /// Field label
+  ///
+  /// In en, this message translates to:
+  /// **'How much to assign'**
+  String get assignQuantityLabel;
+
+  /// Button after changing the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'Show lots'**
+  String get showLots;
+
+  /// After changing the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'Show lots to see which would be used.'**
+  String get showLotsHint;
+
+  /// Heading
+  ///
+  /// In en, this message translates to:
+  /// **'Lots to use'**
+  String get lotsToUse;
+
+  /// Not enough stock
+  ///
+  /// In en, this message translates to:
+  /// **'Your stock covers only {covered} of {requested}.'**
+  String stockCovers({required String covered, required String requested});
+
+  /// No lots to assign
+  ///
+  /// In en, this message translates to:
+  /// **'You have no stock that can be used for this order.'**
+  String get noUsableStock;
+
+  /// Lots left out
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lot of this awaits its quality check and isn\'t used.} other{{count} lots of this await their quality check and aren\'t used.}}'**
+  String lotsAwaitingCheck({required int count});
+
+  /// Lots left out
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lot will be past best-before by then and isn\'t used.} other{{count} lots will be past best-before by then and aren\'t used.}}'**
+  String lotsTooOld({required int count});
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Open My stocks'**
+  String get openMyStocks;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Assign {quantity}'**
+  String assignQuantity({required String quantity});
+
+  /// Shown after assigning
+  ///
+  /// In en, this message translates to:
+  /// **'Stock assigned'**
+  String get stockAssigned;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,7 @@ class NumberField extends StatelessWidget {
     required this.unit,
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
+    this.onChanged,
     super.key,
   }) : _decimals = 3,
        _signed = false,
@@ -26,6 +27,7 @@ class NumberField extends StatelessWidget {
     required this.unit,
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
+    this.onChanged,
     super.key,
   }) : _decimals = 2,
        _signed = false,
@@ -40,6 +42,7 @@ class NumberField extends StatelessWidget {
     this._signed = false,
     this.enabled = true,
     this.textInputAction = TextInputAction.next,
+    this.onChanged,
     super.key,
   }) : _decimals = 1,
        optional = true;
@@ -49,6 +52,7 @@ class NumberField extends StatelessWidget {
   final String unit;
   final bool enabled;
   final TextInputAction textInputAction;
+  final ValueChanged<String>? onChanged;
   final bool optional;
   final int _decimals;
   final bool _signed;
@@ -66,6 +70,7 @@ class NumberField extends StatelessWidget {
           signed: _signed,
         ),
         textInputAction: textInputAction,
+        onChanged: onChanged,
         inputFormatters: [
           DecimalInputFormatter(decimals: _decimals, signed: _signed),
         ],

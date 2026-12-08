@@ -57,7 +57,7 @@ The first version worth putting in a farmer's hands.
   *Done when:* a request someone else already handled shows the server's message and refreshes.
 - [x] **2.6 My stocks.** `feat/mobile-my-stocks`
   Lots, inspect, sell from a lot, discard. Find a lot by typing its code.
-- [ ] **2.7 Orders.** `feat/mobile-orders`
+- [x] **2.7 Orders.** `feat/mobile-orders`
   List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.
 - [ ] **2.8 Home.** `feat/mobile-home`
   The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
