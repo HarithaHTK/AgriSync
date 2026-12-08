@@ -60,4 +60,22 @@ void main() {
     expect(sent.last['text'], 'last');
     expect((sent[1]['text']! as String).length, 4000);
   });
+
+  test('gives the brief as it is written', () async {
+    String brief(String market) =>
+        '{"date":"Monday, 4 March 2030",'
+        '"generatedAt":"2030-03-04T02:30:00.000Z","headline":"Deliver.",'
+        '"market":"$market","business":"","stocks":""}';
+    final (assistant, server) = repository(
+      'event: partial\ndata: ${brief('')}\n\n'
+      'event: done\ndata: ${brief('Okra is short.')}\n\n',
+    );
+    final briefs = await assistant.brief().toList();
+    expect([for (final b in briefs) b.market], ['', 'Okra is short.']);
+    expect(server.requests.single.path, '/api/assistant/brief/stream');
+    expect(server.requests.single.queryParameters, isEmpty);
+
+    await assistant.brief(rewrite: true).drain<void>();
+    expect(server.requests.last.queryParameters, {'refresh': 'true'});
+  });
 }

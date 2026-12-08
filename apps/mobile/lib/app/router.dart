@@ -7,6 +7,7 @@ import 'package:agrisync/app/start_screen.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/dev/gallery.dart';
 import 'package:agrisync/features/assistant/presentation/assistant_screen.dart';
+import 'package:agrisync/features/assistant/presentation/brief_screen.dart';
 import 'package:agrisync/features/auth/presentation/login_screen.dart';
 import 'package:agrisync/features/auth/presentation/register_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
@@ -114,6 +115,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/assistant',
           builder: (context, state) => const AssistantScreen(),
+        ),
+        GoRoute(
+          path: '/brief',
+          builder: (context, state) => const BriefScreen(),
         ),
         // Opened from More, over the tabs.
         for (final item in menu.more) _route(item, menu, root),

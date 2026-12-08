@@ -18,6 +18,7 @@ import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
+import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/features/home/application/home_controller.dart';
 import 'package:agrisync/features/home/presentation/widgets/home_alert_text.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
@@ -34,11 +35,34 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A to-do list: what needs you, each row opening the thing to act on.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The app may have been left open since yesterday.
+    _lifecycle = AppLifecycleListener(onRestart: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refresh() =>
+      refreshHome(ProviderScope.containerOf(context, listen: false));
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(homeProvider);
     final summary = home.value;
@@ -52,14 +76,11 @@ class HomeScreen extends ConsumerWidget {
     if (summary == null) {
       body = error == null
           ? const LoadingRows()
-          : ErrorState(
-              message: reasons.join('\n'),
-              onRetry: () => refreshHome(ref.invalidate),
-            );
+          : ErrorState(message: reasons.join('\n'), onRetry: _refresh);
     } else {
       body = RefreshIndicator(
         onRefresh: () {
-          refreshHome(ref.invalidate);
+          _refresh();
           return ref.read(homeProvider.future).then((_) {}, onError: (_) {});
         },
         child: ListView(
@@ -67,6 +88,7 @@ class HomeScreen extends ConsumerWidget {
           // The last row can be scrolled clear of the button.
           padding: const EdgeInsets.only(bottom: Sizes.button + Space.xxl),
           children: [
+            ..._brief(context),
             // What is shown may be out of date, so say so.
             if (error != null)
               Padding(
@@ -75,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
               )
             else if (summary.isEmpty)
               EmptyState(message: l10n.homeEmpty),
-            ..._sections(context, ref, summary),
+            ..._sections(context, summary),
           ],
         ),
       );
@@ -94,11 +116,37 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _sections(
-    BuildContext context,
-    WidgetRef ref,
-    HomeSummary home,
-  ) {
+  /// Nothing when there is no AI, or it couldn't write one.
+  List<Widget> _brief(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final BriefState(:brief, :writing) = ref.watch(briefControllerProvider);
+    if (brief == null && !writing) return const [];
+    return [
+      _heading(l10n.briefTitle),
+      ListRow(
+        title: brief?.headline ?? l10n.briefWriting,
+        lines: [
+          if (brief != null)
+            l10n.briefWrittenAt(
+              time: context.format.timestamp(brief.generatedAt),
+            ),
+        ],
+        onTap: () => unawaited(context.push('/brief')),
+      ),
+    ];
+  }
+
+  Widget _heading(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      Space.screen,
+      Space.xl,
+      Space.screen,
+      Space.sm,
+    ),
+    child: Semantics(header: true, child: Text(title, style: AppText.heading)),
+  );
+
+  List<Widget> _sections(BuildContext context, HomeSummary home) {
     final l10n = AppLocalizations.of(context);
     final format = context.format;
 
@@ -137,18 +185,7 @@ class HomeScreen extends ConsumerWidget {
     }) {
       if (rows.isEmpty) return const [];
       return [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.xl,
-            Space.screen,
-            Space.sm,
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(title, style: AppText.heading),
-          ),
-        ),
+        _heading(title),
         for (final (index, row) in rows.indexed) ...[
           if (index > 0) const Divider(),
           row,

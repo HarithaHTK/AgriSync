@@ -1,9 +1,9 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
+import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/features/home/data/home_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 
 /// What needs you now. The server decides what that is.
 final homeProvider = AsyncNotifierProvider<Home, HomeSummary>(Home.new);
@@ -17,10 +17,12 @@ class Home extends AsyncNotifier<HomeSummary> {
   }
 }
 
-/// Fetches everything on Home again.
-void refreshHome(void Function(ProviderOrFamily) invalidate) {
-  invalidate(homeProvider);
-  invalidate(assistantStatusProvider);
+/// Fetches everything on Home again. The brief only if it is old.
+void refreshHome(ProviderContainer container) {
+  container
+    ..invalidate(homeProvider)
+    ..invalidate(assistantStatusProvider)
+    ..read(briefControllerProvider.notifier).refreshIfOld();
 }
 
 extension HomeSummaryState on HomeSummary {
