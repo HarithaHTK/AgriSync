@@ -129,7 +129,9 @@ seconds, and without movement it looks stuck. They stay still when animations ar
 **Feedback.** A short snackbar after success: "Request sent". Errors stay on the screen until resolved.
 
 **Icons.** Outlined Material icons for navigation and well-known actions (search, scan, filter). If an icon needs
-explaining, use a word.
+explaining, use a word. Rows that name a place or an action (More, Profile) have an icon on the left, beside the word.
+
+**Avatar.** `InitialsAvatar`: the person's initials in a plain circle, at the top of Home (opens Profile) and on Profile.
 
 ## Status labels
 

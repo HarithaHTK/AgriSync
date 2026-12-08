@@ -3499,6 +3499,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Received. Check it in My stocks.'**
   String get receivedCheckStocks;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get moreRequests;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling and stock'**
+  String get moreSelling;
+
+  /// Group of rows under More.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get moreSettings;
+
+  /// Heading on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profileAccountSection;
+
+  /// Heading on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get profileSecuritySection;
+
+  /// Opens the form for name and email.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
 }
 
 class _AppLocalizationsDelegate
