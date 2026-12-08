@@ -2,9 +2,9 @@ import type { User } from "../generated/prisma/client.js";
 
 /** The app's tabs and the rest of its More list, by role. Keep in step with apps/mobile/docs/product-scope.md. */
 const SCREENS: Record<User["role"], { tabs: string; more: string }> = {
-  SUPPLIER: { tabs: "Home, Market, My produce, Orders, More", more: "Requests received, My requests, My offers, My stocks, Profile" },
-  SELLER: { tabs: "Home, Market, Orders, My stocks, More", more: "Requests received, My requests, My offers, Profile" },
-  BUYER: { tabs: "Home, Market, Demands, My stocks, More", more: "Requests received, My requests, My offers, Orders, Profile" },
+  SUPPLIER: { tabs: "Home, Market, My produce, Orders, More", more: "Requests received, My requests, My offers, My stocks, Notification settings, Profile" },
+  SELLER: { tabs: "Home, Market, Orders, My stocks, More", more: "Requests received, My requests, My offers, Notification settings, Profile" },
+  BUYER: { tabs: "Home, Market, Demands, My stocks, More", more: "Requests received, My requests, My offers, Orders, Notification settings, Profile" },
   ADMIN: { tabs: "none", more: "none" },
 };
 
@@ -14,6 +14,8 @@ export function describeMobileApp(role: User["role"]): string {
   return (
     `The user is in the AgriSync phone app, not the web portal. Its tabs are: ${tabs}. Under More: ${more}. ` +
     "Their initials at the top of Home open Profile, where they edit their name and email, change their password and sign out. " +
+    "The bell beside the initials opens Notifications, about requests, answers, cancellations, crop problems, deliveries and " +
+    "reminders. Notification settings, from there or under More, switches each of those on or off. There are no phone alerts yet. " +
     "Home lists what needs them now, under these headings: Weather warnings, Orders at risk, Purchases at risk, Requests to " +
     "answer, Orders to deliver, Harvests coming up, Stock to look at, Needed on the market. In the app they can answer and send requests, follow orders, " +
     "assign stock, inspect, sell and discard stock" +
