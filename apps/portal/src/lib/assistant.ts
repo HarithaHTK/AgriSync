@@ -73,6 +73,7 @@ const GREETED_KEY = "agrisync.assistant.greeted";
 const HI_KEY = "agrisync.assistant.hiDismissed";
 const ASK_EVENT = "agrisync:assistant-ask";
 const BRIEFS_EVENT = "agrisync:assistant-briefs";
+const LANGUAGE_EVENT = "agrisync:assistant-language";
 
 function read<T>(key: string): T | null {
   try {
@@ -135,6 +136,16 @@ export function onBriefsChanged(handler: (on: boolean) => void): () => void {
   const listener = (e: Event) => handler((e as CustomEvent<boolean>).detail);
   window.addEventListener(BRIEFS_EVENT, listener);
   return () => window.removeEventListener(BRIEFS_EVENT, listener);
+}
+
+/** Tells brief cards on the open page that the user picked another AI answer language (saved on their account). */
+export function aiLanguageChanged() {
+  window.dispatchEvent(new Event(LANGUAGE_EVENT));
+}
+
+export function onAiLanguageChanged(handler: () => void): () => void {
+  window.addEventListener(LANGUAGE_EVENT, handler);
+  return () => window.removeEventListener(LANGUAGE_EVENT, handler);
 }
 
 /** Starter questions that fit the page the user has open. */
