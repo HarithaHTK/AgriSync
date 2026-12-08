@@ -11,6 +11,7 @@ import {
   registerDecorator,
   type ValidationArguments,
   type ValidationOptions,
+  ValidateIf,
 } from "class-validator";
 
 /** Kinds of client that can sign in. Omitted means the portal, which keeps its session in a cookie. */
@@ -18,6 +19,9 @@ export const CLIENT_TYPES = ["MOBILE"] as const;
 export type ClientType = (typeof CLIENT_TYPES)[number];
 
 export const ROLES = ["ADMIN", "BUYER", "SELLER", "SUPPLIER"] as const;
+/** Languages the AI answers in: English, Sinhala, Tamil. */
+export const AI_LANGUAGES = ["EN", "SI", "TA"] as const;
+export type AiLanguageName = (typeof AI_LANGUAGES)[number];
 export type RoleName = (typeof ROLES)[number];
 
 /** Account types offered on the registration form. */
@@ -162,6 +166,14 @@ export class UserDto {
   @ApiProperty({ example: true, description: "Whether the portal shows this user AI briefs. True unless they turned them off." })
   aiBriefs: boolean;
 
+  @ApiProperty({
+    enum: AI_LANGUAGES,
+    enumName: "AiLanguage",
+    example: "EN",
+    description: "The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI Sinhala, TA Tamil.",
+  })
+  aiLanguage: AiLanguageName;
+
   @ApiProperty({ format: "date-time" })
   createdAt: string;
 }
@@ -219,6 +231,17 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean({ message: "AI briefs must be true or false." })
   aiBriefs?: boolean;
+
+  @ApiPropertyOptional({
+    enum: AI_LANGUAGES,
+    enumName: "AiLanguage",
+    example: "SI",
+    description: "The language AI answers are written in, whatever language you write in: EN English, SI Sinhala, TA Tamil.",
+  })
+  // Optional, but never null: only a missing field skips the check (null would reach the database).
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(AI_LANGUAGES, { message: "AI language must be EN, SI or TA." })
+  aiLanguage?: AiLanguageName;
 
   @ApiPropertyOptional({ description: "Your current password. Required when changing your email." })
   @IsOptional()

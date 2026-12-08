@@ -27,6 +27,13 @@ enum Role {
   SUPPLIER
 }
 
+/// Languages the AI can answer in: English, Sinhala, Tamil.
+enum AiLanguage {
+  EN
+  SI
+  TA
+}
+
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
 /// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
 model User {
@@ -38,6 +45,9 @@ model User {
   role               Role
   /// Whether the portal shows this user AI briefs (dashboard, Market, Insights, Selling). They switch it in the profile menu.
   aiBriefs           Boolean             @default(true) @map("ai_briefs")
+  /// The language AI answers are written in (assistant, AI chat and briefs), whatever language the user writes in.
+  /// They choose it in the profile menu.
+  aiLanguage         AiLanguage          @default(EN) @map("ai_language")
   /// Data tabs no AI may read for this user (keys from insights-tools/data-sources.ts): set on the MCP server page.
   /// Enforced for the MCP server, the assistant, AI chat and briefs, above each chat's own settings.
   aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")

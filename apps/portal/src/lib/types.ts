@@ -24,6 +24,16 @@ export interface HealthReport {
 
 export type Role = "ADMIN" | "BUYER" | "SELLER" | "SUPPLIER";
 
+/** Languages the AI answers in. Mirrors AiLanguage in docs/openapi.yaml. */
+export type AiLanguage = "EN" | "SI" | "TA";
+
+/** The AI language choices, each named in its own language. */
+export const AI_LANGUAGES: { value: AiLanguage; label: string }[] = [
+  { value: "EN", label: "English" },
+  { value: "SI", label: "සිංහල" },
+  { value: "TA", label: "தமிழ்" },
+];
+
 export interface User {
   id: string;
   email: string;
@@ -32,6 +42,8 @@ export interface User {
   role: Role;
   /** Whether AI briefs show. The user switches it in the profile menu. */
   aiBriefs: boolean;
+  /** The language AI answers (assistant, AI chat, briefs) come in. The user picks it in the profile menu. */
+  aiLanguage: AiLanguage;
   createdAt: string;
 }
 

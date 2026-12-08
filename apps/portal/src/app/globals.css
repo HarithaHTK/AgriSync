@@ -209,6 +209,8 @@ html { scroll-padding-top: 4.5rem; }
 .app-user-panel .p-overlaypanel-content { padding: 0; }
 .app-user-panel-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--ds-menu-divider); }
 .app-user-panel-row { padding: .875rem 1.25rem; }
+.app-ai-language { min-width: 7.5rem; }
+.app-ai-language .p-dropdown-label { padding: .375rem .625rem; }
 .app-user-panel-link { color: var(--text-color); }
 .app-user-panel-link:hover { background: var(--ds-muted); }
 .app-user-panel-footer { padding: 0 1.25rem 1.25rem; }

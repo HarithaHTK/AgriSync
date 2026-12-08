@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "primereact/avatar";
 import { Button } from "primereact/button";
+import { Dropdown } from "primereact/dropdown";
 import { InputSwitch } from "primereact/inputswitch";
 import { Menu } from "primereact/menu";
 import { OverlayPanel } from "primereact/overlaypanel";
@@ -11,10 +12,10 @@ import { Sidebar } from "primereact/sidebar";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AssistantWidget } from "@/components/assistant/assistant-widget";
 import { apiRequest } from "@/lib/api";
-import { briefsChanged, resetAssistant } from "@/lib/assistant";
+import { aiLanguageChanged, briefsChanged, resetAssistant } from "@/lib/assistant";
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
-import { fullName, ROLE_LABELS, type User } from "@/lib/types";
+import { AI_LANGUAGES, type AiLanguage, fullName, ROLE_LABELS, type User } from "@/lib/types";
 
 const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
@@ -274,7 +275,8 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
 
 /**
  * Avatar (green ring) opening the profile panel from the design: user header with role badge,
- * Profile and Locations links, the AI briefs switch (saved on the account), Dark Mode switch, and Logout.
+ * Profile and Locations links, the AI briefs switch and AI language picker (saved on the account), Dark Mode switch,
+ * and Logout.
  */
 function UserMenu({ user }: { user: User }) {
   const router = useRouter();
@@ -284,6 +286,8 @@ function UserMenu({ user }: { user: User }) {
   const [theme, setTheme] = useTheme();
   const [aiBriefs, setAiBriefs] = useState(user.aiBriefs);
   const [savingBriefs, setSavingBriefs] = useState(false);
+  const [aiLanguage, setAiLanguage] = useState<AiLanguage>(user.aiLanguage ?? "EN");
+  const [savingLanguage, setSavingLanguage] = useState(false);
 
   // Flips at once; flips back if saving fails.
   async function toggleBriefs(on: boolean) {
@@ -296,6 +300,22 @@ function UserMenu({ user }: { user: User }) {
       return;
     }
     briefsChanged(on);
+    router.refresh();
+  }
+
+  // The language every AI answer (assistant, AI chat, briefs) comes in. Changes at once; changes back if saving fails.
+  async function changeLanguage(next: AiLanguage) {
+    const before = aiLanguage;
+    if (next === before) return;
+    setAiLanguage(next);
+    setSavingLanguage(true);
+    const res = await apiRequest("PATCH", "/api/auth/me", { aiLanguage: next });
+    setSavingLanguage(false);
+    if (!res.ok) {
+      setAiLanguage(before);
+      return;
+    }
+    aiLanguageChanged();
     router.refresh();
   }
 
@@ -386,6 +406,27 @@ function UserMenu({ user }: { user: User }) {
             />
           </div>
         )}
+
+        <div className="app-user-panel-row flex align-items-center gap-3">
+          <i className="pi pi-language text-color-secondary" aria-hidden />
+          <label htmlFor="ai-language" id="ai-language-label" className="flex-1">
+            AI language
+          </label>
+          <Dropdown
+            inputId="ai-language"
+            aria-labelledby="ai-language-label"
+            className="app-ai-language"
+            value={aiLanguage}
+            options={AI_LANGUAGES}
+            optionLabel="label"
+            optionValue="value"
+            // Inside the panel, so picking an option isn't a click outside it (which would close the menu).
+            appendTo="self"
+            disabled={savingLanguage}
+            onChange={(e) => void changeLanguage(e.value as AiLanguage)}
+            title="The language AI answers come in, whatever language you write in"
+          />
+        </div>
 
         <div className="app-user-panel-row flex align-items-center gap-3">
           <i className="pi pi-moon text-color-secondary" aria-hidden />

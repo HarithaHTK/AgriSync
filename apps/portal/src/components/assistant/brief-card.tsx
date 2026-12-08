@@ -4,7 +4,7 @@ import { Button } from "primereact/button";
 import { Skeleton } from "primereact/skeleton";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { askAssistant, onBriefsChanged } from "@/lib/assistant";
+import { askAssistant, onAiLanguageChanged, onBriefsChanged } from "@/lib/assistant";
 import { streamRequest } from "@/lib/sse";
 
 /** What the closed brief's badge says next to its sparkle icon. */
@@ -104,6 +104,21 @@ export function BriefCard<T extends { date: string }>({
     });
     return () => controller.abort();
   }, [enabled, collapsed, complete, failed, path, generation]);
+
+  // Another AI language picked in the profile menu: load the brief again (the server keeps one per language), without
+  // forcing a new one.
+  useEffect(
+    () =>
+      onAiLanguageChanged(() => {
+        previous.current = null;
+        setReloadFailed(false);
+        setBrief(null);
+        setComplete(false);
+        setFailed(false);
+        setGeneration((g) => g + 1);
+      }),
+    [],
+  );
 
   function regenerate() {
     previous.current = brief;
