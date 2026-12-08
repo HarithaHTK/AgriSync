@@ -13,6 +13,7 @@ export function describeMobileApp(role: User["role"]): string {
   const { tabs, more } = SCREENS[role];
   return (
     `The user is in the AgriSync phone app, not the web portal. Its tabs are: ${tabs}. Under More: ${more}. ` +
+    "Their initials at the top of Home open Profile, where they edit their name and email, change their password and sign out. " +
     "Home lists what needs them now, under these headings: Weather warnings, Orders at risk, Purchases at risk, Requests to " +
     "answer, Orders to deliver, Harvests coming up, Stock to look at, Needed on the market. In the app they can answer and send requests, follow orders, " +
     "assign stock, inspect, sell and discard stock" +
