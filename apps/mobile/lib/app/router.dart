@@ -37,6 +37,7 @@ import 'package:agrisync/features/requests/presentation/requests_screen.dart';
 import 'package:agrisync/features/stock/presentation/discard_lot_screen.dart';
 import 'package:agrisync/features/stock/presentation/inspect_lot_screen.dart';
 import 'package:agrisync/features/stock/presentation/lot_screen.dart';
+import 'package:agrisync/features/stock/presentation/receive_screen.dart';
 import 'package:agrisync/features/stock/presentation/sell_lot_screen.dart';
 import 'package:agrisync/features/stock/presentation/stocks_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -122,6 +123,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/brief',
           builder: (context, state) => const BriefScreen(),
+        ),
+        // Opened from My stocks or an order, so it belongs to neither.
+        GoRoute(
+          path: '/incoming/:id',
+          builder: (context, state) =>
+              ReceiveScreen(id: state.pathParameters['id']!),
         ),
         // Opened from More, over the tabs.
         for (final item in menu.more) _route(item, menu, root),

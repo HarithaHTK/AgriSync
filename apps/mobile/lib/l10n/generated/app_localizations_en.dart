@@ -1787,4 +1787,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String youPayPrice({required String price}) {
     return 'You pay $price';
   }
+
+  @override
+  String get stocksInStockTab => 'In stock';
+
+  @override
+  String get stocksIncomingTab => 'Incoming';
+
+  @override
+  String get incomingEmpty =>
+      'Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.';
+
+  @override
+  String dueForOrder({required String day, required String name}) {
+    return '$day, order for $name';
+  }
+
+  @override
+  String dueForStock({required String day}) {
+    return '$day, for your stock';
+  }
+
+  @override
+  String dueOwnCrop({required String day}) {
+    return '$day, your own crop';
+  }
+
+  @override
+  String cropExpected({required String quantity}) {
+    return '$quantity expected';
+  }
+
+  @override
+  String get receiveSupply => 'Receive';
+
+  @override
+  String get receiveIntoStock => 'Into my stock';
+
+  @override
+  String get receiveDirect => 'Straight to the buyer';
+
+  @override
+  String get receiveStockFact => 'It gets a lot code. Check its quality next.';
+
+  @override
+  String get receiveOrderStockFact =>
+      'It gets a lot code, and what the order needs is set aside from it. Check its quality next.';
+
+  @override
+  String receiveDirectFact({required String name}) {
+    return 'It goes to $name with the order and doesn\'t enter your stock.';
+  }
+
+  @override
+  String get arrivedLabel => 'How much arrived';
+
+  @override
+  String get enterArrived => 'Enter how much arrived.';
+
+  @override
+  String get pricePaidLabel => 'Price you pay';
+
+  @override
+  String get enterPricePaid => 'Enter the price you pay.';
+
+  @override
+  String receivedAsLot({required String code}) {
+    return 'Received as $code.';
+  }
+
+  @override
+  String receivedForOrder({
+    required String code,
+    required String quantity,
+    required String name,
+  }) {
+    return 'Received as $code. $quantity set aside for $name.';
+  }
+
+  @override
+  String get receivedDirectDone => 'Received. Deliver it with the order.';
+
+  @override
+  String receiveFrom({required String name}) {
+    return 'Receive from $name';
+  }
+
+  @override
+  String get incomingGone => 'This delivery isn\'t waiting to be received.';
 }

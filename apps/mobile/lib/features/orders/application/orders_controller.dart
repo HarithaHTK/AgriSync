@@ -7,6 +7,7 @@ import 'package:agrisync/features/offers/application/offers_controller.dart';
 import 'package:agrisync/features/orders/data/orders_repository.dart';
 import 'package:agrisync/features/produce_plans/application/produce_plans_controller.dart';
 import 'package:agrisync/features/requests/application/received_controller.dart';
+import 'package:agrisync/features/stock/application/incoming_controller.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,6 +81,7 @@ class OrderController extends Notifier<SendState> {
     // until the orders are up to date.
     container
       ..invalidate(ordersProvider)
+      ..invalidate(incomingProvider)
       ..invalidate(lotsProvider)
       ..invalidate(usedLotsProvider)
       ..invalidate(myOffersProvider)

@@ -169,7 +169,14 @@ class _InspectFormState extends ConsumerState<_InspectForm> {
                 Text(_before.product, style: AppText.heading),
                 Text(
                   l10n.quantityInLot(
-                    quantity: format.quantity(_before.remaining, _before.unit),
+                    // A lot set aside for an order on arrival has nothing
+                    // free, but is still there to be checked.
+                    quantity: format.quantity(
+                      _before.remaining > 0
+                          ? _before.remaining
+                          : _before.quantity,
+                      _before.unit,
+                    ),
                     code: _before.code,
                   ),
                   style: AppText.small.copyWith(
