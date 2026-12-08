@@ -3,10 +3,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { backendUrl } from "./backend-url";
 import type { AuthResponse, Role } from "./types";
 
-// Server-side calls go straight to the backend (same default as the /api rewrite in next.config.ts).
-const backendUrl = () => process.env.BACKEND_URL ?? `http://localhost:${process.env.BACKEND_PORT ?? 3001}`;
+// Server-side calls go straight to the backend (the same address the /api proxy in proxy.ts forwards to).
 
 /** Calls the backend on behalf of the signed-in user by forwarding their cookies. */
 export async function backendFetch(path: string): Promise<Response> {
