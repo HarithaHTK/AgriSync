@@ -2964,12 +2964,6 @@ abstract class AppLocalizations {
   /// **'Request produce'**
   String get requestProduce;
 
-  /// Why a buyer has no button.
-  ///
-  /// In en, this message translates to:
-  /// **'To request this for one of your demands, use the web portal.'**
-  String get buyersRequestOnWeb;
-
   /// Above the choice of an order or own stock.
   ///
   /// In en, this message translates to:
@@ -3445,6 +3439,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Demands'**
   String get backToDemands;
+
+  /// Above a buyer's choice of demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Which demand is it for?'**
+  String get whichDemandQuestion;
+
+  /// What a demand or portion lacks, and when it is wanted.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} still needed, {when}'**
+  String demandStillNeeds({required String quantity, required String when});
+
+  /// No demand was chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which demand this is for.'**
+  String get chooseDemand;
+
+  /// A buyer has nothing the produce could go to.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no demand in {unit} that still needs supply.'**
+  String noDemandForOffer({required String unit});
+
+  /// Under the form, for a buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reviews your request. If accepted, it is added to your demand\'s supplies at this price.'**
+  String sellerReviewsDemand({required String name});
 }
 
 class _AppLocalizationsDelegate

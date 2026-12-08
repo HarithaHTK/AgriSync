@@ -2418,10 +2418,6 @@
   "@requestProduce": {
     "description": "Button and title: ask for some of an offer."
   },
-  "buyersRequestOnWeb": "To request this for one of your demands, use the web portal.",
-  "@buyersRequestOnWeb": {
-    "description": "Why a buyer has no button."
-  },
   "requestForQuestion": "What's it for?",
   "@requestForQuestion": {
     "description": "Above the choice of an order or own stock."
@@ -2858,5 +2854,43 @@
   "backToDemands": "Back to Demands",
   "@backToDemands": {
     "description": "Button when a demand was not found."
+  },
+  "whichDemandQuestion": "Which demand is it for?",
+  "@whichDemandQuestion": {
+    "description": "Above a buyer's choice of demand."
+  },
+  "demandStillNeeds": "{quantity} still needed, {when}",
+  "@demandStillNeeds": {
+    "description": "What a demand or portion lacks, and when it is wanted.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseDemand": "Choose which demand this is for.",
+  "@chooseDemand": {
+    "description": "No demand was chosen."
+  },
+  "noDemandForOffer": "You have no demand in {unit} that still needs supply.",
+  "@noDemandForOffer": {
+    "description": "A buyer has nothing the produce could go to.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsDemand": "{name} reviews your request. If accepted, it is added to your demand's supplies at this price.",
+  "@sellerReviewsDemand": {
+    "description": "Under the form, for a buyer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
