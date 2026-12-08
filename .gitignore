@@ -1,6 +1,8 @@
 node_modules
 dist
 .env
+.env.backend
+.env.portal
 *.log
 .DS_Store
 

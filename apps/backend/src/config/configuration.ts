@@ -3,6 +3,10 @@ import { buildDatabaseUrl } from "./database-url.js";
 export const configuration = () => ({
   port: Number(process.env.BACKEND_PORT ?? 3001),
   portalUrl: process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`,
+  // Where the health check probes the portal. Defaults to PORTAL_URL; set it when the backend reaches the portal at a
+  // different address than browsers do (e.g. http://portal:3000 between Docker containers).
+  portalHealthUrl:
+    process.env.PORTAL_HEALTH_URL ?? process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`,
   db: {
     host: process.env.POSTGRES_HOST ?? "localhost",
     port: Number(process.env.POSTGRES_PORT ?? 5432),
