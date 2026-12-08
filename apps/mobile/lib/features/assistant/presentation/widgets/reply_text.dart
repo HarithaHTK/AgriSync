@@ -5,10 +5,11 @@ import 'package:flutter/widgets.dart';
 final _bullet = RegExp(r'^\s*[-*•]\s+');
 final _numbered = RegExp(r'^\s*(\d+[.)])\s+');
 final _heading = RegExp(r'^\s*#{1,6}\s+');
+final _rule = RegExp(r'^\s*(-{3,}|\*{3,}|_{3,})\s*$');
 final _inline = RegExp(r'\*\*([^*]+)\*\*|`([^`]+)`|\*([^*\s][^*]*)\*');
 
 /// The light markdown the assistant writes: paragraphs, lists, headings and
-/// bold. Anything else shows as it is.
+/// bold. Lines across are left out; anything else shows as it is.
 class ReplyText extends StatelessWidget {
   const ReplyText(this.text, {super.key});
 
@@ -20,7 +21,7 @@ class ReplyText extends StatelessWidget {
     spacing: Space.sm,
     children: [
       for (final line in text.split('\n'))
-        if (line.trim().isNotEmpty) _line(line),
+        if (line.trim().isNotEmpty && !_rule.hasMatch(line)) _line(line),
     ],
   );
 
