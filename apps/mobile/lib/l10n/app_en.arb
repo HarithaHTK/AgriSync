@@ -2892,5 +2892,30 @@
         "type": "String"
       }
     }
+  },
+  "deliveriesEmpty": "Nothing on its way. Supplies for your demands show here.",
+  "@deliveriesEmpty": {
+    "description": "A buyer's incoming tab is empty."
+  },
+  "expectedOn": "Expected {day}",
+  "@expectedOn": {
+    "description": "The day a supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedOnLabel": "Day it arrived",
+  "@arrivedOnLabel": {
+    "description": "Label of the arrival date."
+  },
+  "buyerReceiveFact": "It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.",
+  "@buyerReceiveFact": {
+    "description": "What receiving does, for a buyer."
+  },
+  "receivedCheckStocks": "Received. Check it in My stocks.",
+  "@receivedCheckStocks": {
+    "description": "Received, but the new lot couldn't be loaded."
   }
 }

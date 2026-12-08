@@ -18,7 +18,7 @@ A buyer needs to say what they need, let others offer to supply it, and see how 
 |---|---|---|---|
 | Demands | `/demands` | Product, status, how much and when, how much is arranged | New demand |
 | New demand | `/demands/new` | Product, quantity, day, week or month, date; notes under "More details" | Add demand |
-| Demand | `/demands/:id` | Progress, delivered so far, requests awaiting you, who is supplying, portions, who sees it, notes | Add to market |
+| Demand | `/demands/:id` | Progress, delivered so far, requests awaiting you, who is supplying (with **Receive from …** for what is still to come), portions, who sees it, notes | Add to market |
 
 - Demands still being filled come first, soonest first; fulfilled and past ones follow.
 - The product is one of the buyer's own. Products are managed on the web portal, so with none the form says so.
@@ -55,4 +55,4 @@ Missing from the API: nothing.
 ## Not included
 
 - Editing or deleting a demand, changing who sees it or removing it from the market (web portal).
-- Demands in portions (later). Marking a supply as supplied (4.3).
+- Demands in portions (later). Receiving a supply is described in `receiving.md`.

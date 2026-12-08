@@ -17,10 +17,12 @@ import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
 import 'package:agrisync/core/widgets/section.dart';
+import 'package:agrisync/core/widgets/supply_status_chip.dart';
 import 'package:agrisync/features/demands/application/demands_controller.dart';
 import 'package:agrisync/features/demands/presentation/widgets/demand_loader.dart';
 import 'package:agrisync/features/demands/presentation/widgets/demand_text.dart';
 import 'package:agrisync/features/requests/application/received_controller.dart';
+import 'package:agrisync/features/stock/application/incoming_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,27 +151,40 @@ class _Demand extends ConsumerWidget {
             title: l10n.whoIsSupplying,
             children: [
               for (final supply in list)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: Space.xs,
-                  children: [
-                    Text(
-                      l10n.quantityFrom(
-                        quantity: quantity(supply.quantity),
-                        name: supply.supplierName,
-                      ),
-                      style: AppText.body,
-                    ),
-                    Text(day(supply.date), style: muted),
-                    if (supply.unitPrice case final price?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.xs,
+                    children: [
                       Text(
-                        l10n.youPayPrice(
-                          price: format.unitPrice(price, demand.unit),
+                        l10n.quantityFrom(
+                          quantity: quantity(supply.quantity),
+                          name: supply.supplierName,
                         ),
-                        style: muted,
+                        style: AppText.body,
                       ),
-                    supplyStatusChip(l10n, supply.status),
-                  ],
+                      Text(day(supply.date), style: muted),
+                      if (supply.unitPrice case final price?)
+                        Text(
+                          l10n.youPayPrice(
+                            price: format.unitPrice(price, demand.unit),
+                          ),
+                          style: muted,
+                        ),
+                      supplyStatusChip(l10n, supply.status.toJson()),
+                      if (supply.status == SupplyStatus.pending ||
+                          supply.status == SupplyStatus.agreed)
+                        AppButton.secondary(
+                          label: l10n.receiveFrom(name: supply.supplierName),
+                          onPressed: () {
+                            // The supply may be newer than the list.
+                            ref.invalidate(deliveriesProvider);
+                            unawaited(context.push('/incoming/${supply.id}'));
+                          },
+                        ),
+                    ],
+                  ),
                 ),
             ],
           ),

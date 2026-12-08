@@ -23,6 +23,16 @@ class StockRepository {
   Future<List<SellerIncoming>> incoming() =>
       apiCall(_api.stock.getStockSellerIncoming);
 
+  /// A buyer's supplies still to come, soonest first.
+  Future<List<IncomingSupply>> deliveries() =>
+      apiCall(_api.stock.getStockIncoming);
+
+  /// Records a buyer's supply as arrived, which makes it a lot.
+  Future<void> markSupplied(String id, UpdateSupplyStatusRequest request) =>
+      apiCall(
+        () => _api.supplyDemand.patchSuppliesByIdStatus(id: id, body: request),
+      );
+
   Future<ReceiveStockResult> receive(ReceiveStockRequest request) =>
       apiCall(() => _api.stock.postStockSellerReceive(body: request));
 

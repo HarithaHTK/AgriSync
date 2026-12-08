@@ -9,6 +9,7 @@ StockLot testLot({
   String code = 'LOT-2030-0001',
   String product = 'Tomatoes',
   String state = 'FRESH',
+  String? supplyId,
   num remaining = 80,
   num onMarket = 0,
   String? quality = 'GOOD',
@@ -21,7 +22,7 @@ StockLot testLot({
   return StockLot.fromJson({
     'id': id,
     'code': code,
-    'supplyId': null,
+    'supplyId': supplyId,
     'offerRequestId': null,
     'pieceId': null,
     'productId': null,
@@ -82,3 +83,22 @@ ReceiveStockResult testReceived({String? lotId = 'lot-1', num assigned = 0}) =>
       lotCode: lotId == null ? null : 'LOT-2030-0001',
       assigned: assigned,
     );
+
+IncomingSupply testDelivery({
+  String id = 'supply-1',
+  num? unitPrice = 120,
+  String status = 'AGREED',
+}) => IncomingSupply.fromJson({
+  'id': id,
+  'demandId': 'demand-1',
+  'productId': 'product-1',
+  'product': 'Carrots',
+  'category': null,
+  'unit': 'kg',
+  'supplierName': 'Nimal Silva',
+  'date': '2030-03-09',
+  'quantity': 40,
+  'unitPrice': unitPrice,
+  'status': status,
+  'notes': null,
+});
