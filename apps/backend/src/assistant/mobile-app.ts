@@ -4,7 +4,7 @@ import type { User } from "../generated/prisma/client.js";
 const SCREENS: Record<User["role"], { tabs: string; more: string }> = {
   SUPPLIER: { tabs: "Home, Market, My produce, Orders, More", more: "Requests received, My requests, My offers, My stocks, Profile" },
   SELLER: { tabs: "Home, Market, Orders, My stocks, More", more: "Requests received, My requests, My offers, Profile" },
-  BUYER: { tabs: "Home, Market, My stocks, More", more: "Requests received, My requests, My offers, Orders, Profile" },
+  BUYER: { tabs: "Home, Market, Demands, My stocks, More", more: "Requests received, My requests, My offers, Orders, Profile" },
   ADMIN: { tabs: "none", more: "none" },
 };
 
@@ -27,8 +27,14 @@ export function describeMobileApp(role: User["role"]): string {
         "Changing or removing a supplier's part is done on the web portal. " +
         "My stocks has an Incoming tab with what is still to come. There, or from the order, they receive a delivery into " +
         "their stock, or send an order's supply straight to the buyer. ") +
-    "These are only on the web portal: insights charts, creating demands, " +
-    (role === "BUYER" ? "receiving deliveries, " : "") +
+    (role === "BUYER"
+      ? "On Demands they say what they need, add it to the market and follow how much is arranged and by whom. " +
+        "A demand is for one of their products. "
+      : "") +
+    "These are only on the web portal: insights charts, " +
+    (role === "BUYER"
+      ? "adding products, editing or deleting a demand, taking it off the market, demands in portions, receiving deliveries, "
+      : "stock demands, ") +
     "saved locations, prices, traders and settings for AI. " +
     "The screen is small and they may be outdoors: answer in a few short sentences or bullets, in plain everyday words, with no " +
     "tables and no emojis."
