@@ -86,7 +86,7 @@ The first version worth putting in a farmer's hands.
 
 ## 4. Buyer can buy
 
-- [ ] **4.1 Demands.** `feat/mobile-demands`
+- [x] **4.1 Demands.** `feat/mobile-demands`
   Create, choose who sees it, publish, follow progress.
 - [ ] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
   Adds the buyer's path to 3.1.
