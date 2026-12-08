@@ -35,19 +35,22 @@ Someone opening the app between jobs needs to see what is waiting for them, and 
 | Purchases at risk | `GET /offer-requests/mine` |
 | Stock | `GET /stock/lots` |
 
-## Proposed: a summary endpoint (B8)
+## Summary endpoint (B8)
 
-Home makes five calls, and each returns a whole list with its history to show a few rows. That is slow on a weak signal
-and grows with use. `GET /home` would return only what Home shows:
+`GET /home` returns what Home shows in one call. Each section has `items`, the first 3 in the shapes the full lists use,
+and `total`. Orders at risk are never cut.
 
-- `ordersAtRisk`, `ordersDue`, `dealsAtRisk`, `requestsToAnswer`, `lotsToCheck`
-- each with up to 3 items in the shapes the lists use, and the total count
+| Section | What is in it |
+|---|---|
+| `alerts` | Floods in the next 7 days and 50 mm or more of rain in a day in the next 3, at saved locations |
+| `ordersAtRisk`, `ordersDue` | Open orders, next delivery first |
+| `dealsAtRisk` | Purchases from a failed or short crop, until they arrive or are called off |
+| `requestsToAnswer` | Both kinds of request, newest first |
+| `harvests` | Suppliers: crops due within 14 days, or overdue |
+| `lotsToCheck` | Stock awaiting inspection, to use soon, or past best-before |
+| `needs` | Sellers and suppliers: products others need that the market is short of, soonest first |
 
-It would also let the server decide when something stops needing attention. Today a purchase keeps its `planRisk` after
-its order is delivered, because `GET /offer-requests/mine` doesn't say that the deal is finished, so the row stays on
-Home.
-
-Not built: it needs the owner's go-ahead.
+Forecasts come from Google. Home waits 2.5 seconds for them at most, then loads without warnings.
 
 ## Acceptance criteria
 

@@ -11,6 +11,7 @@ import 'exports.dart'
         ConsumptionClient,
         FeedClient,
         FloodsClient,
+        HomeClient,
         LocationsClient,
         MarketClient,
         OrdersClient,
@@ -52,6 +53,7 @@ final class AgriSyncApi {
   );
   late final clients.FeedClient feed = clients.FeedClient(_client);
   late final clients.FloodsClient floods = clients.FloodsClient(_client);
+  late final clients.HomeClient home = clients.HomeClient(_client);
   late final clients.LocationsClient locations = clients.LocationsClient(
     _client,
   );
