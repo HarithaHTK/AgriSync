@@ -4,17 +4,25 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/async_list.dart';
+import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
+import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
+import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/core/widgets/working_text.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -103,11 +111,12 @@ class _SampleList extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Requests received')),
-      body: ListView.separated(
-        itemCount: rows.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final (title, terms, who, status) = rows[index];
+      body: AsyncList(
+        value: const AsyncData(rows),
+        onRefresh: () async => null,
+        empty: const EmptyState(message: 'No requests to answer.'),
+        itemBuilder: (context, row) {
+          final (title, terms, who, status) = row;
           return ListRow(
             title: title,
             lines: [terms, who],
@@ -179,6 +188,13 @@ class _SampleDetail extends StatelessWidget {
             danger: true,
           ),
         ),
+        AppButton.secondary(
+          label: 'Add to market',
+          onPressed: () => showPublishSheet(
+            context,
+            facts: const ['Others can offer to supply it.'],
+          ),
+        ),
       ],
       children: const [
         Wrap(
@@ -196,10 +212,10 @@ class _SampleDetail extends StatelessWidget {
         DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
         DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
         DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
-        SizedBox(height: Space.xl),
-        Text('Your demand', style: AppText.heading),
-        SizedBox(height: Space.sm),
-        ProgressLine(label: '40 of 200 kg arranged', value: 0.2),
+        Section(
+          title: 'Your demand',
+          children: [ProgressLine(label: '40 of 200 kg arranged', value: 0.2)],
+        ),
       ],
     );
   }
@@ -213,8 +229,10 @@ class _SampleForm extends StatefulWidget {
 }
 
 class _SampleFormState extends State<_SampleForm> {
+  var _audience = marketRoles.toSet();
   final _quantity = TextEditingController(text: '80');
   final _price = TextEditingController();
+  final _temperature = TextEditingController();
   DateTime? _day = DateTime(2026, 12, 10);
   List<String> _errors = const [];
 
@@ -222,6 +240,7 @@ class _SampleFormState extends State<_SampleForm> {
   void dispose() {
     _quantity.dispose();
     _price.dispose();
+    _temperature.dispose();
     super.dispose();
   }
 
@@ -263,12 +282,25 @@ class _SampleFormState extends State<_SampleForm> {
           textInputAction: TextInputAction.done,
         ),
         const SizedBox(height: Space.lg),
+        NumberField.reading(
+          label: 'Temperature',
+          controller: _temperature,
+          unit: '°C',
+          signed: true,
+        ),
+        const SizedBox(height: Space.lg),
         DateField(
           label: 'Delivery day',
           value: _day,
           firstDate: DateTime(2026, 12),
           lastDate: DateTime(2027, 12),
           onChanged: (day) => setState(() => _day = day),
+          onCleared: () => setState(() => _day = null),
+        ),
+        const SizedBox(height: Space.lg),
+        AudienceField(
+          value: _audience,
+          onChanged: (audience) => setState(() => _audience = audience),
         ),
       ],
     );
@@ -321,7 +353,23 @@ class _Brand extends StatelessWidget {
       appBar: AppBar(title: const Text('Logo and tagline')),
       body: ListView(
         padding: const EdgeInsets.all(Space.screen),
-        children: const [BrandHeader()],
+        children: const [
+          BrandHeader(),
+          SizedBox(height: Space.xl),
+          Row(
+            spacing: Space.lg,
+            children: [
+              InitialsAvatar(firstName: 'Jane', lastName: 'Perera'),
+              InitialsAvatar(
+                firstName: 'Jane',
+                lastName: 'Perera',
+                size: Sizes.avatarLarge,
+              ),
+              NotificationBell(unread: 3, onPressed: _nothing),
+              NotificationBell(unread: 120, onPressed: _nothing),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -337,6 +385,10 @@ class _States extends StatelessWidget {
       body: ListView(
         children: [
           const LoadingRows(count: 3),
+          const Padding(
+            padding: EdgeInsets.all(Space.screen),
+            child: WorkingText('Thinking'),
+          ),
           const SizedBox(height: Space.lg),
           EmptyState(
             message:
@@ -356,3 +408,5 @@ class _States extends StatelessWidget {
     );
   }
 }
+
+void _nothing() {}

@@ -39,6 +39,8 @@ User testUser({
   firstName: firstName,
   lastName: 'Farmer',
   role: role,
+  aiBriefs: true,
+  aiLanguage: AiLanguage.en,
   createdAt: DateTime.utc(2026, 12, 1),
 );
 

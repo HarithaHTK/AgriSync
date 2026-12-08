@@ -84,7 +84,7 @@ export class AssistantController {
   @ApiServiceUnavailableResponse(NOT_SET_UP)
   @ApiBadGatewayResponse(GEMINI_FAILED)
   chat(@CurrentUser() user: User, @Body() body: AssistantChatDto): Promise<AssistantChatResponseDto> {
-    return this.assistant.chat(user, body.messages, body.path);
+    return this.assistant.chat(user, body.messages, body.path, body.client);
   }
 
   @Get("brief")

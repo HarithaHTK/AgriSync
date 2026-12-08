@@ -5147,6 +5147,172 @@ paths:
       summary: Send a message in an AI chat; the reply is streamed as it's written
       tags:
         - assistant-stream
+  /api/home:
+    get:
+      description: >-
+        Everything the mobile app's Home shows, in one call: weather warnings, orders and purchases
+        at risk, requests to answer, deliveries, harvests coming up, stock to check and what the
+        market is short of. The first few of each, with the total.
+      operationId: summary
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeSummary'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: What needs you now
+      tags:
+        - home
+  /api/notifications:
+    get:
+      description: Writes any reminders that have become due.
+      operationId: list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: The `nextBefore` of the previous page.
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPageDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: My notifications, newest first
+      tags:
+        - notifications
+  /api/notifications/unread-count:
+    get:
+      description: Writes any reminders that have become due.
+      operationId: unreadCount
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: How many I haven't read
+      tags:
+        - notifications
+  /api/notifications/read-all:
+    post:
+      operationId: markAllRead
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Mark all as read
+      tags:
+        - notifications
+  /api/notifications/{id}/read:
+    post:
+      operationId: markRead
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: Not one of your notifications.
+      security:
+        - agrisync_session: []
+      summary: Mark one as read
+      tags:
+        - notifications
+  /api/notifications/settings:
+    get:
+      operationId: settings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettingsDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Which categories I get
+      tags:
+        - notifications
+    patch:
+      description: Nothing is written for a category while it is off.
+      operationId: updateSetting
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationSettingDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettingsDto'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Switch a category on or off
+      tags:
+        - notifications
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -7577,12 +7743,17 @@ components:
           type: number
           example: 25
           description: 'Quantity arranged for this portion: every supply except CANCELLED ones.'
+        notArranged:
+          type: number
+          example: 0
+          description: 'What this portion still has no supplier for: quantity − committed, never below 0.'
       required:
         - id
         - dueDate
         - quantity
         - supplied
         - committed
+        - notArranged
     DemandStatus:
       type: string
       enum:
@@ -7655,6 +7826,10 @@ components:
           type: number
           example: 80
           description: 'supplied + agreed + pending: everything arranged except CANCELLED supplies.'
+        notArranged:
+          type: number
+          example: 20
+          description: 'What still has no supplier: quantity − committed, never below 0.'
         status:
           description: >-
             From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED:
@@ -7684,6 +7859,7 @@ components:
         - agreed
         - pending
         - committed
+        - notArranged
         - status
         - createdAt
     DemandPortionRequest:
@@ -12013,6 +12189,12 @@ components:
           example: /seller/insights/market
           maxLength: 200
           description: The portal page the user has open. The server works out what the page shows from it.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app: the assistant then explains things by the app's
+            screens. `path` is ignored.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
       required:
         - messages
     AssistantChatResponse:
@@ -12430,3 +12612,385 @@ components:
           maxLength: 4000
       required:
         - text
+    HomeAlertKind:
+      type: string
+      enum:
+        - FLOOD
+        - HEAVY_RAIN
+    HomeAlert:
+      type: object
+      properties:
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/HomeAlertKind'
+        place:
+          type: string
+          example: Home farm
+          description: The location's name.
+        date:
+          type: string
+          format: date
+          description: The first day it applies; today when it already does.
+        severity:
+          type: string
+          enum:
+            - EXTREME
+            - SEVERE
+            - ABOVE_NORMAL
+            - NO_FLOODING
+            - UNKNOWN
+            - null
+          nullable: true
+          description: 'FLOOD only: the worst expected.'
+        river:
+          type: string
+          nullable: true
+          example: Kelani Ganga
+          description: FLOOD only, when known.
+        rainMm:
+          type: number
+          nullable: true
+          example: 80
+          description: 'HEAVY_RAIN only: rain expected that day, mm.'
+      description: A flood or heavy rain warning at one of your saved locations.
+      required:
+        - kind
+        - place
+        - date
+        - severity
+        - river
+        - rainMm
+    HomeAlerts:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeAlert'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeOrders:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeDeals:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferRequest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeRequest:
+      type: object
+      properties:
+        supplyRequest:
+          description: Someone offers to supply your demand or order.
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequest'
+        offerRequest:
+          description: Someone asks for part of your offer.
+          allOf:
+            - $ref: '#/components/schemas/OfferRequest'
+      description: A request waiting for your answer. Has exactly one of the two.
+    HomeRequests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeRequest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeHarvest:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/ProducePlan'
+        overdue:
+          type: boolean
+          description: The harvest period has passed and no harvest was recorded.
+      description: One of your crops to harvest soon.
+      required:
+        - plan
+        - overdue
+    HomeHarvests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeHarvest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeLots:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockLot'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeNeeds:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketProductInsight'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeSummary:
+      type: object
+      properties:
+        alerts:
+          description: >-
+            Floods (next 7 days) and heavy rain (50 mm or more in a day, next 3 days) at your saved
+            locations. Empty when the forecasts can't be reached in time.
+          allOf:
+            - $ref: '#/components/schemas/HomeAlerts'
+        ordersAtRisk:
+          description: >-
+            Open orders whose crop failed or came in short, or that the buyer no longer wants. All
+            of them.
+          allOf:
+            - $ref: '#/components/schemas/HomeOrders'
+        dealsAtRisk:
+          description: >-
+            What you asked to buy from a crop that failed or came in short, until it arrives or is
+            called off.
+          allOf:
+            - $ref: '#/components/schemas/HomeDeals'
+        requestsToAnswer:
+          description: Requests waiting for your answer, newest first.
+          allOf:
+            - $ref: '#/components/schemas/HomeRequests'
+        ordersDue:
+          description: The other open orders, next delivery first.
+          allOf:
+            - $ref: '#/components/schemas/HomeOrders'
+        harvests:
+          description: 'Suppliers: crops to harvest within 14 days, or overdue. Empty for others.'
+          allOf:
+            - $ref: '#/components/schemas/HomeHarvests'
+        lotsToCheck:
+          description: Stock awaiting inspection, close to its best-before day, or past it.
+          allOf:
+            - $ref: '#/components/schemas/HomeLots'
+        needs:
+          description: >-
+            Sellers and suppliers: products others need that the market is short of, soonest needed
+            first. Empty for buyers.
+          allOf:
+            - $ref: '#/components/schemas/HomeNeeds'
+      description: 'What needs you now: up to 3 of each, except orders at risk, which are all here.'
+      required:
+        - alerts
+        - ordersAtRisk
+        - dealsAtRisk
+        - requestsToAnswer
+        - ordersDue
+        - harvests
+        - lotsToCheck
+        - needs
+    NotificationType:
+      type: string
+      enum:
+        - SUPPLY_REQUEST_RECEIVED
+        - OFFER_REQUEST_RECEIVED
+        - REQUEST_ACCEPTED
+        - REQUEST_REJECTED
+        - REQUEST_CLOSED
+        - ORDER_CANCELLED
+        - SUPPLY_CANCELLED
+        - PART_CANCELLED
+        - CROP_FAILED
+        - CROP_SHORT
+        - DELIVERED
+        - RECEIVED
+        - ORDER_DUE
+        - DELIVERY_DUE
+        - HARVEST_DUE
+        - STOCK_EXPIRING
+    NotificationCategory:
+      type: string
+      enum:
+        - NEW_REQUEST
+        - ANSWER
+        - ORDER_CHANGE
+        - CROP_PROBLEM
+        - DELIVERY
+        - REMINDER
+    NotificationTarget:
+      type: string
+      enum:
+        - REQUEST_RECEIVED
+        - MY_REQUEST
+        - ORDER
+        - DEMAND
+        - OFFER
+        - CROP
+        - STOCK_LOT
+        - INCOMING
+      description: What it opens.
+    NotificationDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          allOf:
+            - $ref: '#/components/schemas/NotificationType'
+        category:
+          allOf:
+            - $ref: '#/components/schemas/NotificationCategory'
+        target:
+          nullable: true
+          description: What it opens.
+          type: string
+          enum:
+            - REQUEST_RECEIVED
+            - MY_REQUEST
+            - ORDER
+            - DEMAND
+            - OFFER
+            - CROP
+            - STOCK_LOT
+            - INCOMING
+            - null
+        targetId:
+          type: string
+          format: uuid
+          nullable: true
+        actorName:
+          type: string
+          nullable: true
+          description: The other side, by name. Null for reminders.
+        product:
+          type: string
+          example: Tomatoes
+        quantity:
+          type: number
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          example: kg
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: Delivery, harvest or best-before day.
+        note:
+          type: string
+          nullable: true
+          description: Why, when the other side said.
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - category
+        - target
+        - targetId
+        - actorName
+        - product
+        - quantity
+        - unit
+        - date
+        - note
+        - read
+        - createdAt
+    NotificationPageDto:
+      type: object
+      properties:
+        items:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationDto'
+        nextBefore:
+          type: string
+          format: uuid
+          nullable: true
+          description: Pass as `before` for older ones; null at the end.
+      required:
+        - items
+        - nextBefore
+    UnreadCountDto:
+      type: object
+      properties:
+        unread:
+          type: number
+      required:
+        - unread
+    NotificationSettingDto:
+      type: object
+      properties:
+        category:
+          allOf:
+            - $ref: '#/components/schemas/NotificationCategory'
+        enabled:
+          type: boolean
+      required:
+        - category
+        - enabled
+    NotificationSettingsDto:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationSettingDto'
+      required:
+        - categories
+    UpdateNotificationSettingDto:
+      type: object
+      properties:
+        category:
+          allOf:
+            - $ref: '#/components/schemas/NotificationCategory'
+        enabled:
+          type: boolean
+      required:
+        - category
+        - enabled

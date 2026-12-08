@@ -351,5 +351,3004 @@
         "type": "String"
       }
     }
+  },
+  "dateRange": "{start} to {end}",
+  "@dateRange": {
+    "description": "A period of days.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "searchByProduct": "Search by product",
+  "@searchByProduct": {
+    "description": "Hint in the market's search field."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Tooltip of the button that empties the search field."
+  },
+  "marketEmpty": "Nothing needs supply right now. New needs appear here.",
+  "@marketEmpty": {
+    "description": "The market has no open needs."
+  },
+  "marketNoMatch": "Nothing matching \"{query}\" needs supply right now.",
+  "@marketNoMatch": {
+    "description": "The search found nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "stillNeeded": "{quantity} still needed",
+  "@stillNeeded": {
+    "description": "How much nobody has agreed to supply yet.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "posterNeedsBy": "{name}, needed {when}",
+  "@posterNeedsBy": {
+    "description": "Second line of a market row: who needs it and when.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "requestAwaitingReview": "Awaiting review",
+  "@requestAwaitingReview": {
+    "description": "Status of a request that hasn't been answered."
+  },
+  "needGone": "This is no longer on the market.",
+  "@needGone": {
+    "description": "A need that closed or was removed."
+  },
+  "backToMarket": "Back to Market",
+  "@backToMarket": {
+    "description": "Button that returns to the list."
+  },
+  "requestToSupply": "Request to supply",
+  "@requestToSupply": {
+    "description": "Button and screen title."
+  },
+  "arrangedOf": "{arranged} of {total} arranged",
+  "@arrangedOf": {
+    "description": "Progress of a need.",
+    "placeholders": {
+      "arranged": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "neededLabel": "Needed",
+  "@neededLabel": {
+    "description": "Label before the day or period something is needed."
+  },
+  "postedByLabel": "Posted by",
+  "@postedByLabel": {
+    "description": "Label before the poster's name when their role isn't known."
+  },
+  "categoryLabel": "Category",
+  "@categoryLabel": {
+    "description": "Label of the product's category."
+  },
+  "notesLabel": "Notes",
+  "@notesLabel": {
+    "description": "Heading over the poster's notes."
+  },
+  "portionsTitle": "Portions",
+  "@portionsTitle": {
+    "description": "Heading over the parts a demand is delivered in."
+  },
+  "yourRequests": "Your requests",
+  "@yourRequests": {
+    "description": "Heading over your own requests for a need."
+  },
+  "requestSummary": "{quantity} at {price}, on {day}",
+  "@requestSummary": {
+    "description": "One of your requests.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "buyersViewOnly": "Buyer accounts can look, but can't offer to supply.",
+  "@buyersViewOnly": {
+    "description": "Why a buyer has no button."
+  },
+  "withdrawToChange": "To change your request, withdraw it in My requests first.",
+  "@withdrawToChange": {
+    "description": "Why there is no button after sending a request."
+  },
+  "nothingLeftToRequest": "Nothing is left to request here.",
+  "@nothingLeftToRequest": {
+    "description": "Why there is no button when every portion is covered."
+  },
+  "sendRequest": "Send request",
+  "@sendRequest": {
+    "description": "Button that sends a supply request."
+  },
+  "requestSent": "Request sent",
+  "@requestSent": {
+    "description": "Message after sending."
+  },
+  "posterNeeds": "{name} needs {quantity}, {when}",
+  "@posterNeeds": {
+    "description": "At the top of the request form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "portionQuestion": "Which portion can you supply?",
+  "@portionQuestion": {
+    "description": "Above the list of portions."
+  },
+  "choosePortion": "Choose which portion you'd supply.",
+  "@choosePortion": {
+    "description": "No portion was chosen."
+  },
+  "quantityLabel": "Quantity",
+  "@quantityLabel": {
+    "description": "Label of the quantity field."
+  },
+  "enterSupplyQuantity": "Enter how much you can supply.",
+  "@enterSupplyQuantity": {
+    "description": "The quantity is empty."
+  },
+  "yourPriceLabel": "Your price",
+  "@yourPriceLabel": {
+    "description": "Label of the price field."
+  },
+  "enterPrice": "Enter your price.",
+  "@enterPrice": {
+    "description": "The price is empty."
+  },
+  "rupeesPerUnit": "Rs. per {unit}",
+  "@rupeesPerUnit": {
+    "description": "Unit inside the price field.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryDayLabel": "Delivery day",
+  "@deliveryDayLabel": {
+    "description": "Label of the date field."
+  },
+  "moreDetails": "More details",
+  "@moreDetails": {
+    "description": "Opens the fields that can be left empty."
+  },
+  "messageLabel": "Message",
+  "@messageLabel": {
+    "description": "Label of the note sent with a request."
+  },
+  "buyerReviews": "The buyer reviews your request. If they accept, it becomes an order for you.",
+  "@buyerReviews": {
+    "description": "What sending means, for a buyer's demand."
+  },
+  "orderOwnerReviews": "They review your request. If they accept, you're added to their order as a supplier.",
+  "@orderOwnerReviews": {
+    "description": "What sending means, for a seller's or supplier's order."
+  },
+  "requestAccepted": "Accepted",
+  "@requestAccepted": {
+    "description": "Status of a request."
+  },
+  "requestRejected": "Rejected",
+  "@requestRejected": {
+    "description": "Status of a request."
+  },
+  "requestWithdrawn": "Withdrawn",
+  "@requestWithdrawn": {
+    "description": "Status of a request."
+  },
+  "requestCancelled": "Cancelled",
+  "@requestCancelled": {
+    "description": "Status of a request."
+  },
+  "quantityAtPrice": "{quantity} at {price}",
+  "@quantityAtPrice": {
+    "description": "Such as 30 kg at Rs. 90.00 per kg.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "youSupply": "Supply {amount}",
+  "@youSupply": {
+    "description": "A request in which you offer to supply.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "youBuy": "Buy {amount}",
+  "@youBuy": {
+    "description": "A request in which you ask for someone's produce.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "toOnDay": "To {name}, on {day}",
+  "@toOnDay": {
+    "description": "Who a supply request went to, and the delivery day.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fromOnDay": "From {name}, on {day}",
+  "@fromOnDay": {
+    "description": "Whose produce was asked for, and the delivery day.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsEmpty": "No requests yet. Requests you send from Market appear here.",
+  "@requestsEmpty": {
+    "description": "My requests is empty."
+  },
+  "openMarket": "Open Market",
+  "@openMarket": {
+    "description": "Button that goes to the Market tab."
+  },
+  "requestGone": "This request is no longer available.",
+  "@requestGone": {
+    "description": "A request that can't be found."
+  },
+  "backToRequests": "Back to My requests",
+  "@backToRequests": {
+    "description": "Button that returns to the list."
+  },
+  "withdrawRequest": "Withdraw request",
+  "@withdrawRequest": {
+    "description": "Button."
+  },
+  "withdrawTitle": "Withdraw this request?",
+  "@withdrawTitle": {
+    "description": "Title of the confirmation."
+  },
+  "withdrawSupplyFact": "Your offer to supply {quantity} of {product} to {name} at {price}, on {day}, will be withdrawn.",
+  "@withdrawSupplyFact": {
+    "description": "What withdrawing a supply request does.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawOfferFact": "Your request to buy {quantity} of {product} from {name} at {price}, on {day}, will be withdrawn.",
+  "@withdrawOfferFact": {
+    "description": "What withdrawing a request on an offer does.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestWithdrawnDone": "Request withdrawn",
+  "@requestWithdrawnDone": {
+    "description": "Message after withdrawing."
+  },
+  "toLabel": "To",
+  "@toLabel": {
+    "description": "Label before who a request went to."
+  },
+  "fromLabel": "From",
+  "@fromLabel": {
+    "description": "Label before whose produce was asked for."
+  },
+  "portionDueLabel": "Portion needed",
+  "@portionDueLabel": {
+    "description": "Label before a portion's day."
+  },
+  "onTheOrderLabel": "On the order",
+  "@onTheOrderLabel": {
+    "description": "Label before where your part of an order stands."
+  },
+  "sentLabel": "Sent",
+  "@sentLabel": {
+    "description": "Label before when a request was sent."
+  },
+  "reasonLabel": "Reason given",
+  "@reasonLabel": {
+    "description": "Heading over why a request was rejected."
+  },
+  "yourMessageLabel": "Your message",
+  "@yourMessageLabel": {
+    "description": "Heading over the note you sent."
+  },
+  "piecePending": "Pending",
+  "@piecePending": {
+    "description": "Status of your part of an order."
+  },
+  "pieceConfirmed": "Confirmed",
+  "@pieceConfirmed": {
+    "description": "Status of your part of an order."
+  },
+  "pieceReceived": "Received",
+  "@pieceReceived": {
+    "description": "Status of your part of an order."
+  },
+  "acceptedOntoOrder": "You're a supplier on their order.",
+  "@acceptedOntoOrder": {
+    "description": "An accepted supply request on an order."
+  },
+  "acceptedAsOrder": "Added to the buyer's supplies. It's now one of your orders.",
+  "@acceptedAsOrder": {
+    "description": "An accepted supply request on a demand."
+  },
+  "acceptedIntoSupplies": "Added to your supplies.",
+  "@acceptedIntoSupplies": {
+    "description": "An accepted request that was for a demand."
+  },
+  "acceptedIntoOrder": "Added to your order.",
+  "@acceptedIntoOrder": {
+    "description": "An accepted request that was for an order."
+  },
+  "acceptedIntoStock": "Bought for your stock.",
+  "@acceptedIntoStock": {
+    "description": "An accepted request that was for stock."
+  },
+  "theyRejected": "They rejected this request.",
+  "@theyRejected": {
+    "description": "A rejected request."
+  },
+  "youWithdrew": "You withdrew this request.",
+  "@youWithdrew": {
+    "description": "A withdrawn request."
+  },
+  "cancelledOrderClosed": "They removed the post, or the order closed.",
+  "@cancelledOrderClosed": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledNotShared": "The buyer removed the post or stopped sharing it.",
+  "@cancelledNotShared": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledDemandGone": "The buyer withdrew the demand.",
+  "@cancelledDemandGone": {
+    "description": "Why a request was cancelled."
+  },
+  "cancelledGeneric": "This request was cancelled.",
+  "@cancelledGeneric": {
+    "description": "A cancelled request."
+  },
+  "postSinceClosed": "The post has since closed.",
+  "@postSinceClosed": {
+    "description": "A pending request whose post closed."
+  },
+  "cropFailed": "Crop failed",
+  "@cropFailed": {
+    "description": "The farmer's crop failed."
+  },
+  "cropFailedHelp": "The farmer's crop failed. Cancel, or find this elsewhere.",
+  "@cropFailedHelp": {
+    "description": "What to do about a failed crop."
+  },
+  "harvestShort": "Harvest short",
+  "@harvestShort": {
+    "description": "The harvest was smaller than what was sold."
+  },
+  "harvestShortHelp": "The harvest came in below what was sold. Agree what will be delivered, or find the rest elsewhere.",
+  "@harvestShortHelp": {
+    "description": "What to do about a short harvest."
+  },
+  "dealAtRisk": "At risk",
+  "@dealAtRisk": {
+    "description": "A deal at risk for a reason this version doesn't know."
+  },
+  "dealAtRiskHelp": "This deal is at risk. Check with them.",
+  "@dealAtRiskHelp": {
+    "description": "What to do about it."
+  },
+  "clearDate": "Clear date",
+  "@clearDate": {
+    "description": "Tooltip of the button that removes a chosen day."
+  },
+  "cropPlanned": "Planned",
+  "@cropPlanned": {
+    "description": "Status of a crop."
+  },
+  "cropPlanted": "Planted",
+  "@cropPlanted": {
+    "description": "Status of a crop."
+  },
+  "cropGrowing": "Growing",
+  "@cropGrowing": {
+    "description": "Status of a crop."
+  },
+  "cropHarvested": "Harvested",
+  "@cropHarvested": {
+    "description": "Status of a crop."
+  },
+  "cropFailedStatus": "Failed",
+  "@cropFailedStatus": {
+    "description": "Status of a crop."
+  },
+  "soldCropFailed": "Sold, crop failed",
+  "@soldCropFailed": {
+    "description": "A crop that failed after part was sold."
+  },
+  "cropRiskHelp": "{quantity} was sold before harvest. Cancel those orders or find it elsewhere.",
+  "@cropRiskHelp": {
+    "description": "What to do when buyers may not get what they bought.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "produceEmpty": "No crops yet. Add what you expect to grow.",
+  "@produceEmpty": {
+    "description": "My produce is empty."
+  },
+  "addCrop": "Add crop",
+  "@addCrop": {
+    "description": "Button and screen title."
+  },
+  "quantityExpected": "{quantity} expected",
+  "@quantityExpected": {
+    "description": "In a list of crops.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityHarvested": "{quantity} harvested",
+  "@quantityHarvested": {
+    "description": "In a list of crops.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "harvestOn": "Harvest {when}",
+  "@harvestOn": {
+    "description": "When a crop will be harvested: a day or a period.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "harvestedOn": "Harvested {day}",
+  "@harvestedOn": {
+    "description": "When a crop was harvested.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cropGone": "This crop is no longer in your list.",
+  "@cropGone": {
+    "description": "A crop that was deleted."
+  },
+  "backToProduce": "Back to My produce",
+  "@backToProduce": {
+    "description": "Button that returns to the list."
+  },
+  "updateCrop": "Update crop",
+  "@updateCrop": {
+    "description": "Button and screen title."
+  },
+  "expectedLabel": "Expected",
+  "@expectedLabel": {
+    "description": "Label before the expected quantity."
+  },
+  "harvestedLabel": "Harvested",
+  "@harvestedLabel": {
+    "description": "Label before the harvested quantity."
+  },
+  "soldBeforeHarvestLabel": "Sold before harvest",
+  "@soldBeforeHarvestLabel": {
+    "description": "Label."
+  },
+  "plantingLabel": "Planting day",
+  "@plantingLabel": {
+    "description": "Label of the planting day."
+  },
+  "harvestLabel": "Harvest",
+  "@harvestLabel": {
+    "description": "Label before when the crop will be harvested."
+  },
+  "harvestedOnLabel": "Harvested on",
+  "@harvestedOnLabel": {
+    "description": "Label of the day it was harvested."
+  },
+  "plantedOnLabel": "Planted on",
+  "@plantedOnLabel": {
+    "description": "Label of the day it was planted."
+  },
+  "fieldLabel": "Field or plot",
+  "@fieldLabel": {
+    "description": "Label of where it grows."
+  },
+  "stockLotLabel": "Stock lot",
+  "@stockLotLabel": {
+    "description": "Label before the lot code a harvest became."
+  },
+  "onTheMarket": "On the market",
+  "@onTheMarket": {
+    "description": "Heading over a crop's offers."
+  },
+  "offerSummary": "{available} left at {price}, {taken} taken",
+  "@offerSummary": {
+    "description": "One offer of a crop.",
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "taken": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsAwaitingYou": "{count, plural, =1{1 request awaiting you} other{{count} requests awaiting you}}",
+  "@requestsAwaitingYou": {
+    "description": "Requests on an offer that haven't been answered.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cropIsHarvested": "This crop is harvested. Its stock is under My stocks.",
+  "@cropIsHarvested": {
+    "description": "Why a harvested crop can't be updated."
+  },
+  "productLabel": "Product",
+  "@productLabel": {
+    "description": "Label of the product field."
+  },
+  "unitLabel": "Unit",
+  "@unitLabel": {
+    "description": "Label of the unit choice."
+  },
+  "expectedHarvestLabel": "Expected harvest",
+  "@expectedHarvestLabel": {
+    "description": "Label of the quantity field."
+  },
+  "harvestFromLabel": "Harvest from",
+  "@harvestFromLabel": {
+    "description": "Label of the first day of the harvest."
+  },
+  "harvestUntilLabel": "Harvest until",
+  "@harvestUntilLabel": {
+    "description": "Label of the last day of the harvest."
+  },
+  "enterProduct": "Enter the product.",
+  "@enterProduct": {
+    "description": "The product is empty."
+  },
+  "enterExpected": "Enter how much you expect to harvest.",
+  "@enterExpected": {
+    "description": "The quantity is empty."
+  },
+  "chooseHarvestDay": "Choose when you expect to harvest.",
+  "@chooseHarvestDay": {
+    "description": "No harvest day."
+  },
+  "cropAdded": "Crop added",
+  "@cropAdded": {
+    "description": "Message after adding."
+  },
+  "cropNow": "Now: {status}",
+  "@cropNow": {
+    "description": "The crop's current status.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "harvestedQuantityLabel": "How much you harvested",
+  "@harvestedQuantityLabel": {
+    "description": "Label of the quantity field."
+  },
+  "noteLabel": "Note",
+  "@noteLabel": {
+    "description": "Label of a short update about a crop."
+  },
+  "saveStatus": "Save status",
+  "@saveStatus": {
+    "description": "Button."
+  },
+  "recordHarvest": "Record harvest",
+  "@recordHarvest": {
+    "description": "Button."
+  },
+  "enterHarvested": "Enter how much you harvested.",
+  "@enterHarvested": {
+    "description": "The quantity is empty."
+  },
+  "harvestFact": "It goes into My stocks as a new lot, ready for its quality check. This can't be undone.",
+  "@harvestFact": {
+    "description": "What recording a harvest does."
+  },
+  "harvestSoldFact": "{quantity} was sold before harvest. Its offers close and those orders are filled from the lot.",
+  "@harvestSoldFact": {
+    "description": "What recording a harvest does to sales.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shortHarvestTitle": "Record a short harvest?",
+  "@shortHarvestTitle": {
+    "description": "Title of the confirmation."
+  },
+  "cropUpdated": "Crop updated",
+  "@cropUpdated": {
+    "description": "Message after saving a status."
+  },
+  "harvestRecorded": "Harvest recorded as lot {lot}",
+  "@harvestRecorded": {
+    "description": "Message after recording a harvest.",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "markFailedTitle": "Mark this crop as failed?",
+  "@markFailedTitle": {
+    "description": "Title of the confirmation."
+  },
+  "markFailedFact": "{product} will show as failed.",
+  "@markFailedFact": {
+    "description": "What marking a crop failed does.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "markFailedOffers": "Its offers on the market close and pending requests are cancelled.",
+  "@markFailedOffers": {
+    "description": "What happens to offers."
+  },
+  "markFailedSold": "{quantity} already sold stays as orders. Fill them from other stock or cancel them.",
+  "@markFailedSold": {
+    "description": "What happens to sales.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "markFailed": "Mark as failed",
+  "@markFailed": {
+    "description": "Button."
+  },
+  "whoCanSeeIt": "Who can see it",
+  "@whoCanSeeIt": {
+    "description": "Heading above the ticks for who sees an offer"
+  },
+  "audienceBuyers": "Buyers",
+  "@audienceBuyers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "audienceSellers": "Sellers",
+  "@audienceSellers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "audienceSuppliers": "Suppliers",
+  "@audienceSuppliers": {
+    "description": "A kind of account that can see an offer"
+  },
+  "chooseAudience": "Tick at least one: buyers, sellers or suppliers.",
+  "@chooseAudience": {
+    "description": "Nothing ticked"
+  },
+  "offerNotOnMarket": "Not on market",
+  "@offerNotOnMarket": {
+    "description": "Status of a saved offer nobody can see"
+  },
+  "offerClosed": "Closed",
+  "@offerClosed": {
+    "description": "Status of a closed offer"
+  },
+  "offerSoldOut": "Sold out",
+  "@offerSoldOut": {
+    "description": "Status of an offer with nothing left"
+  },
+  "offerExpired": "Expired",
+  "@offerExpired": {
+    "description": "Status of an offer past its last day"
+  },
+  "fromDay": "From {day}",
+  "@fromDay": {
+    "description": "Available from a day, with no last day",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityLeftAt": "{quantity} left at {price}",
+  "@quantityLeftAt": {
+    "description": "Offer in a list",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "offersEmpty": "No offers yet. Offers you create appear here.",
+  "@offersEmpty": {
+    "description": "My offers is empty"
+  },
+  "offersEmptySupplier": "No offers yet. Open a crop in My produce to sell it before harvest.",
+  "@offersEmptySupplier": {
+    "description": "My offers is empty, for a supplier"
+  },
+  "openProduce": "Open My produce",
+  "@openProduce": {
+    "description": "Button on the empty offers list"
+  },
+  "offerGone": "This offer is no longer in your list.",
+  "@offerGone": {
+    "description": "The offer was not found"
+  },
+  "backToOffers": "Back to My offers",
+  "@backToOffers": {
+    "description": "Button when an offer was not found"
+  },
+  "editOffer": "Edit offer",
+  "@editOffer": {
+    "description": "Button and screen title"
+  },
+  "addToMarket": "Add to market",
+  "@addToMarket": {
+    "description": "Button putting an offer on sale"
+  },
+  "addToMarketTitle": "Add to the market?",
+  "@addToMarketTitle": {
+    "description": "Title of the sheet asking who sees an offer"
+  },
+  "offerFact": "{quantity} of {product} at {price}.",
+  "@offerFact": {
+    "description": "What is about to go on sale",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "offerAdded": "Added to the market",
+  "@offerAdded": {
+    "description": "Shown after an offer goes on sale"
+  },
+  "reopenOffer": "Reopen offer",
+  "@reopenOffer": {
+    "description": "Button putting a closed offer back on sale"
+  },
+  "reopenTitle": "Put it back on the market?",
+  "@reopenTitle": {
+    "description": "Confirmation title"
+  },
+  "offerReopened": "Back on the market",
+  "@offerReopened": {
+    "description": "Shown after reopening"
+  },
+  "closeOffer": "Close offer",
+  "@closeOffer": {
+    "description": "Button taking an offer off sale"
+  },
+  "closeOfferTitle": "Close this offer?",
+  "@closeOfferTitle": {
+    "description": "Confirmation title"
+  },
+  "closeOfferFact": "{product} will no longer be on the market.",
+  "@closeOfferFact": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "closeOfferPending": "{count, plural, =1{1 request awaiting you is cancelled.} other{{count} requests awaiting you are cancelled.}}",
+  "@closeOfferPending": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeOfferTaken": "{quantity} already sold stays as orders.",
+  "@closeOfferTaken": {
+    "description": "Confirmation of closing",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "offerClosedDone": "Offer closed",
+  "@offerClosedDone": {
+    "description": "Shown after closing"
+  },
+  "offerCropOver": "The crop is harvested or failed, so this can't go on the market again.",
+  "@offerCropOver": {
+    "description": "Why a pre-harvest offer cannot be reopened"
+  },
+  "offerPastLastDay": "Its last day has passed. Change it to put this on the market again.",
+  "@offerPastLastDay": {
+    "description": "Why an offer cannot be reopened"
+  },
+  "offerNothingLeft": "Nothing is left. Raise the quantity to put this on the market again.",
+  "@offerNothingLeft": {
+    "description": "Why an offer cannot be reopened"
+  },
+  "priceLabel": "Price",
+  "@priceLabel": {
+    "description": "Label on an offer"
+  },
+  "leftLabel": "Left",
+  "@leftLabel": {
+    "description": "Quantity still available"
+  },
+  "offeredLabel": "Offered",
+  "@offeredLabel": {
+    "description": "Quantity offered in all"
+  },
+  "takenLabel": "Taken",
+  "@takenLabel": {
+    "description": "Quantity already sold"
+  },
+  "availableLabel": "Available",
+  "@availableLabel": {
+    "description": "Label for the days an offer is on sale"
+  },
+  "locationLabel": "Location",
+  "@locationLabel": {
+    "description": "Where the produce is"
+  },
+  "seenByLabel": "Seen by",
+  "@seenByLabel": {
+    "description": "Who sees an offer"
+  },
+  "quantityOfferedLabel": "Quantity to offer",
+  "@quantityOfferedLabel": {
+    "description": "Field label"
+  },
+  "enterOfferQuantity": "Enter how much to offer.",
+  "@enterOfferQuantity": {
+    "description": "Missing quantity"
+  },
+  "alreadyTaken": "{quantity} is already taken.",
+  "@alreadyTaken": {
+    "description": "Under the quantity of an offer being edited",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "offerFromLot": "Set aside from lot {lot}. Its quantity changes only in My stocks.",
+  "@offerFromLot": {
+    "description": "Why the quantity cannot be edited",
+    "placeholders": {
+      "lot": {
+        "type": "String"
+      }
+    }
+  },
+  "availableFromLabel": "Available from",
+  "@availableFromLabel": {
+    "description": "Field label"
+  },
+  "availableUntilLabel": "Available until",
+  "@availableUntilLabel": {
+    "description": "Field label"
+  },
+  "offerSaved": "Offer saved",
+  "@offerSaved": {
+    "description": "Shown after editing"
+  },
+  "sellBeforeHarvest": "Sell before harvest",
+  "@sellBeforeHarvest": {
+    "description": "Button and screen title"
+  },
+  "sellExplained": "People you pick can request part of it now. Accepting a request becomes an order you fill from the harvest.",
+  "@sellExplained": {
+    "description": "Under the sell form"
+  },
+  "offerSavedOffMarket": "Saved, but not on the market yet. {reason}",
+  "@offerSavedOffMarket": {
+    "description": "The offer was saved but publishing failed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "navReceived": "Requests received",
+  "@navReceived": {
+    "description": "Row under More and screen title"
+  },
+  "receivedEmpty": "No requests yet. When someone sends you one, it appears here.",
+  "@receivedEmpty": {
+    "description": "Requests received is empty"
+  },
+  "backToReceived": "Back to Requests received",
+  "@backToReceived": {
+    "description": "Button when a request was not found"
+  },
+  "theyOffer": "{name} offers {amount}",
+  "@theyOffer": {
+    "description": "A request to supply you",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "theyWant": "{name} wants {amount}",
+  "@theyWant": {
+    "description": "A request to buy from your offer",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryOn": "Delivery {day}",
+  "@deliveryOn": {
+    "description": "Delivery day in a list",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptRequest": "Accept request",
+  "@acceptRequest": {
+    "description": "Button"
+  },
+  "rejectRequest": "Reject request",
+  "@rejectRequest": {
+    "description": "Button"
+  },
+  "acceptTitle": "Accept this request?",
+  "@acceptTitle": {
+    "description": "Confirmation title"
+  },
+  "acceptFact": "{quantity} of {product} from {name} at {price}, on {day}.",
+  "@acceptFact": {
+    "description": "What is being accepted",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptAddsSupply": "It is added to your supplies, and they get an order to fill.",
+  "@acceptAddsSupply": {
+    "description": "Result of accepting a request to supply your demand"
+  },
+  "acceptAddsSupplier": "They are added to your order as a supplier.",
+  "@acceptAddsSupplier": {
+    "description": "Result of accepting a request to supply your order"
+  },
+  "acceptMakesOrder": "It becomes an order for you to fill.",
+  "@acceptMakesOrder": {
+    "description": "Result of accepting a request on your offer"
+  },
+  "acceptSellsStock": "The quantity is theirs and comes off your offer.",
+  "@acceptSellsStock": {
+    "description": "Result of accepting a purchase for stock"
+  },
+  "acceptOverTitle": "Accept more than you need?",
+  "@acceptOverTitle": {
+    "description": "Second confirmation title"
+  },
+  "acceptAnyway": "Accept anyway",
+  "@acceptAnyway": {
+    "description": "Button accepting more than needed"
+  },
+  "requestAcceptedDone": "Request accepted",
+  "@requestAcceptedDone": {
+    "description": "Shown after accepting"
+  },
+  "rejectTitle": "Reject this request?",
+  "@rejectTitle": {
+    "description": "Sheet title"
+  },
+  "rejectFact": "{name}'s request for {quantity} of {product} will be rejected.",
+  "@rejectFact": {
+    "description": "What is being rejected",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectReasonLabel": "Reason, shown to them",
+  "@rejectReasonLabel": {
+    "description": "Field label in the reject sheet"
+  },
+  "requestRejectedDone": "Request rejected",
+  "@requestRejectedDone": {
+    "description": "Shown after rejecting"
+  },
+  "overDemand": "This is more than you still need to arrange.",
+  "@overDemand": {
+    "description": "Warning on a request over what a demand needs"
+  },
+  "overOrder": "This is more than is left to assign on your order.",
+  "@overOrder": {
+    "description": "Warning on a request over what an order needs"
+  },
+  "overOffer": "This is more than is left on your offer. Raise its quantity, or reject.",
+  "@overOffer": {
+    "description": "Warning on a request over what an offer has"
+  },
+  "receivedLabel": "Received",
+  "@receivedLabel": {
+    "description": "When a request arrived"
+  },
+  "theirMessageLabel": "Their message",
+  "@theirMessageLabel": {
+    "description": "Heading"
+  },
+  "youAccepted": "You accepted this request.",
+  "@youAccepted": {
+    "description": "Status explanation"
+  },
+  "youRejected": "You rejected this request.",
+  "@youRejected": {
+    "description": "Status explanation"
+  },
+  "theyWithdrew": "They withdrew this request.",
+  "@theyWithdrew": {
+    "description": "Status explanation"
+  },
+  "lotAwaitingInspection": "Awaiting inspection",
+  "@lotAwaitingInspection": {
+    "description": "Status of a lot not checked yet"
+  },
+  "lotUseSoon": "Use soon",
+  "@lotUseSoon": {
+    "description": "Status of a lot close to best-before"
+  },
+  "lotExtra": "Extra",
+  "@lotExtra": {
+    "description": "Status of a lot with stock to spare"
+  },
+  "lotPastBestBefore": "Past best-before",
+  "@lotPastBestBefore": {
+    "description": "Status of an expired lot, and the reason offered when discarding it"
+  },
+  "lotUsedUp": "Used up",
+  "@lotUsedUp": {
+    "description": "Status of a lot with nothing left"
+  },
+  "qualityExcellent": "Excellent",
+  "@qualityExcellent": {
+    "description": "Quality of stock"
+  },
+  "qualityGood": "Good",
+  "@qualityGood": {
+    "description": "Quality of stock, and the status of a lot in good order"
+  },
+  "qualityFair": "Fair",
+  "@qualityFair": {
+    "description": "Quality of stock"
+  },
+  "qualityPoor": "Poor",
+  "@qualityPoor": {
+    "description": "Quality of stock"
+  },
+  "releaseUsed": "Used",
+  "@releaseUsed": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseDiscarded": "Discarded",
+  "@releaseDiscarded": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseMarket": "Put on the market",
+  "@releaseMarket": {
+    "description": "Stock taken out of a lot"
+  },
+  "releaseLine": "{what}: {quantity}, {when}",
+  "@releaseLine": {
+    "description": "One line of a lot history",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lotGone": "This lot is no longer in your stock.",
+  "@lotGone": {
+    "description": "The lot was not found"
+  },
+  "backToStocks": "Back to My stocks",
+  "@backToStocks": {
+    "description": "Button when a lot was not found"
+  },
+  "findLotHint": "Lot code",
+  "@findLotHint": {
+    "description": "Field for finding a lot by its code"
+  },
+  "lotCodeUnknown": "No stock lot with that code.",
+  "@lotCodeUnknown": {
+    "description": "The typed code matches no lot"
+  },
+  "findLot": "Find lot",
+  "@findLot": {
+    "description": "Button finding a lot by its code"
+  },
+  "stocksEmpty": "No stock yet. Stock you harvest or receive appears here.",
+  "@stocksEmpty": {
+    "description": "My stocks is empty"
+  },
+  "quantityInLot": "{quantity} in {code}",
+  "@quantityInLot": {
+    "description": "How much is in a lot",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "bestBeforeOn": "Best before {day}",
+  "@bestBeforeOn": {
+    "description": "Line in a list of lots",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "stockedOn": "Stocked {day}",
+  "@stockedOn": {
+    "description": "Line in a list of lots",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityLeft": "{quantity} left",
+  "@quantityLeft": {
+    "description": "How much is left in a lot",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "lotInspectFirst": "Record its quality and best-before to use or sell it.",
+  "@lotInspectFirst": {
+    "description": "Why a lot cannot be used yet"
+  },
+  "lotExpiredHelp": "It can't be used or sold. Discard it.",
+  "@lotExpiredHelp": {
+    "description": "A lot past best-before"
+  },
+  "lotNothingLeft": "Nothing is left in this lot.",
+  "@lotNothingLeft": {
+    "description": "A used up lot"
+  },
+  "inspectLot": "Inspect",
+  "@inspectLot": {
+    "description": "Button and screen title"
+  },
+  "changeInspection": "Change quality check",
+  "@changeInspection": {
+    "description": "Button under an inspected lot"
+  },
+  "sellStock": "Sell",
+  "@sellStock": {
+    "description": "Button and screen title"
+  },
+  "discardStock": "Discard",
+  "@discardStock": {
+    "description": "Button and screen title"
+  },
+  "lotCodeLabel": "Lot code",
+  "@lotCodeLabel": {
+    "description": "Label"
+  },
+  "deliveredLabel": "Delivered",
+  "@deliveredLabel": {
+    "description": "Quantity that came into the lot"
+  },
+  "stockedLabel": "Stocked on",
+  "@stockedLabel": {
+    "description": "Day a lot came into stock"
+  },
+  "qualityLabelText": "Quality",
+  "@qualityLabelText": {
+    "description": "Label"
+  },
+  "bestBeforeLabel": "Best before",
+  "@bestBeforeLabel": {
+    "description": "Label"
+  },
+  "sellFromLabel": "Extra from",
+  "@sellFromLabel": {
+    "description": "Day from which stock is spare to sell"
+  },
+  "storageLabel": "Storage place",
+  "@storageLabel": {
+    "description": "Label"
+  },
+  "temperatureLabel": "Temperature",
+  "@temperatureLabel": {
+    "description": "Label"
+  },
+  "moistureLabel": "Moisture",
+  "@moistureLabel": {
+    "description": "Label"
+  },
+  "checkedByLabel": "Checked by",
+  "@checkedByLabel": {
+    "description": "Label"
+  },
+  "celsius": "°C",
+  "@celsius": {
+    "description": "Unit of temperature"
+  },
+  "percent": "%",
+  "@percent": {
+    "description": "Unit of moisture"
+  },
+  "lotHistory": "History",
+  "@lotHistory": {
+    "description": "Heading"
+  },
+  "chooseQuality": "Choose the quality.",
+  "@chooseQuality": {
+    "description": "Missing quality"
+  },
+  "chooseBestBefore": "Choose the best-before day.",
+  "@chooseBestBefore": {
+    "description": "Missing best-before"
+  },
+  "saveInspection": "Save check",
+  "@saveInspection": {
+    "description": "Button"
+  },
+  "inspectionSaved": "Quality check saved",
+  "@inspectionSaved": {
+    "description": "Shown after inspecting"
+  },
+  "sellLotExplained": "On sale from today until {day}. The quantity is set aside from this lot now.",
+  "@sellLotExplained": {
+    "description": "Under the sell form",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "discardPart": "Part of it",
+  "@discardPart": {
+    "description": "Choice when discarding"
+  },
+  "discardEverything": "All of it",
+  "@discardEverything": {
+    "description": "Choice when discarding"
+  },
+  "discardQuantityLabel": "How much to discard",
+  "@discardQuantityLabel": {
+    "description": "Field label"
+  },
+  "discardReasonLabel": "Why",
+  "@discardReasonLabel": {
+    "description": "Field label for the reason of discarding"
+  },
+  "enterDiscardQuantity": "Enter how much to discard.",
+  "@enterDiscardQuantity": {
+    "description": "Missing quantity"
+  },
+  "enterDiscardReason": "Say why it is discarded.",
+  "@enterDiscardReason": {
+    "description": "Missing reason"
+  },
+  "discardTitle": "Discard this stock?",
+  "@discardTitle": {
+    "description": "Confirmation title"
+  },
+  "discardFact": "{quantity} of {product} from {code} will be discarded.",
+  "@discardFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "discardAllFact": "All the {product} left in {code} will be discarded.",
+  "@discardAllFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "discardMarketFact": "{quantity} still on the market comes off it and is discarded too. Requests waiting on it are cancelled.",
+  "@discardMarketFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotBeUndone": "This can't be undone.",
+  "@cannotBeUndone": {
+    "description": "Confirmation"
+  },
+  "discarded": "Stock discarded",
+  "@discarded": {
+    "description": "Shown after discarding"
+  },
+  "openStock": "Open its stock",
+  "@openStock": {
+    "description": "Button on a harvested crop"
+  },
+  "orderInProgress": "In progress",
+  "@orderInProgress": {
+    "description": "Order status"
+  },
+  "orderReady": "Ready",
+  "@orderReady": {
+    "description": "Order status"
+  },
+  "orderDelivered": "Delivered",
+  "@orderDelivered": {
+    "description": "Order status"
+  },
+  "orderNotWanted": "Buyer cancelled",
+  "@orderNotWanted": {
+    "description": "Warning on an order the buyer no longer wants"
+  },
+  "orderBuyerCancelledHelp": "The buyer cancelled or removed this. Contact them, then cancel the order.",
+  "@orderBuyerCancelledHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderPieceCancelledHelp": "The seller cancelled this part of their order. Contact them, then cancel the order.",
+  "@orderPieceCancelledHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderCropFailedHelp": "The crop this was sold from failed. Source it elsewhere, or cancel.",
+  "@orderCropFailedHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderHarvestShortHelp": "The harvest came in below what was sold. Agree what will be delivered, or source the rest elsewhere.",
+  "@orderHarvestShortHelp": {
+    "description": "Why an order is at risk"
+  },
+  "ordersEmpty": "No orders yet. Orders appear here when a buyer accepts your request.",
+  "@ordersEmpty": {
+    "description": "Orders is empty"
+  },
+  "ordersEmptyBuyer": "No orders yet. Orders appear here when you sell stock on the market.",
+  "@ordersEmptyBuyer": {
+    "description": "Orders is empty, for a buyer"
+  },
+  "orderGone": "This order is no longer in your list.",
+  "@orderGone": {
+    "description": "The order was not found"
+  },
+  "backToOrders": "Back to Orders",
+  "@backToOrders": {
+    "description": "Button when an order was not found"
+  },
+  "quantityFor": "{quantity} for {name}",
+  "@quantityFor": {
+    "description": "How much an order is for, and who",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityFrom": "{quantity} from {name}",
+  "@quantityFrom": {
+    "description": "A supplier part of an order",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverOn": "Deliver {day}",
+  "@deliverOn": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverOnShort": "Deliver {day}, {quantity} to source",
+  "@deliverOnShort": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveredOn": "Delivered {day}",
+  "@deliveredOn": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "forLabel": "For",
+  "@forLabel": {
+    "description": "Who an order is for"
+  },
+  "phoneLabel": "Phone",
+  "@phoneLabel": {
+    "description": "Label"
+  },
+  "deliveredOnLabel": "Delivered on",
+  "@deliveredOnLabel": {
+    "description": "Label"
+  },
+  "orderValueLabel": "Order value",
+  "@orderValueLabel": {
+    "description": "Label"
+  },
+  "toSourceLabel": "Still to source",
+  "@toSourceLabel": {
+    "description": "How much of an order is not covered"
+  },
+  "sourceBeforeDelivering": "All of it has to be sourced before it can be marked delivered.",
+  "@sourceBeforeDelivering": {
+    "description": "Under an order"
+  },
+  "fromSuppliers": "From suppliers",
+  "@fromSuppliers": {
+    "description": "Heading"
+  },
+  "supplierParts": "Supplier parts",
+  "@supplierParts": {
+    "description": "Heading, when requests from suppliers are listed above"
+  },
+  "fromYourStock": "From your stock",
+  "@fromYourStock": {
+    "description": "Heading"
+  },
+  "assignStock": "Assign stock",
+  "@assignStock": {
+    "description": "Button and screen title"
+  },
+  "markDelivered": "Mark delivered",
+  "@markDelivered": {
+    "description": "Button"
+  },
+  "markReady": "Mark ready",
+  "@markReady": {
+    "description": "Button"
+  },
+  "cancelOrder": "Cancel order",
+  "@cancelOrder": {
+    "description": "Button"
+  },
+  "deliverTitle": "Mark as delivered?",
+  "@deliverTitle": {
+    "description": "Confirmation title"
+  },
+  "deliverFact": "{quantity} of {product} to {name}.",
+  "@deliverFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverMarketFact": "It is recorded as supplied for the buyer.",
+  "@deliverMarketFact": {
+    "description": "Confirmation"
+  },
+  "deliverPieceFact": "The seller confirms receiving it on their side.",
+  "@deliverPieceFact": {
+    "description": "Confirmation"
+  },
+  "cancelOrderTitle": "Cancel this order?",
+  "@cancelOrderTitle": {
+    "description": "Confirmation title"
+  },
+  "cancelMarketFact": "The buyer's demand reopens for others to supply.",
+  "@cancelMarketFact": {
+    "description": "Confirmation"
+  },
+  "cancelPieceFact": "This part reopens on the seller's order.",
+  "@cancelPieceFact": {
+    "description": "Confirmation"
+  },
+  "cancelStockFact": "Stock assigned to it goes back into your lots.",
+  "@cancelStockFact": {
+    "description": "Confirmation"
+  },
+  "cancelSuppliersFact": "Your suppliers' parts are cancelled.",
+  "@cancelSuppliersFact": {
+    "description": "Confirmation"
+  },
+  "orderDeliveredDone": "Marked as delivered",
+  "@orderDeliveredDone": {
+    "description": "Shown after delivering"
+  },
+  "orderReadyDone": "Marked as ready",
+  "@orderReadyDone": {
+    "description": "Shown after marking ready"
+  },
+  "orderCancelledDone": "Order cancelled",
+  "@orderCancelledDone": {
+    "description": "Shown after cancelling"
+  },
+  "stillToSource": "{quantity} still to source, for {day}",
+  "@stillToSource": {
+    "description": "Above the assign form",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "assignQuantityLabel": "How much to assign",
+  "@assignQuantityLabel": {
+    "description": "Field label"
+  },
+  "showLots": "Show lots",
+  "@showLots": {
+    "description": "Button after changing the quantity"
+  },
+  "showLotsHint": "Show lots to see which would be used.",
+  "@showLotsHint": {
+    "description": "After changing the quantity"
+  },
+  "lotsToUse": "Lots to use",
+  "@lotsToUse": {
+    "description": "Heading"
+  },
+  "stockCovers": "Your stock covers only {covered} of {requested}.",
+  "@stockCovers": {
+    "description": "Not enough stock",
+    "placeholders": {
+      "covered": {
+        "type": "String"
+      },
+      "requested": {
+        "type": "String"
+      }
+    }
+  },
+  "noUsableStock": "You have no stock that can be used for this order.",
+  "@noUsableStock": {
+    "description": "No lots to assign"
+  },
+  "lotsAwaitingCheck": "{count, plural, =1{1 lot of this awaits its quality check and isn't used.} other{{count} lots of this await their quality check and aren't used.}}",
+  "@lotsAwaitingCheck": {
+    "description": "Lots left out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lotsTooOld": "{count, plural, =1{1 lot will be past best-before by then and isn't used.} other{{count} lots will be past best-before by then and aren't used.}}",
+  "@lotsTooOld": {
+    "description": "Lots left out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openMyStocks": "Open My stocks",
+  "@openMyStocks": {
+    "description": "Button"
+  },
+  "assignQuantity": "Assign {quantity}",
+  "@assignQuantity": {
+    "description": "Button",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAssigned": "Stock assigned",
+  "@stockAssigned": {
+    "description": "Shown after assigning"
+  },
+  "homeEmpty": "Nothing needs you right now.",
+  "@homeEmpty": {
+    "description": "Home with nothing to do"
+  },
+  "homeAtRisk": "Orders at risk",
+  "@homeAtRisk": {
+    "description": "Heading on Home"
+  },
+  "homeDealsAtRisk": "Purchases at risk",
+  "@homeDealsAtRisk": {
+    "description": "Heading on Home"
+  },
+  "homeToAnswer": "Requests to answer",
+  "@homeToAnswer": {
+    "description": "Heading on Home"
+  },
+  "homeOrdersDue": "Orders to deliver",
+  "@homeOrdersDue": {
+    "description": "Heading on Home"
+  },
+  "homeStock": "Stock to look at",
+  "@homeStock": {
+    "description": "Heading on Home"
+  },
+  "allMyRequests": "All my requests",
+  "@allMyRequests": {
+    "description": "Row opening the whole list"
+  },
+  "allRequestsReceived": "All requests received",
+  "@allRequestsReceived": {
+    "description": "Row opening the whole list"
+  },
+  "allOrders": "All orders",
+  "@allOrders": {
+    "description": "Row opening the whole list"
+  },
+  "allStocks": "All stock",
+  "@allStocks": {
+    "description": "Row opening the whole list"
+  },
+  "homeAlerts": "Weather warnings",
+  "@homeAlerts": {
+    "description": "Heading on Home"
+  },
+  "homeHarvests": "Harvests coming up",
+  "@homeHarvests": {
+    "description": "Heading on Home"
+  },
+  "homeNeeds": "Needed on the market",
+  "@homeNeeds": {
+    "description": "Heading on Home: products the market is short of"
+  },
+  "allCrops": "All crops",
+  "@allCrops": {
+    "description": "Row opening the whole list"
+  },
+  "allNeeds": "All needs",
+  "@allNeeds": {
+    "description": "Row opening the whole list"
+  },
+  "overdue": "Overdue",
+  "@overdue": {
+    "description": "Chip on a crop whose harvest period has passed"
+  },
+  "neededBy": "Needed by {day}",
+  "@neededBy": {
+    "description": "The earliest day a product is needed",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "heavyRain": "Heavy rain",
+  "@heavyRain": {
+    "description": "Weather warning"
+  },
+  "floodExtreme": "Extreme flood risk",
+  "@floodExtreme": {
+    "description": "Weather warning"
+  },
+  "floodSevere": "Severe flood risk",
+  "@floodSevere": {
+    "description": "Weather warning"
+  },
+  "floodAboveNormal": "River above normal",
+  "@floodAboveNormal": {
+    "description": "Weather warning: some flooding is possible"
+  },
+  "weatherWarning": "Warning",
+  "@weatherWarning": {
+    "description": "A weather warning of a kind this version does not know"
+  },
+  "millimetres": "mm",
+  "@millimetres": {
+    "description": "Unit of rain"
+  },
+  "rainExpected": "{amount} expected, {day}",
+  "@rainExpected": {
+    "description": "How much rain is forecast for a day",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "riverFrom": "{river}, from {day}",
+  "@riverFrom": {
+    "description": "The river and first day of a flood warning",
+    "placeholders": {
+      "river": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "askAssistant": "Ask",
+  "@askAssistant": {
+    "description": "Button on Home that opens the assistant"
+  },
+  "assistantTitle": "Assistant",
+  "@assistantTitle": {
+    "description": "Screen title"
+  },
+  "assistantIntro": "Ask about your orders, stock, crops, the market or the weather. The assistant reads your data but can't change anything.",
+  "@assistantIntro": {
+    "description": "Assistant before the first question"
+  },
+  "askWhatFirst": "What should I do first today?",
+  "@askWhatFirst": {
+    "description": "Suggested question"
+  },
+  "askStockToUse": "Which stock should I use soon?",
+  "@askStockToUse": {
+    "description": "Suggested question"
+  },
+  "askMarketNeeds": "What does the market need?",
+  "@askMarketNeeds": {
+    "description": "Suggested question"
+  },
+  "askQuestionHint": "Ask a question",
+  "@askQuestionHint": {
+    "description": "Hint in the text field"
+  },
+  "sendQuestion": "Send question",
+  "@sendQuestion": {
+    "description": "Tooltip of the send button"
+  },
+  "clearChat": "Clear",
+  "@clearChat": {
+    "description": "Button that removes the conversation"
+  },
+  "assistantThinking": "Thinking",
+  "@assistantThinking": {
+    "description": "Shown before the first words of an answer"
+  },
+  "assistantReading": "Reading your data",
+  "@assistantReading": {
+    "description": "Shown while the assistant looks something up"
+  },
+  "assistantCanBeWrong": "Answers can be wrong. Check important numbers.",
+  "@assistantCanBeWrong": {
+    "description": "Under the question field"
+  },
+  "briefTitle": "Today's brief",
+  "@briefTitle": {
+    "description": "Heading on Home, and screen title"
+  },
+  "briefWriting": "Writing it now",
+  "@briefWriting": {
+    "description": "Shown until the first words arrive"
+  },
+  "briefWrittenAt": "Written by AI, {time}",
+  "@briefWrittenAt": {
+    "description": "When the brief was written",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "briefNone": "There is no brief right now.",
+  "@briefNone": {
+    "description": "Brief screen with nothing to show"
+  },
+  "briefMarket": "Market",
+  "@briefMarket": {
+    "description": "Part of the brief"
+  },
+  "briefProduce": "Produce",
+  "@briefProduce": {
+    "description": "Part of the brief"
+  },
+  "briefBusiness": "Business",
+  "@briefBusiness": {
+    "description": "Part of the brief"
+  },
+  "briefStocks": "Stocks",
+  "@briefStocks": {
+    "description": "Part of the brief"
+  },
+  "briefWeather": "Weather",
+  "@briefWeather": {
+    "description": "Part of the brief"
+  },
+  "askAboutBrief": "Ask about this",
+  "@askAboutBrief": {
+    "description": "Button that opens the assistant with a question"
+  },
+  "askAboutBriefQuestion": "Tell me more about today's brief. What should I do first?",
+  "@askAboutBriefQuestion": {
+    "description": "What the button asks the assistant"
+  },
+  "writeAgain": "Write again",
+  "@writeAgain": {
+    "description": "Button that asks for a new brief"
+  },
+  "marketNeedsTab": "Needs",
+  "@marketNeedsTab": {
+    "description": "Market tab: what others need supplied."
+  },
+  "marketProduceTab": "Produce",
+  "@marketProduceTab": {
+    "description": "Market tab: what others have for sale."
+  },
+  "produceMarketEmpty": "No produce is on sale right now. New offers appear here.",
+  "@produceMarketEmpty": {
+    "description": "Empty produce market."
+  },
+  "produceMarketNoMatch": "No produce matching \"{query}\" is on sale right now.",
+  "@produceMarketNoMatch": {
+    "description": "Search found no produce.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "availableAt": "{quantity} available at {price}",
+  "@availableAt": {
+    "description": "How much of an offer is left, and its price.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerAvailableNow": "{name}, available now",
+  "@sellerAvailableNow": {
+    "description": "Who sells it; it can be had today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerFromDay": "{name}, from {day}",
+  "@sellerFromDay": {
+    "description": "Who sells it, and the first day it can be had.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHarvestFrom": "{name}, harvest from {day}",
+  "@sellerHarvestFrom": {
+    "description": "Who sells a crop that is not harvested yet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notHarvestedYet": "Not harvested yet, due from {day}",
+  "@notHarvestedYet": {
+    "description": "Value for a crop sold before harvest.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestProduce": "Request produce",
+  "@requestProduce": {
+    "description": "Button and title: ask for some of an offer."
+  },
+  "requestForQuestion": "What's it for?",
+  "@requestForQuestion": {
+    "description": "Above the choice of an order or own stock."
+  },
+  "myOwnStock": "My own stock",
+  "@myOwnStock": {
+    "description": "Choice: buy into your stock, not for an order."
+  },
+  "orderFor": "{product} for {name}",
+  "@orderFor": {
+    "description": "An order that the produce could go to.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderStillOpen": "{quantity} still to arrange, deliver {day}",
+  "@orderStillOpen": {
+    "description": "What that order lacks, and when it is due.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerHas": "{name} has {quantity} at {price}",
+  "@sellerHas": {
+    "description": "Above the request form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "enterRequestQuantity": "Enter how much you want.",
+  "@enterRequestQuantity": {
+    "description": "Quantity was left empty."
+  },
+  "outsideOfferDays": "That's outside the days it's offered. You can still send it.",
+  "@outsideOfferDays": {
+    "description": "Under the delivery day."
+  },
+  "sellerReviewsStock": "{name} reviews your request. If accepted, you buy it for your own stock at this price.",
+  "@sellerReviewsStock": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsOrder": "{name} reviews your request. If accepted, they join your order as a supplier at this price.",
+  "@sellerReviewsOrder": {
+    "description": "Under the form.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcedOf": "{sourced} of {total} sourced",
+  "@sourcedOf": {
+    "description": "Progress of an order.",
+    "placeholders": {
+      "sourced": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "getTheRest": "Get the rest",
+  "@getTheRest": {
+    "description": "Heading above the ways to source what an order lacks."
+  },
+  "addSupplier": "Add supplier",
+  "@addSupplier": {
+    "description": "Button and title: record a supplier for part of an order."
+  },
+  "askTheMarket": "Ask the market",
+  "@askTheMarket": {
+    "description": "Button: let others offer to supply the rest of an order."
+  },
+  "askMarketFact": "Others can see that you need {quantity} of {product}, and offer to supply it.",
+  "@askMarketFact": {
+    "description": "Before an order goes on the market.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "onMarketFor": "On the market, seen by: {audience}",
+  "@onMarketFor": {
+    "description": "The order is on the market.",
+    "placeholders": {
+      "audience": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierNameLabel": "Supplier's name",
+  "@supplierNameLabel": {
+    "description": "Label of a field."
+  },
+  "pickupDayLabel": "Pickup day",
+  "@pickupDayLabel": {
+    "description": "The day you collect from the supplier."
+  },
+  "youPayLabel": "You pay",
+  "@youPayLabel": {
+    "description": "Label of the price paid to a supplier."
+  },
+  "enterSupplierName": "Enter the supplier's name.",
+  "@enterSupplierName": {
+    "description": "The name is empty."
+  },
+  "enterPieceQuantity": "Enter how much they supply.",
+  "@enterPieceQuantity": {
+    "description": "The quantity is empty."
+  },
+  "supplierAdded": "Supplier added",
+  "@supplierAdded": {
+    "description": "Shown after saving."
+  },
+  "youPayPrice": "You pay {price}",
+  "@youPayPrice": {
+    "description": "What a supplier is paid for their part.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stocksInStockTab": "In stock",
+  "@stocksInStockTab": {
+    "description": "Tab of My stocks."
+  },
+  "stocksIncomingTab": "Incoming",
+  "@stocksIncomingTab": {
+    "description": "Tab of My stocks."
+  },
+  "incomingEmpty": "Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.",
+  "@incomingEmpty": {
+    "description": "No incoming supply."
+  },
+  "dueForOrder": "{day}, order for {name}",
+  "@dueForOrder": {
+    "description": "When incoming supply is due and what for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueForStock": "{day}, for your stock",
+  "@dueForStock": {
+    "description": "When incoming supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOwnCrop": "{day}, your own crop",
+  "@dueOwnCrop": {
+    "description": "When your crop is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cropExpected": "{quantity} expected",
+  "@cropExpected": {
+    "description": "A crop not harvested yet.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveSupply": "Receive",
+  "@receiveSupply": {
+    "description": "Title and button for taking in a delivery."
+  },
+  "receiveIntoStock": "Into my stock",
+  "@receiveIntoStock": {
+    "description": "Choice when receiving."
+  },
+  "receiveDirect": "Straight to the buyer",
+  "@receiveDirect": {
+    "description": "Choice when receiving."
+  },
+  "receiveStockFact": "It gets a lot code. Check its quality next.",
+  "@receiveStockFact": {
+    "description": "What receiving into stock does."
+  },
+  "receiveOrderStockFact": "It gets a lot code, and what the order needs is set aside from it. Check its quality next.",
+  "@receiveOrderStockFact": {
+    "description": "What receiving into stock does for an order."
+  },
+  "receiveDirectFact": "It goes to {name} with the order and doesn't enter your stock.",
+  "@receiveDirectFact": {
+    "description": "What sending straight to the buyer does.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedLabel": "How much arrived",
+  "@arrivedLabel": {
+    "description": "Field label."
+  },
+  "enterArrived": "Enter how much arrived.",
+  "@enterArrived": {
+    "description": "The quantity is empty."
+  },
+  "pricePaidLabel": "Price you pay",
+  "@pricePaidLabel": {
+    "description": "Field label."
+  },
+  "enterPricePaid": "Enter the price you pay.",
+  "@enterPricePaid": {
+    "description": "The price is empty."
+  },
+  "receivedAsLot": "Received as {code}.",
+  "@receivedAsLot": {
+    "description": "Shown after receiving into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedForOrder": "Received as {code}. {quantity} set aside for {name}.",
+  "@receivedForOrder": {
+    "description": "Shown after receiving an order's supply into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedDirectDone": "Received. Deliver it with the order.",
+  "@receivedDirectDone": {
+    "description": "Shown after receiving straight to the buyer."
+  },
+  "receiveFrom": "Receive from {name}",
+  "@receiveFrom": {
+    "description": "Button on a supplier's part of an order.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingGone": "This delivery isn't waiting to be received.",
+  "@incomingGone": {
+    "description": "The delivery is not in the list."
+  },
+  "newDemand": "New demand",
+  "@newDemand": {
+    "description": "Button and title for adding a demand."
+  },
+  "demandsEmpty": "No demands yet. Add what you need, and let others offer to supply it.",
+  "@demandsEmpty": {
+    "description": "Demands is empty."
+  },
+  "demandNeed": "{quantity}, {when}",
+  "@demandNeed": {
+    "description": "How much is needed and when.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "demandNotSupplied": "Not supplied",
+  "@demandNotSupplied": {
+    "description": "Demand status."
+  },
+  "demandPartly": "Partly supplied",
+  "@demandPartly": {
+    "description": "Demand status."
+  },
+  "demandFulfilled": "Fulfilled",
+  "@demandFulfilled": {
+    "description": "Demand status."
+  },
+  "demandOver": "Over-supplied",
+  "@demandOver": {
+    "description": "Demand status."
+  },
+  "supplyPending": "Pending",
+  "@supplyPending": {
+    "description": "Supply status."
+  },
+  "supplyAgreed": "Agreed",
+  "@supplyAgreed": {
+    "description": "Supply status."
+  },
+  "supplySupplied": "Supplied",
+  "@supplySupplied": {
+    "description": "Supply status."
+  },
+  "suppliedSoFarLabel": "Delivered so far",
+  "@suppliedSoFarLabel": {
+    "description": "Quantity marked supplied."
+  },
+  "whoIsSupplying": "Who is supplying",
+  "@whoIsSupplying": {
+    "description": "Heading for a demand's supplies."
+  },
+  "suppliesFailed": "Couldn't load who is supplying.",
+  "@suppliesFailed": {
+    "description": "Supplies failed to load."
+  },
+  "marketTitle": "Market",
+  "@marketTitle": {
+    "description": "Heading for a demand's market state."
+  },
+  "demandNotOnMarket": "Only you can see this. Add it to the market so others can offer to supply it.",
+  "@demandNotOnMarket": {
+    "description": "Demand not published."
+  },
+  "demandClosedOnMarket": "No longer on the market: all of it is arranged.",
+  "@demandClosedOnMarket": {
+    "description": "Demand post closed."
+  },
+  "demandMarketFact": "Others will see that you need {product}, and how much is still to arrange.",
+  "@demandMarketFact": {
+    "description": "Fact in the publish sheet.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToMarket": "Added to the market",
+  "@addedToMarket": {
+    "description": "Shown after publishing."
+  },
+  "periodQuestion": "When do you need it?",
+  "@periodQuestion": {
+    "description": "Label above the period choices."
+  },
+  "periodDay": "On one day",
+  "@periodDay": {
+    "description": "Daily demand."
+  },
+  "periodWeek": "Over a week",
+  "@periodWeek": {
+    "description": "Weekly demand."
+  },
+  "periodMonth": "Over a month",
+  "@periodMonth": {
+    "description": "Monthly demand."
+  },
+  "dayNeededLabel": "Day",
+  "@dayNeededLabel": {
+    "description": "Date field for a daily demand."
+  },
+  "weekStartLabel": "First day of the week",
+  "@weekStartLabel": {
+    "description": "Date field for a weekly demand."
+  },
+  "monthLabel": "Any day in the month",
+  "@monthLabel": {
+    "description": "Date field for a monthly demand."
+  },
+  "quantityNeededLabel": "How much you need",
+  "@quantityNeededLabel": {
+    "description": "Quantity field."
+  },
+  "chooseProductHint": "Choose a product",
+  "@chooseProductHint": {
+    "description": "Product list with nothing chosen."
+  },
+  "chooseProduct": "Choose a product.",
+  "@chooseProduct": {
+    "description": "No product chosen."
+  },
+  "enterNeeded": "Enter how much you need.",
+  "@enterNeeded": {
+    "description": "No quantity."
+  },
+  "noProducts": "You have no products yet. Add them on the web portal, then come back.",
+  "@noProducts": {
+    "description": "A buyer without products."
+  },
+  "saveDemand": "Add demand",
+  "@saveDemand": {
+    "description": "Button that saves a demand."
+  },
+  "demandAdded": "Demand added",
+  "@demandAdded": {
+    "description": "Shown after saving."
+  },
+  "demandGone": "This demand isn't there any more.",
+  "@demandGone": {
+    "description": "Demand not found."
+  },
+  "backToDemands": "Back to Demands",
+  "@backToDemands": {
+    "description": "Button when a demand was not found."
+  },
+  "whichDemandQuestion": "Which demand is it for?",
+  "@whichDemandQuestion": {
+    "description": "Above a buyer's choice of demand."
+  },
+  "demandStillNeeds": "{quantity} still needed, {when}",
+  "@demandStillNeeds": {
+    "description": "What a demand or portion lacks, and when it is wanted.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseDemand": "Choose which demand this is for.",
+  "@chooseDemand": {
+    "description": "No demand was chosen."
+  },
+  "noDemandForOffer": "You have no demand in {unit} that still needs supply.",
+  "@noDemandForOffer": {
+    "description": "A buyer has nothing the produce could go to.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewsDemand": "{name} reviews your request. If accepted, it is added to your demand's supplies at this price.",
+  "@sellerReviewsDemand": {
+    "description": "Under the form, for a buyer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveriesEmpty": "Nothing on its way. Supplies for your demands show here.",
+  "@deliveriesEmpty": {
+    "description": "A buyer's incoming tab is empty."
+  },
+  "expectedOn": "Expected {day}",
+  "@expectedOn": {
+    "description": "The day a supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedOnLabel": "Day it arrived",
+  "@arrivedOnLabel": {
+    "description": "Label of the arrival date."
+  },
+  "buyerReceiveFact": "It goes into your stock, ready for its quality check. If a different amount arrived, change it on the web portal first.",
+  "@buyerReceiveFact": {
+    "description": "What receiving does, for a buyer."
+  },
+  "receivedCheckStocks": "Received. Check it in My stocks.",
+  "@receivedCheckStocks": {
+    "description": "Received, but the new lot couldn't be loaded."
+  },
+  "moreRequests": "Requests",
+  "@moreRequests": {
+    "description": "Group of rows under More."
+  },
+  "moreSelling": "Selling and stock",
+  "@moreSelling": {
+    "description": "Group of rows under More."
+  },
+  "moreSettings": "Settings",
+  "@moreSettings": {
+    "description": "Group of rows under More."
+  },
+  "profileAccountSection": "Account",
+  "@profileAccountSection": {
+    "description": "Heading on the profile."
+  },
+  "profileSecuritySection": "Security",
+  "@profileSecuritySection": {
+    "description": "Heading on the profile."
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "Opens the form for name and email."
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "The list of notifications, and the bell on Home."
+  },
+  "notificationsUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@notificationsUnread": {
+    "description": "Spoken name of the bell when some are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsManyUnread": "99+",
+  "@notificationsManyUnread": {
+    "description": "On the bell when more than 99 are unread."
+  },
+  "notificationsEmpty": "No notifications. Requests, answers, deliveries and reminders show here.",
+  "@notificationsEmpty": {
+    "description": "Empty notifications list."
+  },
+  "notificationNew": "New",
+  "@notificationNew": {
+    "description": "Marks an unread notification."
+  },
+  "notificationsReadAll": "Mark all as read",
+  "@notificationsReadAll": {
+    "description": "Button under the notifications."
+  },
+  "notificationsOlder": "Show older",
+  "@notificationsOlder": {
+    "description": "Button at the end of the notifications."
+  },
+  "notificationSettingsTitle": "Notification settings",
+  "@notificationSettingsTitle": {
+    "description": "Screen with a switch for each kind of notification."
+  },
+  "notificationSettingsEmpty": "There is nothing to switch on or off.",
+  "@notificationSettingsEmpty": {
+    "description": "No notification categories."
+  },
+  "notificationCategoryNewRequest": "New requests",
+  "@notificationCategoryNewRequest": {
+    "description": "Notification category."
+  },
+  "notificationCategoryNewRequestDetail": "Someone asks to supply you or to buy from you",
+  "@notificationCategoryNewRequestDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryAnswer": "Answers to my requests",
+  "@notificationCategoryAnswer": {
+    "description": "Notification category."
+  },
+  "notificationCategoryAnswerDetail": "Your requests are accepted, rejected or closed",
+  "@notificationCategoryAnswerDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryOrderChange": "Order changes",
+  "@notificationCategoryOrderChange": {
+    "description": "Notification category."
+  },
+  "notificationCategoryOrderChangeDetail": "The other side cancels something",
+  "@notificationCategoryOrderChangeDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryCropProblem": "Crop problems",
+  "@notificationCategoryCropProblem": {
+    "description": "Notification category."
+  },
+  "notificationCategoryCropProblemDetail": "A crop you asked for fails or comes in short",
+  "@notificationCategoryCropProblemDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryDelivery": "Deliveries",
+  "@notificationCategoryDelivery": {
+    "description": "Notification category."
+  },
+  "notificationCategoryDeliveryDetail": "Something is marked delivered or received",
+  "@notificationCategoryDeliveryDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryReminder": "Reminders",
+  "@notificationCategoryReminder": {
+    "description": "Notification category."
+  },
+  "notificationCategoryReminderDetail": "Orders and deliveries due, harvests, stock near best-before",
+  "@notificationCategoryReminderDetail": {
+    "description": "What the category covers."
+  },
+  "notificationSupplyRequestReceived": "Offer to supply",
+  "@notificationSupplyRequestReceived": {
+    "description": "Notification heading."
+  },
+  "notificationSupplyRequestReceivedBody": "{name} offers {quantity} of {product}",
+  "@notificationSupplyRequestReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOfferRequestReceived": "Request for your produce",
+  "@notificationOfferRequestReceived": {
+    "description": "Notification heading."
+  },
+  "notificationOfferRequestReceivedBody": "{name} wants {quantity} of {product}",
+  "@notificationOfferRequestReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestAccepted": "Request accepted",
+  "@notificationRequestAccepted": {
+    "description": "Notification heading."
+  },
+  "notificationRequestAcceptedBody": "{name} accepted {quantity} of {product}",
+  "@notificationRequestAcceptedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestRejected": "Request rejected",
+  "@notificationRequestRejected": {
+    "description": "Notification heading."
+  },
+  "notificationRequestRejectedBody": "{name} rejected {quantity} of {product}",
+  "@notificationRequestRejectedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestClosed": "Request closed",
+  "@notificationRequestClosed": {
+    "description": "Notification heading."
+  },
+  "notificationRequestClosedBody": "{name} is no longer taking your request for {quantity} of {product}",
+  "@notificationRequestClosedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOrderCancelled": "Order cancelled",
+  "@notificationOrderCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationOrderCancelledBody": "{name} won't supply {quantity} of {product}",
+  "@notificationOrderCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSupplyCancelled": "Supply cancelled",
+  "@notificationSupplyCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationSupplyCancelledBody": "{name} no longer wants {quantity} of {product}",
+  "@notificationSupplyCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationPartCancelled": "Part of an order cancelled",
+  "@notificationPartCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationPartCancelledBody": "{name} cancelled {quantity} of {product}",
+  "@notificationPartCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationCropFailed": "Crop failed",
+  "@notificationCropFailed": {
+    "description": "Notification heading."
+  },
+  "notificationCropFailedBody": "{name}'s {product} crop failed. You asked for {quantity}",
+  "@notificationCropFailedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationCropShort": "Harvest came in short",
+  "@notificationCropShort": {
+    "description": "Notification heading."
+  },
+  "notificationCropShortBody": "{name} harvested less {product} than was sold. You asked for {quantity}",
+  "@notificationCropShortBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationDelivered": "Marked delivered",
+  "@notificationDelivered": {
+    "description": "Notification heading."
+  },
+  "notificationDeliveredBody": "{name} delivered {quantity} of {product}",
+  "@notificationDeliveredBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationReceived": "Marked received",
+  "@notificationReceived": {
+    "description": "Notification heading."
+  },
+  "notificationReceivedBody": "{name} received {quantity} of {product}",
+  "@notificationReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOrderDue": "Order due",
+  "@notificationOrderDue": {
+    "description": "Reminder heading."
+  },
+  "notificationOrderDueBody": "{quantity} of {product}, due {day}",
+  "@notificationOrderDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationDeliveryDue": "Delivery due",
+  "@notificationDeliveryDue": {
+    "description": "Reminder heading."
+  },
+  "notificationDeliveryDueBody": "{quantity} of {product} from {name}, due {day}",
+  "@notificationDeliveryDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationHarvestDue": "Harvest coming up",
+  "@notificationHarvestDue": {
+    "description": "Reminder heading."
+  },
+  "notificationHarvestDueBody": "{product}, from {day}",
+  "@notificationHarvestDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationStockExpiring": "Stock near best-before",
+  "@notificationStockExpiring": {
+    "description": "Reminder heading."
+  },
+  "notificationStockExpiringBody": "{quantity} of {product}, best before {day}",
+  "@notificationStockExpiringBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOther": "Update",
+  "@notificationOther": {
+    "description": "Heading for a kind of notification added after this version."
+  },
+  "notificationWithReason": "{what}. Reason: {reason}",
+  "@notificationWithReason": {
+    "description": "A notification with the reason the other side gave.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

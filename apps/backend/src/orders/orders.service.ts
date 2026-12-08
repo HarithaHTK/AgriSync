@@ -14,6 +14,7 @@ import { lockRow } from "../common/lock.js";
 import { planRiskOf } from "../produce-plans/plan-capacity.js";
 import { LOT_COST_SELECT, lotUnitCost } from "../stock/lot-cost.js";
 import type { CreateManualOrderDto, CreateOrderPieceDto, OrderDto, OrderPieceDto, UpdateOrderDto, UpdateOrderPieceDto } from "./dto/order.dto.js";
+import { factsOf, notify } from "../notifications/notify.js";
 
 const ORDER_INCLUDE = {
   ...ORDER_TERMS_INCLUDE,
@@ -172,9 +173,10 @@ export class OrdersService {
     private readonly stockLots: StockLotsService,
   ) {}
 
-  async list(seller: User): Promise<OrderDto[]> {
+  /** The user's orders, newest first; with `open`, only those still to deliver. */
+  async list(seller: User, open = false): Promise<OrderDto[]> {
     const rows = await this.prisma.sellerOrder.findMany({
-      where: { sellerId: seller.id },
+      where: { sellerId: seller.id, ...(open ? { status: { in: ["IN_PROGRESS", "READY"] } } : {}) },
       orderBy: { createdAt: "desc" },
       include: ORDER_INCLUDE,
     });
@@ -256,9 +258,9 @@ export class OrdersService {
               `Source the other ${fromMilli(short)} ${terms.unit} before delivering.`,
           );
         }
-        await this.deliver(tx, order);
+        await this.deliver(tx, seller, order);
       }
-      if (changing && status === "CANCELLED") await this.cancelCascade(tx, order);
+      if (changing && status === "CANCELLED") await this.cancelCascade(tx, seller, order);
       await tx.sellerOrder.update({
         where: { id },
         data: {
@@ -289,7 +291,7 @@ export class OrdersService {
    *   supplier's stock); offers they came from get their quantity back through the offer sync;
    * - a supplier cancelling its order for a piece cancels that piece on the seller's order, reopening it there.
    */
-  private async cancelCascade(tx: Prisma.TransactionClient, order: OrderRow) {
+  private async cancelCascade(tx: Prisma.TransactionClient, seller: User, order: OrderRow) {
     await this.stockLots.cancelForOrder(tx, order.id, "Order cancelled");
     const supplyId = order.request?.supplyId;
     if (supplyId) {
@@ -299,10 +301,21 @@ export class OrdersService {
       });
       if (supply && supply.status !== "CANCELLED" && supply.status !== "SUPPLIED") {
         await this.supplyDemand.applySupplyStatus(tx, supply.userId, supply, { status: "CANCELLED" });
+        const cancelled = { type: "ORDER_CANCELLED", target: "DEMAND", targetId: supply.demandId } as const;
+        await notify(tx, {
+          ...cancelled,
+          userId: supply.userId,
+          actor: seller,
+          product: supply.demand.productName,
+          quantity: supply.quantity,
+          unit: supply.demand.unit,
+          date: supply.date,
+        });
       }
     }
     for (const p of order.pieces.filter((p) => p.status === "PENDING" || p.status === "CONFIRMED")) {
       await tx.orderPiece.update({ where: { id: p.id }, data: { status: "CANCELLED" } });
+      await this.tellSupplierOfPiece(tx, seller, order, p, "PART_CANCELLED");
       await this.cancelSupplierOrderForPiece(tx, p.id);
     }
     const piece = order.request?.piece;
@@ -310,7 +323,39 @@ export class OrdersService {
       const p = await tx.orderPiece.update({ where: { id: piece.id }, data: { status: "CANCELLED" }, select: { orderId: true } });
       await this.feed.syncOrder(tx, p.orderId);
       await this.offers.syncForOrder(tx, p.orderId);
+      // A supplier backing out of its part: the seller whose order it was on is told.
+      const part = order.request!;
+      const cancelled = { type: "PART_CANCELLED", target: "ORDER", targetId: p.orderId } as const;
+      await notify(tx, { ...cancelled, userId: part.buyerId, actor: seller, ...factsOf(part) });
     }
+  }
+
+  /**
+   * Tells the AgriSync supplier behind a piece what the seller did with it. Call before their own order for it is
+   * cancelled: one they already cancelled themselves needs no telling.
+   */
+  private async tellSupplierOfPiece(
+    tx: Prisma.TransactionClient,
+    seller: User,
+    order: OrderRow,
+    piece: OrderRow["pieces"][number],
+    type: "PART_CANCELLED" | "RECEIVED",
+  ) {
+    if (!piece.supplierUserId) return;
+    const theirs = await tx.sellerOrder.findFirst({ where: { request: { pieceId: piece.id } }, select: { id: true, status: true } });
+    if (theirs?.status === "CANCELLED") return;
+    const terms = orderTerms(order);
+    await notify(tx, {
+      userId: piece.supplierUserId,
+      type,
+      target: "ORDER",
+      targetId: theirs?.id,
+      actor: seller,
+      product: terms.productName,
+      quantity: piece.quantity,
+      unit: terms.unit,
+      date: piece.date,
+    });
   }
 
   /** The supplier's own order for a piece the seller cancelled or removed: cancelled too, its stock returned. */
@@ -330,7 +375,7 @@ export class OrdersService {
    * Market orders: marks the buyer's supply SUPPLIED, dated the agreed day or today if that's still ahead. Off-market
    * orders have no buyer records to update.
    */
-  private async deliver(tx: Prisma.TransactionClient, order: OrderRow) {
+  private async deliver(tx: Prisma.TransactionClient, seller: User, order: OrderRow) {
     if (!order.request) return;
     const piece = order.request.piece;
     if (piece) {
@@ -340,6 +385,11 @@ export class OrdersService {
       const codes = [...new Set(order.stockAllocations.flatMap((a) => a.releases.map((r) => r.lotCode ?? r.lot?.code)).filter(Boolean))];
       if (codes.length) {
         await tx.orderPiece.update({ where: { id: piece.id }, data: { notes: `From supplier lots: ${codes.join(", ")}` } });
+      }
+      if (piece.status !== "RECEIVED") {
+        const part = order.request;
+        const delivered = { type: "DELIVERED", target: "ORDER", targetId: part.targetOrderId } as const;
+        await notify(tx, { ...delivered, userId: part.buyerId, actor: seller, ...factsOf(part) });
       }
       return;
     }
@@ -360,6 +410,16 @@ export class OrdersService {
     await this.supplyDemand.applySupplyStatus(tx, supply.userId, supply, {
       status: "SUPPLIED",
       date: agreed > today ? today : agreed,
+    });
+    const delivered = { type: "DELIVERED", target: "DEMAND", targetId: supply.demandId } as const;
+    await notify(tx, {
+      ...delivered,
+      userId: supply.userId,
+      actor: seller,
+      product: supply.demand.productName,
+      quantity: supply.quantity,
+      unit: supply.demand.unit,
+      date: toDate(agreed > today ? today : agreed),
     });
     // Traceability: the buyer's new lot notes which of the seller's lots the stock came from (assigned, or the lot the
     // market post was made from).
@@ -413,7 +473,13 @@ export class OrdersService {
       // A piece received into stock is undone (back to not received, or cancelled) by taking its lot back out of stock.
       const undoStock = !!piece.stockLot && (status !== "RECEIVED" || quantityChanged);
       if (status !== "CANCELLED") this.checkCapacity(order, pieceId, dto.quantity ?? piece.quantity.toNumber(), undoStock);
-      if (status === "CANCELLED" && piece.status !== "CANCELLED") await this.cancelSupplierOrderForPiece(tx, pieceId);
+      if (status === "CANCELLED" && piece.status !== "CANCELLED") {
+        await this.tellSupplierOfPiece(tx, seller, order, piece, "PART_CANCELLED");
+        await this.cancelSupplierOrderForPiece(tx, pieceId);
+      }
+      if (status === "RECEIVED" && piece.status !== "RECEIVED") {
+        await this.tellSupplierOfPiece(tx, seller, order, piece, "RECEIVED");
+      }
       if (undoStock) await this.undoReceivedIntoStock(tx, id, pieceId);
       await tx.orderPiece.update({
         where: { id: pieceId },
@@ -437,6 +503,7 @@ export class OrdersService {
       const piece = order.pieces.find((p) => p.id === pieceId);
       if (!piece) throw new NotFoundException("Piece not found.");
       this.checkEditable(order);
+      if (piece.status !== "CANCELLED") await this.tellSupplierOfPiece(tx, seller, order, piece, "PART_CANCELLED");
       await this.cancelSupplierOrderForPiece(tx, pieceId);
       if (piece.stockLot) await this.undoReceivedIntoStock(tx, id, pieceId);
       await tx.orderPiece.delete({ where: { id: pieceId } });

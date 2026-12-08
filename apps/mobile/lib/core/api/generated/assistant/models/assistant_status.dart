@@ -4,12 +4,16 @@ class AssistantStatus {
   const AssistantStatus({
     /// False when the server has no Gemini configuration: the portal hides the assistant.
     required this.enabled,
+
+    /// Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.
+    required this.briefs,
     this.additionalProperties = const {},
   });
 
   factory AssistantStatus.fromJson(Map<String, Object?> json) =>
       AssistantStatus(
         enabled: json["enabled"] as bool,
+        briefs: json["briefs"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -19,7 +23,10 @@ class AssistantStatus {
   /// False when the server has no Gemini configuration: the portal hides the assistant.
   final bool enabled;
 
-  static const _knownKeys = <String>{"enabled"};
+  /// Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.
+  final bool briefs;
+
+  static const _knownKeys = <String>{"enabled", "briefs"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -27,5 +34,6 @@ class AssistantStatus {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "enabled": this.enabled,
+    "briefs": this.briefs,
   };
 }

@@ -12,6 +12,7 @@ import {
   MaxLength,
   ValidateNested,
 } from "class-validator";
+import { CLIENT_TYPES, type ClientType } from "../../auth/dto/auth.dto.js";
 
 export const MAX_MESSAGES = 30;
 export const MAX_MESSAGE_CHARS = 4000;
@@ -54,6 +55,15 @@ export class AssistantChatDto {
   @MaxLength(200, { message: "Path is too long." })
   @IsString({ message: "Path must be text." })
   path?: string;
+
+  @ApiPropertyOptional({
+    enum: CLIENT_TYPES,
+    enumName: "ClientType",
+    description: "Send `MOBILE` from the mobile app: the assistant then explains things by the app's screens. `path` is ignored.",
+  })
+  @IsOptional()
+  @IsIn(CLIENT_TYPES, { message: "Client must be MOBILE." })
+  client?: ClientType;
 }
 
 @ApiSchema({ name: "AssistantGreetingRequest" })

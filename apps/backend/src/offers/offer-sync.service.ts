@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { fromMilli, milli } from "../supply-demand/demand.mapper.js";
+import { factsOf, notify } from "../notifications/notify.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -105,10 +106,26 @@ export class OfferSyncService {
   }
 
   /** Requests still waiting on an offer that closed or is going away are cancelled (the rows stay for the requester). */
-  async cancelPending(db: Db, offerId: string): Promise<void> {
+  async cancelPending(db: Db, offerId: string, { tell = true } = {}): Promise<void> {
+    const waiting = await db.offerRequest.findMany({
+      where: { offerId, status: "PENDING" },
+      include: { poster: { select: { id: true, firstName: true, lastName: true } } },
+    });
     await db.offerRequest.updateMany({
       where: { offerId, status: "PENDING" },
       data: { status: "CANCELLED", decidedAt: new Date() },
     });
+    if (!tell) return;
+    await notify(
+      db,
+      ...waiting.map((r) => ({
+        userId: r.requesterId,
+        type: "REQUEST_CLOSED" as const,
+        target: "MY_REQUEST" as const,
+        targetId: r.id,
+        actor: r.poster,
+        ...factsOf(r),
+      })),
+    );
   }
 }

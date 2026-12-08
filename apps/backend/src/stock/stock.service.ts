@@ -128,7 +128,7 @@ export const lotCopy = (l: { code: string; supplierName: string; stockedAt: Date
 
 const DAY_MS = 86_400_000;
 /** Lots this many days (or fewer) from best-before are flagged EXPIRING. */
-const EXPIRING_DAYS = 2;
+export const EXPIRING_DAYS = 2;
 
 export const today = () => toIso(new Date());
 const daysBetween = (fromIso: string, toIsoDay: string) => Math.round((toDate(toIsoDay).getTime() - toDate(fromIso).getTime()) / DAY_MS);

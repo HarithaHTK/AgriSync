@@ -22,6 +22,7 @@ import type {
   UpdateSupplyDto,
   UpdateSupplyStatusDto,
 } from "./dto/supply.dto.js";
+import { tellSupplier } from "../notifications/supply-events.js";
 
 const SUPPLY_INCLUDE = {
   demand: { select: { productId: true, productName: true, unit: true, period: true, periodStart: true } },
@@ -415,7 +416,12 @@ export class SupplyDemandService {
       return this.updateSupply(user, id, { date: dto.date, unitPrice: dto.unitPrice });
     }
 
-    const updated = await this.prisma.$transaction((tx) => this.applySupplyStatus(tx, user.id, existing, dto));
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await this.applySupplyStatus(tx, user.id, existing, dto);
+      if (toSupplied) await tellSupplier(tx, id, "RECEIVED", user);
+      else if (dto.status === "CANCELLED" && existing.status !== "CANCELLED") await tellSupplier(tx, id, "SUPPLY_CANCELLED", user);
+      return row;
+    });
     return toSupplyDto(updated);
   }
 
@@ -479,10 +485,14 @@ export class SupplyDemandService {
 
   /** Deleting a SUPPLIED supply also deletes the consumption record it created (and re-derives that day's price). */
   async removeSupply(user: User, id: string): Promise<void> {
-    const existing = await this.prisma.supply.findFirst({ where: { id, userId: user.id }, select: { consumptionRecordId: true, demandId: true } });
+    const existing = await this.prisma.supply.findFirst({
+      where: { id, userId: user.id },
+      select: { consumptionRecordId: true, demandId: true, status: true },
+    });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.prisma.$transaction(async (tx) => {
       await this.stockLots.assertUntouched(tx, id); // The lot itself goes with the supply (cascade).
+      if (existing.status === "PENDING" || existing.status === "AGREED") await tellSupplier(tx, id, "SUPPLY_CANCELLED", user);
       await tx.supply.delete({ where: { id } });
       if (existing.consumptionRecordId) {
         const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });

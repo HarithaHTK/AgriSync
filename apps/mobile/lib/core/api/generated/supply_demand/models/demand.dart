@@ -37,6 +37,9 @@ class Demand {
     /// supplied + agreed + pending: everything arranged except CANCELLED supplies.
     required this.committed,
 
+    /// What still has no supplier: quantity − committed, never below 0.
+    required this.notArranged,
+
     /// From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more than needed.
     required this.status,
     required this.createdAt,
@@ -72,6 +75,7 @@ class Demand {
       agreed: json["agreed"] as num,
       pending: json["pending"] as num,
       committed: json["committed"] as num,
+      notArranged: json["notArranged"] as num,
       status: DemandStatus.fromJson(json["status"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       additionalProperties: {
@@ -119,6 +123,9 @@ class Demand {
   /// supplied + agreed + pending: everything arranged except CANCELLED supplies.
   final num committed;
 
+  /// What still has no supplier: quantity − committed, never below 0.
+  final num notArranged;
+
   /// From SUPPLIED supplies only. PENDING: nothing supplied. PARTIAL: some. FULFILLED: exactly the quantity. OVER: more than needed.
   final DemandStatus status;
 
@@ -141,6 +148,7 @@ class Demand {
     "agreed",
     "pending",
     "committed",
+    "notArranged",
     "status",
     "createdAt",
   };
@@ -166,6 +174,7 @@ class Demand {
     "agreed": this.agreed,
     "pending": this.pending,
     "committed": this.committed,
+    "notArranged": this.notArranged,
     "status": this.status.toJson(),
     "createdAt": this.createdAt.toUtc().toIso8601String(),
   };

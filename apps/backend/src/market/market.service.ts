@@ -53,13 +53,14 @@ export class MarketService {
    * The market at a glance: per product, what open demand posts still need, what open offers have for sale now and
    * what's coming (offers available from a later day), and whether that covers the need. Uses what the viewer can see
    * on the market plus their own posts and offers; only totals are returned, never who posted.
+   * With `othersNeeds`, the user's own demand posts are left out: what they could supply to someone else.
    */
-  async insights(user: User): Promise<MarketInsightsDto> {
+  async insights(user: User, othersNeeds = false): Promise<MarketInsightsDto> {
     const day = today();
     const seen = { OR: [{ visibleTo: { has: user.role } }, { userId: user.id }] };
     const [posts, offers] = await Promise.all([
       this.prisma.feedPost.findMany({
-        where: { status: "OPEN", remaining: { gt: 0 }, ...seen },
+        where: { status: "OPEN", remaining: { gt: 0 }, ...(othersNeeds ? { visibleTo: { has: user.role }, userId: { not: user.id } } : seen) },
         select: { userId: true, productName: true, category: true, unit: true, remaining: true, arranged: true, dueDate: true, periodStart: true, portions: true },
       }),
       this.prisma.produceOffer.findMany({

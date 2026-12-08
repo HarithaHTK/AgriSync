@@ -3,6 +3,7 @@ import { lockRow } from "../common/lock.js";
 import { buyerProblemOf, ORDER_TERMS_INCLUDE, orderTerms, type WithTerms } from "../common/order-terms.js";
 import { assignedMilli, ORDER_STOCK_INCLUDE, PIECE_FILL_SELECT } from "../common/order-fill.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
+import { factsOf, notify } from "../notifications/notify.js";
 import { periodEnd, toDate, toIso } from "../consumption/consumption.rollup.js";
 import { canRequestOn, FeedService } from "../feed/feed.service.js";
 import type { FeedPostPortionDto } from "../feed/dto/feed.dto.js";
@@ -27,8 +28,7 @@ export const fullName = (u: { firstName: string; lastName: string }) => `${u.fir
 /** What the demand (or one portion) still has no supplier for, counting PENDING supplies: quantity − committed. */
 export function notArrangedOf(d: DemandDto, portionId: string | null): number {
   const target = portionId ? d.portions.find((p) => p.id === portionId) : d;
-  if (!target) return 0;
-  return fromMilli(Math.max(0, milli(target.quantity) - milli(target.committed)));
+  return target?.notArranged ?? 0;
 }
 
 function toDto(r: RequestRow, overCommits = false): SupplyRequestDto {
@@ -137,8 +137,7 @@ export class SupplyRequestsService {
       throw new ConflictException("You already have a pending request for this. Withdraw it first to send a new one.");
     }
 
-    const created = await this.prisma.supplyRequest.create({
-      data: {
+    const created = await this.createAndTell(seller, {
         sellerId: seller.id,
         buyerId: post.userId,
         postId: post.id,
@@ -153,9 +152,7 @@ export class SupplyRequestsService {
         unitPrice: dto.unitPrice,
         date: toDate(dto.date),
         notes: dto.notes || null,
-      },
-      include: REQUEST_INCLUDE,
-    });
+      });
     return toDto(created);
   }
 
@@ -179,8 +176,7 @@ export class SupplyRequestsService {
     if (duplicate) {
       throw new ConflictException("You already have a pending request for this. Withdraw it first to send a new one.");
     }
-    const created = await this.prisma.supplyRequest.create({
-      data: {
+    const created = await this.createAndTell(supplier, {
         sellerId: supplier.id,
         buyerId: post.userId,
         postId: post.id,
@@ -193,9 +189,7 @@ export class SupplyRequestsService {
         unitPrice: dto.unitPrice,
         date: toDate(dto.date),
         notes: dto.notes || null,
-      },
-      include: REQUEST_INCLUDE,
-    });
+      });
     return toDto(created);
   }
 
@@ -208,6 +202,15 @@ export class SupplyRequestsService {
     return rows.map((r) => toDto(r));
   }
 
+  private createAndTell(requester: User, data: Prisma.SupplyRequestUncheckedCreateInput): Promise<RequestRow> {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.supplyRequest.create({ data, include: REQUEST_INCLUDE });
+      const received = { type: "SUPPLY_REQUEST_RECEIVED", target: "REQUEST_RECEIVED" } as const;
+      await notify(tx, { ...received, userId: row.buyerId, targetId: row.id, actor: requester, ...factsOf(row) });
+      return row;
+    });
+  }
+
   async withdraw(seller: User, id: string): Promise<SupplyRequestDto> {
     return this.decide({ id, sellerId: seller.id }, { status: "WITHDRAWN" });
   }
@@ -215,9 +218,9 @@ export class SupplyRequestsService {
   // ---- Recipient (buyer, or seller for their orders) ----
 
   /** Requests on the user's demands or orders, newest first, flagged when accepting would over-commit. */
-  async listForBuyer(buyer: User): Promise<SupplyRequestDto[]> {
+  async listForBuyer(buyer: User, status?: "PENDING"): Promise<SupplyRequestDto[]> {
     const rows = await this.prisma.supplyRequest.findMany({
-      where: { buyerId: buyer.id },
+      where: { buyerId: buyer.id, status },
       orderBy: { createdAt: "desc" },
       include: REQUEST_INCLUDE,
     });
@@ -257,7 +260,10 @@ export class SupplyRequestsService {
       const req = await tx.supplyRequest.findFirst({ where: { id, buyerId: buyer.id }, include: REQUEST_INCLUDE });
       if (!req) throw new NotFoundException("Supply request not found.");
       if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
-      return this.acceptLoaded(tx, req, force);
+      const accepted = await this.acceptLoaded(tx, req, force);
+      const answer = { type: "REQUEST_ACCEPTED", target: "MY_REQUEST" } as const;
+      await notify(tx, { ...answer, userId: req.sellerId, targetId: id, actor: buyer, ...factsOf(req) });
+      return accepted;
     });
   }
 
@@ -369,21 +375,29 @@ export class SupplyRequestsService {
   }
 
   async reject(buyer: User, id: string, reason?: string): Promise<SupplyRequestDto> {
-    return this.decide({ id, buyerId: buyer.id }, { status: "REJECTED", rejectReason: reason || null });
+    return this.decide({ id, buyerId: buyer.id }, { status: "REJECTED", rejectReason: reason || null }, buyer);
   }
 
   /** Moves one of the caller's PENDING requests to a final status. */
   private async decide(
     where: { id: string; sellerId?: string; buyerId?: string },
     data: { status: "WITHDRAWN" | "REJECTED"; rejectReason?: string | null },
+    rejecter?: User,
   ): Promise<SupplyRequestDto> {
     const existing = await this.prisma.supplyRequest.findFirst({ where, select: { status: true } });
     if (!existing) throw new NotFoundException("Supply request not found.");
-    const { count } = await this.prisma.supplyRequest.updateMany({
-      where: { ...where, status: "PENDING" },
-      data: { ...data, decidedAt: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.supplyRequest.updateMany({
+        where: { ...where, status: "PENDING" },
+        data: { ...data, decidedAt: new Date() },
+      });
+      if (!count) throw new BadRequestException(`This request is already ${existing.status.toLowerCase()}.`);
+      const row = await tx.supplyRequest.findUniqueOrThrow({ where: { id: where.id }, include: REQUEST_INCLUDE });
+      if (rejecter) {
+        const answer = { type: "REQUEST_REJECTED", target: "MY_REQUEST", note: row.rejectReason } as const;
+        await notify(tx, { ...answer, userId: row.sellerId, targetId: row.id, actor: rejecter, ...factsOf(row) });
+      }
+      return toDto(row);
     });
-    if (!count) throw new BadRequestException(`This request is already ${existing.status.toLowerCase()}.`);
-    return toDto(await this.prisma.supplyRequest.findUniqueOrThrow({ where: { id: where.id }, include: REQUEST_INCLUDE }));
   }
 }

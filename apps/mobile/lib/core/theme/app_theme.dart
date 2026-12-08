@@ -58,6 +58,22 @@ abstract final class AppTheme {
           shape: buttonShape,
         ),
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(Sizes.touch, Sizes.touch),
+          shape: buttonShape,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: buttonShape,
+        extendedTextStyle: AppText.button,
+      ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: c.surface,

@@ -43,54 +43,66 @@ done when" in `AGENTS.md`. **B** tasks change the backend. The branch name follo
 
 The first version worth putting in a farmer's hands.
 
-- [ ] **2.1 Market: needs.** `feat/mobile-market-needs`
+- [x] **2.1 Market: needs.** `feat/mobile-market-needs`
   List, search by product, detail, send a supply request.
-- [ ] **2.2 My requests.** `feat/mobile-my-requests`
+- [x] **2.2 My requests.** `feat/mobile-my-requests`
   Both kinds of request in one list, with withdraw.
-- [ ] **2.3 My produce.** `feat/mobile-my-produce`
+- [x] **2.3 My produce.** `feat/mobile-my-produce`
   List, add a crop, update its status, record a harvest.
   *Done when:* a short harvest asks for confirmation before sending `confirmShortfall`.
-- [ ] **2.4 My offers.** `feat/mobile-my-offers`
+- [x] **2.4 My offers.** `feat/mobile-my-offers`
   Sell a crop before harvest; edit and close offers.
-- [ ] **2.5 Requests received.** `feat/mobile-requests-received`
+- [x] **2.5 Requests received.** `feat/mobile-requests-received`
   Accept and reject for both kinds of request.
   *Done when:* a request someone else already handled shows the server's message and refreshes.
-- [ ] **2.6 My stocks.** `feat/mobile-my-stocks`
+- [x] **2.6 My stocks.** `feat/mobile-my-stocks`
   Lots, inspect, sell from a lot, discard. Find a lot by typing its code.
-- [ ] **2.7 Orders.** `feat/mobile-orders`
+- [x] **2.7 Orders.** `feat/mobile-orders`
   List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.
-- [ ] **2.8 Home.** `feat/mobile-home`
+- [x] **2.8 Home.** `feat/mobile-home`
   The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
+- [x] **B8 Home summary.** `feat/api-home-summary`
+  `GET /home`: one call for what Home shows, in place of five. See `features/home.md`.
+- [x] **2.8a Home from one call.** `feat/mobile-home-summary`
+  Needs B8. Adds harvests coming up, what the market is short of, and weather warnings.
+- [x] **B9 Assistant knows the app.** `feat/api-assistant-mobile`
+  Chat accepts `client: MOBILE`, so it explains things by the app's screens. When a screen is added, update
+  `apps/backend/src/assistant/mobile-app.ts`.
+- [x] **2.8b Assistant.** `feat/mobile-assistant`
+  Needs B9. A button on Home opens a chat that can read the person's own data. See `features/assistant.md`.
+- [x] **2.8c Today's brief.** `feat/mobile-brief`
+  Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest. See `features/brief.md`.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
-  going on.
+  going on. Skipped for now (owner, 8 December): section 3 started without it.
 
 ## 3. Seller can source
 
-- [ ] **3.1 Market: produce.** `feat/mobile-market-produce`
+- [x] **3.1 Market: produce.** `feat/mobile-market-produce`
   Stock and upcoming harvests; request part of an offer for an order or for stock.
-- [ ] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
+- [x] **3.2 Sourcing an order.** `feat/mobile-order-sourcing`
   Progress, add a supplier piece, ask the market for the rest.
-- [ ] **3.3 Receiving.** `feat/mobile-receiving`
+- [x] **3.3 Receiving.** `feat/mobile-receiving`
   Incoming supply, into stock or straight to an order.
 
 ## 4. Buyer can buy
 
-- [ ] **4.1 Demands.** `feat/mobile-demands`
+- [x] **4.1 Demands.** `feat/mobile-demands`
   Create, choose who sees it, publish, follow progress.
-- [ ] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
+- [x] **4.2 Request produce for a demand.** `feat/mobile-demand-requests`
   Adds the buyer's path to 3.1.
-- [ ] **4.3 Receive and inspect.** `feat/mobile-buyer-receiving`
+- [x] **4.3 Receive and inspect.** `feat/mobile-buyer-receiving`
   Mark as supplied, then go straight to inspecting the new lot.
 
 ## 5. Ready for daily use
 
-- [ ] **B2 Notifications API.** `feat/api-notifications`
-  Device registration, stored notifications, inbox endpoints, sending through Firebase. Write a spec first. Events:
-  request received, accepted or rejected; order or piece cancelled; crop failed or short.
+- [x] **B2 Notifications API.** `feat/api-notifications`
+  Stored notifications, inbox endpoints and a switch per category, as in `features/notifications.md`. No Firebase yet.
+- [x] **5.1 Notifications.** `feat/mobile-notifications`
+  A bell with the unread count on Home, the list, and the settings. Tapping one opens the right screen. Needs B2.
+- [ ] **B8 Push notifications.** `feat/api-push`
+  Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
+  ask for permission after the first request is sent, not at first launch. Needed before release (M5).
   *Owner:* create the Firebase project.
-- [ ] **5.1 Notifications.** `feat/mobile-notifications`
-  Push and inbox. Tapping one opens the right screen. Ask for permission after the first request is sent, not at first
-  launch. Needs B2.
 - [ ] **B3 Paging.** `feat/api-paging`
   Optional paging on feed, offers, orders, lots, requests and demands. Without the new parameters the response stays
   the same, so the portal keeps working.
@@ -115,7 +127,9 @@ The first version worth putting in a farmer's hands.
 - [ ] **B7 Minimum app version.** `feat/api-min-app-version`
   An endpoint that lets old versions ask the user to update.
 - [ ] **6.2 Release build.** `chore/mobile-release`
-  Icon, name, signing, HTTPS address, privacy policy, crash reporting.
+  Done: the name, and the icon and launch screen (from the portal's icon, redrawn with `swift tool/make_icons.swift`;
+  the source is only 202 pixels wide, so get a 1024 pixel one before publishing).
+  Left: signing, HTTPS address, privacy policy, crash reporting.
   The register form's "Privacy Policy" link says it isn't available yet: point it at the real policy.
   *Owner:* confirm the app id. It is `com.agrisync.agrisync` and can't change once published.
 

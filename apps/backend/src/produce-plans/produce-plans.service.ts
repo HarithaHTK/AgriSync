@@ -16,6 +16,8 @@ import type {
   UpdateProducePlanDto,
   UpdateProducePlanStatusDto,
 } from "./dto/produce-plan.dto.js";
+import { factsOf, notify } from "../notifications/notify.js";
+import { isDealOver, purposeOf } from "../offers/deal-over.js";
 
 const PLAN_INCLUDE = {
   stockLot: { select: { id: true, code: true } },
@@ -194,9 +196,11 @@ export class ProducePlansService {
         return;
       }
       if (dto.status === "FAILED") {
+        // Told it failed, which says more than "your request closed".
+        if (plan.status !== "FAILED") await this.tellRequesters(tx, user, id, "CROP_FAILED", ["PENDING", "ACCEPTED"], dto.note);
         // Off the market: pending requests are cancelled; accepted ones stay as orders for the supplier to handle.
         for (const o of plan.offers.filter((o) => o.status === "OPEN")) {
-          await this.offerSync.cancelPending(tx, o.id);
+          await this.offerSync.cancelPending(tx, o.id, { tell: false });
           await tx.produceOffer.update({ where: { id: o.id }, data: { status: "CLOSED", autoClosed: false, closedAt: new Date() } });
         }
       }
@@ -260,6 +264,7 @@ export class ProducePlansService {
       },
     });
     if (count === 0) throw new ConflictException("This crop was already harvested.");
+    if (milli(harvested.toNumber()) < committed) await this.tellRequesters(tx, user, id, "CROP_SHORT", ["ACCEPTED"], note);
     const lot = await this.stockLots.createLot(tx, {
       userId: user.id,
       source: { producePlanId: plan.id },
@@ -272,6 +277,41 @@ export class ProducePlansService {
       notes: plan.location ? `Harvested from ${plan.location}` : null,
     });
     return { lotId: lot.id, lotCode: lot.code };
+  }
+
+  /** Tells those who asked for this crop, and still count on it, that it failed or came in short. */
+  private async tellRequesters(
+    tx: Prisma.TransactionClient,
+    supplier: User,
+    planId: string,
+    type: "CROP_FAILED" | "CROP_SHORT",
+    statuses: ("PENDING" | "ACCEPTED")[],
+    note?: string,
+  ) {
+    const rows = await tx.offerRequest.findMany({
+      where: { offer: { producePlanId: planId }, status: { in: statuses } },
+      include: {
+        requester: { select: { role: true } },
+        supplyRequest: {
+          select: { order: { select: { status: true } }, piece: { select: { status: true } }, supply: { select: { status: true } } },
+        },
+      },
+    });
+    const waiting = rows.filter(
+      (r) => r.status === "PENDING" || !isDealOver({ purpose: purposeOf(r), receivedAt: r.receivedAt, ...r.supplyRequest }),
+    );
+    await notify(
+      tx,
+      ...waiting.map((r) => ({
+        userId: r.requesterId,
+        type,
+        target: "MY_REQUEST" as const,
+        targetId: r.id,
+        actor: supplier,
+        note: note || null,
+        ...factsOf(r),
+      })),
+    );
   }
 
   /** Deletes a plan that no one has requested. Its drafts and offers on the market go with it. */

@@ -14,17 +14,20 @@ enum Destination {
   orders(Icons.receipt_long_outlined),
   stocks(Icons.inventory_2_outlined),
   more(Icons.menu),
+  received(Icons.inbox_outlined),
   requests(Icons.outbox_outlined),
   offers(Icons.sell_outlined),
+  notificationSettings(Icons.notifications_outlined),
   locations(Icons.place_outlined),
   profile(Icons.person_outlined);
 
   const Destination(this.icon);
 
-  /// Used only by the bottom navigation.
+  /// Shown in the bottom navigation and beside its row under More.
   final IconData icon;
 
-  String get path => '/$name';
+  String get path =>
+      this == notificationSettings ? '/notifications/settings' : '/$name';
 
   String label(AppLocalizations l10n) => switch (this) {
     home => l10n.navHome,
@@ -34,8 +37,10 @@ enum Destination {
     orders => l10n.navOrders,
     stocks => l10n.navStocks,
     more => l10n.navMore,
+    received => l10n.navReceived,
     requests => l10n.navRequests,
     offers => l10n.navOffers,
+    notificationSettings => l10n.notificationSettingsTitle,
     locations => l10n.navLocations,
     profile => l10n.navProfile,
   };
@@ -48,7 +53,7 @@ class RoleMenu {
   /// The bottom navigation, left to right.
   final List<Destination> tabs;
 
-  /// The rows under More, before Sign out.
+  /// The rows under More.
   final List<Destination> more;
 
   /// Null for roles that use the web portal only: admins, and any role this
@@ -63,9 +68,11 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
         Destination.stocks,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],
@@ -79,8 +86,10 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],
@@ -94,9 +103,11 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
         Destination.orders,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],

@@ -31,6 +31,13 @@ abstract final class Sizes {
 
   static const double button = 52;
   static const double icon = 24;
+
+  /// A person's initials, beside a title and at the top of their profile.
+  static const double avatar = 36;
+  static const double avatarLarge = 88;
   static const double spinner = 20;
   static const double progressBar = 8;
+
+  /// One of the dots shown while the AI works.
+  static const double dot = 6;
 }

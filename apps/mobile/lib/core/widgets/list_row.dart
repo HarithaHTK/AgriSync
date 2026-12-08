@@ -2,23 +2,34 @@ import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One item in a list: a heading, up to two muted lines and a status. The whole
-/// row opens the item. Put a [Divider] between rows.
+/// row opens the item, if there is more to see. Put a [Divider] between rows.
 class ListRow extends StatelessWidget {
   const ListRow({
     required this.title,
-    required this.onTap,
+    this.onTap,
     this.lines = const [],
     this.status,
+    this.working = false,
+    this.icon,
     super.key,
   }) : assert(lines.length <= 2, 'Show the rest on the detail screen.');
 
   final String title;
   final List<String> lines;
   final StatusChip? status;
-  final VoidCallback onTap;
+
+  /// The AI is still writing this row, and [title] says so.
+  final bool working;
+
+  /// On the left, for a row that names a place or an action.
+  final IconData? icon;
+
+  /// Null when there is nothing to open.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,33 +45,50 @@ class ListRow extends StatelessWidget {
               horizontal: Space.screen,
               vertical: Space.md,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The status moves below a title that needs the whole width.
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: Space.sm,
-                  runSpacing: Space.xs,
-                  children: [
-                    Text(title, style: AppText.heading),
-                    ?status,
-                  ],
-                ),
-                for (final line in lines)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.xs),
-                    child: Text(
-                      line,
-                      style: AppText.small.copyWith(color: colors.textMuted),
+            child: _beside(
+              colors,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The status moves below a title that needs the whole width.
+                  if (working)
+                    WorkingText(title)
+                  else
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.sm,
+                      runSpacing: Space.xs,
+                      children: [
+                        Text(title, style: AppText.heading),
+                        ?status,
+                      ],
                     ),
-                  ),
-              ],
+                  for (final line in lines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Text(
+                        line,
+                        style: AppText.small.copyWith(color: colors.textMuted),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// Puts the icon, if there is one, to the left of the text.
+  Widget _beside(AppColors colors, Widget text) => icon == null
+      ? text
+      : Row(
+          spacing: Space.lg,
+          children: [
+            Icon(icon, size: Sizes.icon, color: colors.textMuted),
+            Expanded(child: text),
+          ],
+        );
 }

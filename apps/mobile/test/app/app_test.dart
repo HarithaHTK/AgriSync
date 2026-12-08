@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/auth_fakes.dart';
+import '../helpers/home_fakes.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -31,6 +32,7 @@ void main() {
       overrides: [
         keyValueStorageProvider.overrideWithValue(storage),
         authRepositoryProvider.overrideWithValue(repository),
+        ...quietHome(),
       ],
     );
     addTearDown(container.dispose);
@@ -48,10 +50,8 @@ void main() {
   }
 
   final signInButton = find.widgetWithText(FilledButton, 'Continue');
-  // The first tab, while it is still to be built.
-  final home = find.text(
-    "Home isn't in the app yet. Use the web portal for now.",
-  );
+  // The first tab, with nothing to do.
+  final home = find.text('Nothing needs you right now.');
 
   final tagline = find.text('From farm to buyer, in sync');
 
@@ -176,7 +176,7 @@ void main() {
     expect(home, findsOneWidget);
     expect(storage.values['session_token'], 'tok-1');
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
