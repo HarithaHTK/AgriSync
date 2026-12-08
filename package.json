@@ -16,6 +16,9 @@
     "dev:apps": "pnpm --recursive --parallel --stream dev",
     "build": "pnpm --recursive build",
     "start": "pnpm dev",
-    "openapi": "pnpm --filter @agrisync/backend openapi"
+    "openapi": "pnpm --filter @agrisync/backend openapi",
+    "docker:build": "docker compose --profile apps build",
+    "docker:up": "docker compose --profile apps up --build",
+    "docker:down": "docker compose --profile apps down"
   }
 }

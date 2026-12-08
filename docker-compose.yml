@@ -18,5 +18,45 @@ services:
       timeout: 3s
       retries: 10
 
+  # The production images, for testing locally: `pnpm docker:up` (stop `pnpm dev` first, same ports).
+  # Only started with the "apps" profile, so `pnpm db:up` / `pnpm dev` still start just Postgres.
+  backend:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    image: agrisync-backend
+    container_name: agrisync-backend
+    env_file: .env
+    environment:
+      # Reach Postgres by its service name; ignore localhost values from .env.
+      DATABASE_URL: ""
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      BACKEND_PORT: "3001"
+      # Browser-facing portal address (CORS, links, OAuth consent); the health check uses the container address.
+      PORTAL_URL: http://localhost:${PORTAL_PORT:-3000}
+      PORTAL_HEALTH_URL: http://portal:3000
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  portal:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/portal/Dockerfile
+    image: agrisync-portal
+    container_name: agrisync-portal
+    env_file: .env
+    environment:
+      BACKEND_URL: http://backend:3001
+    ports:
+      - "${PORTAL_PORT:-3000}:3000"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
