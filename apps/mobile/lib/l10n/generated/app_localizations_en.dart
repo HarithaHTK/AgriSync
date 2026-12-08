@@ -1696,10 +1696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestProduce => 'Request produce';
 
   @override
-  String get buyersRequestOnWeb =>
-      'To request this for one of your demands, use the web portal.';
-
-  @override
   String get requestForQuestion => 'What\'s it for?';
 
   @override
@@ -1985,4 +1981,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToDemands => 'Back to Demands';
+
+  @override
+  String get whichDemandQuestion => 'Which demand is it for?';
+
+  @override
+  String demandStillNeeds({required String quantity, required String when}) {
+    return '$quantity still needed, $when';
+  }
+
+  @override
+  String get chooseDemand => 'Choose which demand this is for.';
+
+  @override
+  String noDemandForOffer({required String unit}) {
+    return 'You have no demand in $unit that still needs supply.';
+  }
+
+  @override
+  String sellerReviewsDemand({required String name}) {
+    return '$name reviews your request. If accepted, it is added to your demand\'s supplies at this price.';
+  }
 }

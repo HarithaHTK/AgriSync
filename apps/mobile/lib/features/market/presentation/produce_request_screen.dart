@@ -11,12 +11,14 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/demand_dates.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/features/market/application/produce_market_controller.dart';
+import 'package:agrisync/features/market/application/request_target.dart';
 import 'package:agrisync/features/market/presentation/widgets/market_offer_loader.dart';
 import 'package:agrisync/features/market/presentation/widgets/market_offer_text.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -24,10 +26,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The choice that isn't one of your orders.
-const _ownStock = 'stock';
-
-/// Asking for some of an offer, for one of your orders or your own stock.
+/// Asking for some of an offer: for one of your demands, one of your orders or
+/// your own stock.
 class ProduceRequestScreen extends StatelessWidget {
   const ProduceRequestScreen({required this.id, super.key});
 
@@ -36,30 +36,41 @@ class ProduceRequestScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MarketOfferLoader(
     id: id,
-    builder: (context, offer) => _WithOrders(offer),
+    builder: (context, offer) => _WithTargets(offer),
   );
 }
 
-/// Waits for your orders, so the form can start on the likeliest one.
-class _WithOrders extends ConsumerWidget {
-  const _WithOrders(this.offer);
+/// Waits for what it can be for, so the form can start on the likeliest one.
+class _WithTargets extends ConsumerWidget {
+  const _WithTargets(this.offer);
 
   final ProduceOffer offer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final provider = ordersToSourceProvider((
+    final provider = requestTargetsProvider((
       product: offer.product,
       unit: offer.unit,
     ));
-    final orders = ref.watch(provider);
+    final targets = ref.watch(provider);
     // Kept during a refresh, so what was typed stays.
-    if (orders.value case final list?) return _Form(offer, list);
+    if (targets.value case final list?) {
+      // Only a buyer can have nothing: a seller always has their own stock.
+      if (list.isNotEmpty) return _Form(offer, list);
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.requestProduce)),
+        body: EmptyState(
+          message: l10n.noDemandForOffer(unit: offer.unit),
+          actionLabel: l10n.newDemand,
+          onAction: () => context.go('/demands/new'),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.requestProduce)),
-      body: switch (orders) {
+      body: switch (targets) {
         AsyncValue(isLoading: false, :final error?) => ErrorState(
           message: AppFailure.from(error).messages(l10n).join('\n'),
           onRetry: () => ref.invalidate(provider),
@@ -71,10 +82,10 @@ class _WithOrders extends ConsumerWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form(this.offer, this.orders);
+  const _Form(this.offer, this.targets);
 
   final ProduceOffer offer;
-  final List<SellerOrder> orders;
+  final List<RequestTarget> targets;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
@@ -85,7 +96,7 @@ class _FormState extends ConsumerState<_Form> {
   final _notes = TextEditingController();
   late DateTime _day;
 
-  /// An order's id, or [_ownStock]. Null when there is nothing left to ask for.
+  /// The chosen target's key. Null until one is chosen.
   String? _choice;
 
   /// What has to be filled in before there is anything to send.
@@ -93,9 +104,9 @@ class _FormState extends ConsumerState<_Form> {
 
   ProduceOffer get _offer => widget.offer;
 
-  SellerOrder? get _order {
-    for (final order in widget.orders) {
-      if (order.id == _choice) return order;
+  RequestTarget? get _target {
+    for (final target in widget.targets) {
+      if (target.key == _choice) return target;
     }
     return null;
   }
@@ -103,43 +114,42 @@ class _FormState extends ConsumerState<_Form> {
   List<OfferRequest> get _pending =>
       ref.read(pendingOfferRequestsProvider)[_offer.id] ?? const [];
 
-  /// One request awaiting review for each order, and one for your stock.
-  static bool _asked(List<OfferRequest> pending, String choice) => pending.any(
-    (request) => choice == _ownStock
-        ? request.purpose == OfferRequestPurpose.stock
-        : request.orderId == choice,
-  );
+  /// One request awaiting review for each thing it can be for.
+  static bool _asked(List<OfferRequest> pending, RequestTarget target) =>
+      pending.any(target.isFor);
 
   @override
   void initState() {
     super.initState();
-    _choice = _likeliest();
+    _choice = _likeliest()?.key;
     _fill();
   }
 
-  /// An order for this product, or else your own stock. An order for something
-  /// else is only chosen when nothing else is open.
-  String? _likeliest() {
+  /// Something wanting this product, or else your own stock. Something wanting
+  /// another product is only chosen for a seller with nothing else open.
+  RequestTarget? _likeliest() {
     final product = _offer.product.toLowerCase();
     final open = [
-      for (final order in widget.orders)
-        if (!_asked(_pending, order.id)) order,
+      for (final target in widget.targets)
+        if (!_asked(_pending, target)) target,
     ];
-    for (final order in open) {
-      if (order.product.toLowerCase() == product) return order.id;
+    for (final target in open) {
+      if (target.product?.toLowerCase() == product) return target;
     }
-    if (!_asked(_pending, _ownStock)) return _ownStock;
-    return open.firstOrNull?.id;
+    for (final target in open) {
+      if (target is StockTarget) return target;
+    }
+    return open.whereType<OrderTarget>().firstOrNull;
   }
 
   /// Starts the quantity and day from what the choice needs.
   void _fill() {
-    final order = _order;
-    final needed = order?.unassigned;
+    final target = _target;
+    final needed = target?.needed;
     _quantity.text = typedNumber(
       needed != null && needed < _offer.available ? needed : _offer.available,
     );
-    var day = parseDay(order?.date ?? _offer.availableFrom);
+    var day = parseDay(target?.day ?? _offer.availableFrom);
     final from = parseDay(_offer.availableFrom);
     if (day.isBefore(from)) day = from;
     final today = DateUtils.dateOnly(DateTime.now());
@@ -159,10 +169,14 @@ class _FormState extends ConsumerState<_Form> {
     super.dispose();
   }
 
-  Future<void> _send(String choice) async {
+  Future<void> _send() async {
     final l10n = AppLocalizations.of(context);
+    final target = _target;
     final quantity = parseDecimal(_quantity.text);
-    final missing = [if (quantity == null) l10n.enterRequestQuantity];
+    final missing = [
+      if (target == null) l10n.chooseDemand,
+      if (quantity == null) l10n.enterRequestQuantity,
+    ];
     setState(() => _missing = missing);
     if (missing.isNotEmpty) return;
 
@@ -174,7 +188,9 @@ class _FormState extends ConsumerState<_Form> {
         .send(
           SendOfferRequestRequest(
             offerId: _offer.id,
-            orderId: choice == _ownStock ? null : choice,
+            orderId: target!.orderId,
+            demandId: target.demandId,
+            portionId: target.portionId,
             quantity: quantity!,
             date: dayToApi(_day),
             notes: notes.isEmpty ? null : notes,
@@ -194,30 +210,57 @@ class _FormState extends ConsumerState<_Form> {
     final pending =
         ref.watch(pendingOfferRequestsProvider)[_offer.id] ?? const [];
     final enabled = !send.busy;
-    final choice = _choice;
+    final target = _target;
+    // Nothing left to ask for: each has a request awaiting review.
+    final open = widget.targets.any((target) => !_asked(pending, target));
+    final forDemand = widget.targets.first is DemandTarget;
     String quantity(num value) => format.quantity(value, _offer.unit);
+    String day(String value) => format.day(parseDay(value));
 
-    Widget option(String value, String title, String? detail) =>
-        RadioListTile<String>(
-          value: value,
-          enabled: enabled && !_asked(pending, value),
-          contentPadding: EdgeInsets.zero,
-          title: Text(title, style: AppText.body),
-          subtitle: _asked(pending, value)
-              ? Text(l10n.requestAwaitingReview, style: muted)
-              : detail == null
-              ? null
-              : Text(detail, style: muted),
-        );
+    (String, String?) describe(RequestTarget target) => switch (target) {
+      OrderTarget(:final order) => (
+        l10n.orderFor(product: order.product, name: order.buyerName),
+        l10n.orderStillOpen(
+          quantity: quantity(order.unassigned),
+          day: day(order.date),
+        ),
+      ),
+      StockTarget() => (l10n.myOwnStock, null),
+      DemandTarget(:final demand, :final portion) => (
+        demand.product,
+        l10n.demandStillNeeds(
+          quantity: quantity(target.needed),
+          when: portion == null
+              ? demandWhen(context, demand)
+              : day(portion.dueDate),
+        ),
+      ),
+    };
+
+    Widget option(RequestTarget target) {
+      final (title, detail) = describe(target);
+      final asked = _asked(pending, target);
+      return RadioListTile<String>(
+        value: target.key,
+        enabled: enabled && !asked,
+        contentPadding: EdgeInsets.zero,
+        title: Text(title, style: AppText.body),
+        subtitle: asked
+            ? Text(l10n.requestAwaitingReview, style: muted)
+            : detail == null
+            ? null
+            : Text(detail, style: muted),
+      );
+    }
 
     return ActionScaffold(
       title: l10n.requestProduce,
       actions: [
-        if (choice != null)
+        if (open)
           AppButton.primary(
             label: l10n.sendRequest,
             busy: send.busy,
-            onPressed: () => unawaited(_send(choice)),
+            onPressed: () => unawaited(_send()),
           ),
       ],
       children: [
@@ -246,32 +289,26 @@ class _FormState extends ConsumerState<_Form> {
               ],
             ),
             RadioGroup<String>(
-              groupValue: choice,
+              groupValue: _choice,
               onChanged: (value) => setState(() {
                 _choice = value;
+                _missing = const [];
                 _fill();
               }),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.requestForQuestion, style: AppText.label),
-                  for (final order in widget.orders)
-                    option(
-                      order.id,
-                      l10n.orderFor(
-                        product: order.product,
-                        name: order.buyerName,
-                      ),
-                      l10n.orderStillOpen(
-                        quantity: quantity(order.unassigned),
-                        day: format.day(parseDay(order.date)),
-                      ),
-                    ),
-                  option(_ownStock, l10n.myOwnStock, null),
+                  Text(
+                    forDemand
+                        ? l10n.whichDemandQuestion
+                        : l10n.requestForQuestion,
+                    style: AppText.label,
+                  ),
+                  for (final target in widget.targets) option(target),
                 ],
               ),
             ),
-            if (choice == null)
+            if (!open)
               Text(l10n.withdrawToChange, style: muted)
             else ...[
               NumberField.quantity(
@@ -317,12 +354,15 @@ class _FormState extends ConsumerState<_Form> {
                   ),
                 ],
               ),
-              Text(
-                choice == _ownStock
-                    ? l10n.sellerReviewsStock(name: sellerName(_offer))
-                    : l10n.sellerReviewsOrder(name: sellerName(_offer)),
-                style: muted,
-              ),
+              Text(switch (target) {
+                OrderTarget() => l10n.sellerReviewsOrder(
+                  name: sellerName(_offer),
+                ),
+                StockTarget() => l10n.sellerReviewsStock(
+                  name: sellerName(_offer),
+                ),
+                _ => l10n.sellerReviewsDemand(name: sellerName(_offer)),
+              }, style: muted),
             ],
           ],
         ),

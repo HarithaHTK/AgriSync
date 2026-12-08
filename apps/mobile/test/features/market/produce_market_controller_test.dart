@@ -1,7 +1,9 @@
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/key_value_storage.dart';
+import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/auth/data/auth_repository.dart';
+import 'package:agrisync/features/demands/data/demands_repository.dart';
 import 'package:agrisync/features/market/application/produce_market_controller.dart';
 import 'package:agrisync/features/market/data/market_repository.dart';
 import 'package:agrisync/features/orders/data/orders_repository.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/auth_fakes.dart';
+import '../../helpers/demand_fakes.dart';
 import '../../helpers/market_fakes.dart';
 import '../../helpers/offer_fakes.dart';
 import '../../helpers/order_fakes.dart';
@@ -30,7 +33,9 @@ void main() {
   late MockMarketRepository market;
   late MockOrdersRepository orders;
   late MockRequestsRepository requests;
+  late MockDemandsRepository demands;
   late ProviderContainer container;
+  var role = Role.seller;
 
   setUpAll(() => registerFallbackValue(_request));
 
@@ -38,13 +43,15 @@ void main() {
     market = MockMarketRepository();
     orders = MockOrdersRepository();
     requests = MockRequestsRepository();
+    demands = MockDemandsRepository();
+    role = Role.seller;
     when(market.openOffers).thenAnswer(
       (_) async => [testOffer(), testOffer(id: 'old', expired: true)],
     );
     when(orders.list).thenAnswer((_) async => []);
     when(requests.offerRequests).thenAnswer((_) async => [testOfferRequest()]);
     final auth = MockAuthRepository();
-    when(auth.me).thenAnswer((_) async => testUser());
+    when(auth.me).thenAnswer((_) async => testUser(role: role));
     container = ProviderContainer(
       retry: (count, error) => null,
       overrides: [
@@ -53,6 +60,7 @@ void main() {
         marketRepositoryProvider.overrideWithValue(market),
         ordersRepositoryProvider.overrideWithValue(orders),
         requestsRepositoryProvider.overrideWithValue(requests),
+        demandsRepositoryProvider.overrideWithValue(demands),
       ],
     );
     addTearDown(container.dispose);
@@ -63,7 +71,7 @@ void main() {
     container
       ..listen(marketOffersProvider, (_, _) {})
       ..listen(pendingOfferRequestsProvider, (_, _) {})
-      ..listen(ordersToSourceProvider(_tomatoes), (_, _) {})
+      ..listen(requestTargetsProvider(_tomatoes), (_, _) {})
       ..listen(requestProduceControllerProvider, (_, _) {});
     await pumpEventQueue();
   }
@@ -91,10 +99,45 @@ void main() {
     );
     await watchLists();
     expect(
-      container.read(ordersToSourceProvider(_tomatoes)).value!.map((o) => o.id),
-      ['sooner', 'later', 'leeks'],
+      container
+          .read(requestTargetsProvider(_tomatoes))
+          .value!
+          .map((t) => t.key),
+      ['sooner', 'later', 'leeks', 'stock'],
     );
   });
+
+  test(
+    'a buyer gets the demands and portions that still lack supply',
+    () async {
+      role = Role.buyer;
+      when(demands.list).thenAnswer(
+        (_) async => [
+          testDemand(id: 'leeks', product: 'Leeks'),
+          testDemand(id: 'full', committed: 100),
+          testDemand(id: 'past', start: '2020-01-06', end: '2020-01-12'),
+          testDemand(id: 'bags', unit: 'bags'),
+          testDemand(
+            id: 'parts',
+            portions: [
+              testPortion('done', '2030-03-05', committed: 50),
+              testPortion('open', '2030-03-08'),
+            ],
+          ),
+        ],
+      );
+      await container.read(sessionProvider.future);
+      await watchLists();
+      expect(
+        container
+            .read(requestTargetsProvider(_tomatoes))
+            .value!
+            .map((t) => t.key),
+        ['open', 'leeks'],
+      );
+      verifyNever(orders.list);
+    },
+  );
 
   test('a sent request refetches the offers, orders and requests', () async {
     when(() => market.requestProduce(any())).thenAnswer((_) async {});
