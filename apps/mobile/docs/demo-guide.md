@@ -20,7 +20,8 @@ from the farmer, and they reach the hotel.
    az containerapp show -n agrisync-dev-backend -g AgriSync --query properties.configuration.ingress.fqdn -o tsv
    ```
 
-   You also need the web portal's address, for one step below. It is the portal's Container App in the same place.
+   You also need the web portal's address, for one step below. Run the same command with
+   `agrisync-dev-frontend` as the name.
 
 3. **Build the app** from the same code, with that address and no `/api` at the end:
 
