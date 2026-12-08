@@ -40,7 +40,7 @@ class _PublishSheetState extends State<_PublishSheet> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Space.screen,
-          Space.xl,
+          0,
           Space.screen,
           Space.lg,
         ),

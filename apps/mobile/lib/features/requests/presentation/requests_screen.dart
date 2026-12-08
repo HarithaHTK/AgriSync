@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
@@ -55,6 +56,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
         value: ref.watch(myRequestsProvider),
         onRefresh: _refresh,
         empty: EmptyState(
+          icon: Destination.requests.icon,
           message: l10n.requestsEmpty,
           actionLabel: l10n.openMarket,
           onAction: () => context.go('/market'),

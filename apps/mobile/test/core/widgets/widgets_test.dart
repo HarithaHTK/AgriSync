@@ -3,12 +3,14 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/fade_in.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
+import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +92,39 @@ void main() {
       );
       expect(tester.getTopRight(find.byType(StatusChip)).dx, 360 - 16);
     });
+  });
+
+  group('ListRow arrow', () {
+    testWidgets('is on a row with an icon that opens something', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        Column(
+          children: [
+            ListRow(title: 'Profile', icon: Icons.person, onTap: () {}),
+            ListRow(title: 'Leeks', onTap: () {}),
+            ListRow(title: 'Locations', icon: Icons.place),
+          ],
+        ),
+      );
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+  });
+
+  testWidgets('FadeIn and ProgressLine do not move with animations off', (
+    tester,
+  ) async {
+    tester.turnAnimationsOff();
+    await tester.pumpApp(
+      const FadeIn(child: ProgressLine(label: 'Half', value: 0.5)),
+    );
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 1);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      0.5,
+    );
   });
 
   group('NumberField', () {

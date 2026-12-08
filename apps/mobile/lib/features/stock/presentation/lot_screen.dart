@@ -8,7 +8,9 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/stock/presentation/widgets/lot_loader.dart';
@@ -55,7 +57,7 @@ class _Lot extends StatelessWidget {
     };
 
     return ActionScaffold(
-      title: l10n.navStocks,
+      title: l10n.detailLot,
       actions: [
         if (inStock && !inspected)
           AppButton.primary(
@@ -74,51 +76,52 @@ class _Lot extends StatelessWidget {
           ),
       ],
       children: [
-        Text(lot.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(
-          l10n.quantityLeft(quantity: quantity(lot.remaining)),
-          style: AppText.heading,
-        ),
-        const SizedBox(height: Space.sm),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: lotStateChip(l10n, lot.state),
+        DetailHeader(
+          title: lot.product,
+          figure: l10n.quantityLeft(quantity: quantity(lot.remaining)),
+          status: [lotStateChip(l10n, lot.state)],
         ),
         if (help != null) ...[
           const SizedBox(height: Space.md),
           Text(help, style: AppText.body),
         ],
         const SizedBox(height: Space.lg),
-        DetailRow(label: l10n.lotCodeLabel, value: lot.code),
-        DetailRow(label: l10n.deliveredLabel, value: quantity(lot.quantity)),
-        if (lot.onMarket > 0)
-          DetailRow(label: l10n.onTheMarket, value: quantity(lot.onMarket)),
-        DetailRow(label: l10n.fromLabel, value: lot.supplierName),
-        DetailRow(label: l10n.stockedLabel, value: day(lot.stockedAt)),
-        if (lot.quality case final value?)
-          DetailRow(
-            label: l10n.qualityLabelText,
-            value: qualityLabel(l10n, value.toJson()),
-          ),
-        if (lot.bestBefore case final value?)
-          DetailRow(label: l10n.bestBeforeLabel, value: day(value)),
-        if (lot.sellFrom case final value?)
-          DetailRow(label: l10n.sellFromLabel, value: day(value)),
-        if (lot.storageLocation case final value? when value.isNotEmpty)
-          DetailRow(label: l10n.storageLabel, value: value),
-        if (lot.temperatureC case final value?)
-          DetailRow(
-            label: l10n.temperatureLabel,
-            value: format.quantity(value, l10n.celsius),
-          ),
-        if (lot.moisturePct case final value?)
-          DetailRow(
-            label: l10n.moistureLabel,
-            value: format.quantity(value, l10n.percent),
-          ),
-        if (lot.inspectedBy case final value? when value.isNotEmpty)
-          DetailRow(label: l10n.checkedByLabel, value: value),
+        FactPanel(
+          children: [
+            DetailRow(label: l10n.lotCodeLabel, value: lot.code),
+            DetailRow(
+              label: l10n.deliveredLabel,
+              value: quantity(lot.quantity),
+            ),
+            if (lot.onMarket > 0)
+              DetailRow(label: l10n.onTheMarket, value: quantity(lot.onMarket)),
+            DetailRow(label: l10n.fromLabel, value: lot.supplierName),
+            DetailRow(label: l10n.stockedLabel, value: day(lot.stockedAt)),
+            if (lot.quality case final value?)
+              DetailRow(
+                label: l10n.qualityLabelText,
+                value: qualityLabel(l10n, value.toJson()),
+              ),
+            if (lot.bestBefore case final value?)
+              DetailRow(label: l10n.bestBeforeLabel, value: day(value)),
+            if (lot.sellFrom case final value?)
+              DetailRow(label: l10n.sellFromLabel, value: day(value)),
+            if (lot.storageLocation case final value? when value.isNotEmpty)
+              DetailRow(label: l10n.storageLabel, value: value),
+            if (lot.temperatureC case final value?)
+              DetailRow(
+                label: l10n.temperatureLabel,
+                value: format.quantity(value, l10n.celsius),
+              ),
+            if (lot.moisturePct case final value?)
+              DetailRow(
+                label: l10n.moistureLabel,
+                value: format.quantity(value, l10n.percent),
+              ),
+            if (lot.inspectedBy case final value? when value.isNotEmpty)
+              DetailRow(label: l10n.checkedByLabel, value: value),
+          ],
+        ),
         // A mistake in the check can be put right.
         if (inspected && holding)
           Align(

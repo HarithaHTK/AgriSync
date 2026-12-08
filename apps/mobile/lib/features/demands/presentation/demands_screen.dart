@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/widgets/action_bar.dart';
@@ -31,7 +32,10 @@ class DemandsScreen extends ConsumerWidget {
             child: AsyncList<Demand>(
               value: ref.watch(demandsProvider),
               onRefresh: () => ref.refresh(demandsProvider.future),
-              empty: EmptyState(message: l10n.demandsEmpty),
+              empty: EmptyState(
+                icon: Destination.demands.icon,
+                message: l10n.demandsEmpty,
+              ),
               itemBuilder: _row,
             ),
           ),

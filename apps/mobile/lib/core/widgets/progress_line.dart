@@ -1,4 +1,5 @@
 import 'package:agrisync/core/theme/app_colors.dart';
+import 'package:agrisync/core/theme/app_motion.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,12 +23,19 @@ class ProgressLine extends StatelessWidget {
         Text(label, style: AppText.body),
         // The label already says it.
         ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: value.clamp(0, 1),
-            minHeight: Sizes.progressBar,
-            borderRadius: Corners.chip,
-            color: context.colors.primary,
-            backgroundColor: context.colors.border,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0, 1)),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : Motion.short,
+            curve: Motion.curve,
+            builder: (context, filled, _) => LinearProgressIndicator(
+              value: filled,
+              minHeight: Sizes.progressBar,
+              borderRadius: Corners.chip,
+              color: context.colors.primary,
+              backgroundColor: context.colors.border,
+            ),
           ),
         ),
       ],

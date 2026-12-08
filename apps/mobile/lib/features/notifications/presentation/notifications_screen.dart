@@ -60,7 +60,10 @@ class NotificationsScreen extends ConsumerWidget {
                   ..invalidate(notificationsProvider);
                 return ref.read(notificationsProvider.future);
               },
-              empty: EmptyState(message: l10n.notificationsEmpty),
+              empty: EmptyState(
+                icon: Icons.notifications_none,
+                message: l10n.notificationsEmpty,
+              ),
               footer: ref.read(notificationsProvider.notifier).hasOlder
                   ? Padding(
                       padding: const EdgeInsets.all(Space.screen),
@@ -71,6 +74,7 @@ class NotificationsScreen extends ConsumerWidget {
                       ),
                     )
                   : null,
+              groupBy: (n) => context.format.recentDay(n.createdAt),
               itemBuilder: (context, n) => _row(context, ref, n),
             ),
           ),
@@ -97,7 +101,8 @@ class NotificationsScreen extends ConsumerWidget {
       status: n.read
           ? null
           : StatusChip(label: l10n.notificationNew, tone: StatusTone.info),
-      lines: [text.body, context.format.timestamp(n.createdAt)],
+      // The day is the heading above.
+      lines: [text.body, context.format.time(n.createdAt)],
       onTap: () => _open(context, ref, n),
     );
   }

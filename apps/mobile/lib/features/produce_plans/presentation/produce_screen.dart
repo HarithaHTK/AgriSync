@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
@@ -32,7 +33,10 @@ class ProduceScreen extends ConsumerWidget {
             child: AsyncList<ProducePlan>(
               value: ref.watch(producePlansProvider),
               onRefresh: () => ref.refresh(producePlansProvider.future),
-              empty: EmptyState(message: l10n.produceEmpty),
+              empty: EmptyState(
+                icon: Destination.produce.icon,
+                message: l10n.produceEmpty,
+              ),
               itemBuilder: _row,
             ),
           ),

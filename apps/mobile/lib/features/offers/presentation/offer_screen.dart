@@ -9,7 +9,9 @@ import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/offer_dates.dart';
@@ -169,7 +171,7 @@ class _Offer extends ConsumerWidget {
         : null;
 
     return ActionScaffold(
-      title: l10n.navOffers,
+      title: l10n.detailOffer,
       actions: [
         ?main,
         if (main == null)
@@ -194,45 +196,51 @@ class _Offer extends ConsumerWidget {
           FormErrors(messages: failure.messages(l10n)),
           const SizedBox(height: Space.lg),
         ],
-        Text(offer.product, style: AppText.title),
-        const SizedBox(height: Space.sm),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: offerChip(l10n, offer),
+        DetailHeader(
+          title: offer.product,
+          figure: l10n.quantityLeft(quantity: quantity(offer.available)),
+          status: [offerChip(l10n, offer)],
         ),
         if (blocked != null) ...[
           const SizedBox(height: Space.md),
           Text(blocked, style: AppText.body),
         ],
         const SizedBox(height: Space.lg),
-        DetailRow(
-          label: l10n.priceLabel,
-          value: format.unitPrice(offer.unitPrice, offer.unit),
+        FactPanel(
+          children: [
+            DetailRow(
+              label: l10n.priceLabel,
+              value: format.unitPrice(offer.unitPrice, offer.unit),
+            ),
+            DetailRow(
+              label: l10n.offeredLabel,
+              value: quantity(offer.quantity),
+            ),
+            if (offer.taken > 0)
+              DetailRow(label: l10n.takenLabel, value: quantity(offer.taken)),
+            DetailRow(
+              label: l10n.availableLabel,
+              value: offerDates(context, offer),
+            ),
+            if (offer.plan case final plan? when !cropOver)
+              DetailRow(
+                label: l10n.harvestLabel,
+                value: format.day(parseDay(plan.harvestFrom)),
+              ),
+            if (offer.fromLot case final lot?)
+              DetailRow(label: l10n.stockLotLabel, value: lot.code),
+            if (offer.location case final value? when value.isNotEmpty)
+              DetailRow(label: l10n.locationLabel, value: value),
+            if (!draft && offer.visibleTo.isNotEmpty)
+              DetailRow(
+                label: l10n.seenByLabel,
+                value: [
+                  for (final role in offer.visibleTo)
+                    marketRoleLabel(l10n, role),
+                ].join(', '),
+              ),
+          ],
         ),
-        DetailRow(label: l10n.leftLabel, value: quantity(offer.available)),
-        DetailRow(label: l10n.offeredLabel, value: quantity(offer.quantity)),
-        if (offer.taken > 0)
-          DetailRow(label: l10n.takenLabel, value: quantity(offer.taken)),
-        DetailRow(
-          label: l10n.availableLabel,
-          value: offerDates(context, offer),
-        ),
-        if (offer.plan case final plan? when !cropOver)
-          DetailRow(
-            label: l10n.harvestLabel,
-            value: format.day(parseDay(plan.harvestFrom)),
-          ),
-        if (offer.fromLot case final lot?)
-          DetailRow(label: l10n.stockLotLabel, value: lot.code),
-        if (offer.location case final value? when value.isNotEmpty)
-          DetailRow(label: l10n.locationLabel, value: value),
-        if (!draft && offer.visibleTo.isNotEmpty)
-          DetailRow(
-            label: l10n.seenByLabel,
-            value: [
-              for (final role in offer.visibleTo) marketRoleLabel(l10n, role),
-            ].join(', '),
-          ),
         if (offer.notes case final notes? when notes.isNotEmpty)
           Section(
             title: l10n.notesLabel,

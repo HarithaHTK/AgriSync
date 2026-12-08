@@ -11,7 +11,9 @@ import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/demand_dates.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
@@ -89,7 +91,7 @@ class _Demand extends ConsumerWidget {
     String day(String value) => format.day(parseDay(value));
 
     return ActionScaffold(
-      title: l10n.navDemands,
+      title: l10n.detailDemand,
       actions: [
         if (canPublish)
           AppButton.primary(
@@ -103,18 +105,25 @@ class _Demand extends ConsumerWidget {
           FormErrors(messages: failure.messages(l10n)),
           const SizedBox(height: Space.lg),
         ],
-        Text(demand.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(quantity(demand.quantity), style: AppText.heading),
-        const SizedBox(height: Space.sm),
-        Wrap(children: [demandStatusChip(l10n, demand.status)]),
-        const SizedBox(height: Space.lg),
-        DetailRow(label: l10n.neededLabel, value: demandWhen(context, demand)),
-        DetailRow(
-          label: l10n.suppliedSoFarLabel,
-          value: quantity(demand.supplied),
+        DetailHeader(
+          title: demand.product,
+          figure: quantity(demand.quantity),
+          status: [demandStatusChip(l10n, demand.status)],
         ),
-        const SizedBox(height: Space.sm),
+        const SizedBox(height: Space.lg),
+        FactPanel(
+          children: [
+            DetailRow(
+              label: l10n.neededLabel,
+              value: demandWhen(context, demand),
+            ),
+            DetailRow(
+              label: l10n.suppliedSoFarLabel,
+              value: quantity(demand.supplied),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.lg),
         ProgressLine(
           label: l10n.arrangedOf(
             arranged: quantity(demand.committed),

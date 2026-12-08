@@ -8,7 +8,9 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/offer_dates.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
@@ -47,7 +49,7 @@ class _Offer extends ConsumerWidget {
         ref.watch(pendingOfferRequestsProvider)[offer.id] ?? const [];
 
     return ActionScaffold(
-      title: l10n.navMarket,
+      title: l10n.detailMarketOffer,
       actions: [
         if (canRequest)
           AppButton.primary(
@@ -57,33 +59,35 @@ class _Offer extends ConsumerWidget {
           ),
       ],
       children: [
-        Text(offer.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(
-          l10n.availableAt(
+        DetailHeader(
+          title: offer.product,
+          figure: l10n.availableAt(
             quantity: format.quantity(offer.available, offer.unit),
             price: format.unitPrice(offer.unitPrice, offer.unit),
           ),
-          style: AppText.heading,
         ),
         const SizedBox(height: Space.lg),
-        DetailRow(
-          label: l10n.availableLabel,
-          value: offerDates(context, offer),
-        ),
-        if (isBeforeHarvest(offer))
-          if (offer.plan case final plan?)
+        FactPanel(
+          children: [
             DetailRow(
-              label: l10n.harvestLabel,
-              value: l10n.notHarvestedYet(
-                day: format.day(parseDay(plan.harvestFrom)),
-              ),
+              label: l10n.availableLabel,
+              value: offerDates(context, offer),
             ),
-        DetailRow(label: _sellerLabel(l10n), value: sellerName(offer)),
-        if (offer.location case final location? when location.isNotEmpty)
-          DetailRow(label: l10n.locationLabel, value: location),
-        if (offer.category case final category? when category.isNotEmpty)
-          DetailRow(label: l10n.categoryLabel, value: category),
+            if (isBeforeHarvest(offer))
+              if (offer.plan case final plan?)
+                DetailRow(
+                  label: l10n.harvestLabel,
+                  value: l10n.notHarvestedYet(
+                    day: format.day(parseDay(plan.harvestFrom)),
+                  ),
+                ),
+            DetailRow(label: _sellerLabel(l10n), value: sellerName(offer)),
+            if (offer.location case final location? when location.isNotEmpty)
+              DetailRow(label: l10n.locationLabel, value: location),
+            if (offer.category case final category? when category.isNotEmpty)
+              DetailRow(label: l10n.categoryLabel, value: category),
+          ],
+        ),
         if (offer.notes case final notes? when notes.isNotEmpty)
           Section(
             title: l10n.notesLabel,

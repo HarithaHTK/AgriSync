@@ -16,7 +16,7 @@ farmer has to stop and work it out, it is wrong.
 - Gradients, on anything
 - Emojis, in the interface, notifications or sample data
 - Blur, glass effects, glows, coloured shadows, background shapes or patterns
-- Stock illustrations or mascots, including on empty and sign-in screens
+- Stock illustrations or mascots, including on empty and sign-in screens. An empty screen has one plain icon
 - A large coloured header, hero banner or greeting card
 - Cards inside cards, or a card around everything. A group of rows is one panel, not a card for each
 - An icon beside every label, or icons in coloured circles
@@ -111,8 +111,9 @@ screen edges, with dividers between them. `AsyncList` does this for you.
 
 **Bottom navigation.** The selected tab has a filled icon on a `primarySoft` pill.
 
-**Detail screens.** Product and quantity at the top with the status chip, then label and value pairs, then related items,
-with the main action fixed at the bottom. If nothing can be done, say why in one sentence.
+**Detail screens.** `DetailHeader`: the product, the figure that matters in large type and the status chip. Then label
+and value pairs in a `FactPanel`, then related items, with the main action fixed at the bottom. The top bar names the one
+thing ("Order", not "Orders"). If nothing can be done, say why in one sentence.
 
 **Forms.** One column, with the label above the field. Use a number keyboard for numbers, with the unit inside the field.
 Use the platform date picker, set to the likeliest date. Server errors go at the top of the form. Keep what the user typed
@@ -129,7 +130,7 @@ Use figures from the API, such as the amount remaining. Leave a line out if the 
 
 **Progress.** A plain bar with words: "120 of 200 kg arranged". No rings or gauges.
 
-**Loading.** Plain grey placeholder rows on first load, without shimmer. Pull to refresh after that.
+**Loading.** Plain grey placeholder rows on first load, without shimmer. Content then fades in once (`FadeIn`). Pull to refresh after that.
 
 **AI at work.** `WorkingText`: what it is doing ("Thinking"), and three small dots that fade in turn. An answer takes many
 seconds, and without movement it looks stuck. They stay still when animations are turned off on the phone.
@@ -137,12 +138,14 @@ seconds, and without movement it looks stuck. They stay still when animations ar
 **Motion.** Short (`Motion.short`, 200 ms, never over 250), once, and only to show what changed. Nothing moves when
 animations are turned off on the phone: check `MediaQuery.disableAnimationsOf`.
 
-**Empty.** One sentence and, if useful, one button: "No orders yet. Orders appear here when a buyer accepts your request."
+**Empty.** Centred: the icon of what is missing, one sentence and, if useful, one button: "No orders yet. Orders appear here when a buyer accepts your request."
+
+**Sheets.** Bottom sheets have a drag handle. No vibration anywhere.
 
 **Feedback.** A short snackbar after success: "Request sent". Errors stay on the screen until resolved.
 
 **Icons.** Outlined Material icons for navigation and well-known actions (search, scan, filter). If an icon needs
-explaining, use a word. Rows that name a place or an action (More, Profile) have an icon on the left, beside the word.
+explaining, use a word. Rows that name a place or an action (More, Profile) have an icon on the left, beside the word. If they open something, they also have an arrow on the right.
 
 **Avatar.** `InitialsAvatar`: the person's initials in a plain circle, at the top of Home (opens Profile) and on Profile.
 

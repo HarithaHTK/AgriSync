@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
@@ -96,7 +97,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
               return AsyncList<FeedPost>(
                 value: ref.watch(needsProvider),
                 onRefresh: _refresh,
-                empty: EmptyState(message: l10n.marketEmpty),
+                empty: EmptyState(
+                  icon: Destination.market.icon,
+                  message: l10n.marketEmpty,
+                ),
                 header: _searchField(context),
                 where: (post) => post.product.toLowerCase().contains(query),
                 noMatch: l10n.marketNoMatch(query: typed),
@@ -112,7 +116,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
               return AsyncList<ProduceOffer>(
                 value: ref.watch(marketOffersProvider),
                 onRefresh: _refreshOffers,
-                empty: EmptyState(message: l10n.produceMarketEmpty),
+                empty: EmptyState(
+                  icon: Destination.market.icon,
+                  message: l10n.produceMarketEmpty,
+                ),
                 header: _searchField(context),
                 where: (offer) => offer.product.toLowerCase().contains(query),
                 noMatch: l10n.produceMarketNoMatch(query: typed),

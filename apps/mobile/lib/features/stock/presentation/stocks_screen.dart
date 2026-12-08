@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
@@ -128,7 +129,10 @@ class _StocksScreenState extends ConsumerState<StocksScreen> {
               child: AsyncList<StockLot>(
                 value: ref.watch(lotsProvider),
                 onRefresh: () => ref.refresh(lotsProvider.future),
-                empty: EmptyState(message: l10n.stocksEmpty),
+                empty: EmptyState(
+                  icon: Destination.stocks.icon,
+                  message: l10n.stocksEmpty,
+                ),
                 itemBuilder: _row,
               ),
             ),

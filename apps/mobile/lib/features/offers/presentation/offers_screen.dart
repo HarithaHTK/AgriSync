@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
@@ -49,11 +50,15 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
         onRefresh: () => ref.refresh(myOffersProvider.future),
         empty: grows
             ? EmptyState(
+                icon: Destination.offers.icon,
                 message: l10n.offersEmptySupplier,
                 actionLabel: l10n.openProduce,
                 onAction: () => context.go('/produce'),
               )
-            : EmptyState(message: l10n.offersEmpty),
+            : EmptyState(
+                icon: Destination.offers.icon,
+                message: l10n.offersEmpty,
+              ),
         itemBuilder: _row,
       ),
     );

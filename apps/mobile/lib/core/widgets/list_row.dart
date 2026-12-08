@@ -31,7 +31,8 @@ class ListRow extends StatelessWidget {
   /// The AI is still writing this row, and [title] says so.
   final bool working;
 
-  /// On the left, for a row that names a place or an action.
+  /// On the left, for a row that names a place or an action. Such a row has an
+  /// arrow on the right if it opens something.
   final IconData? icon;
 
   /// Null when there is nothing to open.
@@ -100,6 +101,12 @@ class ListRow extends StatelessWidget {
           children: [
             Icon(icon, size: Sizes.icon, color: colors.textMuted),
             Expanded(child: text),
+            if (onTap != null)
+              Icon(
+                Icons.chevron_right,
+                size: Sizes.icon,
+                color: colors.textMuted,
+              ),
           ],
         );
 }

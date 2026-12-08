@@ -9,7 +9,9 @@ import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
@@ -203,21 +205,22 @@ class _SampleDetail extends StatelessWidget {
         ),
       ],
       children: const [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          children: [
-            Text('Tomatoes, 120 kg', style: AppText.title),
+        DetailHeader(
+          title: 'Tomatoes',
+          figure: '120 kg',
+          status: [
             StatusChip(label: 'Awaiting review', tone: StatusTone.warning),
           ],
         ),
         SizedBox(height: Space.lg),
-        DetailRow(label: 'From', value: 'Nimal Perera'),
-        DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
-        DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
-        DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
+        FactPanel(
+          children: [
+            DetailRow(label: 'From', value: 'Nimal Perera'),
+            DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
+            DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
+            DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
+          ],
+        ),
         Section(
           title: 'Your demand',
           children: [ProgressLine(label: '40 of 200 kg arranged', value: 0.2)],
@@ -423,6 +426,7 @@ class _States extends StatelessWidget {
           ),
           const SizedBox(height: Space.lg),
           EmptyState(
+            icon: Icons.receipt_long_outlined,
             message:
                 'No orders yet. Orders appear here when a buyer accepts your '
                 'request.',

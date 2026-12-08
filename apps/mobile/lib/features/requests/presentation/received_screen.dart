@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
@@ -50,7 +51,10 @@ class _ReceivedScreenState extends ConsumerState<ReceivedScreen> {
       body: AsyncList<RequestEntry>(
         value: ref.watch(receivedRequestsProvider),
         onRefresh: _refresh,
-        empty: EmptyState(message: l10n.receivedEmpty),
+        empty: EmptyState(
+          icon: Destination.received.icon,
+          message: l10n.receivedEmpty,
+        ),
         itemBuilder: _row,
       ),
     );

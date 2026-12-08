@@ -35,6 +35,9 @@ abstract final class Sizes {
   static const double button = 52;
   static const double icon = 24;
 
+  /// The one icon of an empty screen.
+  static const double illustration = 48;
+
   /// A person's initials, beside a title and at the top of their profile.
   static const double avatar = 36;
   static const double avatarLarge = 88;

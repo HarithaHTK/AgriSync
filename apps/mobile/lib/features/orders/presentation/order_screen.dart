@@ -12,7 +12,9 @@ import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/order_chips.dart';
@@ -163,7 +165,7 @@ class _OrderState extends ConsumerState<_Order> {
     bool sending(SellerOrderStatus status) => send.busy && _sending == status;
 
     return ActionScaffold(
-      title: l10n.navOrders,
+      title: l10n.detailOrder,
       actions: [
         if (open && short && !unwanted)
           AppButton.primary(
@@ -194,39 +196,39 @@ class _OrderState extends ConsumerState<_Order> {
           FormErrors(messages: failure.messages(l10n)),
           const SizedBox(height: Space.lg),
         ],
-        Text(order.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(quantity(order.quantity), style: AppText.heading),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          children: [orderStatusChip(l10n, order.status), ?risk?.chip],
+        DetailHeader(
+          title: order.product,
+          figure: quantity(order.quantity),
+          status: [orderStatusChip(l10n, order.status), ?risk?.chip],
         ),
         if (risk != null) ...[
           const SizedBox(height: Space.md),
           Text(risk.explanation, style: AppText.body),
         ],
         const SizedBox(height: Space.lg),
-        DetailRow(label: l10n.forLabel, value: order.buyerName),
-        if (order.trader?.phone case final phone? when phone.isNotEmpty)
-          DetailRow(label: l10n.phoneLabel, value: phone),
-        DetailRow(label: l10n.deliveryDayLabel, value: day(order.date)),
-        if (order.deliveredAt case final delivered?)
-          DetailRow(
-            label: l10n.deliveredOnLabel,
-            value: format.day(delivered.toLocal()),
-          ),
-        DetailRow(
-          label: l10n.priceLabel,
-          value: format.unitPrice(order.unitPrice, order.unit),
-        ),
-        DetailRow(
-          label: l10n.orderValueLabel,
-          value: format.money(order.revenue),
+        FactPanel(
+          children: [
+            DetailRow(label: l10n.forLabel, value: order.buyerName),
+            if (order.trader?.phone case final phone? when phone.isNotEmpty)
+              DetailRow(label: l10n.phoneLabel, value: phone),
+            DetailRow(label: l10n.deliveryDayLabel, value: day(order.date)),
+            if (order.deliveredAt case final delivered?)
+              DetailRow(
+                label: l10n.deliveredOnLabel,
+                value: format.day(delivered.toLocal()),
+              ),
+            DetailRow(
+              label: l10n.priceLabel,
+              value: format.unitPrice(order.unitPrice, order.unit),
+            ),
+            DetailRow(
+              label: l10n.orderValueLabel,
+              value: format.money(order.revenue),
+            ),
+          ],
         ),
         if (open) ...[
-          const SizedBox(height: Space.sm),
+          const SizedBox(height: Space.lg),
           ProgressLine(
             label: l10n.sourcedOf(
               sourced: quantity(order.assigned),

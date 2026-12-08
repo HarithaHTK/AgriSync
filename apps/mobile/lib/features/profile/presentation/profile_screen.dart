@@ -46,13 +46,13 @@ class ProfileScreen extends ConsumerWidget {
                         lastName: user.lastName,
                         size: Sizes.avatarLarge,
                       ),
-                      Text(_roleName(user, l10n), style: muted),
                       const SizedBox(height: Space.sm),
                       Text(
                         '${user.firstName} ${user.lastName}',
                         style: AppText.title,
                         textAlign: TextAlign.center,
                       ),
+                      Text(_roleName(user, l10n), style: muted),
                       Text(
                         user.email,
                         style: AppText.body,

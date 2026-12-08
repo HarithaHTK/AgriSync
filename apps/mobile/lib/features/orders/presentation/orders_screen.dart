@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/order_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
@@ -50,7 +51,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         value: ref.watch(ordersProvider),
         onRefresh: () => ref.refresh(ordersProvider.future),
         empty: EmptyState(
+          icon: Destination.orders.icon,
           message: buyer ? l10n.ordersEmptyBuyer : l10n.ordersEmpty,
+          // Orders come from the market, for sellers and suppliers.
+          actionLabel: buyer ? null : l10n.openMarket,
+          onAction: buyer ? null : () => context.go('/market'),
         ),
         itemBuilder: _row,
       ),

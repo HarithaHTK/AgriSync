@@ -56,6 +56,24 @@ void main() {
           textScale: textScale,
         );
 
+    testWidgets('groups them by day', (tester) async {
+      final now = DateTime.now();
+      DateTime noon(int daysAgo) =>
+          DateTime(now.year, now.month, now.day - daysAgo, 12).toUtc();
+      when(repository.page).thenAnswer(
+        (_) async => testPage([
+          testNotification(id: 'a', createdAt: noon(0)),
+          testNotification(id: 'b', createdAt: noon(0)),
+          testNotification(id: 'c', createdAt: noon(1)),
+        ]),
+      );
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('12:00'), findsWidgets);
+    });
+
     testWidgets('loading', (tester) async {
       final answer = Completer<NotificationPageDto>();
       when(repository.page).thenAnswer((_) => answer.future);

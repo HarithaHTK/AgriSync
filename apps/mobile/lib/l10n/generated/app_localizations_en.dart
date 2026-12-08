@@ -2321,4 +2321,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }) {
     return '$what. Reason: $reason';
   }
+
+  @override
+  String get detailNeed => 'Need';
+
+  @override
+  String get detailMarketOffer => 'Produce for sale';
+
+  @override
+  String get detailOffer => 'Offer';
+
+  @override
+  String get detailDemand => 'Demand';
+
+  @override
+  String get detailCrop => 'Crop';
+
+  @override
+  String get detailRequest => 'Request';
+
+  @override
+  String get detailLot => 'Stock lot';
+
+  @override
+  String get detailOrder => 'Order';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
 }

@@ -8,6 +8,7 @@ import 'package:agrisync/core/format/business_day.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/widgets/crop_text.dart';
+import 'package:agrisync/core/widgets/fade_in.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_heading.dart';
@@ -94,27 +95,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? const LoadingRows()
           : ErrorState(message: reasons.join('\n'), onRetry: _refresh);
     } else {
-      body = RefreshIndicator(
-        onRefresh: () {
-          _refresh();
-          return ref.read(homeProvider.future).then((_) {}, onError: (_) {});
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          // The last row can be scrolled clear of the button.
-          padding: const EdgeInsets.only(bottom: Sizes.button + Space.xxl),
-          children: [
-            ..._brief(context),
-            // What is shown may be out of date, so say so.
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.all(Space.screen),
-                child: FormErrors(messages: reasons),
-              )
-            else if (summary.isEmpty)
-              EmptyState(message: l10n.homeEmpty),
-            ..._sections(context, summary),
-          ],
+      body = FadeIn(
+        child: RefreshIndicator(
+          onRefresh: () {
+            _refresh();
+            return ref.read(homeProvider.future).then((_) {}, onError: (_) {});
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            // The last row can be scrolled clear of the button.
+            padding: const EdgeInsets.only(bottom: Sizes.button + Space.xxl),
+            children: [
+              ..._brief(context),
+              // What is shown may be out of date, so say so.
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.all(Space.screen),
+                  child: FormErrors(messages: reasons),
+                )
+              else if (summary.isEmpty)
+                EmptyState(icon: Icons.task_alt, message: l10n.homeEmpty),
+              ..._sections(context, summary),
+            ],
+          ),
         ),
       );
     }

@@ -104,6 +104,8 @@ abstract final class AppTheme {
         elevation: 0,
         modalElevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: Corners.sheet),
+        showDragHandle: true,
+        dragHandleColor: c.controlBorder,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,

@@ -302,12 +302,12 @@ void main() {
   // Rows lead to other tabs, which differ by role.
   // In the order they are on the screen.
   Map<String, String> opens(Role role) => {
-    'Beans': 'Orders',
-    'Carrots': 'My requests',
-    'Jane Farmer offers': 'Requests received',
-    'Leeks': 'Orders',
-    if (role == Role.supplier) 'Radish': 'My produce',
-    'Pumpkin': 'My stocks',
+    'Beans': 'Order',
+    'Carrots': 'Request',
+    'Jane Farmer offers': 'Request',
+    'Leeks': 'Order',
+    if (role == Role.supplier) 'Radish': 'Crop',
+    'Pumpkin': 'Stock lot',
     'Okra': 'Market',
   };
   for (final role in [Role.supplier, Role.seller, Role.buyer]) {

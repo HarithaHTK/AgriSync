@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
@@ -23,7 +24,10 @@ class DeliveryList extends ConsumerWidget {
     return AsyncList<IncomingSupply>(
       value: ref.watch(deliveriesProvider),
       onRefresh: () => ref.refresh(deliveriesProvider.future),
-      empty: EmptyState(message: l10n.deliveriesEmpty),
+      empty: EmptyState(
+        icon: Destination.stocks.icon,
+        message: l10n.deliveriesEmpty,
+      ),
       itemBuilder: _row,
     );
   }

@@ -9,7 +9,9 @@ import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
@@ -52,7 +54,7 @@ class _Need extends ConsumerWidget {
     String quantity(num value) => format.quantity(value, post.unit);
 
     return ActionScaffold(
-      title: l10n.navMarket,
+      title: l10n.detailNeed,
       actions: [
         if (canSupply && canAskAgain)
           AppButton.primary(
@@ -62,11 +64,9 @@ class _Need extends ConsumerWidget {
           ),
       ],
       children: [
-        Text(post.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(
-          l10n.stillNeeded(quantity: quantity(post.remaining)),
-          style: AppText.heading,
+        DetailHeader(
+          title: post.product,
+          figure: l10n.stillNeeded(quantity: quantity(post.remaining)),
         ),
         const SizedBox(height: Space.lg),
         ProgressLine(
@@ -77,10 +77,17 @@ class _Need extends ConsumerWidget {
           value: post.quantity == 0 ? 0 : post.arranged / post.quantity,
         ),
         const SizedBox(height: Space.lg),
-        DetailRow(label: l10n.neededLabel, value: neededWhen(context, post)),
-        DetailRow(label: _posterLabel(l10n), value: posterName(post)),
-        if (post.category case final category?)
-          DetailRow(label: l10n.categoryLabel, value: category),
+        FactPanel(
+          children: [
+            DetailRow(
+              label: l10n.neededLabel,
+              value: neededWhen(context, post),
+            ),
+            DetailRow(label: _posterLabel(l10n), value: posterName(post)),
+            if (post.category case final category?)
+              DetailRow(label: l10n.categoryLabel, value: category),
+          ],
+        ),
         if (post.notes case final notes? when notes.isNotEmpty)
           Section(
             title: l10n.notesLabel,
