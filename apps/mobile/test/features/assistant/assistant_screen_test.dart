@@ -88,9 +88,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reading your data'), findsOneWidget);
 
-    answer.add((text: '**Deliver** the beans', reading: false));
+    answer.add((text: '**Deliver** the beans\n\n---', reading: false));
     await tester.pumpAndSettle();
     expect(find.text('Deliver the beans', findRichText: true), findsOneWidget);
+    expect(find.text('---', findRichText: true), findsNothing);
     expect(find.text('Reading your data'), findsNothing);
     await answer.close();
   });
