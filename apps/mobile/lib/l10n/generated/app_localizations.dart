@@ -3241,6 +3241,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This delivery isn\'t waiting to be received.'**
   String get incomingGone;
+
+  /// Button and title for adding a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'New demand'**
+  String get newDemand;
+
+  /// Demands is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No demands yet. Add what you need, and let others offer to supply it.'**
+  String get demandsEmpty;
+
+  /// How much is needed and when.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity}, {when}'**
+  String demandNeed({required String quantity, required String when});
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supplied'**
+  String get demandNotSupplied;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly supplied'**
+  String get demandPartly;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfilled'**
+  String get demandFulfilled;
+
+  /// Demand status.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-supplied'**
+  String get demandOver;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get supplyPending;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get supplyAgreed;
+
+  /// Supply status.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplied'**
+  String get supplySupplied;
+
+  /// Quantity marked supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered so far'**
+  String get suppliedSoFarLabel;
+
+  /// Heading for a demand's supplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is supplying'**
+  String get whoIsSupplying;
+
+  /// Supplies failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load who is supplying.'**
+  String get suppliesFailed;
+
+  /// Heading for a demand's market state.
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get marketTitle;
+
+  /// Demand not published.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see this. Add it to the market so others can offer to supply it.'**
+  String get demandNotOnMarket;
+
+  /// Demand post closed.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the market: all of it is arranged.'**
+  String get demandClosedOnMarket;
+
+  /// Fact in the publish sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Others will see that you need {product}, and how much is still to arrange.'**
+  String demandMarketFact({required String product});
+
+  /// Shown after publishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the market'**
+  String get addedToMarket;
+
+  /// Label above the period choices.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you need it?'**
+  String get periodQuestion;
+
+  /// Daily demand.
+  ///
+  /// In en, this message translates to:
+  /// **'On one day'**
+  String get periodDay;
+
+  /// Weekly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a week'**
+  String get periodWeek;
+
+  /// Monthly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a month'**
+  String get periodMonth;
+
+  /// Date field for a daily demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayNeededLabel;
+
+  /// Date field for a weekly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the week'**
+  String get weekStartLabel;
+
+  /// Date field for a monthly demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day in the month'**
+  String get monthLabel;
+
+  /// Quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'How much you need'**
+  String get quantityNeededLabel;
+
+  /// Product list with nothing chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product'**
+  String get chooseProductHint;
+
+  /// No product chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a product.'**
+  String get chooseProduct;
+
+  /// No quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much you need.'**
+  String get enterNeeded;
+
+  /// A buyer without products.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no products yet. Add them on the web portal, then come back.'**
+  String get noProducts;
+
+  /// Button that saves a demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demand'**
+  String get saveDemand;
+
+  /// Shown after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand added'**
+  String get demandAdded;
+
+  /// Demand not found.
+  ///
+  /// In en, this message translates to:
+  /// **'This demand isn\'t there any more.'**
+  String get demandGone;
+
+  /// Button when a demand was not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Demands'**
+  String get backToDemands;
 }
 
 class _AppLocalizationsDelegate
