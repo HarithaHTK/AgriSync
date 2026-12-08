@@ -152,12 +152,10 @@ class _OrderState extends ConsumerState<_Order> {
     // Nothing more is sourced for a buyer who no longer wants it.
     final unwanted = isUnwanted(order);
     final role = ref.watch(sessionProvider).value?.role;
+    final trades = role == Role.seller || role == Role.supplier;
     // Buyers only have orders for stock they sold; they can't split them.
-    final canSource =
-        open &&
-        short &&
-        !unwanted &&
-        (role == Role.seller || role == Role.supplier);
+    final canSource = open && short && !unwanted && trades;
+    final canReceive = open && trades;
     final muted = AppText.small.copyWith(color: context.colors.textMuted);
     String quantity(num value) => format.quantity(value, order.unit);
     String day(String value) => format.day(parseDay(value));
@@ -332,6 +330,18 @@ class _OrderState extends ConsumerState<_Order> {
                         when phone.isNotEmpty)
                       Text(phone, style: muted),
                     pieceStatusChip(l10n, piece.status.toJson()),
+                    if (canReceive &&
+                        (piece.status == OrderPieceStatus.pending ||
+                            piece.status == OrderPieceStatus.confirmed))
+                      TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: send.busy
+                            ? null
+                            : () => unawaited(
+                                context.push('/incoming/${piece.id}'),
+                              ),
+                        child: Text(l10n.receiveFrom(name: piece.supplierName)),
+                      ),
                   ],
                 ),
             ],

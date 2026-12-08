@@ -3105,6 +3105,142 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You pay {price}'**
   String youPayPrice({required String price});
+
+  /// Tab of My stocks.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get stocksInStockTab;
+
+  /// Tab of My stocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get stocksIncomingTab;
+
+  /// No incoming supply.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.'**
+  String get incomingEmpty;
+
+  /// When incoming supply is due and what for.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, order for {name}'**
+  String dueForOrder({required String day, required String name});
+
+  /// When incoming supply is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, for your stock'**
+  String dueForStock({required String day});
+
+  /// When your crop is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, your own crop'**
+  String dueOwnCrop({required String day});
+
+  /// A crop not harvested yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} expected'**
+  String cropExpected({required String quantity});
+
+  /// Title and button for taking in a delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get receiveSupply;
+
+  /// Choice when receiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Into my stock'**
+  String get receiveIntoStock;
+
+  /// Choice when receiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight to the buyer'**
+  String get receiveDirect;
+
+  /// What receiving into stock does.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets a lot code. Check its quality next.'**
+  String get receiveStockFact;
+
+  /// What receiving into stock does for an order.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets a lot code, and what the order needs is set aside from it. Check its quality next.'**
+  String get receiveOrderStockFact;
+
+  /// What sending straight to the buyer does.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to {name} with the order and doesn\'t enter your stock.'**
+  String receiveDirectFact({required String name});
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'How much arrived'**
+  String get arrivedLabel;
+
+  /// The quantity is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much arrived.'**
+  String get enterArrived;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Price you pay'**
+  String get pricePaidLabel;
+
+  /// The price is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the price you pay.'**
+  String get enterPricePaid;
+
+  /// Shown after receiving into stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Received as {code}.'**
+  String receivedAsLot({required String code});
+
+  /// Shown after receiving an order's supply into stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Received as {code}. {quantity} set aside for {name}.'**
+  String receivedForOrder({
+    required String code,
+    required String quantity,
+    required String name,
+  });
+
+  /// Shown after receiving straight to the buyer.
+  ///
+  /// In en, this message translates to:
+  /// **'Received. Deliver it with the order.'**
+  String get receivedDirectDone;
+
+  /// Button on a supplier's part of an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive from {name}'**
+  String receiveFrom({required String name});
+
+  /// The delivery is not in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'This delivery isn\'t waiting to be received.'**
+  String get incomingGone;
 }
 
 class _AppLocalizationsDelegate

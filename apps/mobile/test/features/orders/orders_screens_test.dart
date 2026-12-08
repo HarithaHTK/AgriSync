@@ -30,6 +30,13 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(SellerOrderStatus.ready);
+    registerFallbackValue(
+      const ReceiveStockRequest(
+        kind: ReceiveStockRequestKind.piece,
+        id: '',
+        mode: ReceiveStockRequestMode.stock,
+      ),
+    );
     registerFallbackValue(const AssignOrderStockRequest(quantity: 0));
     registerFallbackValue(
       const CreateOrderPieceRequest(supplierName: '', quantity: 0, date: ''),
@@ -85,6 +92,13 @@ void main() {
     when(auth.me).thenAnswer((_) async => testUser(role: role));
     final stock = MockStockRepository();
     when(stock.lots).thenAnswer((_) async => []);
+    when(() => stock.lots(used: true)).thenAnswer((_) async => []);
+    when(stock.incoming)
+        .thenAnswer((_) async => [testIncoming(id: 'p1', product: 'Tomatoes')]);
+    when(() => stock.receive(any())).thenAnswer((_) async {
+      when(stock.lots).thenAnswer((_) async => [testLot()]);
+      return testReceived();
+    });
     final requests = MockRequestsRepository();
     when(requests.receivedSupplyRequests).thenAnswer((_) async => []);
     when(requests.receivedOfferRequests).thenAnswer((_) async => []);
@@ -290,6 +304,45 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, 'Orders'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final role in [Role.seller, Role.supplier]) {
+    testWidgets('a ${role.toJson()} receives a part from the order', (
+      tester,
+    ) async {
+      only(
+        testOrder(
+          pieces: [
+            {
+              'id': 'p1',
+              'supplierName': 'Kamal',
+              'supplierPhone': null,
+              'quantity': 40,
+              'unitPrice': 100,
+              'date': '2030-03-09',
+              'notes': null,
+              'status': 'PENDING',
+              'supplierUserId': null,
+              'lotId': null,
+              'lotCode': null,
+              'createdAt': '2030-03-02T04:00:00.000Z',
+            },
+          ],
+        ),
+      );
+      await openOrders(tester, role: role);
+      await tap(tester, find.text('Tomatoes'));
+      await reveal(tester, find.text('Receive from Kamal'));
+      await tap(tester, find.text('Receive from Kamal'));
+      expect(find.widgetWithText(AppBar, 'Receive'), findsOneWidget);
+      await tap(tester, button('Receive'));
+      expect(find.text('Save check'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Receive from Kamal'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

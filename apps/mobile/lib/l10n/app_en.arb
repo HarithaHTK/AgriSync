@@ -2572,5 +2572,142 @@
         "type": "String"
       }
     }
+  },
+  "stocksInStockTab": "In stock",
+  "@stocksInStockTab": {
+    "description": "Tab of My stocks."
+  },
+  "stocksIncomingTab": "Incoming",
+  "@stocksIncomingTab": {
+    "description": "Tab of My stocks."
+  },
+  "incomingEmpty": "Nothing on its way. What you buy for stock and what suppliers owe your orders shows here.",
+  "@incomingEmpty": {
+    "description": "No incoming supply."
+  },
+  "dueForOrder": "{day}, order for {name}",
+  "@dueForOrder": {
+    "description": "When incoming supply is due and what for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dueForStock": "{day}, for your stock",
+  "@dueForStock": {
+    "description": "When incoming supply is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dueOwnCrop": "{day}, your own crop",
+  "@dueOwnCrop": {
+    "description": "When your crop is due.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cropExpected": "{quantity} expected",
+  "@cropExpected": {
+    "description": "A crop not harvested yet.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveSupply": "Receive",
+  "@receiveSupply": {
+    "description": "Title and button for taking in a delivery."
+  },
+  "receiveIntoStock": "Into my stock",
+  "@receiveIntoStock": {
+    "description": "Choice when receiving."
+  },
+  "receiveDirect": "Straight to the buyer",
+  "@receiveDirect": {
+    "description": "Choice when receiving."
+  },
+  "receiveStockFact": "It gets a lot code. Check its quality next.",
+  "@receiveStockFact": {
+    "description": "What receiving into stock does."
+  },
+  "receiveOrderStockFact": "It gets a lot code, and what the order needs is set aside from it. Check its quality next.",
+  "@receiveOrderStockFact": {
+    "description": "What receiving into stock does for an order."
+  },
+  "receiveDirectFact": "It goes to {name} with the order and doesn't enter your stock.",
+  "@receiveDirectFact": {
+    "description": "What sending straight to the buyer does.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedLabel": "How much arrived",
+  "@arrivedLabel": {
+    "description": "Field label."
+  },
+  "enterArrived": "Enter how much arrived.",
+  "@enterArrived": {
+    "description": "The quantity is empty."
+  },
+  "pricePaidLabel": "Price you pay",
+  "@pricePaidLabel": {
+    "description": "Field label."
+  },
+  "enterPricePaid": "Enter the price you pay.",
+  "@enterPricePaid": {
+    "description": "The price is empty."
+  },
+  "receivedAsLot": "Received as {code}.",
+  "@receivedAsLot": {
+    "description": "Shown after receiving into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedForOrder": "Received as {code}. {quantity} set aside for {name}.",
+  "@receivedForOrder": {
+    "description": "Shown after receiving an order's supply into stock.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedDirectDone": "Received. Deliver it with the order.",
+  "@receivedDirectDone": {
+    "description": "Shown after receiving straight to the buyer."
+  },
+  "receiveFrom": "Receive from {name}",
+  "@receiveFrom": {
+    "description": "Button on a supplier's part of an order.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingGone": "This delivery isn't waiting to be received.",
+  "@incomingGone": {
+    "description": "The delivery is not in the list."
   }
 }

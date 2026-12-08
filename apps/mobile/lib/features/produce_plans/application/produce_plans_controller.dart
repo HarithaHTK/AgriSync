@@ -3,6 +3,7 @@ import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/api/send_state.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/produce_plans/data/produce_plans_repository.dart';
+import 'package:agrisync/features/stock/application/incoming_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Your crops. Those still in the field come first, the next harvest at the
@@ -111,8 +112,11 @@ class CropStatusController extends Notifier<SendState> {
       failure = error;
     }
 
-    // Stays busy until the crop is up to date again.
-    container.invalidate(producePlansProvider);
+    // Stays busy until the crop is up to date again. A harvest also leaves
+    // what is on its way.
+    container
+      ..invalidate(producePlansProvider)
+      ..invalidate(incomingProvider);
     List<ProducePlan>? plans;
     try {
       plans = await container.read(producePlansProvider.future);
