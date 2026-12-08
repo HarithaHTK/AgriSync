@@ -1526,4 +1526,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allStocks => 'All stock';
+
+  @override
+  String get homeAlerts => 'Weather warnings';
+
+  @override
+  String get homeHarvests => 'Harvests coming up';
+
+  @override
+  String get homeNeeds => 'Needed on the market';
+
+  @override
+  String get allCrops => 'All crops';
+
+  @override
+  String get allNeeds => 'All needs';
+
+  @override
+  String get overdue => 'Overdue';
+
+  @override
+  String neededBy({required String day}) {
+    return 'Needed by $day';
+  }
+
+  @override
+  String get heavyRain => 'Heavy rain';
+
+  @override
+  String get floodExtreme => 'Extreme flood risk';
+
+  @override
+  String get floodSevere => 'Severe flood risk';
+
+  @override
+  String get floodAboveNormal => 'River above normal';
+
+  @override
+  String get weatherWarning => 'Warning';
+
+  @override
+  String get millimetres => 'mm';
+
+  @override
+  String rainExpected({required String amount, required String day}) {
+    return '$amount expected, $day';
+  }
+
+  @override
+  String riverFrom({required String river, required String day}) {
+    return '$river, from $day';
+  }
 }

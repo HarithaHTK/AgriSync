@@ -18,14 +18,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// What others need supplied.
 class MarketScreen extends ConsumerStatefulWidget {
-  const MarketScreen({super.key});
+  const MarketScreen({this.product, super.key});
+
+  /// What to search for from the start.
+  final String? product;
 
   @override
   ConsumerState<MarketScreen> createState() => _MarketScreenState();
 }
 
 class _MarketScreenState extends ConsumerState<MarketScreen> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.product);
 
   @override
   void initState() {

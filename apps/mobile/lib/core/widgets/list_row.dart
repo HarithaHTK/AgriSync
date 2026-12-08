@@ -5,11 +5,11 @@ import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One item in a list: a heading, up to two muted lines and a status. The whole
-/// row opens the item. Put a [Divider] between rows.
+/// row opens the item, if there is more to see. Put a [Divider] between rows.
 class ListRow extends StatelessWidget {
   const ListRow({
     required this.title,
-    required this.onTap,
+    this.onTap,
     this.lines = const [],
     this.status,
     super.key,
@@ -18,7 +18,9 @@ class ListRow extends StatelessWidget {
   final String title;
   final List<String> lines;
   final StatusChip? status;
-  final VoidCallback onTap;
+
+  /// Null when there is nothing to open.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

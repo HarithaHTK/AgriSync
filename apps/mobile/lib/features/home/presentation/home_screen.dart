@@ -1,10 +1,11 @@
-import 'dart:async';
-
+import 'package:agrisync/core/api/app_failure.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
+import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
+import 'package:agrisync/core/widgets/crop_text.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
@@ -13,74 +14,61 @@ import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
-import 'package:agrisync/features/home/application/home_todo.dart';
+import 'package:agrisync/core/widgets/status_chip.dart';
+import 'package:agrisync/features/home/application/home_controller.dart';
+import 'package:agrisync/features/home/presentation/widgets/home_alert_text.dart';
+import 'package:agrisync/features/market/application/market_controller.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
+import 'package:agrisync/features/produce_plans/application/produce_plans_controller.dart';
+import 'package:agrisync/features/requests/application/received_controller.dart';
 import 'package:agrisync/features/requests/application/request_entry.dart';
+import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// How many rows a section shows before it links to its whole list.
-const _shown = 3;
 
 /// A to-do list: what needs you, each row opening the thing to act on.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  Future<void> _refresh(WidgetRef ref) async {
-    refreshHome(ref.invalidate);
-    try {
-      await Future.wait<Object?>([
-        ref.read(ordersProvider.future),
-        ref.read(lotsProvider.future),
-      ]);
-    } on Object {
-      // The screen shows why.
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final todo = ref.watch(homeTodoProvider);
-    final failure = todo.failure;
+    final home = ref.watch(homeProvider);
+    final summary = home.value;
+    final error = home.isLoading ? null : home.error;
+    final reasons = error == null
+        ? const <String>[]
+        : AppFailure.from(error).messages(l10n);
 
     final Widget body;
-    if (todo.loading) {
-      body = const LoadingRows();
-    } else if (failure != null && todo.nothingLoaded) {
-      body = ErrorState(
-        message: failure.messages(l10n).join('\n'),
-        onRetry: () => refreshHome(ref.invalidate),
-      );
+    if (summary == null) {
+      body = error == null
+          ? const LoadingRows()
+          : ErrorState(
+              message: reasons.join('\n'),
+              onRetry: () => ref.invalidate(homeProvider),
+            );
     } else {
       body = RefreshIndicator(
-        onRefresh: () => _refresh(ref),
+        onRefresh: () =>
+            ref.refresh(homeProvider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
-            // Part of the list may be missing, so say so.
-            if (failure != null)
+            // What is shown may be out of date, so say so.
+            if (error != null)
               Padding(
                 padding: const EdgeInsets.all(Space.screen),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.sm,
-                  children: [
-                    FormErrors(messages: failure.messages(l10n)),
-                    TextButton(
-                      onPressed: () => refreshHome(ref.invalidate),
-                      child: Text(l10n.tryAgain),
-                    ),
-                  ],
-                ),
+                child: FormErrors(messages: reasons),
               )
-            else if (todo.isEmpty)
+            else if (summary.isEmpty)
               EmptyState(message: l10n.homeEmpty),
-            ..._sections(context, todo),
+            ..._sections(context, ref, summary),
           ],
         ),
       );
@@ -92,10 +80,24 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _sections(BuildContext context, HomeTodo todo) {
+  List<Widget> _sections(
+    BuildContext context,
+    WidgetRef ref,
+    HomeSummary home,
+  ) {
     final l10n = AppLocalizations.of(context);
     final format = context.format;
-    void open(String path) => unawaited(context.push(path));
+
+    // The thing may be newer than the list on the phone that its screen reads,
+    // and may be dealt with by the time we come back.
+    Future<void> open(String path, [List<ProviderOrFamily> lists = const []]) {
+      final container = ProviderScope.containerOf(context, listen: false);
+      lists.forEach(container.invalidate);
+      return context
+          .push(path)
+          .whenComplete(() => container.invalidate(homeProvider));
+    }
+
     String day(String value) => format.day(parseDay(value));
 
     ListRow order(SellerOrder order) => ListRow(
@@ -109,16 +111,16 @@ class HomeScreen extends ConsumerWidget {
         ),
         l10n.deliverOn(day: day(order.date)),
       ],
-      onTap: () => open('/orders/${order.id}'),
+      onTap: () => open('/orders/${order.id}', [ordersProvider]),
     );
 
     List<Widget> section(
       String title,
       List<ListRow> rows, {
+      num total = 0,
       String? all,
       String? path,
     }) {
-      final cut = path != null && rows.length > _shown;
       if (rows.isEmpty) return const [];
       return [
         Padding(
@@ -133,12 +135,11 @@ class HomeScreen extends ConsumerWidget {
             child: Text(title, style: AppText.heading),
           ),
         ),
-        for (final (index, row)
-            in (cut ? rows.take(_shown) : rows).indexed) ...[
+        for (final (index, row) in rows.indexed) ...[
           if (index > 0) const Divider(),
           row,
         ],
-        if (cut) ...[
+        if (path != null && total > rows.length) ...[
           const Divider(),
           ListRow(title: all!, onTap: () => open(path)),
         ],
@@ -146,12 +147,20 @@ class HomeScreen extends ConsumerWidget {
     }
 
     return [
-      // Orders at risk are never cut short: each needs a decision.
-      ...section(l10n.homeAtRisk, todo.ordersAtRisk.map(order).toList()),
+      ...section(l10n.homeAlerts, [
+        for (final alert in home.alerts.items)
+          ListRow(
+            title: alert.place,
+            status: homeAlertChip(l10n, alert),
+            lines: [homeAlertText(context, alert)],
+          ),
+      ]),
+      // The server never cuts these short: each needs a decision.
+      ...section(l10n.homeAtRisk, home.ordersAtRisk.items.map(order).toList()),
       ...section(
         l10n.homeDealsAtRisk,
         [
-          for (final request in todo.dealsAtRisk)
+          for (final request in home.dealsAtRisk.items)
             ListRow(
               title: request.product,
               status: planRiskChip(l10n, request.planRisk!.toJson()),
@@ -163,16 +172,19 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 l10n.deliverOn(day: day(request.date)),
               ],
-              onTap: () => open('/requests/${request.id}'),
+              onTap: () =>
+                  open('/requests/${request.id}', [myOfferRequestsProvider]),
             ),
         ],
+        total: home.dealsAtRisk.total,
         all: l10n.allMyRequests,
         path: '/requests',
       ),
       ...section(
         l10n.homeToAnswer,
         [
-          for (final request in todo.toAnswer)
+          for (final request
+              in home.requestsToAnswer.items.map(_entry).nonNulls)
             ListRow(
               title: request.product,
               status: requestStatusChip(l10n, request.status),
@@ -189,22 +201,49 @@ class HomeScreen extends ConsumerWidget {
                 },
                 l10n.deliveryOn(day: day(request.date)),
               ],
-              onTap: () => open('/received/${request.id}'),
+              onTap: () => open('/received/${request.id}', [
+                receivedSupplyRequestsProvider,
+                receivedOfferRequestsProvider,
+              ]),
             ),
         ],
+        total: home.requestsToAnswer.total,
         all: l10n.allRequestsReceived,
         path: '/received',
       ),
       ...section(
         l10n.homeOrdersDue,
-        todo.ordersDue.map(order).toList(),
+        home.ordersDue.items.map(order).toList(),
+        total: home.ordersDue.total,
         all: l10n.allOrders,
         path: '/orders',
       ),
       ...section(
+        l10n.homeHarvests,
+        [
+          for (final HomeHarvest(:plan, :overdue) in home.harvests.items)
+            ListRow(
+              title: plan.product,
+              status: overdue
+                  ? StatusChip(label: l10n.overdue, tone: StatusTone.warning)
+                  : cropStatusChip(l10n, plan.status),
+              lines: [
+                l10n.quantityExpected(
+                  quantity: format.quantity(plan.expectedQuantity, plan.unit),
+                ),
+                l10n.harvestOn(when: harvestWindow(context, plan)),
+              ],
+              onTap: () => open('/produce/${plan.id}', [producePlansProvider]),
+            ),
+        ],
+        total: home.harvests.total,
+        all: l10n.allCrops,
+        path: '/produce',
+      ),
+      ...section(
         l10n.homeStock,
         [
-          for (final lot in todo.stock)
+          for (final lot in home.lotsToCheck.items)
             ListRow(
               title: lot.product,
               status: lotStateChip(l10n, lot.state),
@@ -218,12 +257,46 @@ class HomeScreen extends ConsumerWidget {
                 else
                   l10n.stockedOn(day: day(lot.stockedAt)),
               ],
-              onTap: () => open('/stocks/${lot.id}'),
+              onTap: () => open('/stocks/${lot.id}', [lotsProvider]),
             ),
         ],
+        total: home.lotsToCheck.total,
         all: l10n.allStocks,
         path: '/stocks',
+      ),
+      ...section(
+        l10n.homeNeeds,
+        [
+          for (final need in home.needs.items)
+            ListRow(
+              title: need.product,
+              lines: [
+                l10n.stillNeeded(
+                  quantity: format.quantity(need.needed, need.unit),
+                ),
+                if (need.neededBy case final value?)
+                  l10n.neededBy(day: day(value)),
+              ],
+              onTap: () => open(
+                Uri(
+                  path: '/market',
+                  queryParameters: {'product': need.product},
+                ).toString(),
+                [needsProvider],
+              ),
+            ),
+        ],
+        total: home.needs.total,
+        all: l10n.allNeeds,
+        path: '/market',
       ),
     ];
   }
 }
+
+/// Null for a kind of request this version of the app doesn't know.
+RequestEntry? _entry(HomeRequest request) => switch (request) {
+  HomeRequest(:final supplyRequest?) => SupplyEntry(supplyRequest),
+  HomeRequest(:final offerRequest?) => OfferEntry(offerRequest),
+  _ => null,
+};
