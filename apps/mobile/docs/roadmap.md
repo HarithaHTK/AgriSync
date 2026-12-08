@@ -61,8 +61,8 @@ The first version worth putting in a farmer's hands.
   List, detail, assign stock with a preview, mark delivered, cancel, at-risk notice.
 - [x] **2.8 Home.** `feat/mobile-home`
   The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
-- [ ] **B8 Home summary** (proposed, needs the owner's go-ahead). `feat/api-home-summary`
-  One call for what Home shows, in place of five. See `features/home.md`.
+- [x] **B8 Home summary.** `feat/api-home-summary`
+  `GET /home`: one call for what Home shows, in place of five. See `features/home.md`.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
   going on.
 

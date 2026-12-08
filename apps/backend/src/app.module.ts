@@ -8,6 +8,7 @@ import { configuration } from "./config/configuration.js";
 import { FeedModule } from "./feed/feed.module.js";
 import { FloodsModule } from "./floods/floods.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { HomeModule } from "./home/home.module.js";
 import { LocationsModule } from "./locations/locations.module.js";
 import { MarketModule } from "./market/market.module.js";
 import { McpModule } from "./mcp/mcp.module.js";
@@ -57,6 +58,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     FloodsModule,
     McpModule,
     AssistantModule,
+    HomeModule,
   ],
 })
 export class AppModule {}

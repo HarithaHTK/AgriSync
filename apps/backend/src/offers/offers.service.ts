@@ -29,6 +29,7 @@ import type {
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
 import { lockRow } from "../common/lock.js";
+import { isDealOver } from "./deal-over.js";
 import { isPreHarvest, planHeadroomMilli, planRiskOf } from "../produce-plans/plan-capacity.js";
 
 const PARTY = { select: { firstName: true, lastName: true, role: true } } as const;
@@ -557,6 +558,31 @@ export class OffersService {
     return rows.map((r) => toRequestDto(r));
   }
 
+  /**
+   * The user's requests on a crop that failed or came in short, next delivery first, while there is still something to
+   * do about them: not once the goods arrived or either side called the deal off.
+   */
+  async listAtRisk(user: User): Promise<OfferRequestDto[]> {
+    const rows = await this.prisma.offerRequest.findMany({
+      where: {
+        requesterId: user.id,
+        status: { in: ["PENDING", "ACCEPTED"] },
+        offer: { producePlan: { status: { in: ["FAILED", "HARVESTED"] } } },
+      },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      include: {
+        ...OFFER_REQUEST_INCLUDE,
+        supplyRequest: {
+          select: { order: { select: { id: true, status: true } }, piece: { select: { status: true } }, supply: { select: { status: true } } },
+        },
+      },
+    });
+    return rows
+      .filter((r) => r.status === "PENDING" || !isDealOver({ purpose: purposeOf(r), receivedAt: r.receivedAt, ...r.supplyRequest }))
+      .map((r) => toRequestDto(r))
+      .filter((r) => r.planRisk !== null);
+  }
+
   async withdraw(user: User, id: string): Promise<OfferRequestDto> {
     return this.decide({ id, requesterId: user.id }, { status: "WITHDRAWN" });
   }
@@ -653,9 +679,9 @@ export class OffersService {
 
   // ---- Requests: poster (seller or supplier) ----
 
-  async listReceived(user: User): Promise<OfferRequestDto[]> {
+  async listReceived(user: User, status?: "PENDING"): Promise<OfferRequestDto[]> {
     const rows = await this.prisma.offerRequest.findMany({
-      where: { posterId: user.id },
+      where: { posterId: user.id, status },
       orderBy: { createdAt: "desc" },
       include: OFFER_REQUEST_INCLUDE,
     });
