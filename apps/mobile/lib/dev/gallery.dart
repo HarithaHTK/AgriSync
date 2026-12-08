@@ -15,6 +15,7 @@ import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
@@ -364,6 +365,8 @@ class _Brand extends StatelessWidget {
                 lastName: 'Perera',
                 size: Sizes.avatarLarge,
               ),
+              NotificationBell(unread: 3, onPressed: _nothing),
+              NotificationBell(unread: 120, onPressed: _nothing),
             ],
           ),
         ],
@@ -405,3 +408,5 @@ class _States extends StatelessWidget {
     );
   }
 }
+
+void _nothing() {}
