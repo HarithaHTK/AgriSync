@@ -1282,4 +1282,218 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openStock => 'Open its stock';
+
+  @override
+  String get orderInProgress => 'In progress';
+
+  @override
+  String get orderReady => 'Ready';
+
+  @override
+  String get orderDelivered => 'Delivered';
+
+  @override
+  String get orderNotWanted => 'Buyer cancelled';
+
+  @override
+  String get orderBuyerCancelledHelp =>
+      'The buyer cancelled or removed this. Contact them, then cancel the order.';
+
+  @override
+  String get orderPieceCancelledHelp =>
+      'The seller cancelled this part of their order. Contact them, then cancel the order.';
+
+  @override
+  String get orderCropFailedHelp =>
+      'The crop this was sold from failed. Source it elsewhere, or cancel.';
+
+  @override
+  String get orderHarvestShortHelp =>
+      'The harvest came in below what was sold. Agree what will be delivered, or source the rest elsewhere.';
+
+  @override
+  String get ordersEmpty =>
+      'No orders yet. Orders appear here when a buyer accepts your request.';
+
+  @override
+  String get ordersEmptyBuyer =>
+      'No orders yet. Orders appear here when you sell stock on the market.';
+
+  @override
+  String get orderGone => 'This order is no longer in your list.';
+
+  @override
+  String get backToOrders => 'Back to Orders';
+
+  @override
+  String quantityFor({required String quantity, required String name}) {
+    return '$quantity for $name';
+  }
+
+  @override
+  String quantityFrom({required String quantity, required String name}) {
+    return '$quantity from $name';
+  }
+
+  @override
+  String deliverOn({required String day}) {
+    return 'Deliver $day';
+  }
+
+  @override
+  String deliverOnShort({required String day, required String quantity}) {
+    return 'Deliver $day, $quantity to source';
+  }
+
+  @override
+  String deliveredOn({required String day}) {
+    return 'Delivered $day';
+  }
+
+  @override
+  String get forLabel => 'For';
+
+  @override
+  String get phoneLabel => 'Phone';
+
+  @override
+  String get deliveredOnLabel => 'Delivered on';
+
+  @override
+  String get orderValueLabel => 'Order value';
+
+  @override
+  String get assignedLabel => 'Sourced';
+
+  @override
+  String get toSourceLabel => 'Still to source';
+
+  @override
+  String get sourceBeforeDelivering =>
+      'All of it has to be sourced before it can be marked delivered.';
+
+  @override
+  String get fromSuppliers => 'From suppliers';
+
+  @override
+  String get supplierParts => 'Supplier parts';
+
+  @override
+  String get fromYourStock => 'From your stock';
+
+  @override
+  String get assignStock => 'Assign stock';
+
+  @override
+  String get markDelivered => 'Mark delivered';
+
+  @override
+  String get markReady => 'Mark ready';
+
+  @override
+  String get cancelOrder => 'Cancel order';
+
+  @override
+  String get deliverTitle => 'Mark as delivered?';
+
+  @override
+  String deliverFact({
+    required String quantity,
+    required String product,
+    required String name,
+  }) {
+    return '$quantity of $product to $name.';
+  }
+
+  @override
+  String get deliverMarketFact => 'It is recorded as supplied for the buyer.';
+
+  @override
+  String get deliverPieceFact =>
+      'The seller confirms receiving it on their side.';
+
+  @override
+  String get cancelOrderTitle => 'Cancel this order?';
+
+  @override
+  String get cancelMarketFact =>
+      'The buyer\'s demand reopens for others to supply.';
+
+  @override
+  String get cancelPieceFact => 'This part reopens on the seller\'s order.';
+
+  @override
+  String get cancelStockFact =>
+      'Stock assigned to it goes back into your lots.';
+
+  @override
+  String get cancelSuppliersFact => 'Your suppliers\' parts are cancelled.';
+
+  @override
+  String get orderDeliveredDone => 'Marked as delivered';
+
+  @override
+  String get orderReadyDone => 'Marked as ready';
+
+  @override
+  String get orderCancelledDone => 'Order cancelled';
+
+  @override
+  String stillToSource({required String quantity, required String day}) {
+    return '$quantity still to source, for $day';
+  }
+
+  @override
+  String get assignQuantityLabel => 'How much to assign';
+
+  @override
+  String get showLots => 'Show lots';
+
+  @override
+  String get showLotsHint => 'Show lots to see which would be used.';
+
+  @override
+  String get lotsToUse => 'Lots to use';
+
+  @override
+  String stockCovers({required String covered, required String requested}) {
+    return 'Your stock covers only $covered of $requested.';
+  }
+
+  @override
+  String get noUsableStock =>
+      'You have no stock that can be used for this order.';
+
+  @override
+  String lotsAwaitingCheck({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lots of this await their quality check and aren\'t used.',
+      one: '1 lot of this awaits its quality check and isn\'t used.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lotsTooOld({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lots will be past best-before by then and aren\'t used.',
+      one: '1 lot will be past best-before by then and isn\'t used.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openMyStocks => 'Open My stocks';
+
+  @override
+  String assignQuantity({required String quantity}) {
+    return 'Assign $quantity';
+  }
+
+  @override
+  String get stockAssigned => 'Stock assigned';
 }

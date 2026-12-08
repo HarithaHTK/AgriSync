@@ -1824,5 +1824,301 @@
   "openStock": "Open its stock",
   "@openStock": {
     "description": "Button on a harvested crop"
+  },
+  "orderInProgress": "In progress",
+  "@orderInProgress": {
+    "description": "Order status"
+  },
+  "orderReady": "Ready",
+  "@orderReady": {
+    "description": "Order status"
+  },
+  "orderDelivered": "Delivered",
+  "@orderDelivered": {
+    "description": "Order status"
+  },
+  "orderNotWanted": "Buyer cancelled",
+  "@orderNotWanted": {
+    "description": "Warning on an order the buyer no longer wants"
+  },
+  "orderBuyerCancelledHelp": "The buyer cancelled or removed this. Contact them, then cancel the order.",
+  "@orderBuyerCancelledHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderPieceCancelledHelp": "The seller cancelled this part of their order. Contact them, then cancel the order.",
+  "@orderPieceCancelledHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderCropFailedHelp": "The crop this was sold from failed. Source it elsewhere, or cancel.",
+  "@orderCropFailedHelp": {
+    "description": "Why an order is at risk"
+  },
+  "orderHarvestShortHelp": "The harvest came in below what was sold. Agree what will be delivered, or source the rest elsewhere.",
+  "@orderHarvestShortHelp": {
+    "description": "Why an order is at risk"
+  },
+  "ordersEmpty": "No orders yet. Orders appear here when a buyer accepts your request.",
+  "@ordersEmpty": {
+    "description": "Orders is empty"
+  },
+  "ordersEmptyBuyer": "No orders yet. Orders appear here when you sell stock on the market.",
+  "@ordersEmptyBuyer": {
+    "description": "Orders is empty, for a buyer"
+  },
+  "orderGone": "This order is no longer in your list.",
+  "@orderGone": {
+    "description": "The order was not found"
+  },
+  "backToOrders": "Back to Orders",
+  "@backToOrders": {
+    "description": "Button when an order was not found"
+  },
+  "quantityFor": "{quantity} for {name}",
+  "@quantityFor": {
+    "description": "How much an order is for, and who",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityFrom": "{quantity} from {name}",
+  "@quantityFrom": {
+    "description": "A supplier part of an order",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverOn": "Deliver {day}",
+  "@deliverOn": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverOnShort": "Deliver {day}, {quantity} to source",
+  "@deliverOnShort": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveredOn": "Delivered {day}",
+  "@deliveredOn": {
+    "description": "Line in a list of orders",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "forLabel": "For",
+  "@forLabel": {
+    "description": "Who an order is for"
+  },
+  "phoneLabel": "Phone",
+  "@phoneLabel": {
+    "description": "Label"
+  },
+  "deliveredOnLabel": "Delivered on",
+  "@deliveredOnLabel": {
+    "description": "Label"
+  },
+  "orderValueLabel": "Order value",
+  "@orderValueLabel": {
+    "description": "Label"
+  },
+  "assignedLabel": "Sourced",
+  "@assignedLabel": {
+    "description": "How much of an order is covered"
+  },
+  "toSourceLabel": "Still to source",
+  "@toSourceLabel": {
+    "description": "How much of an order is not covered"
+  },
+  "sourceBeforeDelivering": "All of it has to be sourced before it can be marked delivered.",
+  "@sourceBeforeDelivering": {
+    "description": "Under an order"
+  },
+  "fromSuppliers": "From suppliers",
+  "@fromSuppliers": {
+    "description": "Heading"
+  },
+  "supplierParts": "Supplier parts",
+  "@supplierParts": {
+    "description": "Heading, when requests from suppliers are listed above"
+  },
+  "fromYourStock": "From your stock",
+  "@fromYourStock": {
+    "description": "Heading"
+  },
+  "assignStock": "Assign stock",
+  "@assignStock": {
+    "description": "Button and screen title"
+  },
+  "markDelivered": "Mark delivered",
+  "@markDelivered": {
+    "description": "Button"
+  },
+  "markReady": "Mark ready",
+  "@markReady": {
+    "description": "Button"
+  },
+  "cancelOrder": "Cancel order",
+  "@cancelOrder": {
+    "description": "Button"
+  },
+  "deliverTitle": "Mark as delivered?",
+  "@deliverTitle": {
+    "description": "Confirmation title"
+  },
+  "deliverFact": "{quantity} of {product} to {name}.",
+  "@deliverFact": {
+    "description": "Confirmation",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliverMarketFact": "It is recorded as supplied for the buyer.",
+  "@deliverMarketFact": {
+    "description": "Confirmation"
+  },
+  "deliverPieceFact": "The seller confirms receiving it on their side.",
+  "@deliverPieceFact": {
+    "description": "Confirmation"
+  },
+  "cancelOrderTitle": "Cancel this order?",
+  "@cancelOrderTitle": {
+    "description": "Confirmation title"
+  },
+  "cancelMarketFact": "The buyer's demand reopens for others to supply.",
+  "@cancelMarketFact": {
+    "description": "Confirmation"
+  },
+  "cancelPieceFact": "This part reopens on the seller's order.",
+  "@cancelPieceFact": {
+    "description": "Confirmation"
+  },
+  "cancelStockFact": "Stock assigned to it goes back into your lots.",
+  "@cancelStockFact": {
+    "description": "Confirmation"
+  },
+  "cancelSuppliersFact": "Your suppliers' parts are cancelled.",
+  "@cancelSuppliersFact": {
+    "description": "Confirmation"
+  },
+  "orderDeliveredDone": "Marked as delivered",
+  "@orderDeliveredDone": {
+    "description": "Shown after delivering"
+  },
+  "orderReadyDone": "Marked as ready",
+  "@orderReadyDone": {
+    "description": "Shown after marking ready"
+  },
+  "orderCancelledDone": "Order cancelled",
+  "@orderCancelledDone": {
+    "description": "Shown after cancelling"
+  },
+  "stillToSource": "{quantity} still to source, for {day}",
+  "@stillToSource": {
+    "description": "Above the assign form",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "assignQuantityLabel": "How much to assign",
+  "@assignQuantityLabel": {
+    "description": "Field label"
+  },
+  "showLots": "Show lots",
+  "@showLots": {
+    "description": "Button after changing the quantity"
+  },
+  "showLotsHint": "Show lots to see which would be used.",
+  "@showLotsHint": {
+    "description": "After changing the quantity"
+  },
+  "lotsToUse": "Lots to use",
+  "@lotsToUse": {
+    "description": "Heading"
+  },
+  "stockCovers": "Your stock covers only {covered} of {requested}.",
+  "@stockCovers": {
+    "description": "Not enough stock",
+    "placeholders": {
+      "covered": {
+        "type": "String"
+      },
+      "requested": {
+        "type": "String"
+      }
+    }
+  },
+  "noUsableStock": "You have no stock that can be used for this order.",
+  "@noUsableStock": {
+    "description": "No lots to assign"
+  },
+  "lotsAwaitingCheck": "{count, plural, =1{1 lot of this awaits its quality check and isn't used.} other{{count} lots of this await their quality check and aren't used.}}",
+  "@lotsAwaitingCheck": {
+    "description": "Lots left out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lotsTooOld": "{count, plural, =1{1 lot will be past best-before by then and isn't used.} other{{count} lots will be past best-before by then and aren't used.}}",
+  "@lotsTooOld": {
+    "description": "Lots left out",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openMyStocks": "Open My stocks",
+  "@openMyStocks": {
+    "description": "Button"
+  },
+  "assignQuantity": "Assign {quantity}",
+  "@assignQuantity": {
+    "description": "Button",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAssigned": "Stock assigned",
+  "@stockAssigned": {
+    "description": "Shown after assigning"
   }
 }

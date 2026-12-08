@@ -62,16 +62,6 @@ String? statusNote(AppLocalizations l10n, RequestEntry request) =>
       _ => null,
     };
 
-/// Where your part of an order stands, in words.
-String pieceStatusLabel(AppLocalizations l10n, String status) =>
-    switch (status) {
-      'PENDING' => l10n.piecePending,
-      'CONFIRMED' => l10n.pieceConfirmed,
-      'RECEIVED' => l10n.pieceReceived,
-      'CANCELLED' => l10n.requestCancelled,
-      _ => status,
-    };
-
 /// "Nimal Perera offers 30 kg at Rs. 90.00 per kg", or "wants" for a request
 /// on one of your offers.
 String receivedSummary(BuildContext context, RequestEntry request) {

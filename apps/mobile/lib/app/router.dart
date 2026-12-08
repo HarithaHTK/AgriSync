@@ -14,6 +14,9 @@ import 'package:agrisync/features/market/presentation/request_screen.dart';
 import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offers_screen.dart';
+import 'package:agrisync/features/orders/presentation/assign_stock_screen.dart';
+import 'package:agrisync/features/orders/presentation/order_screen.dart';
+import 'package:agrisync/features/orders/presentation/orders_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/add_crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_screen.dart';
 import 'package:agrisync/features/produce_plans/presentation/crop_status_screen.dart';
@@ -130,6 +133,7 @@ GoRoute _route(
     Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),
     Destination.offers => const OffersScreen(),
+    Destination.orders => const OrdersScreen(),
     Destination.stocks => const StocksScreen(),
     Destination.profile => const ProfileScreen(),
     _ => ComingScreen(destination),
@@ -167,6 +171,21 @@ GoRoute _route(
         ],
       ),
     ],
+    if (destination == Destination.orders)
+      GoRoute(
+        path: ':id',
+        builder: (context, state) =>
+            OrderScreen(id: state.pathParameters['id']!),
+        routes: [
+          // A form, so it covers the tab bar.
+          GoRoute(
+            path: 'assign',
+            parentNavigatorKey: root,
+            builder: (context, state) =>
+                AssignStockScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
     if (destination == Destination.stocks)
       GoRoute(
         path: ':id',

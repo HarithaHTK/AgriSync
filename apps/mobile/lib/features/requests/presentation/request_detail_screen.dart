@@ -11,6 +11,7 @@ import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/item_loader.dart';
+import 'package:agrisync/core/widgets/piece_status_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/requests/application/request_entry.dart';
