@@ -18,10 +18,11 @@ without opening each screen to check.
 | Screen | Path | Shows | Main action |
 |---|---|---|---|
 | Home | `/home` | The bell, with the unread count ("99+" above 99) | |
-| Notifications | `/notifications` | What happened, when, and which are unread | Mark all as read |
+| Notifications | `/home/notifications` | What happened, when, and which are unread | Mark all as read |
 | Notification settings | `/notifications/settings` | A switch for each category | |
 
 - Settings are also under **More → Settings**.
+- The list is part of the Home tab, so what a notification opens can be a tab's own screen.
 - A switched-off category creates nothing. Switching it on again affects only what happens afterwards.
 - The count is read when the app opens or comes back, on pull to refresh, and after leaving Notifications. It is not
   polled.
@@ -75,11 +76,11 @@ without opening each screen to check.
 
 ## Acceptance criteria
 
-- [ ] Given a request on my post, when I open Home, then the bell counts it and tapping the notification opens it.
-- [ ] Given my request is rejected, then I am told with the reason.
-- [ ] Given a category switched off, when its event happens, then nothing is added.
-- [ ] Given a lot near best-before, then one reminder appears, however often the count is read.
-- [ ] Given unread notifications, when I mark all as read, then the bell shows no number.
+- [x] Given a request on my post, when I open Home, then the bell counts it and tapping the notification opens it.
+- [x] Given my request is rejected, then I am told with the reason.
+- [x] Given a category switched off, when its event happens, then nothing is added.
+- [x] Given a lot near best-before, then one reminder appears, however often the count is read.
+- [x] Given unread notifications, when I mark all as read, then the bell shows no number.
 
 ## Not included
 

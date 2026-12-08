@@ -3535,6 +3535,400 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit profile'**
   String get editProfile;
+
+  /// The list of notifications, and the bell on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// Spoken name of the bell when some are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}'**
+  String notificationsUnread({required int count});
+
+  /// On the bell when more than 99 are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'99+'**
+  String get notificationsManyUnread;
+
+  /// Empty notifications list.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications. Requests, answers, deliveries and reminders show here.'**
+  String get notificationsEmpty;
+
+  /// Marks an unread notification.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get notificationNew;
+
+  /// Button under the notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationsReadAll;
+
+  /// Button at the end of the notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older'**
+  String get notificationsOlder;
+
+  /// Screen with a switch for each kind of notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get notificationSettingsTitle;
+
+  /// No notification categories.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to switch on or off.'**
+  String get notificationSettingsEmpty;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'New requests'**
+  String get notificationCategoryNewRequest;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone asks to supply you or to buy from you'**
+  String get notificationCategoryNewRequestDetail;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers to my requests'**
+  String get notificationCategoryAnswer;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests are accepted, rejected or closed'**
+  String get notificationCategoryAnswerDetail;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'Order changes'**
+  String get notificationCategoryOrderChange;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side cancels something'**
+  String get notificationCategoryOrderChangeDetail;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop problems'**
+  String get notificationCategoryCropProblem;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'A crop you asked for fails or comes in short'**
+  String get notificationCategoryCropProblemDetail;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get notificationCategoryDelivery;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is marked delivered or received'**
+  String get notificationCategoryDeliveryDetail;
+
+  /// Notification category.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get notificationCategoryReminder;
+
+  /// What the category covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders and deliveries due, harvests, stock near best-before'**
+  String get notificationCategoryReminderDetail;
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer to supply'**
+  String get notificationSupplyRequestReceived;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} offers {quantity} of {product}'**
+  String notificationSupplyRequestReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Request for your produce'**
+  String get notificationOfferRequestReceived;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants {quantity} of {product}'**
+  String notificationOfferRequestReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted'**
+  String get notificationRequestAccepted;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted {quantity} of {product}'**
+  String notificationRequestAcceptedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected'**
+  String get notificationRequestRejected;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} rejected {quantity} of {product}'**
+  String notificationRequestRejectedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Request closed'**
+  String get notificationRequestClosed;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is no longer taking your request for {quantity} of {product}'**
+  String notificationRequestClosedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get notificationOrderCancelled;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} won\'t supply {quantity} of {product}'**
+  String notificationOrderCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply cancelled'**
+  String get notificationSupplyCancelled;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} no longer wants {quantity} of {product}'**
+  String notificationSupplyCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of an order cancelled'**
+  String get notificationPartCancelled;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled {quantity} of {product}'**
+  String notificationPartCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop failed'**
+  String get notificationCropFailed;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s {product} crop failed. You asked for {quantity}'**
+  String notificationCropFailedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest came in short'**
+  String get notificationCropShort;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} harvested less {product} than was sold. You asked for {quantity}'**
+  String notificationCropShortBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked delivered'**
+  String get notificationDelivered;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} delivered {quantity} of {product}'**
+  String notificationDeliveredBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Notification heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked received'**
+  String get notificationReceived;
+
+  /// Notification detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} received {quantity} of {product}'**
+  String notificationReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  });
+
+  /// Reminder heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Order due'**
+  String get notificationOrderDue;
+
+  /// Reminder detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product}, due {day}'**
+  String notificationOrderDueBody({
+    required String quantity,
+    required String product,
+    required String day,
+  });
+
+  /// Reminder heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery due'**
+  String get notificationDeliveryDue;
+
+  /// Reminder detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product} from {name}, due {day}'**
+  String notificationDeliveryDueBody({
+    required String name,
+    required String quantity,
+    required String product,
+    required String day,
+  });
+
+  /// Reminder heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest coming up'**
+  String get notificationHarvestDue;
+
+  /// Reminder detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{product}, from {day}'**
+  String notificationHarvestDueBody({
+    required String product,
+    required String day,
+  });
+
+  /// Reminder heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock near best-before'**
+  String get notificationStockExpiring;
+
+  /// Reminder detail.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} of {product}, best before {day}'**
+  String notificationStockExpiringBody({
+    required String quantity,
+    required String product,
+    required String day,
+  });
+
+  /// Heading for a kind of notification added after this version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get notificationOther;
+
+  /// A notification with the reason the other side gave.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}. Reason: {reason}'**
+  String notificationWithReason({required String what, required String reason});
 }
 
 class _AppLocalizationsDelegate

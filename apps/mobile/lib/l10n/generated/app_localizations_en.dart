@@ -2039,4 +2039,286 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfile => 'Edit profile';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String notificationsUnread({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count unread',
+      one: 'Notifications, 1 unread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationsManyUnread => '99+';
+
+  @override
+  String get notificationsEmpty =>
+      'No notifications. Requests, answers, deliveries and reminders show here.';
+
+  @override
+  String get notificationNew => 'New';
+
+  @override
+  String get notificationsReadAll => 'Mark all as read';
+
+  @override
+  String get notificationsOlder => 'Show older';
+
+  @override
+  String get notificationSettingsTitle => 'Notification settings';
+
+  @override
+  String get notificationSettingsEmpty =>
+      'There is nothing to switch on or off.';
+
+  @override
+  String get notificationCategoryNewRequest => 'New requests';
+
+  @override
+  String get notificationCategoryNewRequestDetail =>
+      'Someone asks to supply you or to buy from you';
+
+  @override
+  String get notificationCategoryAnswer => 'Answers to my requests';
+
+  @override
+  String get notificationCategoryAnswerDetail =>
+      'Your requests are accepted, rejected or closed';
+
+  @override
+  String get notificationCategoryOrderChange => 'Order changes';
+
+  @override
+  String get notificationCategoryOrderChangeDetail =>
+      'The other side cancels something';
+
+  @override
+  String get notificationCategoryCropProblem => 'Crop problems';
+
+  @override
+  String get notificationCategoryCropProblemDetail =>
+      'A crop you asked for fails or comes in short';
+
+  @override
+  String get notificationCategoryDelivery => 'Deliveries';
+
+  @override
+  String get notificationCategoryDeliveryDetail =>
+      'Something is marked delivered or received';
+
+  @override
+  String get notificationCategoryReminder => 'Reminders';
+
+  @override
+  String get notificationCategoryReminderDetail =>
+      'Orders and deliveries due, harvests, stock near best-before';
+
+  @override
+  String get notificationSupplyRequestReceived => 'Offer to supply';
+
+  @override
+  String notificationSupplyRequestReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name offers $quantity of $product';
+  }
+
+  @override
+  String get notificationOfferRequestReceived => 'Request for your produce';
+
+  @override
+  String notificationOfferRequestReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name wants $quantity of $product';
+  }
+
+  @override
+  String get notificationRequestAccepted => 'Request accepted';
+
+  @override
+  String notificationRequestAcceptedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name accepted $quantity of $product';
+  }
+
+  @override
+  String get notificationRequestRejected => 'Request rejected';
+
+  @override
+  String notificationRequestRejectedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name rejected $quantity of $product';
+  }
+
+  @override
+  String get notificationRequestClosed => 'Request closed';
+
+  @override
+  String notificationRequestClosedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name is no longer taking your request for $quantity of $product';
+  }
+
+  @override
+  String get notificationOrderCancelled => 'Order cancelled';
+
+  @override
+  String notificationOrderCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name won\'t supply $quantity of $product';
+  }
+
+  @override
+  String get notificationSupplyCancelled => 'Supply cancelled';
+
+  @override
+  String notificationSupplyCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name no longer wants $quantity of $product';
+  }
+
+  @override
+  String get notificationPartCancelled => 'Part of an order cancelled';
+
+  @override
+  String notificationPartCancelledBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name cancelled $quantity of $product';
+  }
+
+  @override
+  String get notificationCropFailed => 'Crop failed';
+
+  @override
+  String notificationCropFailedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name\'s $product crop failed. You asked for $quantity';
+  }
+
+  @override
+  String get notificationCropShort => 'Harvest came in short';
+
+  @override
+  String notificationCropShortBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name harvested less $product than was sold. You asked for $quantity';
+  }
+
+  @override
+  String get notificationDelivered => 'Marked delivered';
+
+  @override
+  String notificationDeliveredBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name delivered $quantity of $product';
+  }
+
+  @override
+  String get notificationReceived => 'Marked received';
+
+  @override
+  String notificationReceivedBody({
+    required String name,
+    required String quantity,
+    required String product,
+  }) {
+    return '$name received $quantity of $product';
+  }
+
+  @override
+  String get notificationOrderDue => 'Order due';
+
+  @override
+  String notificationOrderDueBody({
+    required String quantity,
+    required String product,
+    required String day,
+  }) {
+    return '$quantity of $product, due $day';
+  }
+
+  @override
+  String get notificationDeliveryDue => 'Delivery due';
+
+  @override
+  String notificationDeliveryDueBody({
+    required String name,
+    required String quantity,
+    required String product,
+    required String day,
+  }) {
+    return '$quantity of $product from $name, due $day';
+  }
+
+  @override
+  String get notificationHarvestDue => 'Harvest coming up';
+
+  @override
+  String notificationHarvestDueBody({
+    required String product,
+    required String day,
+  }) {
+    return '$product, from $day';
+  }
+
+  @override
+  String get notificationStockExpiring => 'Stock near best-before';
+
+  @override
+  String notificationStockExpiringBody({
+    required String quantity,
+    required String product,
+    required String day,
+  }) {
+    return '$quantity of $product, best before $day';
+  }
+
+  @override
+  String get notificationOther => 'Update';
+
+  @override
+  String notificationWithReason({
+    required String what,
+    required String reason,
+  }) {
+    return '$what. Reason: $reason';
+  }
 }

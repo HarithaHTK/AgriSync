@@ -17,6 +17,7 @@ enum Destination {
   received(Icons.inbox_outlined),
   requests(Icons.outbox_outlined),
   offers(Icons.sell_outlined),
+  notificationSettings(Icons.notifications_outlined),
   locations(Icons.place_outlined),
   profile(Icons.person_outlined);
 
@@ -25,7 +26,8 @@ enum Destination {
   /// Shown in the bottom navigation and beside its row under More.
   final IconData icon;
 
-  String get path => '/$name';
+  String get path =>
+      this == notificationSettings ? '/notifications/settings' : '/$name';
 
   String label(AppLocalizations l10n) => switch (this) {
     home => l10n.navHome,
@@ -38,6 +40,7 @@ enum Destination {
     received => l10n.navReceived,
     requests => l10n.navRequests,
     offers => l10n.navOffers,
+    notificationSettings => l10n.notificationSettingsTitle,
     locations => l10n.navLocations,
     profile => l10n.navProfile,
   };
@@ -69,6 +72,7 @@ class RoleMenu {
         Destination.requests,
         Destination.offers,
         Destination.stocks,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],
@@ -85,6 +89,7 @@ class RoleMenu {
         Destination.received,
         Destination.requests,
         Destination.offers,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],
@@ -102,6 +107,7 @@ class RoleMenu {
         Destination.requests,
         Destination.offers,
         Destination.orders,
+        Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
       ],

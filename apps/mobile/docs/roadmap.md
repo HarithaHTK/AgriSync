@@ -97,7 +97,7 @@ The first version worth putting in a farmer's hands.
 
 - [x] **B2 Notifications API.** `feat/api-notifications`
   Stored notifications, inbox endpoints and a switch per category, as in `features/notifications.md`. No Firebase yet.
-- [ ] **5.1 Notifications.** `feat/mobile-notifications`
+- [x] **5.1 Notifications.** `feat/mobile-notifications`
   A bell with the unread count on Home, the list, and the settings. Tapping one opens the right screen. Needs B2.
 - [ ] **B8 Push notifications.** `feat/api-push`
   Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
