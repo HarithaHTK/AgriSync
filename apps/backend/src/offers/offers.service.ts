@@ -29,7 +29,8 @@ import type {
 import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
 import { lockRow } from "../common/lock.js";
-import { isDealOver } from "./deal-over.js";
+import { isDealOver, purposeOf } from "./deal-over.js";
+import { factsOf, notify } from "../notifications/notify.js";
 import { isPreHarvest, planHeadroomMilli, planRiskOf } from "../produce-plans/plan-capacity.js";
 
 const PARTY = { select: { firstName: true, lastName: true, role: true } } as const;
@@ -78,8 +79,6 @@ const isUpcoming = (o: { availableFrom: Date; producePlan: { status: string } | 
   (!!o.producePlan && isPreHarvest(o.producePlan.status)) || toIso(o.availableFrom) > today();
 const posterRole = (role: User["role"]): OfferPosterRole => (role === "SUPPLIER" ? "SUPPLIER" : role === "BUYER" ? "BUYER" : "SELLER");
 const party = (u: { firstName: string; lastName: string }) => ({ firstName: u.firstName, lastName: u.lastName });
-const purposeOf = (r: OfferRequestRow): OfferRequestPurpose =>
-  r.forStock ? "STOCK" : r.demandId || r.requester.role === "BUYER" ? "DEMAND" : "ORDER";
 
 function toRequestDto(r: OfferRequestRow, posterView = false): OfferRequestDto {
   return {
@@ -461,8 +460,7 @@ export class OffersService {
       throw new ConflictException("You already have a pending request on this offer for that. Withdraw it first to send a new one.");
     }
 
-    const created = await this.prisma.offerRequest.create({
-      data: {
+    const created = await this.createAndTell(user, {
         offerId: offer.id,
         requesterId: user.id,
         posterId: offer.userId,
@@ -473,10 +471,17 @@ export class OffersService {
         unitPrice: offer.unitPrice,
         date: toDate(dto.date),
         notes: dto.notes || null,
-      },
-      include: OFFER_REQUEST_INCLUDE,
     });
     return toRequestDto(created);
+  }
+
+  private createAndTell(requester: User, data: Prisma.OfferRequestUncheckedCreateInput) {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.offerRequest.create({ data, include: OFFER_REQUEST_INCLUDE });
+      const received = { type: "OFFER_REQUEST_RECEIVED", target: "REQUEST_RECEIVED" } as const;
+      await notify(tx, { ...received, userId: row.posterId, targetId: row.id, actor: requester, ...factsOf(row) });
+      return row;
+    });
   }
 
   /**
@@ -689,7 +694,7 @@ export class OffersService {
   }
 
   async reject(user: User, id: string, reason?: string): Promise<OfferRequestDto> {
-    return this.decide({ id, posterId: user.id }, { status: "REJECTED", rejectReason: reason || null });
+    return this.decide({ id, posterId: user.id }, { status: "REJECTED", rejectReason: reason || null }, user);
   }
 
   /**
@@ -735,6 +740,9 @@ export class OffersService {
           `Only ${offer.available.toNumber()} ${offer.unit} is left on this offer. Raise its quantity, or reject the request.`,
         );
       }
+
+      const answer = { type: "REQUEST_ACCEPTED", target: "MY_REQUEST" } as const;
+      await notify(tx, { ...answer, userId: req.requesterId, targetId: id, actor: user, ...factsOf(req) });
 
       // A seller buying for their own stock: the quantity is theirs now; there's no supply or order to create.
       if (req.forStock) {
@@ -793,15 +801,23 @@ export class OffersService {
   private async decide(
     where: { id: string; requesterId?: string; posterId?: string },
     data: { status: "WITHDRAWN" | "REJECTED"; rejectReason?: string | null },
+    rejecter?: User,
   ): Promise<OfferRequestDto> {
     const existing = await this.prisma.offerRequest.findFirst({ where, select: { status: true } });
     if (!existing) throw new NotFoundException("Offer request not found.");
-    const { count } = await this.prisma.offerRequest.updateMany({
-      where: { ...where, status: "PENDING" },
-      data: { ...data, decidedAt: new Date() },
+    const row = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.offerRequest.updateMany({
+        where: { ...where, status: "PENDING" },
+        data: { ...data, decidedAt: new Date() },
+      });
+      if (!count) throw new BadRequestException(`This request is already ${existing.status.toLowerCase()}.`);
+      const row = await tx.offerRequest.findUniqueOrThrow({ where: { id: where.id }, include: OFFER_REQUEST_INCLUDE });
+      if (rejecter) {
+        const answer = { type: "REQUEST_REJECTED", target: "MY_REQUEST", note: row.rejectReason } as const;
+        await notify(tx, { ...answer, userId: row.requesterId, targetId: row.id, actor: rejecter, ...factsOf(row) });
+      }
+      return row;
     });
-    if (!count) throw new BadRequestException(`This request is already ${existing.status.toLowerCase()}.`);
-    const row = await this.prisma.offerRequest.findUniqueOrThrow({ where: { id: where.id }, include: OFFER_REQUEST_INCLUDE });
     return toRequestDto(row, !!where.posterId);
   }
 }

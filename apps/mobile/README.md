@@ -25,6 +25,7 @@ On a real phone, use your computer's network address instead.
 | Doc | What |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Rules for coding agents, and when a task is done |
+| [docs/demo-guide.md](docs/demo-guide.md) | Showing the app: setup and a 10 minute script |
 | [docs/roadmap.md](docs/roadmap.md) | Tasks in order |
 | [docs/product-scope.md](docs/product-scope.md) | Features by role |
 | [docs/architecture.md](docs/architecture.md) | Code structure |

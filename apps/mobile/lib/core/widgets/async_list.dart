@@ -19,6 +19,7 @@ class AsyncList<T> extends StatelessWidget {
     this.header,
     this.where,
     this.noMatch,
+    this.footer,
     super.key,
   }) : assert(
          (where == null) == (noMatch == null),
@@ -44,6 +45,9 @@ class AsyncList<T> extends StatelessWidget {
 
   /// Shown when [where] leaves nothing.
   final String? noMatch;
+
+  /// Under the last row, such as a button for more.
+  final Widget? footer;
 
   Future<void> _refresh() => onRefresh().then((_) {}, onError: (_) {});
 
@@ -88,10 +92,11 @@ class AsyncList<T> extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    itemCount: shown.length,
+                    itemCount: shown.length + (footer == null ? 0 : 1),
                     separatorBuilder: (context, index) => const Divider(),
-                    itemBuilder: (context, index) =>
-                        itemBuilder(context, shown[index]),
+                    itemBuilder: (context, index) => index == shown.length
+                        ? footer!
+                        : itemBuilder(context, shown[index]),
                   ),
           ),
         ),

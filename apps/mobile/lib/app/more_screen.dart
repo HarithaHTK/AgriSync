@@ -23,7 +23,11 @@ class MoreScreen extends StatelessWidget {
         Destination.stocks,
         Destination.orders,
       ],
-      l10n.moreSettings: [Destination.locations, Destination.profile],
+      l10n.moreSettings: [
+        Destination.notificationSettings,
+        Destination.locations,
+        Destination.profile,
+      ],
     };
     return Scaffold(
       appBar: AppBar(title: Text(Destination.more.label(l10n))),

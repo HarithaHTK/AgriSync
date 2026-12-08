@@ -19,6 +19,8 @@ import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
 import 'package:agrisync/features/market/presentation/produce_request_screen.dart';
 import 'package:agrisync/features/market/presentation/request_screen.dart';
+import 'package:agrisync/features/notifications/presentation/notification_settings_screen.dart';
+import 'package:agrisync/features/notifications/presentation/notifications_screen.dart';
 import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offers_screen.dart';
@@ -166,9 +168,17 @@ GoRoute _route(
     Destination.stocks => const StocksScreen(),
     Destination.demands => const DemandsScreen(),
     Destination.profile => const ProfileScreen(),
+    Destination.notificationSettings => const NotificationSettingsScreen(),
     _ => ComingScreen(destination),
   },
   routes: [
+    // In Home's own stack, not over the tabs: what a notification opens may
+    // belong to a tab, which can't be put on top of a screen outside them.
+    if (destination == Destination.home)
+      GoRoute(
+        path: 'notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
     if (destination == Destination.profile) ...[
       GoRoute(
         path: 'edit',

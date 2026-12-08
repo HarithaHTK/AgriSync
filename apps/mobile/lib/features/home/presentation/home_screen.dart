@@ -15,6 +15,7 @@ import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/lot_state_chip.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
+import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/order_chips.dart';
 import 'package:agrisync/core/widgets/plan_risk_chip.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
@@ -24,6 +25,7 @@ import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/features/home/application/home_controller.dart';
 import 'package:agrisync/features/home/presentation/widgets/home_alert_text.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
+import 'package:agrisync/features/notifications/application/notifications_controller.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
 import 'package:agrisync/features/produce_plans/application/produce_plans_controller.dart';
 import 'package:agrisync/features/requests/application/received_controller.dart';
@@ -62,6 +64,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _refresh() =>
       refreshHome(ProviderScope.containerOf(context, listen: false));
+
+  /// What they read or did there changes the count.
+  void _openNotifications() {
+    final container = ProviderScope.containerOf(context, listen: false);
+    unawaited(
+      context
+          .push('/home/notifications')
+          .whenComplete(() => container.invalidate(unreadCountProvider)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +121,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: Text(l10n.navHome),
         actions: [
+          NotificationBell(
+            unread: ref.watch(unreadCountProvider).value ?? 0,
+            onPressed: _openNotifications,
+          ),
           if (ref.watch(sessionProvider).value case final user?)
             Padding(
               padding: const EdgeInsets.only(right: Space.sm),

@@ -2941,5 +2941,414 @@
   "editProfile": "Edit profile",
   "@editProfile": {
     "description": "Opens the form for name and email."
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "The list of notifications, and the bell on Home."
+  },
+  "notificationsUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@notificationsUnread": {
+    "description": "Spoken name of the bell when some are unread.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsManyUnread": "99+",
+  "@notificationsManyUnread": {
+    "description": "On the bell when more than 99 are unread."
+  },
+  "notificationsEmpty": "No notifications. Requests, answers, deliveries and reminders show here.",
+  "@notificationsEmpty": {
+    "description": "Empty notifications list."
+  },
+  "notificationNew": "New",
+  "@notificationNew": {
+    "description": "Marks an unread notification."
+  },
+  "notificationsReadAll": "Mark all as read",
+  "@notificationsReadAll": {
+    "description": "Button under the notifications."
+  },
+  "notificationsOlder": "Show older",
+  "@notificationsOlder": {
+    "description": "Button at the end of the notifications."
+  },
+  "notificationSettingsTitle": "Notification settings",
+  "@notificationSettingsTitle": {
+    "description": "Screen with a switch for each kind of notification."
+  },
+  "notificationSettingsEmpty": "There is nothing to switch on or off.",
+  "@notificationSettingsEmpty": {
+    "description": "No notification categories."
+  },
+  "notificationCategoryNewRequest": "New requests",
+  "@notificationCategoryNewRequest": {
+    "description": "Notification category."
+  },
+  "notificationCategoryNewRequestDetail": "Someone asks to supply you or to buy from you",
+  "@notificationCategoryNewRequestDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryAnswer": "Answers to my requests",
+  "@notificationCategoryAnswer": {
+    "description": "Notification category."
+  },
+  "notificationCategoryAnswerDetail": "Your requests are accepted, rejected or closed",
+  "@notificationCategoryAnswerDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryOrderChange": "Order changes",
+  "@notificationCategoryOrderChange": {
+    "description": "Notification category."
+  },
+  "notificationCategoryOrderChangeDetail": "The other side cancels something",
+  "@notificationCategoryOrderChangeDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryCropProblem": "Crop problems",
+  "@notificationCategoryCropProblem": {
+    "description": "Notification category."
+  },
+  "notificationCategoryCropProblemDetail": "A crop you asked for fails or comes in short",
+  "@notificationCategoryCropProblemDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryDelivery": "Deliveries",
+  "@notificationCategoryDelivery": {
+    "description": "Notification category."
+  },
+  "notificationCategoryDeliveryDetail": "Something is marked delivered or received",
+  "@notificationCategoryDeliveryDetail": {
+    "description": "What the category covers."
+  },
+  "notificationCategoryReminder": "Reminders",
+  "@notificationCategoryReminder": {
+    "description": "Notification category."
+  },
+  "notificationCategoryReminderDetail": "Orders and deliveries due, harvests, stock near best-before",
+  "@notificationCategoryReminderDetail": {
+    "description": "What the category covers."
+  },
+  "notificationSupplyRequestReceived": "Offer to supply",
+  "@notificationSupplyRequestReceived": {
+    "description": "Notification heading."
+  },
+  "notificationSupplyRequestReceivedBody": "{name} offers {quantity} of {product}",
+  "@notificationSupplyRequestReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOfferRequestReceived": "Request for your produce",
+  "@notificationOfferRequestReceived": {
+    "description": "Notification heading."
+  },
+  "notificationOfferRequestReceivedBody": "{name} wants {quantity} of {product}",
+  "@notificationOfferRequestReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestAccepted": "Request accepted",
+  "@notificationRequestAccepted": {
+    "description": "Notification heading."
+  },
+  "notificationRequestAcceptedBody": "{name} accepted {quantity} of {product}",
+  "@notificationRequestAcceptedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestRejected": "Request rejected",
+  "@notificationRequestRejected": {
+    "description": "Notification heading."
+  },
+  "notificationRequestRejectedBody": "{name} rejected {quantity} of {product}",
+  "@notificationRequestRejectedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRequestClosed": "Request closed",
+  "@notificationRequestClosed": {
+    "description": "Notification heading."
+  },
+  "notificationRequestClosedBody": "{name} is no longer taking your request for {quantity} of {product}",
+  "@notificationRequestClosedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOrderCancelled": "Order cancelled",
+  "@notificationOrderCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationOrderCancelledBody": "{name} won't supply {quantity} of {product}",
+  "@notificationOrderCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSupplyCancelled": "Supply cancelled",
+  "@notificationSupplyCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationSupplyCancelledBody": "{name} no longer wants {quantity} of {product}",
+  "@notificationSupplyCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationPartCancelled": "Part of an order cancelled",
+  "@notificationPartCancelled": {
+    "description": "Notification heading."
+  },
+  "notificationPartCancelledBody": "{name} cancelled {quantity} of {product}",
+  "@notificationPartCancelledBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationCropFailed": "Crop failed",
+  "@notificationCropFailed": {
+    "description": "Notification heading."
+  },
+  "notificationCropFailedBody": "{name}'s {product} crop failed. You asked for {quantity}",
+  "@notificationCropFailedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationCropShort": "Harvest came in short",
+  "@notificationCropShort": {
+    "description": "Notification heading."
+  },
+  "notificationCropShortBody": "{name} harvested less {product} than was sold. You asked for {quantity}",
+  "@notificationCropShortBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationDelivered": "Marked delivered",
+  "@notificationDelivered": {
+    "description": "Notification heading."
+  },
+  "notificationDeliveredBody": "{name} delivered {quantity} of {product}",
+  "@notificationDeliveredBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationReceived": "Marked received",
+  "@notificationReceived": {
+    "description": "Notification heading."
+  },
+  "notificationReceivedBody": "{name} received {quantity} of {product}",
+  "@notificationReceivedBody": {
+    "description": "Notification detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOrderDue": "Order due",
+  "@notificationOrderDue": {
+    "description": "Reminder heading."
+  },
+  "notificationOrderDueBody": "{quantity} of {product}, due {day}",
+  "@notificationOrderDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationDeliveryDue": "Delivery due",
+  "@notificationDeliveryDue": {
+    "description": "Reminder heading."
+  },
+  "notificationDeliveryDueBody": "{quantity} of {product} from {name}, due {day}",
+  "@notificationDeliveryDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationHarvestDue": "Harvest coming up",
+  "@notificationHarvestDue": {
+    "description": "Reminder heading."
+  },
+  "notificationHarvestDueBody": "{product}, from {day}",
+  "@notificationHarvestDueBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationStockExpiring": "Stock near best-before",
+  "@notificationStockExpiring": {
+    "description": "Reminder heading."
+  },
+  "notificationStockExpiringBody": "{quantity} of {product}, best before {day}",
+  "@notificationStockExpiringBody": {
+    "description": "Reminder detail.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationOther": "Update",
+  "@notificationOther": {
+    "description": "Heading for a kind of notification added after this version."
+  },
+  "notificationWithReason": "{what}. Reason: {reason}",
+  "@notificationWithReason": {
+    "description": "A notification with the reason the other side gave.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

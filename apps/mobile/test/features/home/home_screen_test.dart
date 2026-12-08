@@ -23,6 +23,7 @@ import '../../helpers/assistant_fakes.dart';
 import '../../helpers/auth_fakes.dart';
 import '../../helpers/home_fakes.dart';
 import '../../helpers/market_fakes.dart';
+import '../../helpers/notification_fakes.dart';
 import '../../helpers/order_fakes.dart';
 import '../../helpers/produce_fakes.dart';
 import '../../helpers/pump.dart';
@@ -110,6 +111,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(auth),
           homeRepositoryProvider.overrideWithValue(home),
           noAssistant(),
+          noNotifications(),
           ...lists(),
         ],
         child: const AgriSyncApp(),
