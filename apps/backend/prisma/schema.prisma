@@ -27,6 +27,13 @@ enum Role {
   SUPPLIER
 }
 
+/// Languages the AI can answer in: English, Sinhala, Tamil.
+enum AiLanguage {
+  EN
+  SI
+  TA
+}
+
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
 /// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
 model User {
@@ -36,6 +43,14 @@ model User {
   lastName           String              @map("last_name")
   passwordHash       String              @map("password_hash")
   role               Role
+  /// Whether the portal shows this user AI briefs (dashboard, Market, Insights, Selling). They switch it in the profile menu.
+  aiBriefs           Boolean             @default(true) @map("ai_briefs")
+  /// The language AI answers are written in (assistant, AI chat and briefs), whatever language the user writes in.
+  /// They choose it in the profile menu.
+  aiLanguage         AiLanguage          @default(EN) @map("ai_language")
+  /// Data tabs no AI may read for this user (keys from insights-tools/data-sources.ts): set on the MCP server page.
+  /// Enforced for the MCP server, the assistant, AI chat and briefs, above each chat's own settings.
+  aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions           Session[]
@@ -64,6 +79,7 @@ model User {
   locations          UserLocation[]
   mcpTokens          McpToken[]
   oauthCodes         OAuthCode[]
+  assistantChats     AssistantChat[]
 
   @@map("users")
 }
@@ -1020,4 +1036,45 @@ model OAuthCode {
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("oauth_codes")
+}
+
+/// Who wrote a message in a saved AI chat.
+enum AssistantRole {
+  USER
+  MODEL
+}
+
+/// A saved AI chat session (the portal's AI chat page). At most 5 per user; the service keeps that true.
+/// tokensUsed is the conversation's size in Gemini tokens after its last turn; when it reaches the chat limit
+/// (ASSISTANT_CHAT_MAX_TOKENS, capped at the model's input window) limitReachedAt is set and the chat takes no more messages.
+model AssistantChat {
+  id              String                 @id @default(uuid()) @db.Uuid
+  userId          String                 @map("user_id") @db.Uuid
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  tokensUsed      Int                    @default(0) @map("tokens_used")
+  limitReachedAt  DateTime?              @map("limit_reached_at") @db.Timestamptz(6)
+  /// Data tabs the user turned off for this chat (keys from assistant/chat-data-sources.ts). Empty: the chat may read all.
+  disabledSources String[]               @default([]) @map("disabled_sources")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages        AssistantChatMessage[]
+
+  @@index([userId])
+  @@map("assistant_chats")
+}
+
+/// One message in a saved AI chat. Only the text is kept; tool data read during a turn isn't stored.
+model AssistantChatMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  chatId    String        @map("chat_id") @db.Uuid
+  chat      AssistantChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      AssistantRole
+  text      String
+  /// Insights tools the assistant read to write this reply.
+  toolsUsed String[]      @map("tools_used")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([chatId, createdAt])
+  @@map("assistant_chat_messages")
 }

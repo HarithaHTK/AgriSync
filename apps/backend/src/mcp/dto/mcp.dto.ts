@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from "class-validator";
+import { DATA_SOURCE_KEYS } from "../../insights-tools/data-sources.js";
 import { Transform } from "class-transformer";
 
 export const TOKEN_LIFETIMES = [30, 90, 365] as const;
@@ -101,4 +102,34 @@ export class OAuthConsentDto {
 export class OAuthDecisionResultDto {
   @ApiProperty({ description: "Send the browser here: back to the AI tool, with a code (allowed) or an error (denied)." })
   redirectTo: string;
+}
+
+@ApiSchema({ name: "AiDataSourceAccess", description: "A data tab and whether any AI may read it." })
+export class AiDataSourceAccessDto {
+  @ApiProperty({ enum: DATA_SOURCE_KEYS, enumName: "AssistantChatDataSourceKey" }) key: string;
+  @ApiProperty({ example: "Market" }) label: string;
+  @ApiProperty({ example: "Market-wide supply and demand, open demand posts and offers for sale." }) description: string;
+  @ApiProperty({ type: [String], example: ["get_market_insights"], description: "The insights (MCP) tools that read this tab's data." })
+  tools: string[];
+  @ApiProperty({ description: "False: no AI (connected AI tools, the assistant, AI chat, briefs) may read this tab." }) enabled: boolean;
+}
+
+@ApiSchema({ name: "AiDataAccess", description: "Which data tabs any AI may read for this user: the account-wide switches on the MCP server page." })
+export class AiDataAccessDto {
+  @ApiProperty({ type: [AiDataSourceAccessDto], description: "The tabs this user's role has, in menu order." }) sources: AiDataSourceAccessDto[];
+}
+
+@ApiSchema({ name: "UpdateAiDataAccessRequest" })
+export class UpdateAiDataAccessDto {
+  @ApiProperty({
+    isArray: true,
+    enum: DATA_SOURCE_KEYS,
+    enumName: "AssistantChatDataSourceKey",
+    example: ["business"],
+    description: "The tabs no AI may read. Empty: all of them may be read.",
+  })
+  @IsIn(DATA_SOURCE_KEYS, { each: true, message: `Data tabs must be among: ${DATA_SOURCE_KEYS.join(", ")}.` })
+  @ArrayMaxSize(DATA_SOURCE_KEYS.length, { message: "Too many data tabs." })
+  @IsArray({ message: "Data tabs must be a list." })
+  disabledSources: string[];
 }

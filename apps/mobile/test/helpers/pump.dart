@@ -27,6 +27,14 @@ extension PumpApp on WidgetTester {
     await pump();
   }
 
+  /// As for someone who turned animations off, so `pumpAndSettle` can settle
+  /// while the AI is working.
+  void turnAnimationsOff() {
+    platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
+
   void useSmallPhone({double textScale = 1}) {
     view.devicePixelRatio = 1;
     view.physicalSize = const Size(360, 720);

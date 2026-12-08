@@ -15,7 +15,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { CreateProducePlanDto, ProducePlanDto, UpdateProducePlanDto, UpdateProducePlanStatusDto } from "./dto/produce-plan.dto.js";
+import { CreateProducePlanDto, ProduceInsightsDto, ProducePlanDto, UpdateProducePlanDto, UpdateProducePlanStatusDto } from "./dto/produce-plan.dto.js";
 import { ProducePlansService } from "./produce-plans.service.js";
 
 @ApiTags("produce-plans")
@@ -36,6 +36,19 @@ export class ProducePlansController {
   @ApiOkResponse({ type: [ProducePlanDto] })
   list(@CurrentUser() user: User): Promise<ProducePlanDto[]> {
     return this.plans.list(user);
+  }
+
+  @Get("insights")
+  @ApiOperation({
+    summary: "Your produce at a glance",
+    description:
+      "Worked out from your produce plans: per product (in its unit) what's growing, committed, uncommitted, on the " +
+      "market, harvested (with yield against what was expected), failed or at risk; plans per status; and what comes " +
+      "to harvest in each of the next 8 weeks (Sri Lanka time).",
+  })
+  @ApiOkResponse({ type: ProduceInsightsDto })
+  insights(@CurrentUser() user: User): Promise<ProduceInsightsDto> {
+    return this.plans.insights(user);
   }
 
   @Post()

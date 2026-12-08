@@ -1,11 +1,17 @@
-import { buildDatabaseUrl } from "./database-url.js";
+import { buildDatabaseUrl, describeDatabaseUrl } from "./database-url.js";
 
 export const configuration = () => ({
   port: Number(process.env.BACKEND_PORT ?? 3001),
   portalUrl: process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`,
+  // Where the health check probes the portal. Defaults to PORTAL_URL; set it when the backend reaches the portal at a
+  // different address than browsers do (e.g. http://portal:3000 between Docker containers).
+  portalHealthUrl:
+    process.env.PORTAL_HEALTH_URL ?? process.env.PORTAL_URL ?? `http://localhost:${process.env.PORTAL_PORT ?? 3000}`,
+  // True when neither is set, so the health page can flag a deployment still probing the local default.
+  portalUrlIsDefault: !process.env.PORTAL_HEALTH_URL && !process.env.PORTAL_URL,
   db: {
-    host: process.env.POSTGRES_HOST ?? "localhost",
-    port: Number(process.env.POSTGRES_PORT ?? 5432),
+    // Taken from the connection URL itself (DATABASE_URL or the POSTGRES_* vars), so it matches what we connect to.
+    address: describeDatabaseUrl(buildDatabaseUrl()),
     url: buildDatabaseUrl(),
   },
   auth: {
@@ -46,6 +52,8 @@ export const configuration = () => ({
     apiKey: process.env.GEMINI_API_KEY?.trim() || null,
     model: process.env.ASSISTANT_MODEL?.trim() || "gemini-3.8-flash",
     briefCacheMinutes: Number(process.env.ASSISTANT_BRIEF_CACHE_MINUTES ?? 30),
+    // Most tokens one saved AI chat may grow to before it's closed; never more than the model's input window.
+    chatMaxTokens: Number(process.env.ASSISTANT_CHAT_MAX_TOKENS ?? 200_000),
   },
   // Created on startup if no admin user exists yet (see auth/admin-seed.service.ts).
   defaultAdmin: {

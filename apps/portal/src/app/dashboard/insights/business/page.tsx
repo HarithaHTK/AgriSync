@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { InsightsPanel } from "@/components/stock/insights-panel";
+import { InsightsBrief } from "@/components/insights/insights-brief";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
 import type { StockFinance } from "@/lib/types";
@@ -22,6 +23,7 @@ export default async function BuyerInsightsPage() {
         subtitle="Where your money goes: stock paid for, still to pay, lost to waste, and earned on the market. Amounts are quantity × the supply's unit price."
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Business" }]}
       />
+      <InsightsBrief tab="business" />
       <InsightsPanel finance={finance} />
     </>
   );

@@ -9,3 +9,14 @@ export function buildDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const database = encodeURIComponent(env.POSTGRES_DB ?? "agrisync");
   return `postgresql://${user}:${password}@${host}:${port}/${database}`;
 }
+
+/** "host:port" of a connection URL, for display. Never includes credentials. */
+export function describeDatabaseUrl(url: string): string {
+  try {
+    const { hostname, port } = new URL(url);
+    if (!hostname) return "unknown";
+    return `${hostname}:${port || "5432"}`;
+  } catch {
+    return "unknown";
+  }
+}

@@ -7,6 +7,7 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 import 'models/create_produce_plan_request.dart'
     as models
     show CreateProducePlanRequest;
+import 'models/produce_insights.dart' as models show ProduceInsights;
 import 'models/produce_plan.dart' as models show ProducePlan;
 import 'models/update_produce_plan_request.dart'
     as models
@@ -92,6 +93,39 @@ class ProducePlansClient {
       cancelToken: cancelToken,
     );
     return models.ProducePlan.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Your produce at a glance
+  ///
+  /// Worked out from your produce plans: per product (in its unit) what's growing, committed, uncommitted, on the market, harvested (with yield against what was expected), failed or at risk; plans per status; and what comes to harvest in each of the next 8 weeks (Sri Lanka time).
+  Future<models.ProduceInsights> getProducePlansInsights({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/produce-plans/insights",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ProduceInsights.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Delete a produce plan

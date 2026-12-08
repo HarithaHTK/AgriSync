@@ -12,9 +12,14 @@ export async function apiRequest<T = unknown>(method: string, path: string, body
     });
     const data = res.status === 204 ? null : await res.json().catch(() => null);
     if (res.ok) return { ok: true, data: data as T };
-    const msg = (data as ApiError | null)?.message ?? `Request failed (HTTP ${res.status}).`;
-    return { ok: false, errors: Array.isArray(msg) ? msg : [msg] };
+    return { ok: false, errors: apiErrors(res.status, data) };
   } catch {
     return { ok: false, errors: ["Can't reach the server. Please try again."] };
   }
+}
+
+/** The messages in a NestJS error body, or a generic one for the status. */
+export function apiErrors(status: number, body: unknown): string[] {
+  const msg = (body as ApiError | null)?.message ?? `Request failed (HTTP ${status}).`;
+  return Array.isArray(msg) ? msg : [msg];
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Message } from "primereact/message";
+import { SellingBrief } from "@/components/assistant/selling-brief";
 import { orderTabOf } from "@/components/orders/order-utils";
 import { OrdersTabs } from "@/components/orders/orders-tabs";
 import { PageHeader } from "@/components/page-header";
@@ -38,6 +39,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
         subtitle="Orders you're filling for buyers, and orders you've placed with other sellers and suppliers"
         breadcrumbs={[{ label: "Dashboard", href: "/seller" }, { label: "Orders" }]}
       />
+      <SellingBrief page="orders" />
       {failed.length > 0 && (
         <Message severity="error" text={`Could not load your ${failed.join(" or ")}.`} className="w-full justify-content-start mb-3" />
       )}

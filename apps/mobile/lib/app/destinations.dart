@@ -14,6 +14,7 @@ enum Destination {
   orders(Icons.receipt_long_outlined),
   stocks(Icons.inventory_2_outlined),
   more(Icons.menu),
+  received(Icons.inbox_outlined),
   requests(Icons.outbox_outlined),
   offers(Icons.sell_outlined),
   locations(Icons.place_outlined),
@@ -34,6 +35,7 @@ enum Destination {
     orders => l10n.navOrders,
     stocks => l10n.navStocks,
     more => l10n.navMore,
+    received => l10n.navReceived,
     requests => l10n.navRequests,
     offers => l10n.navOffers,
     locations => l10n.navLocations,
@@ -63,6 +65,7 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
         Destination.stocks,
@@ -79,6 +82,7 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
         Destination.locations,
@@ -94,6 +98,7 @@ class RoleMenu {
         Destination.more,
       ],
       more: [
+        Destination.received,
         Destination.requests,
         Destination.offers,
         Destination.orders,

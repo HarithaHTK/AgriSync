@@ -15,6 +15,7 @@ class DateField extends StatelessWidget {
     required this.lastDate,
     required this.onChanged,
     this.optional = false,
+    this.onCleared,
     super.key,
   });
 
@@ -24,6 +25,9 @@ class DateField extends StatelessWidget {
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
   final bool optional;
+
+  /// For a day that can be left out: shows a button that removes it.
+  final VoidCallback? onCleared;
 
   Future<void> _pick(BuildContext context) async {
     final picked = await showDatePicker(
@@ -48,8 +52,14 @@ class DateField extends StatelessWidget {
           borderRadius: Corners.control,
           onTap: () => _pick(context),
           child: InputDecorator(
-            decoration: const InputDecoration(
-              suffixIcon: Icon(Icons.calendar_today_outlined),
+            decoration: InputDecoration(
+              suffixIcon: day == null || onCleared == null
+                  ? const Icon(Icons.calendar_today_outlined)
+                  : IconButton(
+                      tooltip: AppLocalizations.of(context).clearDate,
+                      onPressed: onCleared,
+                      icon: const Icon(Icons.close),
+                    ),
             ),
             child: Text(
               day == null

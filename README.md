@@ -41,6 +41,7 @@ Ports and credentials live in the root `.env`; see `.env.example`. `BACKEND_URL`
 | `pnpm db:deploy` | Apply pending migrations (what CI/production runs) |
 | `pnpm db:studio` | Browse the database in Prisma Studio |
 | `pnpm openapi` | Regenerate `docs/openapi.yaml` from the backend code |
+| `pnpm docker:up` / `docker:build` / `docker:down` | Build and run the production Docker images with Postgres (see [Docker](#docker)) |
 
 Target one app with `--filter`, e.g. `pnpm --filter @agrisync/backend add zod`.
 
@@ -71,6 +72,7 @@ database. Results and the QA record are in `docs/qa/`.
 | `admin/` | Admin-only user management: `GET /api/admin/users`, `PATCH` / `DELETE /api/admin/users/:id` |
 | `mcp/` | MCP server (`/api/mcp`), personal tokens, OAuth 2.1 (`mcp/oauth/`); see [MCP server](#mcp-server-avatar-menu--mcp-server) |
 | `insights-tools/` | The read-only insights tools shared by the MCP server and the AI assistant |
+| `home/` | `GET /api/home`: the mobile app's Home in one call, from the same services as the full lists |
 | `assistant/` | AI assistant on Gemini (`/api/assistant`); see [AI assistant](#ai-assistant-gemini-on-gcp) |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
@@ -101,8 +103,32 @@ to refresh the committed `docs/openapi.yaml`.
 | `lib/` | Data hooks + API types (mirror `docs/openapi.yaml`); `session.ts` = server-side session checks |
 | `proxy.ts` | Optimistic redirect to `/login?next=…` when there is no session cookie |
 
-`next.config.ts` rewrites `/api/*` (and the MCP server's `/.well-known/oauth-*` documents) to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`).
+`proxy.ts` forwards `/api/*` (and the MCP server's `/.well-known/oauth-*` documents) to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`). It reads `BACKEND_URL` per request, not at build time.
 `scripts/next.mjs` starts `next dev` / `next start` on `PORTAL_PORT` (the Next CLI can't read the root `.env` itself).
+
+## Docker
+
+The backend and the portal each have their own production image, built from the repo root:
+
+```bash
+docker build -f apps/backend/Dockerfile -t agrisync-backend .
+docker build -f apps/portal/Dockerfile  -t agrisync-portal  .
+```
+
+| Image | Listens on | Runtime env |
+|---|---|---|
+| `agrisync-backend` | 3001 | `DATABASE_URL` (or `POSTGRES_*`), `PORTAL_URL` (the portal's public URL), `ADMIN_*`, plus the optional ones in `.env.example` (Maps, Gemini, MCP, sessions). `PORTAL_HEALTH_URL` if the backend reaches the portal at another address. |
+| `agrisync-portal` | 3000 (`PORT`) | `BACKEND_URL` (where `/api/*` goes, read at runtime), `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID` |
+
+Starting points for each image: `.env.backend.example` and `.env.portal.example`. Copy them to `.env.backend` / `.env.portal` (git-ignored) and run with `docker run --env-file`.
+
+- The backend runs `prisma migrate deploy` every time it starts, before the API, so a new image brings its migrations with it.
+- Neither image needs build args; the same images work in every environment.
+- With `NODE_ENV=production` the session cookie is `Secure` (`SECURE_COOKIES`), so serve the portal over HTTPS (browsers make an exception for `localhost`).
+
+**Test locally:** `pnpm docker:up` builds both images and starts them with Postgres (compose profile `apps`) on the
+usual ports, so stop `pnpm dev` first. It reads the root `.env` and uses the same database volume as `pnpm dev`.
+`pnpm docker:down` stops it. Open http://localhost:3000.
 
 ## Database
 
@@ -222,6 +248,10 @@ Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude
 | `list_market_demands` | Market page | `FeedService.listFeed` (open posts you can see, compacted; filter `product`, `limit`) |
 | `list_market_offers` | Market page | `OffersService.listMarket` (open offers from others, compacted; `availability`: now, upcoming; `product`, `limit`) |
 | `get_weather`, `get_flood_warnings` | Weather | `WeatherService.forView`, `FloodsService.forView` (`view`: mine, traders, market, country) |
+| `list_my_orders` | Selling → Orders | `OrdersService.list` (orders to deliver, open first by delivery date, with totals; `status`, `product`, `limit`) |
+| `list_my_offers` | Selling → My stocks | `OffersService.listMine` (your stock and produce on the market, with requests waiting for you; `product`, `limit`) |
+| `list_my_requests` | Selling → My requests | `SupplyRequestsService.listMine` / `listForBuyer`, `OffersService.listSent` / `listReceived`, `TradeRequestsService.list` (ones waiting for your reply first; `side`: selling, buying; `place`: market, off_market; `status`, `product`, `limit`) |
+| `list_my_produce_plans` | Selling → My produce | `ProducePlansService.list` (suppliers only; crops to harvest first, with what's committed and at risk; `product`, `limit`) |
 
 **Two ways to sign in**, both scoped to `insights:read` and to one user (admins can't use it):
 
@@ -249,10 +279,23 @@ Every signed-in page has an **AgriSync assistant** (the sparkle button, bottom r
 - **Reads your own data.** It uses Gemini function calling with the same read-only tools as the [MCP server](#mcp-server-avatar-menu--mcp-server) (`insights-tools/`). They run as the signed-in user, so it sees exactly what that user sees and can't change anything. Admins get the chat without data tools.
 - **Greets you after sign-in.** The first page after signing in opens the assistant with a short greeting that offers help (`POST /api/assistant/greeting`). It falls back to a fixed line if Gemini is unavailable.
 - **Market brief.** The Market page starts with a **Market brief**: what's needed, what's for sale and coming, prices, 2–4 opportunities for you (advice depends on whether you're a buyer, seller or supplier) and a risk to watch (`GET /api/assistant/market-brief`). It's written from the same market tools the MCP server offers (`get_market_insights`, `list_market_demands`, `list_market_offers`) and cached like the daily brief.
-- **Closing a brief.** Both briefs close to a sparkle icon and open again from it, remembered per browser. A closed brief isn't fetched, so it costs no Gemini call.
+- **Insights briefs.** Each Insights tab (Business, Stocks, Market, Weather) starts with a detailed brief: a headline, three sections fixed per tab, 2–4 actions for you (by role) and a risk to watch (`GET /api/assistant/insights-brief/:tab`, `tab` = `business`, `stocks`, `market` or `weather`). Each is written only from that tab's MCP tools: `get_business_finance`; `get_stock_insights` and `list_stock_lots`; `get_market_insights`; `get_weather` and `get_flood_warnings` for your places. Cached per user and tab like the daily brief.
+- **Selling briefs.** Each Selling page starts with a detailed brief like the Insights tabs: headline, three sections fixed per page, 2–4 actions for you (by role) and a risk to watch (`GET /api/assistant/selling-brief/:page`). `stocks` (My stocks) reads `list_stock_lots`, `get_stock_insights` and `list_my_offers`; `orders` reads `list_my_orders`; `requests` reads `list_my_requests`; `produce` (My produce, suppliers only, 403 for others) reads `list_my_produce_plans` and `list_my_offers`. Cached per user and page like the daily brief.
+- **Closing a brief.** Every brief closes to a sparkle icon and opens again from it, remembered per browser and per brief. A closed brief isn't fetched, so it costs no Gemini call.
 - **Daily brief.** The buyer, seller and supplier dashboards start with **Today's brief**, one or two sentences each on the market, your business and your stock (`GET /api/assistant/brief`). The brief is built from the business, stock and market insights, comes back as structured JSON, and is cached per user for 30 minutes (`ASSISTANT_BRIEF_CACHE_MINUTES`). **Ask more** opens the assistant with a follow-up question.
 
-Chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
+The mobile app uses the same chat and daily brief. It sends `client: "MOBILE"` with each message, so the assistant explains things by the app's screens (`assistant/mobile-app.ts`) instead of the portal's pages.
+
+The floating assistant's chat history lives only in the browser tab (sessionStorage, last 30 messages) and is sent with each turn (`POST /api/assistant/chat`). Nothing is stored on the server, and history resets on sign-in and logout.
+
+### AI chat (saved chats)
+
+**AI chat** (in every portal's menu before Marketplace, and in the top bar) is a full-page chat like Gemini's, for long conversations you can come back to:
+
+- **Saved on the server.** Each user can have up to **5 chats** (`assistant_chats`, `assistant_chat_messages`). Leave and come back later, from any browser, and carry on. At 5 chats, starting another answers 409: delete one first. A chat is titled from its first message and can be renamed.
+- **General knowledge plus your data.** It answers general questions (farming, crops, pests, markets, business) from Gemini's own knowledge, and reads your AgriSync data with the same read-only insights tools as the MCP server.
+- **Token limit per chat.** Each turn sends the whole conversation, so a chat grows. After each reply the chat's size (Gemini's `usageMetadata`: prompt plus reply tokens) is stored. When it reaches the limit, the chat is closed: the stream sends a `limit` event, the portal says *You've reached the maximum length for this chat*, and further messages answer 409. The limit is `ASSISTANT_CHAT_MAX_TOKENS` (default 200,000), never more than the model's input window (read from Gemini's model info on first use).
+- **Endpoints:** `GET`/`POST /api/assistant/chats`, `GET`/`PATCH`/`DELETE /api/assistant/chats/:id`, and `POST /api/assistant/chats/:id/messages/stream` (Server-Sent Events: `delta`, `tool`, `limit`, `done`). If the client leaves part way, the reply so far is still saved. If Gemini fails, the message isn't kept, so it can be sent again. `GET /api/assistant/status` tells the portal whether the assistant is set up; when it isn't, the button and the brief are hidden and the AI endpoints answer 503.
 
 It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@google/genai`), on **Vertex AI** in your GCP project, or on a Gemini API key:
 
@@ -261,7 +304,7 @@ It runs on the [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@go
    - Deployed (Vercel, which has no Google identity): create a service account with the **Vertex AI User** role (`roles/aiplatform.user`) and a JSON key, then paste the key as one line into `GOOGLE_APPLICATION_CREDENTIALS_JSON`. The project is taken from the key if `GOOGLE_CLOUD_PROJECT` isn't set. On Cloud Run or GKE, use the attached service account instead (Application Default Credentials) and leave the variable unset.
    - `GOOGLE_CLOUD_LOCATION` defaults to `global`.
 2. **Gemini API key (fallback).** Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. It is used only when `GOOGLE_GENAI_USE_VERTEXAI` isn't `true`.
-3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`). Restart the backend after changing any of these.
+3. Optional: `ASSISTANT_MODEL` (default `gemini-3.8-flash`), `ASSISTANT_CHAT_MAX_TOKENS` (default `200000`, AI chat's limit per chat). Restart the backend after changing any of these.
 
 The backend logs which one it uses on startup (`AI assistant on Vertex AI with …`).
 

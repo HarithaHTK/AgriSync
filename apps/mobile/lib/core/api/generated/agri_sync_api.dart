@@ -6,10 +6,12 @@ import 'exports.dart'
     as clients
     show
         AssistantClient,
+        AssistantChatsClient,
         AuthClient,
         ConsumptionClient,
         FeedClient,
         FloodsClient,
+        HomeClient,
         LocationsClient,
         MarketClient,
         OrdersClient,
@@ -43,12 +45,15 @@ final class AgriSyncApi {
   late final clients.AssistantClient assistant = clients.AssistantClient(
     _client,
   );
+  late final clients.AssistantChatsClient assistantChats =
+      clients.AssistantChatsClient(_client);
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.ConsumptionClient consumption = clients.ConsumptionClient(
     _client,
   );
   late final clients.FeedClient feed = clients.FeedClient(_client);
   late final clients.FloodsClient floods = clients.FloodsClient(_client);
+  late final clients.HomeClient home = clients.HomeClient(_client);
   late final clients.LocationsClient locations = clients.LocationsClient(
     _client,
   );

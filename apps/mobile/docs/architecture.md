@@ -43,6 +43,7 @@ lib/
       generated/            generated, never edited
       api_providers.dart    dio, interceptors, API client provider
       app_failure.dart      the one error type the UI sees
+      server_events.dart    reads answers that arrive as they are written
     auth/                   token storage, session controller
     config/                 reads --dart-define values
     format/                 quantity, money and date formatting
@@ -56,7 +57,7 @@ lib/
 test/                       mirrors lib/
 ```
 
-Features: `auth`, `home`, `market`, `requests`, `offers`, `orders`, `stock`, `produce_plans`, `demands`, `locations`,
+Features: `auth`, `home`, `assistant`, `market`, `requests`, `offers`, `orders`, `stock`, `produce_plans`, `demands`, `locations`,
 `notifications`, `profile`.
 
 Build a feature once for all roles. Market, orders, stock and requests use the same endpoints for every role, so pass the
@@ -127,6 +128,9 @@ class OrdersRepository {
   );
 }
 ```
+
+The assistant's endpoints that end in `/stream` send Server-Sent Events, which the generated client can't read. Use
+`serverEvents` for those. It fails with an `AppFailure` too.
 
 ## Sign-in and session
 

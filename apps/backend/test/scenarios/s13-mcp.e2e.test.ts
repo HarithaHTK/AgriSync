@@ -69,6 +69,10 @@ describe("S13 MCP server", () => {
         "get_weather",
         "list_market_demands",
         "list_market_offers",
+        "list_my_offers",
+        "list_my_orders",
+        "list_my_produce_plans",
+        "list_my_requests",
         "list_stock_lots",
       ],
     );
@@ -85,7 +89,7 @@ describe("S13 MCP server", () => {
     assert.equal(init.body.result.serverInfo.name, "agrisync");
 
     const tools = await mcp(created.token, "tools/list");
-    assert.equal(tools.body.result.tools.length, 8);
+    assert.equal(tools.body.result.tools.length, 12);
     for (const t of tools.body.result.tools) assert.equal(t.annotations.readOnlyHint, true, `${t.name} is read-only`);
 
     const market = await callTool(created.token, "get_market_insights");
@@ -115,6 +119,20 @@ describe("S13 MCP server", () => {
     for (const d of demands.demands) assert.ok(!("events" in d) && !("id" in d), "demands are compacted");
     const bad = await callTool(created.token, "list_market_offers", { availability: "yesterday" });
     assert.equal(bad.isError, true);
+
+    // Selling tools: a new seller has no orders, offers or requests yet; produce plans are for suppliers only.
+    const orders = JSON.parse((await callTool(created.token, "list_my_orders")).content[0].text);
+    assert.equal(orders.total, (await seller.get("/orders")).length);
+    assert.deepEqual(orders.totals.byStatus, {});
+    const myOffers = JSON.parse((await callTool(created.token, "list_my_offers")).content[0].text);
+    assert.equal(myOffers.total, (await seller.get("/offers/mine")).length);
+    const requests = JSON.parse((await callTool(created.token, "list_my_requests", { side: "selling" })).content[0].text);
+    assert.equal(requests.total, (await seller.get("/supply-requests/mine")).length);
+    assert.equal(requests.totals.needYourReply, 0);
+    const plans = await callTool(created.token, "list_my_produce_plans");
+    assert.equal(plans.isError, true);
+    assert.match(plans.content[0].text, /suppliers/);
+    assert.equal((await callTool(created.token, "list_my_requests", { place: "nowhere" })).isError, true);
 
     // No saved locations yet: weather for "mine" is empty (or a tool error if Google isn't configured), never a crash.
     const weather = await callTool(created.token, "get_weather", { view: "mine" });

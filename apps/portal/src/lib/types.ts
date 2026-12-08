@@ -24,12 +24,26 @@ export interface HealthReport {
 
 export type Role = "ADMIN" | "BUYER" | "SELLER" | "SUPPLIER";
 
+/** Languages the AI answers in. Mirrors AiLanguage in docs/openapi.yaml. */
+export type AiLanguage = "EN" | "SI" | "TA";
+
+/** The AI language choices, each named in its own language. */
+export const AI_LANGUAGES: { value: AiLanguage; label: string }[] = [
+  { value: "EN", label: "English" },
+  { value: "SI", label: "සිංහල" },
+  { value: "TA", label: "தமிழ்" },
+];
+
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
   role: Role;
+  /** Whether AI briefs show. The user switches it in the profile menu. */
+  aiBriefs: boolean;
+  /** The language AI answers (assistant, AI chat, briefs) come in. The user picks it in the profile menu. */
+  aiLanguage: AiLanguage;
   createdAt: string;
 }
 
@@ -1053,6 +1067,36 @@ export interface ProducePlan {
   updatedAt: string;
 }
 
+/** One product's produce plans at a glance, in its unit (GET /api/produce-plans/insights). */
+export interface ProduceProductInsight {
+  product: string;
+  unit: string;
+  plans: number;
+  /** Plans still to harvest (planned, planted or growing). */
+  growing: number;
+  harvested: number;
+  failed: number;
+  atRisk: number;
+  /** Expected quantity of the plans still to harvest, and how much of it is committed or not. */
+  expected: number;
+  committed: number;
+  uncommitted: number;
+  /** Still available on open market posts made from these plans. */
+  onMarket: number;
+  harvestedQuantity: number;
+  /** Harvested as a % of what those plans expected; null before any harvest. */
+  yieldPct: number | null;
+  nextHarvest: string | null;
+}
+
+/** A supplier's produce at a glance, worked out by the backend from their plans. */
+export interface ProduceInsights {
+  products: ProduceProductInsight[];
+  statuses: Record<ProducePlanStatus, number>;
+  /** The next 8 weeks (from today): what comes to harvest each week. */
+  outlook: { weekStart: string; items: { product: string; unit: string; expected: number; committed: number }[] }[];
+}
+
 /** A place the user saved on the map. Exactly one is the default once they have any. */
 /** Which side of the market a location's owner is on. Suppliers sell, so they count as sellers. */
 export type MarketSide = "BUYER" | "SELLER";
@@ -1232,6 +1276,21 @@ export interface McpConnection {
 export interface McpAccess {
   tokens: McpToken[];
   connections: McpConnection[];
+}
+
+/** A data tab and whether any AI may read it (MCP server page → AI data access). Mirrors AiDataSourceAccess. */
+export interface AiDataSourceAccess {
+  key: string;
+  label: string;
+  description: string;
+  /** The insights (MCP) tools that read this tab's data. */
+  tools: string[];
+  /** False: no AI (connected AI tools, the assistant, AI chat, briefs) may read it. */
+  enabled: boolean;
+}
+
+export interface AiDataAccess {
+  sources: AiDataSourceAccess[];
 }
 
 /** What the OAuth consent page shows. */

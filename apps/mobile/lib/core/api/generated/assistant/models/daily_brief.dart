@@ -9,6 +9,12 @@ class DailyBrief {
     required this.market,
     required this.business,
     required this.stocks,
+
+    /// Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at risk).
+    this.produce,
+
+    /// 1–2 sentences on the weather at the user's saved places: rain, heat or floods ahead.
+    this.weather,
     this.additionalProperties = const {},
   });
 
@@ -19,6 +25,8 @@ class DailyBrief {
     market: json["market"] as String,
     business: json["business"] as String,
     stocks: json["stocks"] as String,
+    produce: json.containsKey("produce") ? json["produce"] as String : null,
+    weather: json.containsKey("weather") ? json["weather"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,6 +45,12 @@ class DailyBrief {
 
   final String stocks;
 
+  /// Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at risk).
+  final String? produce;
+
+  /// 1–2 sentences on the weather at the user's saved places: rain, heat or floods ahead.
+  final String? weather;
+
   static const _knownKeys = <String>{
     "date",
     "generatedAt",
@@ -44,6 +58,8 @@ class DailyBrief {
     "market",
     "business",
     "stocks",
+    "produce",
+    "weather",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -57,5 +73,7 @@ class DailyBrief {
     "market": this.market,
     "business": this.business,
     "stocks": this.stocks,
+    if (this.produce != null) "produce": this.produce,
+    if (this.weather != null) "weather": this.weather,
   };
 }

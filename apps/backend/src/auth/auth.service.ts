@@ -26,12 +26,14 @@ export const USER_DTO_SELECT = {
   firstName: true,
   lastName: true,
   role: true,
+  aiBriefs: true,
+  aiLanguage: true,
   createdAt: true,
 } as const;
 
 export function toUserDto(u: Pick<User, keyof typeof USER_DTO_SELECT>): UserDto {
-  const { id, email, firstName, lastName, role, createdAt } = u;
-  return { id, email, firstName, lastName, role, createdAt: createdAt.toISOString() };
+  const { id, email, firstName, lastName, role, aiBriefs, aiLanguage, createdAt } = u;
+  return { id, email, firstName, lastName, role, aiBriefs, aiLanguage, createdAt: createdAt.toISOString() };
 }
 
 /** Admins land in the admin portal, sellers in the seller portal, suppliers in the supplier portal, buyers in the dashboard. */
@@ -108,7 +110,7 @@ export class AuthService {
     try {
       const updated = await this.prisma.user.update({
         where: { id: user.id },
-        data: { firstName: dto.firstName, lastName: dto.lastName, email: emailChanged ? dto.email : undefined },
+        data: { firstName: dto.firstName, lastName: dto.lastName, email: emailChanged ? dto.email : undefined, aiBriefs: dto.aiBriefs, aiLanguage: dto.aiLanguage },
         select: USER_DTO_SELECT,
       });
       return toUserDto(updated);

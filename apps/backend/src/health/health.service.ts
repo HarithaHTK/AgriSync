@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../config/configuration.js";
@@ -15,6 +16,13 @@ const errMsg = (e: unknown): string => {
   }
   return String(e);
 };
+
+/** Which machine answers: the Azure Container App and revision when deployed there, else the OS hostname. */
+function instanceName(): string {
+  const { CONTAINER_APP_NAME: app, CONTAINER_APP_REVISION: revision } = process.env;
+  if (app) return revision ? `${app} (${revision})` : app;
+  return hostname();
+}
 
 function formatUptime(totalSeconds: number): string {
   const s = Math.floor(totalSeconds);
@@ -62,6 +70,8 @@ export class HealthService {
       error: null,
       details: [
         { label: "Framework", value: "NestJS" },
+        { label: "Environment", value: process.env.NODE_ENV ?? "development" },
+        { label: "Host", value: instanceName() },
         { label: "Runtime", value: `Node.js ${process.version}` },
         { label: "Uptime", value: formatUptime(process.uptime()) },
         { label: "Started", value: this.startedAt.toISOString() },
@@ -73,7 +83,7 @@ export class HealthService {
 
   private async checkDatabase(): Promise<ServiceHealthDto> {
     const start = performance.now();
-    const { host, port } = this.config.get("db", { infer: true });
+    const { address } = this.config.get("db", { infer: true });
     const base = { id: "database" as const, name: "PostgreSQL Database" };
     try {
       // Write a row, then read back from the same table in one transaction: proves read + write.
@@ -93,7 +103,7 @@ export class HealthService {
         details: [
           { label: "Version", value: `PostgreSQL ${server.version}` },
           { label: "Database", value: server.db },
-          { label: "Host", value: `${host}:${port}` },
+          { label: "Host", value: address },
           { label: "Write/read test", value: `Inserted row #${inserted.id}` },
           { label: "Total health checks stored", value: String(total) },
           { label: "Pool connections", value: `${pool.totalCount} open / ${pool.idleCount} idle` },
@@ -106,15 +116,18 @@ export class HealthService {
         label: "Down",
         latency: ms(start),
         error: errMsg(e),
-        details: [{ label: "Host", value: `${host}:${port}` }],
+        details: [{ label: "Host", value: address }],
       };
     }
   }
 
   private async checkPortal(): Promise<ServiceHealthDto> {
     const start = performance.now();
-    const portalUrl = this.config.get("portalUrl", { infer: true });
+    const portalUrl = this.config.get("portalHealthUrl", { infer: true });
     const base = { id: "portal" as const, name: "Portal (Frontend)" };
+    const note = this.config.get("portalUrlIsDefault", { infer: true })
+      ? [{ label: "Note", value: "PORTAL_URL not set; using local default" }]
+      : [];
     try {
       const res = await fetch(portalUrl, { signal: AbortSignal.timeout(3000) });
       if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
@@ -127,6 +140,7 @@ export class HealthService {
         details: [
           { label: "URL", value: portalUrl },
           { label: "HTTP status", value: `${res.status} ${res.statusText}` },
+          ...note,
         ],
       };
     } catch (e) {
@@ -136,7 +150,7 @@ export class HealthService {
         label: "Down",
         latency: ms(start),
         error: errMsg(e),
-        details: [{ label: "URL", value: portalUrl }],
+        details: [{ label: "URL", value: portalUrl }, ...note],
       };
     }
   }

@@ -2925,6 +2925,31 @@ paths:
       summary: Plan a crop
       tags:
         - produce-plans
+  /api/produce-plans/insights:
+    get:
+      description: >-
+        Worked out from your produce plans: per product (in its unit) what's growing, committed,
+        uncommitted, on the market, harvested (with yield against what was expected), failed or at
+        risk; plans per status; and what comes to harvest in each of the next 8 weeks (Sri Lanka
+        time).
+      operationId: insights
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProduceInsights'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Your produce at a glance
+      tags:
+        - produce-plans
   /api/produce-plans/{id}:
     patch:
       operationId: update
@@ -4043,6 +4068,57 @@ paths:
       summary: Not used (stateless MCP server)
       tags:
         - mcp
+  /api/mcp/data-access:
+    get:
+      description: >-
+        The account-wide switches: a tab turned off here can't be read by AI tools connected over
+        MCP, the assistant, AI chat or AI briefs, whatever a chat's own settings say.
+      operationId: dataAccess
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Which data any AI may read
+      tags:
+        - mcp
+    put:
+      description: Applies at once to every AI, including tools already connected.
+      operationId: setDataAccess
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAiDataAccessRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDataAccess'
+        '400':
+          description: Unknown data tabs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Choose which data any AI may read
+      tags:
+        - mcp
   /api/mcp/info:
     get:
       description: What to give your AI tool, and what it can read.
@@ -4519,7 +4595,20 @@ paths:
     get:
       description: Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: brief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4545,7 +4634,20 @@ paths:
         market tools the MCP server offers (market insights, open demands, open offers). Cached per
         user for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
       operationId: marketBrief
-      parameters: []
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
       responses:
         '200':
           description: ''
@@ -4564,6 +4666,511 @@ paths:
       summary: A detailed brief for the Market page
       tags:
         - assistant
+  /api/assistant/insights-brief/{tab}:
+    get:
+      description: >-
+        Headline, three sections, 2–4 actions for you and a risk to watch, written from that tab's
+        MCP insights tools: business (get_business_finance), stocks (get_stock_insights,
+        list_stock_lots), market (get_market_insights), weather (get_weather, get_flood_warnings for
+        your places), produce, suppliers only (list_my_produce_plans, get_weather,
+        get_flood_warnings). Cached per user and tab for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: insightsBrief
+      parameters:
+        - name: tab
+          required: true
+          in: path
+          schema:
+            enum:
+              - business
+              - stocks
+              - market
+              - weather
+              - produce
+            type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightsBrief'
+        '400':
+          description: Unknown tab.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for one Insights tab
+      tags:
+        - assistant
+  /api/assistant/selling-brief/{page}:
+    get:
+      description: >-
+        Headline, three sections, 2–4 actions for you and a risk to watch, written from that page's
+        MCP tools: stocks / My stocks (list_stock_lots, get_stock_insights, list_my_offers), orders
+        (list_my_orders), requests (list_my_requests), produce / My produce, suppliers only
+        (list_my_produce_plans, list_my_offers, get_weather and get_flood_warnings for your places).
+        Cached per user and page for a while (ASSISTANT_BRIEF_CACHE_MINUTES).
+      operationId: sellingBrief
+      parameters:
+        - name: page
+          required: true
+          in: path
+          schema:
+            enum:
+              - stocks
+              - orders
+              - requests
+              - produce
+            type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellingBrief'
+        '400':
+          description: Unknown page.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '502':
+          description: Gemini didn't answer; try again.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A detailed brief for one Selling page
+      tags:
+        - assistant
+  /api/assistant/chat/stream:
+    post:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `delta` {text} — the next piece of the reply;
+        `tool` {name} — the assistant is reading that data tool; `done` {reply, toolsUsed} — the
+        whole reply (as AssistantChatResponse), last event.
+      operationId: chat
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Invalid messages or path.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: One chat turn with the assistant, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/brief/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the DailyBrief written so far (missing
+        fields are empty), sent while it's written; `done` — the whole DailyBrief, last event. A
+        cached brief comes as `done` only; `refresh=true` writes it again.
+      operationId: brief
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: The event stream.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Today's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/market-brief/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the MarketBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole MarketBrief, last
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
+      operationId: marketBrief
+      parameters:
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: The event stream.
+        '401':
+          description: Not signed in.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: The Market page's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/insights-brief/{tab}/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the InsightsBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole InsightsBrief, last
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
+      operationId: insightsBrief
+      parameters:
+        - name: tab
+          required: true
+          in: path
+          schema:
+            enum:
+              - business
+              - stocks
+              - market
+              - weather
+              - produce
+            type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Unknown tab.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: An Insights tab's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/selling-brief/{page}/stream:
+    get:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, role, assistant set up) answer with normal HTTP errors before the stream
+        opens; a failure after that is sent as `error` {message} and ends the stream. Lines starting
+        with `:` are keep-alive comments. Events: `partial` — the SellingBrief written so far
+        (missing fields are empty), sent while it's written; `done` — the whole SellingBrief, last
+        event. A cached brief comes as `done` only; `refresh=true` writes it again.
+      operationId: sellingBrief
+      parameters:
+        - name: page
+          required: true
+          in: path
+          schema:
+            enum:
+              - stocks
+              - orders
+              - requests
+              - produce
+            type: string
+        - name: refresh
+          required: false
+          in: query
+          description: >-
+            true: write the brief again instead of using the cached one (a brief written in the last
+            30 seconds is returned as is, so repeated presses don't cost extra).
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+              - '1'
+              - '0'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Unknown page.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Admins, or produce for anyone but a supplier.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: A Selling page's brief, streamed as it's written
+      tags:
+        - assistant-stream
+  /api/assistant/chats:
+    get:
+      description: Most recently changed first, with the most chats allowed and the token limit per chat.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatList'
+        '401':
+          description: Not signed in.
+      security:
+        - agrisync_session: []
+      summary: My saved AI chats
+      tags:
+        - assistant-chats
+    post:
+      description: 'At most 5 chats per user: delete one to start another.'
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssistantChatRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '400':
+          description: Invalid title or data tabs.
+        '401':
+          description: Not signed in.
+        '409':
+          description: You already have 5 chats.
+      security:
+        - agrisync_session: []
+      summary: Start a new AI chat
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}:
+    get:
+      operationId: get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChat'
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: One AI chat with its messages
+      tags:
+        - assistant-chats
+    patch:
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssistantChatRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatSummary'
+        '400':
+          description: Invalid title or data tabs, or neither sent.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Rename an AI chat, or choose which data tabs it may read
+      tags:
+        - assistant-chats
+    delete:
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+      security:
+        - agrisync_session: []
+      summary: Delete an AI chat and its messages
+      tags:
+        - assistant-chats
+  /api/assistant/chats/{id}/messages/stream:
+    post:
+      description: >-
+        Server-Sent Events (text/event-stream). Each event has a name and a JSON `data` line. Checks
+        (sign-in, input, chat, limit, assistant set up) answer with normal HTTP errors before the
+        stream opens; a failure after that is sent as `error` {message} and ends the stream (the
+        message isn't kept, so it can be sent again). Lines starting with `:` are keep-alive
+        comments. Events: `delta` {text} — the next piece of the reply; `tool` {name} — the
+        assistant is reading that data tool; `limit` {message} — this turn used up the chat, which
+        now takes no more messages; `done` — AssistantChatTurn, last event. If the client leaves
+        part way, the reply so far is still saved.
+      operationId: send
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendAssistantChatMessageRequest'
+      responses:
+        '200':
+          description: The event stream.
+        '400':
+          description: Invalid message.
+        '401':
+          description: Not signed in.
+        '404':
+          description: No such chat of yours.
+        '409':
+          description: The chat has reached its maximum length, or the assistant is still answering in it.
+        '503':
+          description: The AI assistant isn't set up on this server (no Gemini configuration).
+      security:
+        - agrisync_session: []
+      summary: Send a message in an AI chat; the reply is streamed as it's written
+      tags:
+        - assistant-stream
+  /api/home:
+    get:
+      description: >-
+        Everything the mobile app's Home shows, in one call: weather warnings, orders and purchases
+        at risk, requests to answer, deliveries, harvests coming up, stock to check and what the
+        market is short of. The first few of each, with the total.
+      operationId: summary
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeSummary'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: What needs you now
+      tags:
+        - home
 info:
   title: AgriSync API
   description: AgriSync backend API. Generated from the NestJS code (`pnpm openapi`); do not edit by hand.
@@ -4748,6 +5355,15 @@ components:
         - BUYER
         - SELLER
         - SUPPLIER
+    AiLanguage:
+      type: string
+      enum:
+        - EN
+        - SI
+        - TA
+      description: >-
+        The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+        Sinhala, TA Tamil.
     User:
       type: object
       properties:
@@ -4767,6 +5383,17 @@ components:
           example: BUYER
           allOf:
             - $ref: '#/components/schemas/Role'
+        aiBriefs:
+          type: boolean
+          example: true
+          description: Whether the portal shows this user AI briefs. True unless they turned them off.
+        aiLanguage:
+          example: EN
+          description: >-
+            The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
         createdAt:
           type: string
           format: date-time
@@ -4777,6 +5404,8 @@ components:
         - firstName
         - lastName
         - role
+        - aiBriefs
+        - aiLanguage
         - createdAt
     AuthResponse:
       type: object
@@ -4834,6 +5463,17 @@ components:
         email:
           type: string
           example: jane@example.com
+        aiBriefs:
+          type: boolean
+          example: false
+          description: Show AI briefs (dashboard, Market, Insights, Selling) in the portal.
+        aiLanguage:
+          example: SI
+          description: >-
+            The language AI answers are written in, whatever language you write in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
         currentPassword:
           type: string
           description: Your current password. Required when changing your email.
@@ -9083,6 +9723,142 @@ components:
         - offers
         - createdAt
         - updatedAt
+    ProduceProductInsight:
+      type: object
+      properties:
+        product:
+          type: string
+          example: Tomatoes
+        unit:
+          type: string
+          example: kg
+        plans:
+          type: number
+          description: Plans for this product, in any status.
+        growing:
+          type: number
+          description: Plans still to harvest (planned, planted or growing).
+        harvested:
+          type: number
+        failed:
+          type: number
+        atRisk:
+          type: number
+          description: Plans whose deals are at risk (failed, or harvested short of what was committed).
+        expected:
+          type: number
+          description: Expected quantity of the plans still to harvest.
+        committed:
+          type: number
+          description: Of that, what buyers and sellers already committed to.
+        uncommitted:
+          type: number
+          description: Expected but not yet committed to anyone.
+        onMarket:
+          type: number
+          description: Still available on your open market posts made from these plans.
+        harvestedQuantity:
+          type: number
+          description: Quantity harvested so far.
+        yieldPct:
+          type: number
+          nullable: true
+          description: Harvested as a % of what those plans expected; null before any harvest.
+        nextHarvest:
+          type: string
+          format: date
+          nullable: true
+          description: Earliest harvest start among plans still to harvest.
+      description: One product's produce plans at a glance, in its unit.
+      required:
+        - product
+        - unit
+        - plans
+        - growing
+        - harvested
+        - failed
+        - atRisk
+        - expected
+        - committed
+        - uncommitted
+        - onMarket
+        - harvestedQuantity
+        - yieldPct
+        - nextHarvest
+    ProduceStatusCounts:
+      type: object
+      properties:
+        PLANNED:
+          type: number
+        PLANTED:
+          type: number
+        GROWING:
+          type: number
+        HARVESTED:
+          type: number
+        FAILED:
+          type: number
+      description: How many of your plans are in each status.
+      required:
+        - PLANNED
+        - PLANTED
+        - GROWING
+        - HARVESTED
+        - FAILED
+    ProduceOutlookItem:
+      type: object
+      properties:
+        product:
+          type: string
+        unit:
+          type: string
+        expected:
+          type: number
+          description: Expected quantity whose harvest starts this week.
+        committed:
+          type: number
+          description: Of that, what's committed.
+      required:
+        - product
+        - unit
+        - expected
+        - committed
+    ProduceOutlookWeek:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+          description: First day of the week (weeks start today, Sri Lanka time).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceOutlookItem'
+      required:
+        - weekStart
+        - items
+    ProduceInsights:
+      type: object
+      properties:
+        products:
+          description: Per product and unit, most expected first.
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceProductInsight'
+        statuses:
+          $ref: '#/components/schemas/ProduceStatusCounts'
+        outlook:
+          description: >-
+            The next 8 weeks: what comes to harvest each week. A crop still growing past its harvest
+            start counts in the first week.
+          type: array
+          items:
+            $ref: '#/components/schemas/ProduceOutlookWeek'
+      description: A supplier's produce at a glance, worked out from their produce plans.
+      required:
+        - products
+        - statuses
+        - outlook
     CreateProducePlanRequest:
       type: object
       properties:
@@ -10890,6 +11666,71 @@ components:
         - fetchedAt
         - points
         - alerts
+    AssistantChatDataSourceKey:
+      type: string
+      enum:
+        - market
+        - business
+        - stocks
+        - weather
+        - produce
+        - offers
+        - orders
+        - requests
+    AiDataSourceAccess:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        label:
+          type: string
+          example: Market
+        description:
+          type: string
+          example: Market-wide supply and demand, open demand posts and offers for sale.
+        tools:
+          example:
+            - get_market_insights
+          description: The insights (MCP) tools that read this tab's data.
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+          description: 'False: no AI (connected AI tools, the assistant, AI chat, briefs) may read this tab.'
+      description: A data tab and whether any AI may read it.
+      required:
+        - key
+        - label
+        - description
+        - tools
+        - enabled
+    AiDataAccess:
+      type: object
+      properties:
+        sources:
+          description: The tabs this user's role has, in menu order.
+          type: array
+          items:
+            $ref: '#/components/schemas/AiDataSourceAccess'
+      description: >-
+        Which data tabs any AI may read for this user: the account-wide switches on the MCP server
+        page.
+      required:
+        - sources
+    UpdateAiDataAccessRequest:
+      type: object
+      properties:
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: 'The tabs no AI may read. Empty: all of them may be read.'
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+      required:
+        - disabledSources
     McpTool:
       type: object
       properties:
@@ -11142,8 +11983,14 @@ components:
         enabled:
           type: boolean
           description: 'False when the server has no Gemini configuration: the portal hides the assistant.'
+        briefs:
+          type: boolean
+          description: >-
+            Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and
+            they haven't turned briefs off.
       required:
         - enabled
+        - briefs
     AssistantGreetingRequest:
       type: object
       properties:
@@ -11190,6 +12037,12 @@ components:
           example: /seller/insights/market
           maxLength: 200
           description: The portal page the user has open. The server works out what the page shows from it.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app: the assistant then explains things by the app's
+            screens. `path` is ignored.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
       required:
         - messages
     AssistantChatResponse:
@@ -11226,6 +12079,14 @@ components:
           type: string
         stocks:
           type: string
+        produce:
+          type: string
+          description: >-
+            Suppliers only: 1–2 sentences on their produce (harvests coming, sold ahead, crops at
+            risk).
+        weather:
+          type: string
+          description: '1–2 sentences on the weather at the user''s saved places: rain, heat or floods ahead.'
       description: Today's AI brief on the market, business and stocks, for the dashboard.
       required:
         - date
@@ -11273,3 +12134,545 @@ components:
         - prices
         - opportunities
         - watch
+    InsightsBriefSection:
+      type: object
+      properties:
+        key:
+          type: string
+          example: sales
+          description: Stable key for the section, e.g. to pick an icon.
+        label:
+          type: string
+          example: Sales & profit
+        text:
+          type: string
+          description: Two or three sentences.
+      required:
+        - key
+        - label
+        - text
+    InsightsBrief:
+      type: object
+      properties:
+        tab:
+          type: string
+          enum:
+            - business
+            - stocks
+            - market
+            - weather
+            - produce
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: Carrot stock earned LKR 42,000 profit this month, but 18% was wasted.
+        sections:
+          description: Three sections, fixed per tab.
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightsBriefSection'
+        actions:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: 'A detailed AI brief for one Insights tab: three sections, what to do and a risk to watch.'
+      required:
+        - tab
+        - date
+        - generatedAt
+        - headline
+        - sections
+        - actions
+        - watch
+    SellingBrief:
+      type: object
+      properties:
+        page:
+          type: string
+          enum:
+            - stocks
+            - orders
+            - requests
+            - produce
+        date:
+          type: string
+          example: Monday, 7 December 2026
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: Two orders are due this week and 40 kg of carrots still needs a source.
+        sections:
+          description: Three sections, fixed per page.
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightsBriefSection'
+        actions:
+          description: 2–4 specific actions for this user.
+          type: array
+          items:
+            type: string
+        watch:
+          type: string
+          description: A risk to watch.
+      description: >-
+        A detailed AI brief for one Selling page (My stocks, Orders, My requests, My produce): three
+        sections, what to do and a risk to watch.
+      required:
+        - page
+        - date
+        - generatedAt
+        - headline
+        - sections
+        - actions
+        - watch
+    AssistantChatSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+      description: A saved AI chat, without its messages.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - disabledSources
+        - createdAt
+        - updatedAt
+    AssistantChatDataSource:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        label:
+          type: string
+          example: Market
+        description:
+          type: string
+          example: Market-wide supply and demand, open demand posts and offers for sale.
+        tools:
+          example:
+            - get_market_insights
+          description: The insights (MCP) tools that read this tab's data.
+          type: array
+          items:
+            type: string
+        blocked:
+          type: boolean
+          description: >-
+            True when the user turned this tab off for every AI on the MCP server page: no chat can
+            read it, whatever its own setting.
+      description: A portal tab whose data an AI chat can be allowed to read.
+      required:
+        - key
+        - label
+        - description
+        - tools
+        - blocked
+    AssistantChatList:
+      type: object
+      properties:
+        chats:
+          description: The user's chats, most recently changed first.
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatSummary'
+        maxChats:
+          type: number
+          example: 5
+          description: Most chats a user may have; at this many, creating one answers 409.
+        tokenLimit:
+          type: number
+          example: 200000
+          description: Most tokens one chat may grow to.
+        dataSources:
+          description: The data tabs a chat can read, for this user's role (none for admins).
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSource'
+      required:
+        - chats
+        - maxChats
+        - tokenLimit
+        - dataSources
+    CreateAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Planning next season
+          maxLength: 80
+          description: Defaults to "New chat"; the first message renames it.
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+    AssistantChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - user
+            - model
+          description: 'user: the person; model: the assistant.'
+        text:
+          type: string
+          description: The message (the assistant's replies use light markdown).
+        toolsUsed:
+          example:
+            - get_market_insights
+          description: Insights tools the assistant read to write this reply.
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - role
+        - text
+        - toolsUsed
+        - createdAt
+    AssistantChat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: How do I protect carrots from heavy rain?
+        tokensUsed:
+          type: number
+          description: The conversation's size in Gemini tokens after its last turn.
+        tokenLimit:
+          type: number
+          description: Most tokens this chat may grow to. Once tokensUsed reaches it, the chat is closed.
+        limitReached:
+          type: boolean
+          description: 'True once the chat has reached its maximum length: it takes no more messages.'
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chat last changed (new message or rename).
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantChatMessage'
+      description: A saved AI chat with all its messages, oldest first.
+      required:
+        - id
+        - title
+        - tokensUsed
+        - tokenLimit
+        - limitReached
+        - disabledSources
+        - createdAt
+        - updatedAt
+        - messages
+    UpdateAssistantChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Carrot prices
+          maxLength: 80
+        disabledSources:
+          type: array
+          example:
+            - business
+          description: >-
+            Data tabs this chat may not read (keys from AssistantChatList.dataSources). Empty: it
+            may read all of them.
+          items:
+            $ref: '#/components/schemas/AssistantChatDataSourceKey'
+      description: Rename a chat and/or choose which data tabs it may read. Send at least one field.
+    SendAssistantChatMessageRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          example: How do I protect carrots from heavy rain?
+          maxLength: 4000
+      required:
+        - text
+    HomeAlertKind:
+      type: string
+      enum:
+        - FLOOD
+        - HEAVY_RAIN
+    HomeAlert:
+      type: object
+      properties:
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/HomeAlertKind'
+        place:
+          type: string
+          example: Home farm
+          description: The location's name.
+        date:
+          type: string
+          format: date
+          description: The first day it applies; today when it already does.
+        severity:
+          type: string
+          enum:
+            - EXTREME
+            - SEVERE
+            - ABOVE_NORMAL
+            - NO_FLOODING
+            - UNKNOWN
+            - null
+          nullable: true
+          description: 'FLOOD only: the worst expected.'
+        river:
+          type: string
+          nullable: true
+          example: Kelani Ganga
+          description: FLOOD only, when known.
+        rainMm:
+          type: number
+          nullable: true
+          example: 80
+          description: 'HEAVY_RAIN only: rain expected that day, mm.'
+      description: A flood or heavy rain warning at one of your saved locations.
+      required:
+        - kind
+        - place
+        - date
+        - severity
+        - river
+        - rainMm
+    HomeAlerts:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeAlert'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeOrders:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeDeals:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferRequest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeRequest:
+      type: object
+      properties:
+        supplyRequest:
+          description: Someone offers to supply your demand or order.
+          allOf:
+            - $ref: '#/components/schemas/SupplyRequest'
+        offerRequest:
+          description: Someone asks for part of your offer.
+          allOf:
+            - $ref: '#/components/schemas/OfferRequest'
+      description: A request waiting for your answer. Has exactly one of the two.
+    HomeRequests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeRequest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeHarvest:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/ProducePlan'
+        overdue:
+          type: boolean
+          description: The harvest period has passed and no harvest was recorded.
+      description: One of your crops to harvest soon.
+      required:
+        - plan
+        - overdue
+    HomeHarvests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeHarvest'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeLots:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockLot'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeNeeds:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketProductInsight'
+        total:
+          type: number
+          description: How many there are in all; `items` may hold only the first few.
+      required:
+        - items
+        - total
+    HomeSummary:
+      type: object
+      properties:
+        alerts:
+          description: >-
+            Floods (next 7 days) and heavy rain (50 mm or more in a day, next 3 days) at your saved
+            locations. Empty when the forecasts can't be reached in time.
+          allOf:
+            - $ref: '#/components/schemas/HomeAlerts'
+        ordersAtRisk:
+          description: >-
+            Open orders whose crop failed or came in short, or that the buyer no longer wants. All
+            of them.
+          allOf:
+            - $ref: '#/components/schemas/HomeOrders'
+        dealsAtRisk:
+          description: >-
+            What you asked to buy from a crop that failed or came in short, until it arrives or is
+            called off.
+          allOf:
+            - $ref: '#/components/schemas/HomeDeals'
+        requestsToAnswer:
+          description: Requests waiting for your answer, newest first.
+          allOf:
+            - $ref: '#/components/schemas/HomeRequests'
+        ordersDue:
+          description: The other open orders, next delivery first.
+          allOf:
+            - $ref: '#/components/schemas/HomeOrders'
+        harvests:
+          description: 'Suppliers: crops to harvest within 14 days, or overdue. Empty for others.'
+          allOf:
+            - $ref: '#/components/schemas/HomeHarvests'
+        lotsToCheck:
+          description: Stock awaiting inspection, close to its best-before day, or past it.
+          allOf:
+            - $ref: '#/components/schemas/HomeLots'
+        needs:
+          description: >-
+            Sellers and suppliers: products others need that the market is short of, soonest needed
+            first. Empty for buyers.
+          allOf:
+            - $ref: '#/components/schemas/HomeNeeds'
+      description: 'What needs you now: up to 3 of each, except orders at risk, which are all here.'
+      required:
+        - alerts
+        - ordersAtRisk
+        - dealsAtRisk
+        - requestsToAnswer
+        - ordersDue
+        - harvests
+        - lotsToCheck
+        - needs
