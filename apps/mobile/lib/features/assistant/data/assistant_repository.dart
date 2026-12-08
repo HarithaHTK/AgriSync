@@ -48,6 +48,14 @@ class AssistantRepository {
     });
   }
 
+  /// Today's brief, growing as it is written. The server keeps it for a while;
+  /// [rewrite] asks for a new one.
+  Stream<DailyBrief> brief({bool rewrite = false}) => serverEvents(
+    _dio,
+    '/api/assistant/brief/stream',
+    query: {if (rewrite) 'refresh': 'true'},
+  ).map((event) => DailyBrief.fromJson(event.data));
+
   /// The end of the conversation, starting with something the person said.
   static List<AssistantMessage> _latest(List<AssistantMessage> messages) => [
     for (final message

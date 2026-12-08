@@ -1615,4 +1615,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantCanBeWrong =>
       'Answers can be wrong. Check important numbers.';
+
+  @override
+  String get briefTitle => 'Today\'s brief';
+
+  @override
+  String get briefWriting => 'Writing it now';
+
+  @override
+  String briefWrittenAt({required String time}) {
+    return 'Written by AI, $time';
+  }
+
+  @override
+  String get briefNone => 'There is no brief right now.';
+
+  @override
+  String get briefMarket => 'Market';
+
+  @override
+  String get briefProduce => 'Produce';
+
+  @override
+  String get briefBusiness => 'Business';
+
+  @override
+  String get briefStocks => 'Stocks';
+
+  @override
+  String get briefWeather => 'Weather';
+
+  @override
+  String get askAboutBrief => 'Ask about this';
+
+  @override
+  String get askAboutBriefQuestion =>
+      'Tell me more about today\'s brief. What should I do first?';
+
+  @override
+  String get writeAgain => 'Write again';
 }

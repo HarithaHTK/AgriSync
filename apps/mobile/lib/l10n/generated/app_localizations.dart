@@ -2837,6 +2837,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Answers can be wrong. Check important numbers.'**
   String get assistantCanBeWrong;
+
+  /// Heading on Home, and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s brief'**
+  String get briefTitle;
+
+  /// Shown until the first words arrive
+  ///
+  /// In en, this message translates to:
+  /// **'Writing it now'**
+  String get briefWriting;
+
+  /// When the brief was written
+  ///
+  /// In en, this message translates to:
+  /// **'Written by AI, {time}'**
+  String briefWrittenAt({required String time});
+
+  /// Brief screen with nothing to show
+  ///
+  /// In en, this message translates to:
+  /// **'There is no brief right now.'**
+  String get briefNone;
+
+  /// Part of the brief
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get briefMarket;
+
+  /// Part of the brief
+  ///
+  /// In en, this message translates to:
+  /// **'Produce'**
+  String get briefProduce;
+
+  /// Part of the brief
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get briefBusiness;
+
+  /// Part of the brief
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get briefStocks;
+
+  /// Part of the brief
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get briefWeather;
+
+  /// Button that opens the assistant with a question
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this'**
+  String get askAboutBrief;
+
+  /// What the button asks the assistant
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me more about today\'s brief. What should I do first?'**
+  String get askAboutBriefQuestion;
+
+  /// Button that asks for a new brief
+  ///
+  /// In en, this message translates to:
+  /// **'Write again'**
+  String get writeAgain;
 }
 
 class _AppLocalizationsDelegate

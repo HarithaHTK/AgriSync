@@ -70,8 +70,8 @@ The first version worth putting in a farmer's hands.
   `apps/backend/src/assistant/mobile-app.ts`.
 - [x] **2.8b Assistant.** `feat/mobile-assistant`
   Needs B9. A button on Home opens a chat that can read the person's own data. See `features/assistant.md`.
-- [ ] **2.8c Today's brief.** `feat/mobile-brief`
-  Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest.
+- [x] **2.8c Today's brief.** `feat/mobile-brief`
+  Needs 2.8b. The day's headline at the top of Home; tapping it shows the rest. See `features/brief.md`.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
   going on.
 

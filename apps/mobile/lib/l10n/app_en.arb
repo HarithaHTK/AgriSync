@@ -2289,5 +2289,58 @@
   "assistantCanBeWrong": "Answers can be wrong. Check important numbers.",
   "@assistantCanBeWrong": {
     "description": "Under the question field"
+  },
+  "briefTitle": "Today's brief",
+  "@briefTitle": {
+    "description": "Heading on Home, and screen title"
+  },
+  "briefWriting": "Writing it now",
+  "@briefWriting": {
+    "description": "Shown until the first words arrive"
+  },
+  "briefWrittenAt": "Written by AI, {time}",
+  "@briefWrittenAt": {
+    "description": "When the brief was written",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "briefNone": "There is no brief right now.",
+  "@briefNone": {
+    "description": "Brief screen with nothing to show"
+  },
+  "briefMarket": "Market",
+  "@briefMarket": {
+    "description": "Part of the brief"
+  },
+  "briefProduce": "Produce",
+  "@briefProduce": {
+    "description": "Part of the brief"
+  },
+  "briefBusiness": "Business",
+  "@briefBusiness": {
+    "description": "Part of the brief"
+  },
+  "briefStocks": "Stocks",
+  "@briefStocks": {
+    "description": "Part of the brief"
+  },
+  "briefWeather": "Weather",
+  "@briefWeather": {
+    "description": "Part of the brief"
+  },
+  "askAboutBrief": "Ask about this",
+  "@askAboutBrief": {
+    "description": "Button that opens the assistant with a question"
+  },
+  "askAboutBriefQuestion": "Tell me more about today's brief. What should I do first?",
+  "@askAboutBriefQuestion": {
+    "description": "What the button asks the assistant"
+  },
+  "writeAgain": "Write again",
+  "@writeAgain": {
+    "description": "Button that asks for a new brief"
   }
 }

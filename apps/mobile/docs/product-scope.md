@@ -24,7 +24,7 @@ Orders (buyer, for excess stock they sold), Locations, Profile, Sign out.
 
 **Home** is a to-do list, not a dashboard: weather warnings, deals at risk, requests to answer, orders due, harvests coming
 up, stock to inspect or use soon, and what the market is short of. A row opens the thing to act on. With nothing to do, it
-says so.
+says so. Above the list is the headline of today's brief, when the server has AI set up.
 
 ## First release
 
@@ -47,6 +47,7 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Receiving (buyer) | Buyer | Mark a supply as supplied, which creates a lot, then inspect it | `GET /stock/incoming`, `PATCH /supplies/{id}/status` |
 | Locations | All | Save a place, using the phone's position | `/locations` |
 | Assistant | All | Ask about their own data, from a button on Home. It can't change anything | `GET /assistant/status`, `POST /assistant/chat/stream` |
+| Today's brief | All | Read the day's headline on Home, written by AI from their own data; tap for the rest | `GET /assistant/status`, `GET /assistant/brief/stream` |
 | Notifications | All | Push messages and an inbox | New: roadmap task B2 |
 
 ### Keep these flows short
