@@ -129,7 +129,9 @@ GoRoute _route(
   path: destination.path,
   builder: (context, state) => switch (destination) {
     Destination.more => MoreScreen(items: menu.more),
-    Destination.market => const MarketScreen(),
+    Destination.market => MarketScreen(
+      product: state.uri.queryParameters['product'],
+    ),
     Destination.produce => const ProduceScreen(),
     Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),

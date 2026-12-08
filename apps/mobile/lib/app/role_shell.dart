@@ -1,6 +1,6 @@
 import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/theme/app_colors.dart';
-import 'package:agrisync/features/home/application/home_todo.dart';
+import 'package:agrisync/features/home/application/home_controller.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +27,7 @@ class RoleShell extends ConsumerWidget {
           selectedIndex: shell.currentIndex,
           onDestinationSelected: (index) {
             // Others act on what Home lists, so ask again on coming to it.
-            if (tabs[index] == Destination.home) refreshHome(ref.invalidate);
+            if (tabs[index] == Destination.home) ref.invalidate(homeProvider);
             // Tapping the current tab goes back to its first screen.
             shell.goBranch(index, initialLocation: index == shell.currentIndex);
           },

@@ -2160,5 +2160,86 @@
   "allStocks": "All stock",
   "@allStocks": {
     "description": "Row opening the whole list"
+  },
+  "homeAlerts": "Weather warnings",
+  "@homeAlerts": {
+    "description": "Heading on Home"
+  },
+  "homeHarvests": "Harvests coming up",
+  "@homeHarvests": {
+    "description": "Heading on Home"
+  },
+  "homeNeeds": "Needed on the market",
+  "@homeNeeds": {
+    "description": "Heading on Home: products the market is short of"
+  },
+  "allCrops": "All crops",
+  "@allCrops": {
+    "description": "Row opening the whole list"
+  },
+  "allNeeds": "All needs",
+  "@allNeeds": {
+    "description": "Row opening the whole list"
+  },
+  "overdue": "Overdue",
+  "@overdue": {
+    "description": "Chip on a crop whose harvest period has passed"
+  },
+  "neededBy": "Needed by {day}",
+  "@neededBy": {
+    "description": "The earliest day a product is needed",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "heavyRain": "Heavy rain",
+  "@heavyRain": {
+    "description": "Weather warning"
+  },
+  "floodExtreme": "Extreme flood risk",
+  "@floodExtreme": {
+    "description": "Weather warning"
+  },
+  "floodSevere": "Severe flood risk",
+  "@floodSevere": {
+    "description": "Weather warning"
+  },
+  "floodAboveNormal": "River above normal",
+  "@floodAboveNormal": {
+    "description": "Weather warning: some flooding is possible"
+  },
+  "weatherWarning": "Warning",
+  "@weatherWarning": {
+    "description": "A weather warning of a kind this version does not know"
+  },
+  "millimetres": "mm",
+  "@millimetres": {
+    "description": "Unit of rain"
+  },
+  "rainExpected": "{amount} expected, {day}",
+  "@rainExpected": {
+    "description": "How much rain is forecast for a day",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "riverFrom": "{river}, from {day}",
+  "@riverFrom": {
+    "description": "The river and first day of a flood warning",
+    "placeholders": {
+      "river": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
   }
 }

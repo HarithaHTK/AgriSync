@@ -22,8 +22,9 @@ Suppliers and sellers come first. Admins use the web portal only.
 **More** is a plain list of everything else for that role: Requests received, My requests, My offers, My stocks (supplier),
 Orders (buyer, for excess stock they sold), Locations, Profile, Sign out.
 
-**Home** is a to-do list, not a dashboard: requests to answer, orders due, deals at risk, stock to inspect or use soon. Each
-row opens the thing to act on. With nothing to do, it says so.
+**Home** is a to-do list, not a dashboard: weather warnings, deals at risk, requests to answer, orders due, harvests coming
+up, stock to inspect or use soon, and what the market is short of. A row opens the thing to act on. With nothing to do, it
+says so.
 
 ## First release
 

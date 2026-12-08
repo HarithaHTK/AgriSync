@@ -2675,6 +2675,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All stock'**
   String get allStocks;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Weather warnings'**
+  String get homeAlerts;
+
+  /// Heading on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Harvests coming up'**
+  String get homeHarvests;
+
+  /// Heading on Home: products the market is short of
+  ///
+  /// In en, this message translates to:
+  /// **'Needed on the market'**
+  String get homeNeeds;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All crops'**
+  String get allCrops;
+
+  /// Row opening the whole list
+  ///
+  /// In en, this message translates to:
+  /// **'All needs'**
+  String get allNeeds;
+
+  /// Chip on a crop whose harvest period has passed
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdue;
+
+  /// The earliest day a product is needed
+  ///
+  /// In en, this message translates to:
+  /// **'Needed by {day}'**
+  String neededBy({required String day});
+
+  /// Weather warning
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy rain'**
+  String get heavyRain;
+
+  /// Weather warning
+  ///
+  /// In en, this message translates to:
+  /// **'Extreme flood risk'**
+  String get floodExtreme;
+
+  /// Weather warning
+  ///
+  /// In en, this message translates to:
+  /// **'Severe flood risk'**
+  String get floodSevere;
+
+  /// Weather warning: some flooding is possible
+  ///
+  /// In en, this message translates to:
+  /// **'River above normal'**
+  String get floodAboveNormal;
+
+  /// A weather warning of a kind this version does not know
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get weatherWarning;
+
+  /// Unit of rain
+  ///
+  /// In en, this message translates to:
+  /// **'mm'**
+  String get millimetres;
+
+  /// How much rain is forecast for a day
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} expected, {day}'**
+  String rainExpected({required String amount, required String day});
+
+  /// The river and first day of a flood warning
+  ///
+  /// In en, this message translates to:
+  /// **'{river}, from {day}'**
+  String riverFrom({required String river, required String day});
 }
 
 class _AppLocalizationsDelegate

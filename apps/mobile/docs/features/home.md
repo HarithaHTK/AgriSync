@@ -1,6 +1,6 @@
 # Home
 
-Roadmap task: 2.8.
+Roadmap tasks: 2.8, B8 and 2.8a.
 
 ## Who and why
 
@@ -13,27 +13,21 @@ Someone opening the app between jobs needs to see what is waiting for them, and 
 
 ## Screens
 
-| Section, in this order | What is in it | A row opens | When more than 3 |
+| Section, in this order | What is in it | A row opens | When there are more |
 |---|---|---|---|
+| Weather warnings | Floods and heavy rain at your saved locations | Nothing | First 3 |
 | Orders at risk | Open orders with a failed or short crop, or no longer wanted | The order | All shown |
 | Purchases at risk | Your requests to buy from a crop that failed or came in short | The request | All my requests |
 | Requests to answer | Requests received and awaiting review | The request | All requests received |
 | Orders to deliver | The other open orders, next delivery first | The order | All orders |
+| Harvests coming up | Suppliers: crops due within 14 days, or overdue | The crop | All crops |
 | Stock to look at | Lots awaiting inspection, to use soon, or past best-before | The lot | All stock |
+| Needed on the market | Sellers and suppliers: products the market is short of | Market, searched for that product | All needs |
 
 - A section with nothing in it isn't shown. With nothing at all: "Nothing needs you right now."
-- The same for every role.
-- Loaded again on tapping the Home tab, and by pulling down.
-- If part can't be loaded, the rest shows under the reason with **Try again**. It never says there is nothing to do.
-
-## API
-
-| Shows | Endpoint |
-|---|---|
-| Orders | `GET /orders` |
-| Requests to answer | `GET /supply-requests`, `GET /offer-requests` |
-| Purchases at risk | `GET /offer-requests/mine` |
-| Stock | `GET /stock/lots` |
+- Loaded again on tapping the Home tab, on coming back from a row, and by pulling down.
+- If loading again fails, the rows stay, under the reason. It never says there is nothing to do.
+- Locations are added on the web portal until task 5.3, so most people won't see weather warnings before then.
 
 ## Summary endpoint (B8)
 
@@ -57,7 +51,8 @@ Forecasts come from Google. Home waits 2.5 seconds for them at most, then loads 
 - [x] Given requests, orders, risks and stock needing attention, then each shows under its heading.
 - [x] Given a row, when tapped, then the thing to act on opens, and back returns to Home.
 - [x] Given nothing to do, then Home says so.
-- [x] Given part failed to load, then Home says so instead of "nothing".
+- [x] Given it couldn't be loaded, then Home says so instead of "nothing".
+- [x] Given a warning, a harvest or a shortage, then each shows under its heading.
 
 ## Not included
 

@@ -63,6 +63,8 @@ The first version worth putting in a farmer's hands.
   The to-do list, built from existing endpoints. If it needs many calls, propose a summary endpoint.
 - [x] **B8 Home summary.** `feat/api-home-summary`
   `GET /home`: one call for what Home shows, in place of five. See `features/home.md`.
+- [x] **2.8a Home from one call.** `feat/mobile-home-summary`
+  Needs B8. Adds harvests coming up, what the market is short of, and weather warnings.
 - [ ] **2.9 Try it with real farmers.** Owner task: watch three to five suppliers use it, and fix what confuses them before
   going on.
 

@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/auth_fakes.dart';
+import '../helpers/home_fakes.dart';
 import '../helpers/market_fakes.dart';
 import '../helpers/order_fakes.dart';
 import '../helpers/produce_fakes.dart';
@@ -53,6 +54,7 @@ void main() {
           producePlansRepositoryProvider.overrideWithValue(produce),
           stockRepositoryProvider.overrideWithValue(stock),
           ordersRepositoryProvider.overrideWithValue(orders),
+          ...quietHome(),
         ],
         child: const AgriSyncApp(),
       ),
