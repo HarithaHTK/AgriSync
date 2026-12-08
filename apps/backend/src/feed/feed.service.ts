@@ -15,6 +15,7 @@ import {
   type FeedPostStatusName,
   type ListFeedQueryDto,
 } from "./dto/feed.dto.js";
+import { factsOf, notify } from "../notifications/notify.js";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -383,10 +384,25 @@ export class FeedService {
 
   /** Requests still waiting on a post that is going away are cancelled (the rows stay for the requester). */
   private async cancelPendingRequests(db: Db, postId: string): Promise<void> {
+    const waiting = await db.supplyRequest.findMany({
+      where: { postId, status: "PENDING" },
+      include: { buyer: { select: { id: true, firstName: true, lastName: true } } },
+    });
     await db.supplyRequest.updateMany({
       where: { postId, status: "PENDING" },
       data: { status: "CANCELLED", decidedAt: new Date() },
     });
+    await notify(
+      db,
+      ...waiting.map((r) => ({
+        userId: r.sellerId,
+        type: "REQUEST_CLOSED" as const,
+        target: "MY_REQUEST" as const,
+        targetId: r.id,
+        actor: r.buyer,
+        ...factsOf(r),
+      })),
+    );
   }
 
   /** Called before a demand is deleted: its post closes as withdrawn and stays in the feed. */

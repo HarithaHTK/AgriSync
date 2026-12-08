@@ -95,13 +95,14 @@ The first version worth putting in a farmer's hands.
 
 ## 5. Ready for daily use
 
-- [ ] **B2 Notifications API.** `feat/api-notifications`
-  Device registration, stored notifications, inbox endpoints, sending through Firebase. Write a spec first. Events:
-  request received, accepted or rejected; order or piece cancelled; crop failed or short.
-  *Owner:* create the Firebase project.
+- [x] **B2 Notifications API.** `feat/api-notifications`
+  Stored notifications, inbox endpoints and a switch per category, as in `features/notifications.md`. No Firebase yet.
 - [ ] **5.1 Notifications.** `feat/mobile-notifications`
-  Push and inbox. Tapping one opens the right screen. Ask for permission after the first request is sent, not at first
-  launch. Needs B2.
+  A bell with the unread count on Home, the list, and the settings. Tapping one opens the right screen. Needs B2.
+- [ ] **B8 Push notifications.** `feat/api-push`
+  Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
+  ask for permission after the first request is sent, not at first launch. Needed before release (M5).
+  *Owner:* create the Firebase project.
 - [ ] **B3 Paging.** `feat/api-paging`
   Optional paging on feed, offers, orders, lots, requests and demands. Without the new parameters the response stays
   the same, so the portal keeps working.

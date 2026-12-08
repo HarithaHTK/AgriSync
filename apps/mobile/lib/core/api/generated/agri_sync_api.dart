@@ -14,6 +14,7 @@ import 'exports.dart'
         HomeClient,
         LocationsClient,
         MarketClient,
+        NotificationsClient,
         OrdersClient,
         PricesClient,
         ProduceOffersClient,
@@ -58,6 +59,8 @@ final class AgriSyncApi {
     _client,
   );
   late final clients.MarketClient market = clients.MarketClient(_client);
+  late final clients.NotificationsClient notifications =
+      clients.NotificationsClient(_client);
   late final clients.OrdersClient orders = clients.OrdersClient(_client);
   late final clients.PricesClient prices = clients.PricesClient(_client);
   late final clients.ProduceOffersClient produceOffers =

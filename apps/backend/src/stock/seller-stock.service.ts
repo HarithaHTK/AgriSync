@@ -19,6 +19,8 @@ import type {
 import { planAllocation, type PlannedLine } from "./stock-allocation.js";
 import { newCode, StockLotsService } from "./stock-lots.service.js";
 import { LOT_INCLUDE, lotCopy, type LotRow, toLotDto, today } from "./stock.service.js";
+import { factsOf, notify } from "../notifications/notify.js";
+import { tellSupplier } from "../notifications/supply-events.js";
 
 const ORDER_INCLUDE = {
   ...ORDER_TERMS_INCLUDE,
@@ -188,6 +190,8 @@ export class SellerStockService {
         const quantity = this.receivedQuantity(dto.quantity, req.quantity, req.unit);
         const { count } = await tx.offerRequest.updateMany({ where: { id: req.id, receivedAt: null }, data: { receivedAt: new Date() } });
         if (count === 0) throw new ConflictException("This purchase was already received.");
+        const received = { type: "RECEIVED", target: "OFFER", targetId: req.offerId } as const;
+        await notify(tx, { ...received, userId: req.posterId, actor: seller, ...factsOf(req), quantity });
         const lot = await this.stockLots.createLot(tx, {
           userId: seller.id,
           source: { offerRequestId: req.id },
@@ -216,6 +220,7 @@ export class SellerStockService {
           existing = { ...supply, ...(await tx.supply.update({ where: { id: supply.id }, data: { quantity } })) };
         }
         await this.supplyDemand.applySupplyStatus(tx, seller.id, existing, { status: "SUPPLIED", date: today(), unitPrice: dto.unitPrice });
+        await tellSupplier(tx, supply.id, "RECEIVED", seller);
         const lot = await tx.stockLot.findUniqueOrThrow({ where: { supplyId: supply.id }, select: { id: true, code: true } });
         return { lotId: lot.id, lotCode: lot.code, assigned: 0 };
       }
@@ -246,7 +251,7 @@ export class SellerStockService {
 
       const piece = await tx.orderPiece.findFirst({
         where: { id: dto.id, order: { sellerId: seller.id } },
-        select: { id: true, orderId: true, quantity: true, status: true, supplierName: true },
+        select: { id: true, orderId: true, quantity: true, status: true, supplierName: true, supplierUserId: true, date: true },
       });
       if (!piece) throw new NotFoundException("Order piece not found.");
       const order = await this.loadOrder(tx, seller, piece.orderId);
@@ -259,6 +264,21 @@ export class SellerStockService {
         data: { status: "RECEIVED" },
       });
       if (count === 0) throw new ConflictException("This piece changed meanwhile. Reload and try again.");
+      if (piece.supplierUserId) {
+        const theirs = await tx.sellerOrder.findFirst({ where: { request: { pieceId: piece.id } }, select: { id: true } });
+        const terms = orderTerms(order);
+        await notify(tx, {
+          userId: piece.supplierUserId,
+          type: "RECEIVED",
+          target: "ORDER",
+          targetId: theirs?.id,
+          actor: seller,
+          product: terms.productName,
+          quantity: piece.quantity,
+          unit: terms.unit,
+          date: piece.date,
+        });
+      }
 
       let result: ReceiveStockResultDto = { lotId: null, lotCode: null, assigned: 0 };
       if (dto.mode === "STOCK") {

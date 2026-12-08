@@ -72,6 +72,7 @@ database. Results and the QA record are in `docs/qa/`.
 | `mcp/` | MCP server (`/api/mcp`), personal tokens, OAuth 2.1 (`mcp/oauth/`); see [MCP server](#mcp-server-avatar-menu--mcp-server) |
 | `insights-tools/` | The read-only insights tools shared by the MCP server and the AI assistant |
 | `home/` | `GET /api/home`: the mobile app's Home in one call, from the same services as the full lists |
+| `notifications/` | In-app notifications: written with `notify()` in the transaction that caused them, reminders on read |
 | `assistant/` | AI assistant on Gemini (`/api/assistant`); see [AI assistant](#ai-assistant-gemini-on-gcp) |
 | `scripts/export-openapi.ts` | Writes the generated spec to `docs/openapi.yaml` |
 
