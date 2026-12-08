@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+**/src/generated
+.env
+.env.*
+!.env.example
+.git
+apps/mobile
+apps/portal/public/themes
+images
+test-data
+docs
+*.log
+**/.DS_Store

@@ -41,6 +41,7 @@ Ports and credentials live in the root `.env`; see `.env.example`. `BACKEND_URL`
 | `pnpm db:deploy` | Apply pending migrations (what CI/production runs) |
 | `pnpm db:studio` | Browse the database in Prisma Studio |
 | `pnpm openapi` | Regenerate `docs/openapi.yaml` from the backend code |
+| `pnpm docker:up` / `docker:build` / `docker:down` | Build and run the production Docker images with Postgres (see [Docker](#docker)) |
 
 Target one app with `--filter`, e.g. `pnpm --filter @agrisync/backend add zod`.
 
@@ -101,8 +102,32 @@ to refresh the committed `docs/openapi.yaml`.
 | `lib/` | Data hooks + API types (mirror `docs/openapi.yaml`); `session.ts` = server-side session checks |
 | `proxy.ts` | Optimistic redirect to `/login?next=…` when there is no session cookie |
 
-`next.config.ts` rewrites `/api/*` (and the MCP server's `/.well-known/oauth-*` documents) to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`).
+`proxy.ts` forwards `/api/*` (and the MCP server's `/.well-known/oauth-*` documents) to the backend (`BACKEND_URL`, default `http://localhost:$BACKEND_PORT`). It reads `BACKEND_URL` per request, not at build time.
 `scripts/next.mjs` starts `next dev` / `next start` on `PORTAL_PORT` (the Next CLI can't read the root `.env` itself).
+
+## Docker
+
+The backend and the portal each have their own production image, built from the repo root:
+
+```bash
+docker build -f apps/backend/Dockerfile -t agrisync-backend .
+docker build -f apps/portal/Dockerfile  -t agrisync-portal  .
+```
+
+| Image | Listens on | Runtime env |
+|---|---|---|
+| `agrisync-backend` | 3001 | `DATABASE_URL` (or `POSTGRES_*`), `PORTAL_URL` (the portal's public URL), `ADMIN_*`, plus the optional ones in `.env.example` (Maps, Gemini, MCP, sessions). `PORTAL_HEALTH_URL` if the backend reaches the portal at another address. |
+| `agrisync-portal` | 3000 (`PORT`) | `BACKEND_URL` (where `/api/*` goes, read at runtime), `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID` |
+
+Starting points for each image: `.env.backend.example` and `.env.portal.example`. Copy them to `.env.backend` / `.env.portal` (git-ignored) and run with `docker run --env-file`.
+
+- The backend runs `prisma migrate deploy` every time it starts, before the API, so a new image brings its migrations with it.
+- Neither image needs build args; the same images work in every environment.
+- With `NODE_ENV=production` the session cookie is `Secure` (`SECURE_COOKIES`), so serve the portal over HTTPS (browsers make an exception for `localhost`).
+
+**Test locally:** `pnpm docker:up` builds both images and starts them with Postgres (compose profile `apps`) on the
+usual ports, so stop `pnpm dev` first. It reads the root `.env` and uses the same database volume as `pnpm dev`.
+`pnpm docker:down` stops it. Open http://localhost:3000.
 
 ## Database
 
