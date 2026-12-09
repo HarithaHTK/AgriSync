@@ -10,6 +10,8 @@ export interface NavItem {
 export interface NavSection {
   label: string;
   items: NavItem[];
+  /** Shown only in the top bar's quick links (as a menu), not in the side menu. */
+  topBarOnly?: boolean;
 }
 
 /** The AI chat page (saved chats with the assistant), listed before Marketplace in every portal. */
@@ -35,6 +37,7 @@ export const PORTAL_NAV: NavSection[] = [
   { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/dashboard/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/dashboard/insights/stocks", icon: "pi pi-chart-bar" },
@@ -72,6 +75,7 @@ export const SELLER_NAV: NavSection[] = [
   },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/seller/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/seller/insights/stocks", icon: "pi pi-chart-bar" },
@@ -108,6 +112,7 @@ export const SUPPLIER_NAV: NavSection[] = [
   },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },

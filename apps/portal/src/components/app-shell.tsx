@@ -163,7 +163,7 @@ function NavMenu({
 }) {
   return (
     <nav className="flex-1 overflow-y-auto px-3 pb-4">
-      {sections.map((section) => (
+      {sections.filter((section) => !section.topBarOnly).map((section) => (
         <div key={section.label} className="mt-4">
           {collapsed ? (
             <div className="app-nav-section-rule" aria-hidden />
