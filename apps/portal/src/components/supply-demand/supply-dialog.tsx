@@ -9,11 +9,11 @@ import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { Demand, Supply, Trader } from "@/lib/types";
 import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
+import { TraderOption, useTradersHref } from "../traders/trader-option";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
 
@@ -45,7 +45,7 @@ export function SupplyDialog({
   const [supplierName, setSupplierName] = useState(supply?.supplierName ?? "");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   /** Your traders' Traders page, in whichever portal this is. */
-  const tradersHref = `/${usePathname().split("/")[1] || "dashboard"}/traders`;
+  const tradersHref = useTradersHref();
   /** Names of your traders map to that trader; other names are free text. */
   const traderByName = new Map(traders.map((x) => [x.name.trim().toLowerCase(), x]));
   const listed = traderByName.get(supplierName.trim().toLowerCase()) ?? null;
@@ -154,16 +154,12 @@ export function SupplyDialog({
             }}
             itemTemplate={(n: string) => {
               const x = traderByName.get(n.trim().toLowerCase());
-              return (
+              return x ? (
+                <TraderOption trader={x} />
+              ) : (
                 <span className="flex flex-column">
-                  <span className="flex align-items-center gap-2">
-                    {n}
-                    {x?.userId && <i className="pi pi-verified text-primary text-sm" title="On AgriSync" />}
-                  </span>
-                  {x && (x.phone || x.location) && (
-                    <small className="text-color-secondary">{[x.phone, x.location].filter(Boolean).join(" · ")}</small>
-                  )}
-                  {!x && <small className="text-color-secondary">Used before · not in your traders</small>}
+                  <span>{n}</span>
+                  <small className="text-color-secondary">Used before · not in your traders</small>
                 </span>
               );
             }}

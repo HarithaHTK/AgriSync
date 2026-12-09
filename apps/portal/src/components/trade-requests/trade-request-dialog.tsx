@@ -208,10 +208,7 @@ export function TradeRequestDialog({
               ? "A request for stock from one of your traders outside the market, for one of your demands. When they agree, mark it accepted: it becomes a supply on that demand (Supply & demand), and goes into your stock once it's supplied."
               : "A request for stock from one of your traders outside the market. When they agree, mark it accepted: it becomes a supplier piece of your order, a supply on your stock demand, or waits under My stocks → Incoming."}
         </small>
-        <div className="flex flex-column gap-2">
-          <label htmlFor="tr-trader">{sell ? "Buyer" : "Supplier"}</label>
-          <TraderSelect id="tr-trader" traders={traders} value={traderId} onChange={setTraderId} />
-        </div>
+        <TraderSelect id="tr-trader" label={sell ? "Buyer" : "Supplier"} traders={traders} value={traderId} onChange={setTraderId} />
         {!sell && (
           <div className="flex flex-column gap-2">
             <span id="tr-purpose-label">{buyer ? "Which demand it's for" : "What it's for"}</span>
