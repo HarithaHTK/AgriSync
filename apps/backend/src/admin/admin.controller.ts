@@ -30,8 +30,10 @@ import type { User } from "../generated/prisma/client.js";
 import { AdminService } from "./admin.service.js";
 import { DashboardService } from "./dashboard.service.js";
 import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
+import { AdminPlaceholderDto } from "./dto/admin-placeholder.dto.js";
 import { AdminDashboardDto } from "./dto/dashboard.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
+import { PlaceholdersService } from "./placeholders.service.js";
 
 @ApiTags("admin")
 @ApiCookieAuth(SESSION_COOKIE)
@@ -132,5 +134,28 @@ export class AdminDashboardController {
   @ApiOkResponse({ type: AdminDashboardDto })
   get(): Promise<AdminDashboardDto> {
     return this.dashboard.dashboard();
+  }
+}
+
+@ApiTags("admin")
+@ApiCookieAuth(SESSION_COOKIE)
+@ApiUnauthorizedResponse({ description: "Not signed in." })
+@ApiForbiddenResponse({ description: "Signed in, but not an admin." })
+@UseGuards(AuthGuard)
+@Roles("ADMIN")
+@Controller("admin/placeholders")
+export class AdminPlaceholdersController {
+  constructor(private readonly placeholders: PlaceholdersService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: "Placeholder traders (admin only)",
+    description:
+      "People users added as traders who aren't on AgriSync yet, most-added first. Invite one with POST " +
+      "/api/admin/invites using their email: when they accept, every trader pointing at the placeholder links to them.",
+  })
+  @ApiOkResponse({ type: [AdminPlaceholderDto] })
+  list(): Promise<AdminPlaceholderDto[]> {
+    return this.placeholders.list();
   }
 }

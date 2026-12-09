@@ -437,6 +437,32 @@ paths:
       summary: Admin dashboard numbers (admin only)
       tags:
         - admin
+  /api/admin/placeholders:
+    get:
+      description: >-
+        People users added as traders who aren't on AgriSync yet, most-added first. Invite one with
+        POST /api/admin/invites using their email: when they accept, every trader pointing at the
+        placeholder links to them.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminPlaceholder'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Placeholder traders (admin only)
+      tags:
+        - admin
   /api/admin/invites:
     get:
       description: Not yet accepted, revoked or expired.
@@ -6122,6 +6148,51 @@ components:
         - email
         - role
         - lastLoginAt
+    MostAddedPlaceholder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Green Farm
+        email:
+          type: string
+        traderCount:
+          type: number
+          description: How many users have them in their traders.
+        invited:
+          type: boolean
+          description: An invite for their email is pending.
+      required:
+        - id
+        - name
+        - email
+        - traderCount
+        - invited
+    AdminDashboardPlaceholders:
+      type: object
+      properties:
+        total:
+          type: number
+        invited:
+          type: number
+          description: Placeholders with a pending invite for their email.
+        newLast30Days:
+          type: number
+          description: Added in the last 30 days.
+        mostAdded:
+          description: The 5 placeholders in the most users' traders.
+          type: array
+          items:
+            $ref: '#/components/schemas/MostAddedPlaceholder'
+      description: Traders users added who aren't on AgriSync yet.
+      required:
+        - total
+        - invited
+        - newLast30Days
+        - mostAdded
     AdminDashboardUsers:
       type: object
       properties:
@@ -6148,6 +6219,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RecentSignIn'
+        placeholders:
+          $ref: '#/components/schemas/AdminDashboardPlaceholders'
       required:
         - total
         - byRole
@@ -6157,6 +6230,7 @@ components:
         - pendingInvites
         - signupsByDay
         - recentSignIns
+        - placeholders
     AdminDashboardAi:
       type: object
       properties:
@@ -6238,6 +6312,89 @@ components:
         - ai
         - marketplace
         - generatedAt
+    AdminPlaceholderAddedBy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Jane Buyer
+        email:
+          type: string
+      description: The user who first added the placeholder.
+      required:
+        - id
+        - name
+        - email
+    AdminPlaceholderInvite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        expiresAt:
+          type: string
+          format: date-time
+      description: The pending account invite for the placeholder's email.
+      required:
+        - id
+        - role
+        - expiresAt
+    AdminPlaceholder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Green Farm
+        email:
+          type: string
+          example: greenfarm@example.com
+        phone:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        addedBy:
+          nullable: true
+          description: Null if that account was deleted.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/AdminPlaceholderAddedBy'
+        traderCount:
+          type: number
+          description: How many users have them in their traders.
+        invite:
+          nullable: true
+          description: Set while an invite for their email is pending.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/AdminPlaceholderInvite'
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        A trader users added who isn't on AgriSync yet: one per email. It goes away when someone
+        signs up (or accepts an invite) with that email, and their traders are linked to the new
+        account.
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - location
+        - addedBy
+        - traderCount
+        - invite
+        - createdAt
     AccountInvite:
       type: object
       properties:

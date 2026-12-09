@@ -25,6 +25,24 @@ export class RecentSignInDto {
   @ApiProperty({ format: "date-time" }) lastLoginAt: string;
 }
 
+@ApiSchema({ name: "MostAddedPlaceholder" })
+export class MostAddedPlaceholderDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "Green Farm" }) name: string;
+  @ApiProperty() email: string;
+  @ApiProperty({ description: "How many users have them in their traders." }) traderCount: number;
+  @ApiProperty({ description: "An invite for their email is pending." }) invited: boolean;
+}
+
+@ApiSchema({ name: "AdminDashboardPlaceholders", description: "Traders users added who aren't on AgriSync yet." })
+export class DashboardPlaceholdersDto {
+  @ApiProperty() total: number;
+  @ApiProperty({ description: "Placeholders with a pending invite for their email." }) invited: number;
+  @ApiProperty({ description: "Added in the last 30 days." }) newLast30Days: number;
+  @ApiProperty({ type: [MostAddedPlaceholderDto], description: "The 5 placeholders in the most users' traders." })
+  mostAdded: MostAddedPlaceholderDto[];
+}
+
 @ApiSchema({ name: "AdminDashboardUsers" })
 export class DashboardUsersDto {
   @ApiProperty() total: number;
@@ -36,6 +54,7 @@ export class DashboardUsersDto {
   @ApiProperty({ type: [DailyCountDto], description: "New accounts per UTC day over the last 30 days, oldest first." })
   signupsByDay: DailyCountDto[];
   @ApiProperty({ type: [RecentSignInDto], description: "The 5 most recent sign-ins." }) recentSignIns: RecentSignInDto[];
+  @ApiProperty({ type: DashboardPlaceholdersDto }) placeholders: DashboardPlaceholdersDto;
 }
 
 @ApiSchema({ name: "AdminDashboardAi" })

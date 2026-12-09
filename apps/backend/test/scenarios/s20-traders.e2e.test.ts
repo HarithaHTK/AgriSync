@@ -88,4 +88,33 @@ describe("S20 traders", () => {
     assert.equal(r.status, 400, "another user's trader is refused");
     assert.equal((await buyerA.raw("GET", "/suppliers")).status, 404, "the old suppliers list is gone");
   });
+
+  it("S20.5 admins see placeholders (and on the dashboard), invite them, and the invite links their traders", async (t) => {
+    const admin = new Session(process.env.ADMIN_EMAIL ?? "admin@agrisync.com");
+    const signIn = await admin.raw("POST", "/auth/login", { email: admin.email, password: process.env.ADMIN_PASSWORD ?? "Password@123" });
+    if (!signIn.ok) return t.skip("admin credentials changed locally");
+
+    const email = uniqEmail("invitee");
+    const a = await buyerA.post("/traders", { name: uniq("Hill Farm"), email });
+    await buyerB.post("/traders/link", { placeholderId: a.placeholderId });
+    assert.equal((await buyerA.raw("GET", "/admin/placeholders")).status, 403, "admins only");
+
+    let row = (await admin.get("/admin/placeholders")).find((p: any) => p.email === email);
+    assert.ok(row, "listed");
+    assert.equal(row.traderCount, 2);
+    assert.equal(row.addedBy.email, buyerA.email);
+    assert.equal(row.invite, null);
+    const dash = await admin.get("/admin/dashboard");
+    assert.ok(dash.users.placeholders.total >= 1);
+
+    const { token } = await admin.post("/admin/invites", { email, firstName: "Hill", lastName: "Farm", role: "SUPPLIER" });
+    row = (await admin.get("/admin/placeholders")).find((p: any) => p.email === email);
+    assert.equal(row.invite.role, "SUPPLIER", "the pending invite shows");
+
+    const joined = new Session(email);
+    await joined.post(`/auth/invites/${token}/accept`, { firstName: "Hill", lastName: "Farm", password: PW, confirmPassword: PW });
+    assert.equal((await admin.get("/admin/placeholders")).find((p: any) => p.email === email), undefined, "gone once they join");
+    const t2 = (await buyerA.get("/traders")).find((x: any) => x.id === a.id);
+    assert.equal(t2.role, "SUPPLIER", "linked to the invited account");
+  });
 });
