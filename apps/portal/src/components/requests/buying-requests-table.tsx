@@ -8,11 +8,13 @@ import { SelectButton } from "primereact/selectbutton";
 import { Tag } from "primereact/tag";
 import { type ReactNode, useMemo, useState } from "react";
 import { usePagination } from "@/lib/pagination";
-import { type Demand, formatLkr, type OfferRequest, type PortalPath, type Product, type SellerOrder, type Trader, type TradeRequest } from "@/lib/types";
+import { type Demand, formatLkr, type OfferRequest, type PortalPath, type Product, type SellerOrder, type SupplyRequest, type Trader, type TradeRequest } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { OfferRequestActions, OfferRequestStatus } from "../offers/market-view";
 import { marketHrefOf } from "../offers/offer-utils";
 import { SectionCard } from "../section-card";
+import { ReviewRequestDialog } from "../supply-demand/review-request-dialog";
+import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY } from "../supply-requests/request-utils";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { TradeRequestDialog } from "../trade-requests/trade-request-dialog";
 import { TradeRequestActions, TradeRequestStatusCell } from "../trade-requests/trade-requests-table";
@@ -24,17 +26,24 @@ const SOURCES: { label: string; value: BuyingSource }[] = [
   { label: "Manual", value: "MANUAL" },
 ];
 
-type Row = { kind: "MARKET"; id: string; createdAt: string; r: OfferRequest } | { kind: "MANUAL"; id: string; createdAt: string; r: TradeRequest };
+type Row =
+  | { kind: "MARKET"; id: string; createdAt: string; r: OfferRequest }
+  | { kind: "MANUAL"; id: string; createdAt: string; r: TradeRequest }
+  /** A request someone sent on one of your demand posts in the Market. */
+  | { kind: "RECEIVED"; id: string; createdAt: string; r: SupplyRequest };
 
 const POSTER_ROLE: Record<string, string> = { BUYER: "buyer", SELLER: "seller", SUPPLIER: "supplier" };
 
 /**
- * Every buying request in one list: Market (sent on someone's stock or produce in the Market) and Manual (asked of a
- * trader outside the market, or added by hand as a supply). Both follow the same flow; each row keeps its own actions.
+ * Every buying request in one list: Market (sent on someone's stock or produce in the Market, or received on your
+ * demand posts) and Manual (asked of a trader outside the market, or added by hand as a supply). They follow the same
+ * flow; each row keeps its own actions.
  */
 export function BuyingRequestsTable({
   offerRequests,
   tradeRequests,
+  receivedRequests = [],
+  demands = [],
   viewer,
   basePath,
   offMarket,
@@ -50,6 +59,10 @@ export function BuyingRequestsTable({
   offerRequests: OfferRequest[];
   /** Off-market requests; only BUY ones are shown. */
   tradeRequests: TradeRequest[];
+  /** Requests others sent on your demand posts (buyers), reviewed here like on Supply & demand. */
+  receivedRequests?: SupplyRequest[];
+  /** Your demands, for reviewing received requests. */
+  demands?: Demand[];
   viewer: "BUYER" | "SELLER";
   basePath: PortalPath;
   /** What the Manual rows' forms pick from. */
@@ -68,17 +81,20 @@ export function BuyingRequestsTable({
   const [source, setSource] = useState<BuyingSource>(initialSource);
   const [adding, setAdding] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState<{ request: SupplyRequest; demand: Demand; mode: "accept" | "reject" } | null>(null);
   const buyer = basePath === "/dashboard";
+  const demandById = useMemo(() => new Map(demands.map((d) => [d.id, d])), [demands]);
 
   const all = useMemo<Row[]>(
     () =>
       [
         ...offerRequests.map((r) => ({ kind: "MARKET" as const, id: `m-${r.id}`, createdAt: r.createdAt, r })),
         ...tradeRequests.filter((r) => r.direction === "BUY").map((r) => ({ kind: "MANUAL" as const, id: `t-${r.id}`, createdAt: r.createdAt, r })),
+        ...receivedRequests.map((r) => ({ kind: "RECEIVED" as const, id: `s-${r.id}`, createdAt: r.createdAt, r })),
       ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [offerRequests, tradeRequests],
+    [offerRequests, tradeRequests, receivedRequests],
   );
-  const rows = source === "ALL" ? all : all.filter((x) => x.kind === source);
+  const rows = source === "ALL" ? all : all.filter((x) => (source === "MARKET" ? x.kind !== "MANUAL" : x.kind === "MANUAL"));
   const pending = all.filter((x) => x.r.status === "PENDING").length;
   const paging = usePagination(rows.length, source);
 
@@ -122,8 +138,11 @@ export function BuyingRequestsTable({
         <Column
           header="Source"
           body={(x: Row) =>
-            x.kind === "MARKET" ? (
-              <Tag value="Market" icon="pi pi-shop" severity="info" className="white-space-nowrap" />
+            x.kind !== "MANUAL" ? (
+              <span className="flex flex-column gap-1 align-items-start">
+                <Tag value="Market" icon="pi pi-shop" severity="info" className="white-space-nowrap" />
+                {x.kind === "RECEIVED" && <small className="text-color-secondary white-space-nowrap">Received on your demand post</small>}
+              </span>
             ) : (
               <span className="flex flex-column gap-1 align-items-start">
                 <Tag value="Manual" icon="pi pi-pencil" severity="secondary" className="white-space-nowrap" />
@@ -135,7 +154,16 @@ export function BuyingRequestsTable({
         <Column
           header="Product"
           body={(x: Row) =>
-            x.kind === "MARKET" ? (
+            x.kind === "RECEIVED" ? (
+              <span className="flex flex-column gap-1">
+                <span className="font-medium">{x.r.product}</span>
+                <small className="text-color-secondary">
+                  from {x.r.seller.firstName} {x.r.seller.lastName}
+                  {x.r.portionDueDate && <> · portion due {formatDue(x.r.portionDueDate)}</>}
+                </small>
+                <small className="text-color-secondary">{x.r.demandId ? `For demand · ${x.r.product}` : "Its demand was deleted"}</small>
+              </span>
+            ) : x.kind === "MARKET" ? (
               <span className="flex flex-column gap-1">
                 <span className="font-medium">{x.r.product}</span>
                 <small className="text-color-secondary">
@@ -180,13 +208,51 @@ export function BuyingRequestsTable({
         <Column header="Wanted on" body={(x: Row) => <span className="white-space-nowrap">{formatDue(x.r.date, true)}</span>} />
         <Column
           header="Status"
-          body={(x: Row) => (x.kind === "MARKET" ? <OfferRequestStatus request={x.r} /> : <TradeRequestStatusCell request={x.r} basePath={basePath} />)}
+          body={(x: Row) =>
+            x.kind === "RECEIVED" ? (
+              <span className="flex flex-column gap-1 align-items-start">
+                <Tag
+                  value={x.r.status === "PENDING" ? "Awaiting your review" : REQUEST_STATUS_LABELS[x.r.status]}
+                  icon={REQUEST_STATUS_ICONS[x.r.status]}
+                  severity={REQUEST_STATUS_SEVERITY[x.r.status]}
+                  className="white-space-nowrap"
+                />
+                {x.r.status === "ACCEPTED" && <small className="text-color-secondary">Added to your supplies</small>}
+              </span>
+            ) : x.kind === "MARKET" ? (
+              <OfferRequestStatus request={x.r} />
+            ) : (
+              <TradeRequestStatusCell request={x.r} basePath={basePath} />
+            )
+          }
         />
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(x: Row) =>
-            x.kind === "MARKET" ? (
+            x.kind === "RECEIVED" ? (
+              x.r.status === "PENDING" && x.r.demandId && demandById.has(x.r.demandId) ? (
+                <span className="flex flex-wrap justify-content-end gap-1">
+                  <Button
+                    type="button"
+                    label="Accept"
+                    icon="pi pi-check"
+                    size="small"
+                    text
+                    onClick={() => setReviewing({ request: x.r, demand: demandById.get(x.r.demandId!)!, mode: "accept" })}
+                  />
+                  <Button
+                    type="button"
+                    label="Reject"
+                    icon="pi pi-times"
+                    size="small"
+                    text
+                    severity="danger"
+                    onClick={() => setReviewing({ request: x.r, demand: demandById.get(x.r.demandId!)!, mode: "reject" })}
+                  />
+                </span>
+              ) : null
+            ) : x.kind === "MARKET" ? (
               <OfferRequestActions request={x.r} viewer={viewer} link={link} onChanged={onChanged} onError={setErrors} />
             ) : (
               <TradeRequestActions
@@ -203,6 +269,22 @@ export function BuyingRequestsTable({
           }
         />
       </DataTable>
+      {reviewing && (
+        <ReviewRequestDialog
+          request={reviewing.request}
+          demand={reviewing.demand}
+          mode={reviewing.mode}
+          onClose={() => setReviewing(null)}
+          onDone={(r) => {
+            setReviewing(null);
+            onChanged(
+              r.status === "ACCEPTED"
+                ? `Added ${r.seller.firstName} ${r.seller.lastName}'s ${formatQty(r.quantity)} ${r.unit} of ${r.product} to your supplies as Pending.`
+                : `Rejected ${r.seller.firstName} ${r.seller.lastName}'s request for ${r.product}.`,
+            );
+          }}
+        />
+      )}
       {adding && (
         <TradeRequestDialog
           direction="BUY"

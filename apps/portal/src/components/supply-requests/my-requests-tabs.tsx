@@ -39,8 +39,11 @@ export function MyRequestsTabs({
   initialPlace = "market",
   supplyRequests,
   offerRequests,
+  receivedRequests = [],
   offMarket,
 }: {
+  /** Buyers: requests others sent on their demand posts, also shown under Buying. */
+  receivedRequests?: SupplyRequest[];
   /** "/dashboard" (buyers), "/seller" or "/supplier". */
   basePath: "/dashboard" | "/seller" | "/supplier";
   initialTab: MyRequestTab;
@@ -132,7 +135,7 @@ export function MyRequestsTabs({
   }
 
   // Selling (On market | Off market) and Buying (one list: Market and Manual requests together).
-  const buyingRows = [...offerRequests, ...tradesOf("BUY")];
+  const buyingRows = [...offerRequests, ...tradesOf("BUY"), ...receivedRequests];
   const sellingPlaceRows = (p: RequestPlace) => rowsOf(p, "selling");
   return (
     <>
@@ -197,6 +200,8 @@ export function MyRequestsTabs({
         <BuyingRequestsTable
           offerRequests={buying}
           tradeRequests={offMarket.requests}
+          receivedRequests={receivedRequests}
+          demands={offMarket.demands}
           viewer={isBuyer ? "BUYER" : "SELLER"}
           basePath={basePath}
           offMarket={offMarket}

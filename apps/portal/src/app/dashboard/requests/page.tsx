@@ -22,19 +22,21 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function BuyerRequestsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireBuyer();
   const { tab: raw, place } = await searchParams;
-  const [supplyRequests, offerRequests, trades, traders, products, orders] = await Promise.all([
+  const [supplyRequests, offerRequests, trades, traders, products, orders, received] = await Promise.all([
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<TradeRequest>("/api/trade-requests"),
     load<Trader>("/api/traders"),
     load<Product>("/api/products"),
     load<SellerOrder>("/api/orders"),
+    load<SupplyRequest>("/api/supply-requests"),
   ]);
   const demands = await load<Demand>("/api/demands");
   const failed = [
     !trades.ok && `off-market requests${trades.status ? ` (HTTP ${trades.status})` : ""}`,
     !supplyRequests.ok && `requests to sell${supplyRequests.status ? ` (HTTP ${supplyRequests.status})` : ""}`,
     !offerRequests.ok && `requests to gain stock${offerRequests.status ? ` (HTTP ${offerRequests.status})` : ""}`,
+    !received.ok && `requests on your demands${received.status ? ` (HTTP ${received.status})` : ""}`,
   ].filter(Boolean);
 
   return (
@@ -54,6 +56,7 @@ export default async function BuyerRequestsPage({ searchParams }: { searchParams
         initialPlace={requestPlaceOf(place)}
         supplyRequests={supplyRequests.data}
         offerRequests={offerRequests.data}
+        receivedRequests={received.data}
         offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data, demands: demands.data }}
       />
     </>
