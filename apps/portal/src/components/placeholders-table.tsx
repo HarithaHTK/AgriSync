@@ -12,6 +12,7 @@ import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { type AdminPlaceholder, ROLE_LABELS } from "@/lib/types";
+import { BulkActionDialog, SelectionBar } from "./bulk-action-dialog";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { InviteUserDialog } from "./invite-user-dialog";
 import { PlaceholderDialog } from "./placeholder-dialog";
@@ -28,11 +29,15 @@ export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceho
   const [inviting, setInviting] = useState<AdminPlaceholder | null>(null);
   const [editing, setEditing] = useState<AdminPlaceholder | null>(null);
   const [deleting, setDeleting] = useState<AdminPlaceholder | null>(null);
+  const [selected, setSelected] = useState<AdminPlaceholder[]>([]);
+  const [bulkDelete, setBulkDelete] = useState(false);
   const toast = useRef<Toast>(null);
 
   function done(message: string) {
     setEditing(null);
     setDeleting(null);
+    setBulkDelete(false);
+    setSelected([]);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
   }
@@ -56,14 +61,21 @@ export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceho
           <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search placeholders" aria-label="Search placeholders" className="w-full" />
         </IconField>
       </div>
+      <SelectionBar count={selected.length} onClear={() => setSelected([])}>
+        <Button type="button" label="Delete" icon="pi pi-trash" size="small" severity="danger" outlined onClick={() => setBulkDelete(true)} />
+      </SelectionBar>
       <DataTable
         value={visible}
         {...paging}
         dataKey="id"
         size="small"
         className="app-table"
+        selectionMode="checkbox"
+        selection={selected}
+        onSelectionChange={(e) => setSelected(e.value as AdminPlaceholder[])}
         emptyMessage={placeholders.length ? "No placeholders match your search." : "No placeholders. Everyone users added as a trader is on AgriSync."}
       >
+        <Column selectionMode="multiple" headerStyle={{ width: "3rem" }} />
         <Column
           header="Placeholder"
           field="name"
@@ -152,6 +164,21 @@ export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceho
         />
       </DataTable>
       {editing && <PlaceholderDialog placeholder={editing} onClose={() => setEditing(null)} onSaved={(p) => done(`Saved changes to ${p.name}.`)} />}
+      {bulkDelete && (
+        <BulkActionDialog
+          header={`Delete ${selected.length} placeholder${selected.length === 1 ? "" : "s"}?`}
+          endpoint="/api/admin/placeholders/bulk/delete"
+          items={selected.map((p) => ({ id: p.id, label: `${p.name} (${p.email})` }))}
+          confirmLabel="Delete"
+          icon="pi pi-trash"
+          severity="danger"
+          onClose={() => setBulkDelete(false)}
+          onDone={(n) => done(`Deleted ${n} placeholder${n === 1 ? "" : "s"}.`)}
+        >
+          Users who have them as a trader keep that trader and its deals as their own private record. It won&apos;t be shared any
+          more, or linked when someone joins with that email. Pending invites stay valid. This can&apos;t be undone.
+        </BulkActionDialog>
+      )}
       {deleting && (
         <ConfirmDeleteDialog
           header="Delete this placeholder?"

@@ -120,6 +120,12 @@ export interface AdminDashboard {
 }
 
 /** A pending account invite (GET /api/admin/invites). Mirrors AccountInvite in docs/openapi.yaml. */
+/** What a bulk admin action did: the ids changed, and the ones skipped with why. */
+export interface BulkResult {
+  done: string[];
+  failed: { id: string; name: string; reason: string }[];
+}
+
 /** A trader users added who isn't on AgriSync yet (GET /api/admin/placeholders). */
 export interface AdminPlaceholder {
   id: string;

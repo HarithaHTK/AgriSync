@@ -17,6 +17,7 @@ import { type FormEvent, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { usePagination } from "@/lib/pagination";
 import { type AdminUser, fullName, ROLE_LABELS, type Role, type User } from "@/lib/types";
+import { BulkActionDialog, SelectionBar } from "./bulk-action-dialog";
 import { FormErrors } from "./form-errors";
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({ label: ROLE_LABELS[r], value: r }));
@@ -34,7 +35,8 @@ const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilter }[] = [
 ];
 
 /**
- * Admin users table: search and filter, then Edit / Suspend or Reactivate / Delete. Rows come from the server page;
+ * Admin users table: search and filter, then Edit / Suspend or Reactivate / Delete, one at a time or for the selected
+ * rows at once (the admin's own row can't be selected). Rows come from the server page;
  * after a change we router.refresh() so the page refetches from the backend (the backend enforces every rule).
  */
 export function UsersTable({ users, currentUserId }: { users: AdminUser[]; currentUserId: string }) {
@@ -46,6 +48,8 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "ALL">("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [selected, setSelected] = useState<AdminUser[]>([]);
+  const [bulk, setBulk] = useState<"suspend" | "reactivate" | "delete" | null>(null);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -62,6 +66,8 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
     setEditing(null);
     setDeleting(null);
     setSuspending(null);
+    setBulk(null);
+    setSelected([]);
     toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
     router.refresh();
   }
@@ -99,6 +105,13 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
           aria-label="Filter by status"
         />
       </div>
+      <SelectionBar count={selected.length} onClear={() => setSelected([])}>
+        <Button type="button" label="Suspend" icon="pi pi-ban" size="small" severity="warning" outlined onClick={() => setBulk("suspend")} />
+        {selected.some((u) => u.suspendedAt) && (
+          <Button type="button" label="Reactivate" icon="pi pi-replay" size="small" severity="success" outlined onClick={() => setBulk("reactivate")} />
+        )}
+        <Button type="button" label="Delete" icon="pi pi-trash" size="small" severity="danger" outlined onClick={() => setBulk("delete")} />
+      </SelectionBar>
       <DataTable
         value={visible}
         {...paging}
@@ -106,7 +119,12 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
         size="small"
         emptyMessage={users.length ? "No users match." : "No users found."}
         className="app-table"
+        selectionMode="checkbox"
+        selection={selected}
+        onSelectionChange={(e) => setSelected(e.value as AdminUser[])}
+        isDataSelectable={(e) => (e.data as AdminUser).id !== currentUserId}
       >
+        <Column selectionMode="multiple" headerStyle={{ width: "3rem" }} />
         <Column
           header="Name"
           field="firstName"
@@ -224,6 +242,50 @@ export function UsersTable({ users, currentUserId }: { users: AdminUser[]; curre
           onClose={() => setSuspending(null)}
           onSuspended={() => done(`Suspended ${fullName(suspending)}. They've been signed out.`)}
         />
+      )}
+      {bulk === "suspend" && (
+        <BulkActionDialog
+          header={`Suspend ${selected.length} user${selected.length === 1 ? "" : "s"}?`}
+          endpoint="/api/admin/users/bulk/suspend"
+          items={selected.map((u) => ({ id: u.id, label: `${fullName(u)} (${u.email})` }))}
+          confirmLabel="Suspend"
+          icon="pi pi-ban"
+          severity="warning"
+          askReason
+          onClose={() => setBulk(null)}
+          onDone={(n) => done(`Suspended ${n} user${n === 1 ? "" : "s"}. They've been signed out.`)}
+        >
+          They&apos;ll be signed out everywhere and won&apos;t be able to sign in or use connected AI tools. Their data stays, and you can
+          reactivate them at any time.
+        </BulkActionDialog>
+      )}
+      {bulk === "reactivate" && (
+        <BulkActionDialog
+          header="Reactivate the suspended users?"
+          endpoint="/api/admin/users/bulk/reactivate"
+          items={selected.filter((u) => u.suspendedAt).map((u) => ({ id: u.id, label: `${fullName(u)} (${u.email})` }))}
+          confirmLabel="Reactivate"
+          icon="pi pi-replay"
+          severity="success"
+          onClose={() => setBulk(null)}
+          onDone={(n) => done(`${n} user${n === 1 ? "" : "s"} can sign in again.`)}
+        >
+          These selected users are suspended. They&apos;ll be able to sign in again.
+        </BulkActionDialog>
+      )}
+      {bulk === "delete" && (
+        <BulkActionDialog
+          header={`Delete ${selected.length} user${selected.length === 1 ? "" : "s"}?`}
+          endpoint="/api/admin/users/bulk/delete"
+          items={selected.map((u) => ({ id: u.id, label: `${fullName(u)} (${u.email})` }))}
+          confirmLabel="Delete"
+          icon="pi pi-trash"
+          severity="danger"
+          onClose={() => setBulk(null)}
+          onDone={(n) => done(`Deleted ${n} user${n === 1 ? "" : "s"}.`)}
+        >
+          They&apos;ll be permanently deleted and signed out, with their data. This can&apos;t be undone.
+        </BulkActionDialog>
       )}
       {deleting && (
         <DeleteUserDialog
