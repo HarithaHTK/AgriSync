@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { RequireAi } from "../ai-settings/ai-feature.guard.js";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -45,6 +46,7 @@ const SEND_EVENTS =
 @ApiTags("assistant-chats")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
+@RequireAi("chat") // above UseGuards(AuthGuard), so sign-in is checked first
 @UseGuards(AuthGuard)
 @Controller("assistant/chats")
 export class AssistantChatsController {
@@ -100,6 +102,7 @@ export class AssistantChatsController {
 @ApiTags("assistant-stream")
 @ApiCookieAuth(SESSION_COOKIE)
 @ApiUnauthorizedResponse({ description: "Not signed in." })
+@RequireAi("chat") // above UseGuards(AuthGuard), so sign-in is checked first
 @UseGuards(AuthGuard)
 @Controller("assistant/chats")
 export class AssistantChatStreamController {

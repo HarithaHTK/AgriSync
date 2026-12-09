@@ -68,7 +68,63 @@ paths:
                 $ref: '#/components/schemas/AuthResponse'
         '401':
           description: Invalid email or password.
+        '403':
+          description: The account is suspended by an administrator.
       summary: Sign in with email and password
+      tags:
+        - auth
+  /api/auth/invites/{token}:
+    get:
+      description: The email, names and role an admin's invite signs you up with.
+      operationId: previewInvite
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountInvitePreview'
+        '404':
+          description: Unknown, used, revoked or expired invite.
+      summary: Look up an account invite link
+      tags:
+        - auth
+  /api/auth/invites/{token}/accept:
+    post:
+      description: Creates the account with the invite's email and role. Each invite works once.
+      operationId: acceptInvite
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptAccountInviteRequest'
+      responses:
+        '201':
+          description: Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation failed.
+        '404':
+          description: Unknown, used, revoked or expired invite.
+        '409':
+          description: An account with the invite's email already exists.
+      summary: Accept an account invite and sign in
       tags:
         - auth
   /api/auth/logout:
@@ -155,6 +211,57 @@ paths:
       summary: Change your password
       tags:
         - auth
+  /api/admin/ai-settings:
+    get:
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiSettings'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: System-wide AI switches (admin only)
+      tags:
+        - admin
+    patch:
+      description: >-
+        aiEnabled is the master switch. A feature works only when the master switch and its own
+        switch are on. Turning MCP off pauses existing tokens; saved AI chats are kept while chat is
+        off.
+      operationId: update
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAiSettingsRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiSettings'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Turn AI features on or off for everyone (admin only)
+      tags:
+        - admin
   /api/admin/users:
     get:
       operationId: listUsers
@@ -167,7 +274,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/User'
+                  $ref: '#/components/schemas/AdminUser'
         '401':
           description: Not signed in.
         '403':
@@ -175,6 +282,73 @@ paths:
       security:
         - agrisync_session: []
       summary: List all portal accounts (admin only)
+      tags:
+        - admin
+  /api/admin/users/{id}/suspend:
+    post:
+      description: >-
+        Blocks sign-in, ends all of the user's sessions and revokes their MCP tokens. Their data
+        stays. An admin can't suspend themselves or the last active admin. Suspending again updates
+        the reason.
+      operationId: suspendUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendUserRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          description: Validation failed, suspending yourself, or the last active admin.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+      security:
+        - agrisync_session: []
+      summary: Suspend a user (admin only)
+      tags:
+        - admin
+  /api/admin/users/{id}/reactivate:
+    post:
+      description: They can sign in again. MCP tokens revoked by the suspension stay revoked.
+      operationId: reactivateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+      security:
+        - agrisync_session: []
+      summary: Reactivate a suspended user (admin only)
       tags:
         - admin
   /api/admin/users/{id}:
@@ -240,6 +414,133 @@ paths:
       security:
         - agrisync_session: []
       summary: Delete a user (admin only)
+      tags:
+        - admin
+  /api/admin/dashboard:
+    get:
+      description: Users, AI status and usage, and marketplace activity. System health is at /api/health.
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboard'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Admin dashboard numbers (admin only)
+      tags:
+        - admin
+  /api/admin/invites:
+    get:
+      description: Not yet accepted, revoked or expired.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountInvite'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: List pending account invites (admin only)
+      tags:
+        - admin
+    post:
+      description: >-
+        Returns a one-time `token` for the sign-up link (portal: /invite/<token>); share it with the
+        person. A newer invite for the same email replaces the older one.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountInviteRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccountInvite'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '409':
+          description: An account with this email already exists.
+      security:
+        - agrisync_session: []
+      summary: Invite someone to create an account (admin only)
+      tags:
+        - admin
+  /api/admin/invites/{id}/renew:
+    post:
+      description: Resets the expiry. The old link stops working.
+      operationId: renew
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccountInvite'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such invite, or it was accepted or revoked.
+      security:
+        - agrisync_session: []
+      summary: Make a new link for an invite (admin only)
+      tags:
+        - admin
+  /api/admin/invites/{id}:
+    delete:
+      operationId: revoke
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such invite, or it was accepted or revoked.
+      security:
+        - agrisync_session: []
+      summary: Revoke an invite (admin only)
       tags:
         - admin
   /api/locations:
@@ -5593,6 +5894,63 @@ components:
       required:
         - email
         - password
+    AccountInvitePreview:
+      type: object
+      properties:
+        email:
+          type: string
+          example: jane@example.com
+          description: The account's email; it can't be changed on sign-up.
+        firstName:
+          type: string
+          nullable: true
+          example: Jane
+        lastName:
+          type: string
+          nullable: true
+          example: Farmer
+        role:
+          example: SELLER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        expiresAt:
+          type: string
+          format: date-time
+      description: What an invite link signs you up as. Shown on the sign-up page.
+      required:
+        - email
+        - firstName
+        - lastName
+        - role
+        - expiresAt
+    AcceptAccountInviteRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        password:
+          type: string
+          minLength: 8
+          example: a-strong-password
+        confirmPassword:
+          type: string
+          example: a-strong-password
+          description: Must equal `password`.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app to get `token` in the response instead of a cookie.
+            Leave it out for the portal.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
+      required:
+        - firstName
+        - lastName
+        - password
+        - confirmPassword
     UpdateProfileRequest:
       type: object
       properties:
@@ -5635,6 +5993,155 @@ components:
         - currentPassword
         - newPassword
         - confirmPassword
+    EffectiveAi:
+      type: object
+      properties:
+        configured:
+          type: boolean
+          description: >-
+            Gemini is configured on this server. Without it the assistant, AI chat and briefs are
+            off.
+        assistant:
+          type: boolean
+          description: The floating AI assistant (page-aware chat and sign-in greeting).
+        chat:
+          type: boolean
+          description: Saved AI chats (the AI chat page).
+        briefs:
+          type: boolean
+          description: AI briefs (dashboard, Market, Insights, Selling).
+        mcp:
+          type: boolean
+          description: The MCP server for users' own AI tools.
+      description: Whether each AI feature works right now, after every switch and the server setup.
+      required:
+        - configured
+        - assistant
+        - chat
+        - briefs
+        - mcp
+    AiSettings:
+      type: object
+      properties:
+        aiEnabled:
+          type: boolean
+          description: 'Master switch: off turns every AI feature off for everyone.'
+        mcpEnabled:
+          type: boolean
+          description: MCP server. Off pauses existing tokens; they work again when it's back on.
+        briefsEnabled:
+          type: boolean
+          description: AI briefs.
+        chatEnabled:
+          type: boolean
+          description: AI chat. Saved chats are kept while it's off.
+        assistantEnabled:
+          type: boolean
+          description: The AI assistant.
+        effective:
+          $ref: '#/components/schemas/EffectiveAi'
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When an admin last changed a switch; null if never.
+        updatedBy:
+          type: string
+          nullable: true
+          description: Who last changed a switch; null if never or the account is gone.
+      description: System-wide AI switches set by admins, and what they add up to.
+      required:
+        - aiEnabled
+        - mcpEnabled
+        - briefsEnabled
+        - chatEnabled
+        - assistantEnabled
+        - effective
+        - updatedAt
+        - updatedBy
+    UpdateAiSettingsRequest:
+      type: object
+      properties:
+        aiEnabled:
+          type: boolean
+        mcpEnabled:
+          type: boolean
+        briefsEnabled:
+          type: boolean
+        chatEnabled:
+          type: boolean
+        assistantEnabled:
+          type: boolean
+      description: Switches to change; omitted ones stay as they are.
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        role:
+          example: BUYER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        aiBriefs:
+          type: boolean
+          example: true
+          description: Whether the portal shows this user AI briefs. True unless they turned them off.
+        aiLanguage:
+          example: EN
+          description: >-
+            The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
+        createdAt:
+          type: string
+          format: date-time
+        suspendedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When an admin suspended the account; null while it's active. A suspended account can't
+            sign in.
+        suspendedReason:
+          type: string
+          nullable: true
+          description: Why the account was suspended, if the admin gave a reason.
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the user last signed in; null if never.
+      description: 'A portal account as admins see it: the user plus access and sign-in details.'
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - aiBriefs
+        - aiLanguage
+        - createdAt
+        - suspendedAt
+        - suspendedReason
+        - lastLoginAt
+    SuspendUserRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Unpaid invoices
+          description: Why the account is suspended (shown to admins only).
     UpdateUserRequest:
       type: object
       properties:
@@ -5656,6 +6163,251 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    RoleCounts:
+      type: object
+      properties:
+        ADMIN:
+          type: number
+        BUYER:
+          type: number
+        SELLER:
+          type: number
+        SUPPLIER:
+          type: number
+      description: Accounts per role.
+      required:
+        - ADMIN
+        - BUYER
+        - SELLER
+        - SUPPLIER
+    DailyCount:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-12-01'
+          description: UTC day, YYYY-MM-DD.
+        count:
+          type: number
+      required:
+        - date
+        - count
+    RecentSignIn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Jane Farmer
+        email:
+          type: string
+        role:
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        lastLoginAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - lastLoginAt
+    AdminDashboardUsers:
+      type: object
+      properties:
+        total:
+          type: number
+        byRole:
+          $ref: '#/components/schemas/RoleCounts'
+        active:
+          type: number
+        suspended:
+          type: number
+        newLast30Days:
+          type: number
+          description: Accounts created in the last 30 days.
+        pendingInvites:
+          type: number
+        signupsByDay:
+          description: New accounts per UTC day over the last 30 days, oldest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyCount'
+        recentSignIns:
+          description: The 5 most recent sign-ins.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentSignIn'
+      required:
+        - total
+        - byRole
+        - active
+        - suspended
+        - newLast30Days
+        - pendingInvites
+        - signupsByDay
+        - recentSignIns
+    AdminDashboardAi:
+      type: object
+      properties:
+        effective:
+          $ref: '#/components/schemas/EffectiveAi'
+        savedChats:
+          type: number
+          description: Saved AI chats across all users.
+        chatsLast30Days:
+          type: number
+          description: Saved AI chats started in the last 30 days.
+        activeMcpTokens:
+          type: number
+          description: MCP tokens that work (not revoked or expired), personal and OAuth.
+        mcpUsers:
+          type: number
+          description: Users with at least one working MCP token.
+        briefsOffUsers:
+          type: number
+          description: Users who turned AI briefs off for themselves.
+      required:
+        - effective
+        - savedChats
+        - chatsLast30Days
+        - activeMcpTokens
+        - mcpUsers
+        - briefsOffUsers
+    OrderStatusCounts:
+      type: object
+      properties:
+        IN_PROGRESS:
+          type: number
+        READY:
+          type: number
+        DELIVERED:
+          type: number
+        CANCELLED:
+          type: number
+      description: Orders created this month, by status.
+      required:
+        - IN_PROGRESS
+        - READY
+        - DELIVERED
+        - CANCELLED
+    AdminDashboardMarketplace:
+      type: object
+      properties:
+        openDemands:
+          type: number
+          description: Open demands on the market feed.
+        openOffers:
+          type: number
+          description: Open produce offers.
+        ordersThisMonth:
+          type: number
+          description: Orders created since the 1st of this month (UTC).
+        ordersByStatus:
+          $ref: '#/components/schemas/OrderStatusCounts'
+      required:
+        - openDemands
+        - openOffers
+        - ordersThisMonth
+        - ordersByStatus
+    AdminDashboard:
+      type: object
+      properties:
+        users:
+          $ref: '#/components/schemas/AdminDashboardUsers'
+        ai:
+          $ref: '#/components/schemas/AdminDashboardAi'
+        marketplace:
+          $ref: '#/components/schemas/AdminDashboardMarketplace'
+        generatedAt:
+          type: string
+          format: date-time
+      description: Numbers for the admin dashboard. System health comes from /api/health.
+      required:
+        - users
+        - ai
+        - marketplace
+        - generatedAt
+    AccountInvite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          nullable: true
+          example: Jane
+        lastName:
+          type: string
+          nullable: true
+          example: Farmer
+        role:
+          example: SELLER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        invitedBy:
+          type: string
+          nullable: true
+          description: Full name of the admin who sent it; null if that account is gone.
+        expiresAt:
+          type: string
+          format: date-time
+          description: After this the link no longer works.
+        createdAt:
+          type: string
+          format: date-time
+      description: A pending invitation to create an account.
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - invitedBy
+        - expiresAt
+        - createdAt
+    CreateAccountInviteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        role:
+          example: SELLER
+          description: The role the new account gets.
+          allOf:
+            - $ref: '#/components/schemas/Role'
+      description: Who to invite and with which role. Names pre-fill the sign-up form.
+      required:
+        - email
+        - role
+    CreatedAccountInvite:
+      type: object
+      properties:
+        invite:
+          $ref: '#/components/schemas/AccountInvite'
+        token:
+          type: string
+          description: >-
+            The secret for the sign-up link (portal: /invite/<token>). Only returned now: it's
+            stored hashed and can't be shown again.
+      description: A new (or renewed) invite and its one-time token.
+      required:
+        - invite
+        - token
     UserLocation:
       type: object
       properties:
@@ -12134,12 +12886,23 @@ components:
       properties:
         enabled:
           type: boolean
-          description: 'False when the server has no Gemini configuration: the portal hides the assistant.'
+          description: >-
+            Whether the AI assistant can be used: Gemini is configured and an admin hasn't turned
+            the assistant (or all AI) off. False hides the assistant.
         briefs:
           type: boolean
           description: >-
-            Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and
-            they haven't turned briefs off.
+            Whether to show this user AI briefs: briefs are on for the system, they aren't an admin,
+            and they haven't turned briefs off.
+        chat:
+          type: boolean
+          description: Whether saved AI chats (the AI chat page) can be used.
+        mcp:
+          type: boolean
+          description: Whether the MCP server is on for this user (never for admins).
+        configured:
+          type: boolean
+          description: Whether Gemini is configured on this server, whatever the admin switches say.
       required:
         - enabled
         - briefs

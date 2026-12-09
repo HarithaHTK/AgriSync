@@ -1,6 +1,7 @@
 import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Request, Response } from "express";
+import { AiSettingsService } from "../ai-settings/ai-settings.service.js";
 import type { AppConfig } from "../config/configuration.js";
 import { McpTokensService, type McpPrincipal } from "./mcp-tokens.service.js";
 
@@ -16,9 +17,12 @@ export class McpAuthGuard implements CanActivate {
   constructor(
     private readonly tokens: McpTokensService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly aiSettings: AiSettingsService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    // An admin can switch the MCP server off for everyone (Manage AI): 503, and tokens work again once it's back on.
+    await this.aiSettings.assertOn("mcp");
     const req = ctx.switchToHttp().getRequest<McpRequest>();
     const res = ctx.switchToHttp().getResponse<Response>();
     const header = req.headers.authorization ?? "";

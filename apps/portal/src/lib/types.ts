@@ -53,6 +53,92 @@ export interface AuthResponse {
   redirectTo: string;
 }
 
+/** A user as admins see them (GET /api/admin/users). Mirrors AdminUser in docs/openapi.yaml. */
+export interface AdminUser extends User {
+  /** Set while an admin has suspended the account (it can't sign in); null when active. */
+  suspendedAt: string | null;
+  suspendedReason: string | null;
+  lastLoginAt: string | null;
+}
+
+/** Whether each AI feature works right now. Mirrors EffectiveAi in docs/openapi.yaml. */
+export interface EffectiveAi {
+  /** Gemini is configured on the server (needed by the assistant, AI chat and briefs). */
+  configured: boolean;
+  assistant: boolean;
+  chat: boolean;
+  briefs: boolean;
+  mcp: boolean;
+}
+
+/** System-wide AI switches (GET /api/admin/ai-settings). Mirrors AiSettings in docs/openapi.yaml. */
+export interface AiSettings {
+  aiEnabled: boolean;
+  mcpEnabled: boolean;
+  briefsEnabled: boolean;
+  chatEnabled: boolean;
+  assistantEnabled: boolean;
+  effective: EffectiveAi;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+/** Admin dashboard numbers (GET /api/admin/dashboard). Mirrors AdminDashboard in docs/openapi.yaml. */
+export interface AdminDashboard {
+  users: {
+    total: number;
+    byRole: Record<Role, number>;
+    active: number;
+    suspended: number;
+    newLast30Days: number;
+    pendingInvites: number;
+    signupsByDay: { date: string; count: number }[];
+    recentSignIns: { id: string; name: string; email: string; role: Role; lastLoginAt: string }[];
+  };
+  ai: {
+    effective: EffectiveAi;
+    savedChats: number;
+    chatsLast30Days: number;
+    activeMcpTokens: number;
+    mcpUsers: number;
+    briefsOffUsers: number;
+  };
+  marketplace: {
+    openDemands: number;
+    openOffers: number;
+    ordersThisMonth: number;
+    ordersByStatus: Record<"IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED", number>;
+  };
+  generatedAt: string;
+}
+
+/** A pending account invite (GET /api/admin/invites). Mirrors AccountInvite in docs/openapi.yaml. */
+export interface AccountInvite {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  invitedBy: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** A new or renewed invite plus its one-time token (shown once). */
+export interface CreatedAccountInvite {
+  invite: AccountInvite;
+  token: string;
+}
+
+/** What an account invite link signs you up as (GET /api/auth/invites/:token). */
+export interface AccountInvitePreview {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  expiresAt: string;
+}
+
 export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstName} ${u.lastName}`.trim();
 
 export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };

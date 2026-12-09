@@ -49,7 +49,7 @@ export class McpTokensService {
     const now = new Date();
     if (token.expiresAt && token.expiresAt <= now) return null;
     if (!token.scope.split(" ").includes(MCP_SCOPE)) return null;
-    if (!MCP_ROLES.includes(token.user.role)) return null;
+    if (!MCP_ROLES.includes(token.user.role) || token.user.suspendedAt) return null;
     if (!token.lastUsedAt || now.getTime() - token.lastUsedAt.getTime() > LAST_USED_EVERY_MS) {
       await this.prisma.mcpToken.update({ where: { id: token.id }, data: { lastUsedAt: now } }).catch(() => {});
     }

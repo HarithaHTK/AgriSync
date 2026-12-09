@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { RequireAi } from "../ai-settings/ai-feature.guard.js";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -59,6 +60,7 @@ export class AssistantStreamController {
   constructor(private readonly assistant: AssistantService) {}
 
   @Post("chat/stream")
+  @RequireAi("assistant")
   @HttpCode(200)
   @ApiOperation({ summary: "One chat turn with the assistant, streamed as it's written", description: CHAT_EVENTS })
   @ApiProduces("text/event-stream")
@@ -71,6 +73,7 @@ export class AssistantStreamController {
   }
 
   @Get("brief/stream")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Today's brief, streamed as it's written", description: BRIEF_EVENTS("DailyBrief") })
   @ApiProduces("text/event-stream")
@@ -81,6 +84,7 @@ export class AssistantStreamController {
   }
 
   @Get("market-brief/stream")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "The Market page's brief, streamed as it's written", description: BRIEF_EVENTS("MarketBrief") })
   @ApiProduces("text/event-stream")
@@ -91,6 +95,7 @@ export class AssistantStreamController {
   }
 
   @Get("insights-brief/:tab/stream")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "An Insights tab's brief, streamed as it's written", description: BRIEF_EVENTS("InsightsBrief") })
   @ApiParam({ name: "tab", enum: INSIGHTS_BRIEF_TABS })
@@ -110,6 +115,7 @@ export class AssistantStreamController {
   }
 
   @Get("selling-brief/:page/stream")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "A Selling page's brief, streamed as it's written", description: BRIEF_EVENTS("SellingBrief") })
   @ApiParam({ name: "page", enum: SELLING_BRIEF_PAGES })

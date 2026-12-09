@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req, Res, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   ApiBadRequestResponse,
@@ -6,7 +6,9 @@ import {
   ApiBearerAuth,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -25,6 +27,8 @@ import {
   UpdateProfileDto,
   UserDto,
 } from "./dto/auth.dto.js";
+import { AcceptInviteDto, InvitePreviewDto } from "./dto/invite.dto.js";
+import { InvitesService } from "./invites.service.js";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -32,6 +36,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly invites: InvitesService,
   ) {}
 
   @Post("register")
@@ -51,8 +56,34 @@ export class AuthController {
   @ApiOperation({ summary: "Sign in with email and password" })
   @ApiOkResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`." })
   @ApiUnauthorizedResponse({ description: "Invalid email or password." })
+  @ApiForbiddenResponse({ description: "The account is suspended by an administrator." })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<AuthResponseDto> {
     return this.withCookie(res, await this.auth.login(dto));
+  }
+
+  @Get("invites/:token")
+  @ApiOperation({ summary: "Look up an account invite link", description: "The email, names and role an admin's invite signs you up with." })
+  @ApiOkResponse({ type: InvitePreviewDto })
+  @ApiNotFoundResponse({ description: "Unknown, used, revoked or expired invite." })
+  previewInvite(@Param("token") token: string): Promise<InvitePreviewDto> {
+    return this.invites.preview(token);
+  }
+
+  @Post("invites/:token/accept")
+  @ApiOperation({
+    summary: "Accept an account invite and sign in",
+    description: "Creates the account with the invite's email and role. Each invite works once.",
+  })
+  @ApiCreatedResponse({ type: AuthResponseDto, description: "Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`." })
+  @ApiBadRequestResponse({ description: "Validation failed." })
+  @ApiNotFoundResponse({ description: "Unknown, used, revoked or expired invite." })
+  @ApiConflictResponse({ description: "An account with the invite's email already exists." })
+  async acceptInvite(
+    @Param("token") token: string,
+    @Body() dto: AcceptInviteDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponseDto> {
+    return this.withCookie(res, await this.invites.accept(token, dto));
   }
 
   @Post("logout")

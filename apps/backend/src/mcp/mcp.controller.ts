@@ -15,6 +15,7 @@ import {
 } from "@nestjs/swagger";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Response } from "express";
+import { RequireAi } from "../ai-settings/ai-feature.guard.js";
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { AppConfig } from "../config/configuration.js";
@@ -138,6 +139,7 @@ export class McpAccessController {
   }
 
   @Post("tokens")
+  @RequireAi("mcp")
   @ApiOperation({ summary: "Create a personal token", description: "Read-only access to your insights. The token is shown only once." })
   @ApiCreatedResponse({ type: CreatedMcpTokenDto })
   @ApiBadRequestResponse({ description: "Invalid name or expiry, or too many tokens." })

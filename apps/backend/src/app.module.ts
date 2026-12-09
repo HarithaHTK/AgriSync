@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { AdminModule } from "./admin/admin.module.js";
+import { AiSettingsModule } from "./ai-settings/ai-settings.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ConsumptionModule } from "./consumption/consumption.module.js";
@@ -39,6 +40,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     PrismaModule,
     HealthModule,
     AuthModule,
+    AiSettingsModule,
     AdminModule,
     LocationsModule,
     ConsumptionModule,

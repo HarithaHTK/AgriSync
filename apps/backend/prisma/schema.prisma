@@ -35,7 +35,8 @@ enum AiLanguage {
 }
 
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
-/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
+/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts); admins can also invite accounts
+/// of any role (UserInvite).
 model User {
   id                 String              @id @default(uuid()) @db.Uuid
   email              String              @unique
@@ -53,6 +54,14 @@ model User {
   aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")
   /// Notification categories the user switched off (see notifications/notification-types.ts). Nothing is written for them.
   notificationsOff   String[]            @default([]) @map("notifications_off")
+  /// Set while an admin has suspended the account: it can't sign in, its sessions are ended and its MCP tokens revoked.
+  suspendedAt        DateTime?           @map("suspended_at") @db.Timestamptz(6)
+  /// Why the admin suspended the account (shown to admins only).
+  suspendedReason    String?             @map("suspended_reason")
+  /// When the user last signed in (portal or mobile).
+  lastLoginAt        DateTime?           @map("last_login_at") @db.Timestamptz(6)
+  sentInvites        UserInvite[]
+  settingsChanges    SystemSettings[]
   notifications      Notification[]
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -85,6 +94,48 @@ model User {
   assistantChats     AssistantChat[]
 
   @@map("users")
+}
+
+/// System-wide switches admins set on the Manage AI page. A single row (id 1); a missing row means everything is on.
+/// A feature works only when `aiEnabled` and its own switch are both on (and, for Gemini features, Gemini is configured).
+/// Enforced by the backend (ai-settings/ai-feature.guard.ts), above each user's own AI settings.
+model SystemSettings {
+  id               Int      @id @default(1)
+  /// Master switch: off turns every AI feature off at once.
+  aiEnabled        Boolean  @default(true) @map("ai_enabled")
+  /// The MCP server for users' own AI tools. Off pauses existing tokens; they work again when it's back on.
+  mcpEnabled       Boolean  @default(true) @map("mcp_enabled")
+  /// AI briefs on the dashboard, Market, Insights and Selling pages.
+  briefsEnabled    Boolean  @default(true) @map("briefs_enabled")
+  /// Saved AI chats (the AI chat page). Chats are kept while it's off.
+  chatEnabled      Boolean  @default(true) @map("chat_enabled")
+  /// The floating AI assistant (page-aware chat and the sign-in greeting).
+  assistantEnabled Boolean  @default(true) @map("assistant_enabled")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+  updatedBy        User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}
+
+/// An admin's invitation to create an account with a set role. The link carries a random token; only its sha256 is stored.
+/// Pending while not accepted, revoked or expired. Creating a new invite for the same email revokes the earlier one.
+model UserInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  firstName   String?   @map("first_name")
+  lastName    String?   @map("last_name")
+  role        Role
+  tokenHash   String    @unique @map("token_hash")
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email])
+  @@map("user_invites")
 }
 
 /// Login sessions. The browser holds a random token in an httpOnly cookie; only its SHA-256 is stored.
