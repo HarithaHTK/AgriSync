@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
-import { Transform } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { CONSUMPTION_PERIODS, type ConsumptionPeriodName } from "../../consumption/dto/consumption.dto.js";
 import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
-import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from "class-validator";
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 
 export const STOCK_QUALITIES = ["EXCELLENT", "GOOD", "FAIR", "POOR"] as const;
 export type StockQualityName = (typeof STOCK_QUALITIES)[number];
@@ -45,6 +45,7 @@ export class StockLotDto {
   offerRequestId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Sellers: the order piece received into stock as this lot." })
   pieceId: string | null;
+  @ApiProperty({ description: "Buyers: added by hand on My stocks (not from a delivery)." }) manual: boolean;
   @ApiProperty({ format: "uuid", type: String, nullable: true }) productId: string | null;
   @ApiProperty({ example: "Tomatoes" }) product: string;
   @ApiProperty({ type: String, nullable: true, example: "Vegetables" }) category: string | null;
@@ -669,4 +670,63 @@ export class OrderStockPlanDto {
   @ApiProperty({ type: [StockLotDto], description: "Every usable lot of the product, to pick from." }) usable: StockLotDto[];
   @ApiProperty({ description: "Lots of the product still awaiting their quality check (not used)." }) awaitingInspectionLots: number;
   @ApiProperty({ description: "Lots of the product past best-before on the order's day (not used)." }) expiredLots: number;
+}
+
+export const MANUAL_STOCK_BUCKETS = ["IN_STOCK", "EXTRA", "WASTE"] as const;
+export type ManualStockBucketName = (typeof MANUAL_STOCK_BUCKETS)[number];
+
+// Validators run bottom-up and stop at the first failure (see app.setup.ts).
+@ApiSchema({
+  name: "CreateStockLotRequest",
+  description:
+    "Stock you add by hand on My stocks. IN_STOCK: a new lot (checked now if `inspection` is given, else awaiting a check). " +
+    "EXTRA: a checked lot that's extra from the day it's stocked (needs `inspection`). WASTE: recorded straight to waste. " +
+    "Stock on its way is a supply on one of your demands (buyers) or a buying request for your stock (sellers) instead.",
+})
+export class CreateStockLotDto {
+  @ApiProperty({ enum: MANUAL_STOCK_BUCKETS })
+  @IsIn(MANUAL_STOCK_BUCKETS, { message: "Choose where the stock goes: In stock, Extra or Waste." })
+  bucket: ManualStockBucketName;
+
+  @ApiProperty({ format: "uuid", description: "One of your products; the lot takes its name, unit and category." })
+  @IsUUID("all", { message: "Choose one of your products." })
+  productId: string;
+
+  @ApiProperty({ example: 25 })
+  @Min(0.001, { message: "Enter how much you're adding." })
+  @IsNumber({ maxDecimalPlaces: 3 }, { message: "Enter how much you're adding (up to 3 decimals)." })
+  quantity: number;
+
+  @ApiPropertyOptional({ format: "date", description: "The day it came into stock: today or earlier. Defaults to today." })
+  @IsOptional()
+  @Matches(DATE, { message: "Choose the day it came into stock." })
+  @IsString({ message: "Choose the day it came into stock." })
+  stockedAt?: string;
+
+  @ApiPropertyOptional({ example: "Green Farm", maxLength: 100, description: "Who it came from. Defaults to \"Added by hand\"." })
+  @IsOptional()
+  @MaxLength(100, { message: "Supplier can be at most 100 characters." })
+  @IsString({ message: "Supplier must be text." })
+  @Transform(trim)
+  supplierName?: string;
+
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @MaxLength(500, { message: "Notes can be at most 500 characters." })
+  @IsString({ message: "Notes must be text." })
+  @Transform(trim)
+  notes?: string;
+
+  @ApiPropertyOptional({ type: InspectStockLotDto, description: "The quality check, done now. Required for EXTRA." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => InspectStockLotDto)
+  inspection?: InspectStockLotDto;
+
+  @ApiPropertyOptional({ maxLength: 200, description: "WASTE: why. Defaults to \"Past best-before\"." })
+  @IsOptional()
+  @MaxLength(200, { message: "Reason can be at most 200 characters." })
+  @IsString({ message: "Reason must be text." })
+  @Transform(trim)
+  wasteReason?: string;
 }

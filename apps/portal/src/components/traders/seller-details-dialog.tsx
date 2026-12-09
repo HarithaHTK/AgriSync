@@ -12,7 +12,7 @@ import type { SellerDetails } from "@/lib/types";
 import { DetailList } from "../detail-list";
 import { FormErrors } from "../form-errors";
 
-/** A seller's basic details and their requests to the buyer, with Add to / Remove from my suppliers. */
+/** A seller's basic details and their requests to the buyer, with Add to / Remove from my traders. */
 export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; onClose: () => void }) {
   const router = useRouter();
   const [seller, setSeller] = useState<SellerDetails | null>(null);
@@ -23,7 +23,7 @@ export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; o
 
   useEffect(() => {
     let live = true;
-    apiRequest<SellerDetails>("GET", `/api/suppliers/sellers/${sellerId}`).then((r) => {
+    apiRequest<SellerDetails>("GET", `/api/traders/sellers/${sellerId}`).then((r) => {
       if (!live) return;
       if (r.ok) setSeller(r.data);
       else setErrors(r.errors);
@@ -37,29 +37,29 @@ export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; o
     if (!seller) return;
     setBusy(true);
     setErrors([]);
-    const r = await apiRequest<{ id: string }>("POST", "/api/suppliers/from-seller", { sellerId: seller.id });
+    const r = await apiRequest<{ id: string }>("POST", "/api/traders/link", { userId: seller.id });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
-    setSeller({ ...seller, supplierId: r.data.id });
-    setNotice(`Added ${seller.firstName} to your suppliers.`);
+    setSeller({ ...seller, traderId: r.data.id });
+    setNotice(`Added ${seller.firstName} to your traders.`);
     router.refresh();
   }
 
   async function remove() {
-    if (!seller?.supplierId) return;
+    if (!seller?.traderId) return;
     setBusy(true);
     setErrors([]);
-    const r = await apiRequest("DELETE", `/api/suppliers/${seller.supplierId}`);
+    const r = await apiRequest("DELETE", `/api/traders/${seller.traderId}`);
     setBusy(false);
     setConfirmRemove(false);
     if (!r.ok) return setErrors(r.errors);
-    setSeller({ ...seller, supplierId: null });
-    setNotice(`Removed ${seller.firstName} from your suppliers.`);
+    setSeller({ ...seller, traderId: null });
+    setNotice(`Removed ${seller.firstName} from your traders.`);
     router.refresh();
   }
 
   const name = seller ? `${seller.firstName} ${seller.lastName}` : "Seller";
-  const inList = !!seller?.supplierId;
+  const inList = !!seller?.traderId;
 
   return (
     <Dialog
@@ -71,7 +71,7 @@ export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; o
       header={
         <span className="flex align-items-center gap-2">
           {name}
-          {inList && <Tag value="In your suppliers" icon="pi pi-check" severity="success" />}
+          {inList && <Tag value="In your traders" icon="pi pi-check" severity="success" />}
         </span>
       }
       onHide={() => !busy && onClose()}
@@ -81,15 +81,15 @@ export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; o
             {inList ? (
               confirmRemove ? (
                 <span className="flex align-items-center gap-2">
-                  <span className="text-sm">Remove from your suppliers?</span>
+                  <span className="text-sm">Remove from your traders?</span>
                   <Button type="button" label="Keep" size="small" severity="secondary" outlined onClick={() => setConfirmRemove(false)} disabled={busy} />
                   <Button type="button" label="Remove" size="small" severity="danger" onClick={remove} loading={busy} />
                 </span>
               ) : (
-                <Button type="button" label="Remove from my suppliers" icon="pi pi-user-minus" severity="danger" text onClick={() => setConfirmRemove(true)} disabled={busy} />
+                <Button type="button" label="Remove from my traders" icon="pi pi-user-minus" severity="danger" text onClick={() => setConfirmRemove(true)} disabled={busy} />
               )
             ) : (
-              <Button type="button" label="Add to my suppliers" icon="pi pi-user-plus" onClick={add} loading={busy} />
+              <Button type="button" label="Add to my traders" icon="pi pi-user-plus" onClick={add} loading={busy} />
             )}
             {!confirmRemove && <Button type="button" label="Close" severity="secondary" outlined onClick={onClose} disabled={busy} />}
           </div>
@@ -108,7 +108,7 @@ export function SellerDetailsDialog({ sellerId, onClose }: { sellerId: string; o
             {notice && (
               <small className="text-color-secondary">
                 <i className="pi pi-check-circle text-green-500 mr-1" />
-                {notice} {inList && <Link href="/dashboard/suppliers">View suppliers</Link>}
+                {notice} {inList && <Link href="/dashboard/traders">View traders</Link>}
               </small>
             )}
             <DetailList

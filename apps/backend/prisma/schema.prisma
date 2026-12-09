@@ -35,7 +35,8 @@ enum AiLanguage {
 }
 
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
-/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
+/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts); admins can also invite accounts
+/// of any role (UserInvite).
 model User {
   id                 String              @id @default(uuid()) @db.Uuid
   email              String              @unique
@@ -53,6 +54,14 @@ model User {
   aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")
   /// Notification categories the user switched off (see notifications/notification-types.ts). Nothing is written for them.
   notificationsOff   String[]            @default([]) @map("notifications_off")
+  /// Set while an admin has suspended the account: it can't sign in, its sessions are ended and its MCP tokens revoked.
+  suspendedAt        DateTime?           @map("suspended_at") @db.Timestamptz(6)
+  /// Why the admin suspended the account (shown to admins only).
+  suspendedReason    String?             @map("suspended_reason")
+  /// When the user last signed in (portal or mobile).
+  lastLoginAt        DateTime?           @map("last_login_at") @db.Timestamptz(6)
+  sentInvites        UserInvite[]
+  settingsChanges    SystemSettings[]
   notifications      Notification[]
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -67,8 +76,6 @@ model User {
   sentRequests       SupplyRequest[]     @relation("SellerRequests")
   receivedRequests   SupplyRequest[]     @relation("BuyerRequests")
   sellerOrders       SellerOrder[]
-  suppliers          Supplier[]          @relation("BuyerSuppliers")
-  supplierOf         Supplier[]          @relation("SellerSupplierLinks")
   supplierPieces     OrderPiece[]        @relation("SupplierPieces")
   produceOffers      ProduceOffer[]
   sentOfferRequests  OfferRequest[]      @relation("OfferRequester")
@@ -78,6 +85,7 @@ model User {
   ownTraders         Trader[]            @relation("OwnTraders")
   tradeRequests      TradeRequest[]
   traderOf           Trader[]            @relation("TraderOf")
+  placeholderTraders PlaceholderTrader[]
   producePlans       ProducePlan[]
   locations          UserLocation[]
   mcpTokens          McpToken[]
@@ -85,6 +93,48 @@ model User {
   assistantChats     AssistantChat[]
 
   @@map("users")
+}
+
+/// System-wide switches admins set on the Manage AI page. A single row (id 1); a missing row means everything is on.
+/// A feature works only when `aiEnabled` and its own switch are both on (and, for Gemini features, Gemini is configured).
+/// Enforced by the backend (ai-settings/ai-feature.guard.ts), above each user's own AI settings.
+model SystemSettings {
+  id               Int      @id @default(1)
+  /// Master switch: off turns every AI feature off at once.
+  aiEnabled        Boolean  @default(true) @map("ai_enabled")
+  /// The MCP server for users' own AI tools. Off pauses existing tokens; they work again when it's back on.
+  mcpEnabled       Boolean  @default(true) @map("mcp_enabled")
+  /// AI briefs on the dashboard, Market, Insights and Selling pages.
+  briefsEnabled    Boolean  @default(true) @map("briefs_enabled")
+  /// Saved AI chats (the AI chat page). Chats are kept while it's off.
+  chatEnabled      Boolean  @default(true) @map("chat_enabled")
+  /// The floating AI assistant (page-aware chat and the sign-in greeting).
+  assistantEnabled Boolean  @default(true) @map("assistant_enabled")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+  updatedBy        User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}
+
+/// An admin's invitation to create an account with a set role. The link carries a random token; only its sha256 is stored.
+/// Pending while not accepted, revoked or expired. Creating a new invite for the same email revokes the earlier one.
+model UserInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  firstName   String?   @map("first_name")
+  lastName    String?   @map("last_name")
+  role        Role
+  tokenHash   String    @unique @map("token_hash")
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email])
+  @@map("user_invites")
 }
 
 /// Login sessions. The browser holds a random token in an httpOnly cookie; only its SHA-256 is stored.
@@ -275,14 +325,12 @@ model Supply {
   /// The daily consumption record created when this supply was marked SUPPLIED.
   consumptionRecordId String?            @unique @map("consumption_record_id") @db.Uuid
   consumptionRecord   ConsumptionRecord? @relation(fields: [consumptionRecordId], references: [id], onDelete: SetNull)
-  /// The buyer's supplier entry, when chosen from their Suppliers list. supplierName stays as the snapshot.
-  supplierId          String?            @map("supplier_id") @db.Uuid
-  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   /// The seller's request this supply was created from, when it came through the feed.
   request             SupplyRequest?
   /// The stock lot created when this supply was delivered (SUPPLIED).
   stockLot            StockLot?
-  /// Sellers' stock demands: the trader it comes from (an off-market buying request).
+  /// The trader it comes from: chosen from the user's traders, an off-market buying request, or a linked request.
+  /// supplierName stays as the snapshot.
   traderId            String?            @map("trader_id") @db.Uuid
   trader              Trader?            @relation(fields: [traderId], references: [id], onDelete: SetNull)
   /// The off-market buying request it came from.
@@ -293,7 +341,7 @@ model Supply {
   @@index([userId, date])
   @@index([demandId])
   @@index([portionId])
-  @@index([supplierId])
+  @@index([traderId])
   @@map("supplies")
 }
 
@@ -531,34 +579,6 @@ model OrderPiece {
   @@map("order_pieces")
 }
 
-/// Someone a buyer gets supplies from, kept in the buyer's Suppliers list. May be linked to an AgriSync seller,
-/// either added from a seller's request or joined through the buyer's invite link.
-model Supplier {
-  id          String    @id @default(uuid()) @db.Uuid
-  buyerId     String    @map("buyer_id") @db.Uuid
-  buyer       User      @relation("BuyerSuppliers", fields: [buyerId], references: [id], onDelete: Cascade)
-  name        String
-  phone       String?
-  email       String?
-  location    String?
-  /// What they supply, free text.
-  products    String?
-  notes       String?
-  /// The AgriSync seller this supplier is, once linked.
-  sellerId    String?   @map("seller_id") @db.Uuid
-  seller      User?     @relation("SellerSupplierLinks", fields: [sellerId], references: [id], onDelete: SetNull)
-  /// Secret for the invite link; cleared once someone signs up with it.
-  inviteToken String?   @unique @map("invite_token")
-  invitedAt   DateTime? @map("invited_at") @db.Timestamptz(6)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  supplies    Supply[]
-
-  @@unique([buyerId, sellerId])
-  @@index([buyerId])
-  @@map("suppliers")
-}
-
 /// DRAFT offers are saved in the poster's My produce but not on the market yet; OPEN offers are on the market and
 /// can be requested; CLOSED ones were closed by the poster or have nothing left.
 enum ProduceOfferStatus {
@@ -714,6 +734,8 @@ model StockLot {
   /// Suppliers: the produce plan whose harvest became this lot.
   producePlanId   String?        @unique @map("produce_plan_id") @db.Uuid
   producePlan     ProducePlan?   @relation(fields: [producePlanId], references: [id], onDelete: Cascade)
+  /// Buyers: added by hand on My stocks (not from a delivery).
+  manual          Boolean        @default(false)
   productId       String?        @map("product_id") @db.Uuid
   product         Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName     String         @map("product_name")
@@ -813,12 +835,15 @@ model StockAllocation {
 /// Traders list. AgriSync users they dealt with are added automatically (userId); others are added by hand or by CSV,
 /// and suppliers' pieces entered by name match a trader by name.
 model Trader {
-  id            String         @id @default(uuid()) @db.Uuid
-  ownerId       String         @map("owner_id") @db.Uuid
-  owner         User           @relation("OwnTraders", fields: [ownerId], references: [id], onDelete: Cascade)
+  id            String             @id @default(uuid()) @db.Uuid
+  ownerId       String             @map("owner_id") @db.Uuid
+  owner         User               @relation("OwnTraders", fields: [ownerId], references: [id], onDelete: Cascade)
   /// The AgriSync user this trader is, when it is one.
-  userId        String?        @map("user_id") @db.Uuid
-  user          User?          @relation("TraderOf", fields: [userId], references: [id], onDelete: SetNull)
+  userId        String?            @map("user_id") @db.Uuid
+  user          User?              @relation("TraderOf", fields: [userId], references: [id], onDelete: SetNull)
+  /// The placeholder this trader is, when they aren't on AgriSync yet. Cleared (and userId set) when they sign up.
+  placeholderId String?            @map("placeholder_id") @db.Uuid
+  placeholder   PlaceholderTrader? @relation(fields: [placeholderId], references: [id], onDelete: SetNull)
   name          String
   phone         String?
   email         String?
@@ -828,12 +853,32 @@ model Trader {
   pieces        OrderPiece[]
   tradeRequests TradeRequest[]
   supplies      Supply[]
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([ownerId, userId])
+  @@unique([ownerId, placeholderId])
   @@index([ownerId, name])
   @@map("traders")
+}
+
+/// Someone added as a trader who isn't on AgriSync yet. One per email, shared by everyone who adds them as a trader.
+/// When they sign up with that email, their traders are linked to the new account and this row is removed.
+model PlaceholderTrader {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// Lower-cased. Never the email of an AgriSync user.
+  email       String   @unique
+  /// The name given by whoever added them first.
+  name        String
+  phone       String?
+  location    String?
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  traders     Trader[]
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("placeholder_traders")
 }
 
 /// SELL: the seller offers to supply a trader (a buyer off the market). BUY: the seller asks a trader (a supplier off
@@ -849,6 +894,8 @@ enum TradeRequestStatus {
   ACCEPTED
   REJECTED
   WITHDRAWN
+  /// Its supply was cancelled after it was accepted (or, for one added as a supply, at any time).
+  CANCELLED
 }
 
 /// An off-market request the seller tracks themselves, with one of their traders. Accepting a SELL request creates an
@@ -890,7 +937,9 @@ model TradeRequest {
   /// BUY for an order, accepted: the piece it became.
   pieceId       String?            @unique @map("piece_id") @db.Uuid
   piece         OrderPiece?        @relation("PieceFromTrade", fields: [pieceId], references: [id], onDelete: SetNull)
-  /// BUY for stock: when it was received (it then became a lot).
+  /// BUY for a demand: added by hand as a supply on Supply & demand (shown as "Manual"). Its status follows the supply.
+  fromSupply    Boolean            @default(false) @map("from_supply")
+  /// BUY: when it was received (stock: it then became a lot; demand: its supply was marked supplied).
   receivedAt    DateTime?          @map("received_at") @db.Timestamptz(6)
   stockLot      StockLot?
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -951,9 +1000,9 @@ model ProducePlan {
 
 /// A place a user saved on the map (farm, shop, warehouse…). At most one per user is the default; the service keeps that true.
 model UserLocation {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name         String
   /// The formatted address (from Google, or built from the parts below).
   address      String
@@ -967,10 +1016,10 @@ model UserLocation {
   latitude     Float
   longitude    Float
   /// Google Maps place id, when the address came from Places search or the geocoder.
-  placeId   String?  @map("place_id")
-  isDefault Boolean  @default(false) @map("is_default")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  placeId      String?  @map("place_id")
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId])
   @@map("user_locations")

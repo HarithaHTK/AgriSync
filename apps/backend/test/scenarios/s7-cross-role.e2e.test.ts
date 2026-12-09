@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it, before } from "node:test";
-import { as, day, uniq, product, type Session } from "../support/api.ts";
+import { as, day, uniq, uniqEmail, product, type Session } from "../support/api.ts";
 
 let s1: Session, s3: Session, farmer: Session, farmer2: Session, restaurant: Session;
 
@@ -55,7 +55,7 @@ describe("S7 cross-role trading", () => {
     const lot = (await farmer2.get("/stock/lots")).find((l: any) => l.product === name);
     await farmer2.patch(`/stock/lots/${lot.id}/inspection`, { quality: "GOOD", bestBefore: day(6) });
     // The seller has an off-market order and posts it to suppliers.
-    const trader = await s1.post("/traders", { name: uniq("Canteen") });
+    const trader = await s1.post("/traders", { name: uniq("Canteen"), email: uniqEmail() });
     const order = await s1.post("/orders", { traderId: trader.id, product: name, unit: "kg", quantity: 30, unitPrice: 260, date: day(2) });
     const post = await s1.post("/feed/orders", { orderId: order.id });
     const sr = await farmer2.post("/supply-requests", { postId: post.id, quantity: 30, unitPrice: 180, date: day(1) });

@@ -121,7 +121,6 @@ const PAGES: Page[] = [
     description: "Daily, weekly and monthly consumption records per product, entered by the user or calculated.",
     tools: ["get_stock_insights"],
   },
-  { pattern: /^suppliers$/, title: "Suppliers", description: "The suppliers the user buys from.", tools: [] },
   { pattern: /^traders$/, title: "Traders", description: "The traders the user works with, and their locations.", tools: [] },
   { pattern: /^prices$/, title: "Prices", description: "Product prices the user records and tracks over time.", tools: ["get_market_insights"] },
   { pattern: /^products$/, title: "Products", description: "The product catalogue: names, units and categories.", tools: [] },

@@ -45,12 +45,12 @@ export class CreateSupplyDto {
     format: "uuid",
     nullable: true,
     type: String,
-    description: "One of your suppliers (see /api/suppliers). supplierName is still saved as the name on the supply.",
+    description: "One of your traders (see /api/traders). supplierName is still saved as the name on the supply.",
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @IsUUID("all", { message: "Choose one of your suppliers." })
-  supplierId?: string | null;
+  @IsUUID("all", { message: "Choose one of your traders." })
+  traderId?: string | null;
 
   @ApiProperty({ example: "Lanka Agro Suppliers", maxLength: 100 })
   @MaxLength(100, { message: "Supplier name can be at most 100 characters." })
@@ -163,8 +163,8 @@ export class SupplyDto {
   @ApiProperty({ example: "Lanka Agro Suppliers" })
   supplierName: string;
 
-  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Your supplier entry, when chosen from your list." })
-  supplierId: string | null;
+  @ApiProperty({ format: "uuid", nullable: true, type: String, description: "Your trader it comes from, when known." })
+  traderId: string | null;
 
   @ApiProperty({ format: "date", example: "2026-11-29" })
   date: string;

@@ -86,10 +86,7 @@ export function ManualOrderDialog({
           For an order you agreed outside the market. Fill it like any order: from your stock, suppliers you add, or the suppliers&apos;
           market.
         </small>
-        <div className="flex flex-column gap-2">
-          <label htmlFor="mo-trader">For</label>
-          <TraderSelect id="mo-trader" traders={traders} value={traderId} onChange={setTraderId} />
-        </div>
+        <TraderSelect id="mo-trader" label="For" traders={traders} value={traderId} onChange={setTraderId} />
         <div className="grid">
           <div className="col-12 sm:col-8 flex flex-column gap-2">
             <label htmlFor="mo-product">Product</label>

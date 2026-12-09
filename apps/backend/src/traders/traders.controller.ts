@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -16,7 +16,17 @@ import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
 import { ImportCsvDto, ImportPreviewDto, ImportResultDto } from "../common/import.js";
-import { CreateTraderDto, TraderDto, UpdateTraderDto } from "./dto/trader.dto.js";
+import {
+  CreateTraderDto,
+  LinkTraderDto,
+  LookupTraderQuery,
+  SearchTradersQuery,
+  SellerDetailsDto,
+  TraderDto,
+  TraderLookupDto,
+  TraderMatchDto,
+  UpdateTraderDto,
+} from "./dto/trader.dto.js";
 import { TradersService } from "./traders.service.js";
 
 @ApiTags("traders")
@@ -42,11 +52,68 @@ export class TradersController {
     return this.traders.list(user);
   }
 
-  @Post()
-  @ApiOperation({ summary: "Add a trader" })
+  @Get("search")
+  @ApiOperation({
+    summary: "Find people to add as traders",
+    description:
+      "AgriSync buyers, sellers and suppliers (not you, not suspended) whose name or email contains the search, then " +
+      "placeholders: people others added as traders who aren't on AgriSync yet. Up to 10 of each. traderId is set " +
+      "when they're already in your list.",
+  })
+  @ApiOkResponse({ type: [TraderMatchDto] })
+  @ApiBadRequestResponse({ description: "Search shorter than 2 characters." })
+  search(@CurrentUser() user: User, @Query() query: SearchTradersQuery): Promise<TraderMatchDto[]> {
+    return this.traders.search(user, query.q);
+  }
+
+  @Get("lookup")
+  @ApiOperation({
+    summary: "Who already has an email",
+    description:
+      "Check before adding a new trader: an AgriSync user or a placeholder with this exact email, or null. If there " +
+      "is one, ask whether it's the same person and add them with POST /api/traders/link; a new trader can't use it.",
+  })
+  @ApiOkResponse({ type: TraderLookupDto })
+  @ApiBadRequestResponse({ description: "Not a valid email." })
+  lookup(@CurrentUser() user: User, @Query() query: LookupTraderQuery): Promise<TraderLookupDto> {
+    return this.traders.lookup(user, query.email);
+  }
+
+  @Get("sellers/:sellerId")
+  @ApiOperation({ summary: "Basic details of a seller who has sent you requests", description: "traderId is your trader for them, if any." })
+  @ApiOkResponse({ type: SellerDetailsDto })
+  @ApiNotFoundResponse({ description: "No such seller has sent you a request." })
+  seller(@CurrentUser() user: User, @Param("sellerId", new ParseUUIDPipe()) sellerId: string): Promise<SellerDetailsDto> {
+    return this.traders.sellerDetails(user, sellerId);
+  }
+
+  @Post("link")
+  @ApiOperation({
+    summary: "Add an AgriSync user or a placeholder to your traders",
+    description: "Send userId or placeholderId from search or lookup. A trader you know only by the same name becomes them.",
+  })
   @ApiCreatedResponse({ type: TraderDto })
-  @ApiBadRequestResponse({ description: "Validation failed." })
-  @ApiConflictResponse({ description: "You already have a trader with this name." })
+  @ApiBadRequestResponse({ description: "Neither or both ids, or yourself." })
+  @ApiNotFoundResponse({ description: "No such user or placeholder (a placeholder goes once they join AgriSync)." })
+  @ApiConflictResponse({ description: "Already in your traders, or another trader of yours has their name." })
+  link(@CurrentUser() user: User, @Body() dto: LinkTraderDto): Promise<TraderDto> {
+    return this.traders.link(user, dto);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: "Add a trader who isn't on AgriSync",
+    description:
+      "Creates a placeholder for their email, shared with anyone else who adds that email. When they sign up with it, " +
+      "they're linked automatically. Email is required.",
+  })
+  @ApiCreatedResponse({ type: TraderDto })
+  @ApiBadRequestResponse({ description: "Validation failed, or it's your own email." })
+  @ApiConflictResponse({
+    description:
+      "You already have a trader with this name, or the email is already an AgriSync user's or a placeholder's. The " +
+      "body's `match` (TraderMatch) says who: add them with POST /api/traders/link instead.",
+  })
   create(@CurrentUser() user: User, @Body() dto: CreateTraderDto): Promise<TraderDto> {
     return this.traders.create(user, dto);
   }
@@ -56,8 +123,8 @@ export class TradersController {
   @ApiOperation({
     summary: "Check a traders CSV (nothing is saved)",
     description:
-      "Columns: name*, phone, email, location, notes. Each row comes back ACCEPTED (with notes, e.g. linked to an " +
-      "AgriSync user by email) or REJECTED (with reasons, e.g. you already have a trader with that name).",
+      "Columns: name*, phone, email*, location, notes. Each row comes back ACCEPTED (with notes: linked to an " +
+      "AgriSync user or a placeholder by email, or added as a new placeholder) or REJECTED (with reasons, e.g. you already have a trader with that name).",
   })
   @ApiOkResponse({ type: ImportPreviewDto })
   @ApiBadRequestResponse({ description: "Empty file, missing columns, or more than 1,000 rows." })
@@ -76,9 +143,11 @@ export class TradersController {
   @Patch(":id")
   @ApiOperation({ summary: "Edit a trader's details" })
   @ApiOkResponse({ type: TraderDto })
-  @ApiBadRequestResponse({ description: "Validation failed, or a name used by suppliers' pieces can't be renamed." })
+  @ApiBadRequestResponse({
+    description: "Validation failed, a name used by suppliers' pieces can't be renamed, or a linked trader's email can't change.",
+  })
   @ApiNotFoundResponse({ description: "No such trader of yours." })
-  @ApiConflictResponse({ description: "You already have a trader with this name." })
+  @ApiConflictResponse({ description: "You already have a trader with this name, or the new email is someone's already." })
   update(@CurrentUser() user: User, @Param("id", new ParseUUIDPipe()) id: string, @Body() dto: UpdateTraderDto): Promise<TraderDto> {
     return this.traders.update(user, id, dto);
   }

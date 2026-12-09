@@ -9,13 +9,22 @@ import { SupplyDemandService } from "../supply-demand/supply-demand.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { milli } from "../supply-demand/demand.mapper.js";
 import { TARGET_ORDER_INCLUDE, unassignedOf } from "../supply-requests/supply-requests.service.js";
-import type { CreateTradeRequestDto, LinkRequestDto, ListTradeRequestsQueryDto, TradeRequestDto, UpdateTradeRequestDto } from "./dto/trade-request.dto.js";
+import type {
+  CreateTradeRequestDto,
+  LinkRequestDto,
+  ListTradeRequestsQueryDto,
+  ReceivedTradeRequestDto,
+  TradeRequestDto,
+  UpdateTradeRequestDto,
+} from "./dto/trade-request.dto.js";
+import { notify } from "../notifications/notify.js";
 
 const INCLUDE = {
-  trader: { select: { id: true, name: true, phone: true } },
+  trader: { select: { id: true, name: true, phone: true, userId: true } },
   targetOrder: { include: { request: { select: { buyer: { select: { firstName: true, lastName: true } } } }, trader: { select: { name: true } } } },
   stockLot: { select: { code: true } },
   demand: { select: { productName: true, period: true, periodStart: true } },
+  supply: { select: { status: true } },
 } as const satisfies Prisma.TradeRequestInclude;
 type Row = Prisma.TradeRequestGetPayload<{ include: typeof INCLUDE }>;
 
@@ -24,7 +33,7 @@ const isRealDate = (iso: string) => !Number.isNaN(toDate(iso).getTime()) && toIs
 const toDto = (r: Row): TradeRequestDto => ({
   id: r.id,
   direction: r.direction,
-  trader: r.trader,
+  trader: { id: r.trader.id, name: r.trader.name, phone: r.trader.phone },
   product: r.productName,
   unit: r.unit,
   quantity: r.quantity.toNumber(),
@@ -45,6 +54,9 @@ const toDto = (r: Row): TradeRequestDto => ({
   portionId: r.portionId,
   demandLabel: r.demand ? `${r.demand.productName} · ${r.demand.period.toLowerCase()} from ${toIso(r.demand.periodStart)}` : null,
   supplyId: r.supplyId,
+  fromSupply: r.fromSupply,
+  traderOnAgriSync: !!r.trader.userId,
+  supplyStatus: r.supply?.status ?? null,
   orderId: r.orderId,
   pieceId: r.pieceId,
   receivedAt: r.receivedAt?.toISOString() ?? null,
@@ -149,7 +161,8 @@ export class TradeRequestsService {
       portionId: dto.direction === "BUY" ? (dto.portionId ?? null) : null,
     };
     await this.check(this.prisma, seller, v);
-    const row = await this.prisma.tradeRequest.create({
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.tradeRequest.create({
       data: {
         sellerId: seller.id,
         traderId: v.traderId,
@@ -166,6 +179,20 @@ export class TradeRequestsService {
         portionId: v.portionId,
       },
       include: INCLUDE,
+      });
+      // A trader who's on AgriSync answers it themselves: tell them it's waiting in My requests.
+      if (created.trader.userId) {
+        await notify(tx, {
+          userId: created.trader.userId,
+          type: "SUPPLY_REQUEST_RECEIVED",
+          actor: seller,
+          product: created.productName,
+          quantity: created.quantity,
+          unit: created.unit,
+          date: created.date,
+        });
+      }
+      return created;
     });
     return toDto(row);
   }
@@ -173,6 +200,7 @@ export class TradeRequestsService {
   async update(seller: User, id: string, dto: UpdateTradeRequestDto): Promise<TradeRequestDto> {
     const r = await this.find(this.prisma, seller, id);
     if (r.status !== "PENDING") throw new BadRequestException("Only pending requests can be edited.");
+    if (r.fromSupply && r.supplyId) return this.updateFromSupply(seller, r, dto);
     // A new target replaces the old one: an order, a demand, or stock.
     const retarget = dto.targetOrderId !== undefined || dto.demandId !== undefined || dto.forStock !== undefined;
     const forStock = retarget ? !!dto.forStock && !dto.targetOrderId && !dto.demandId : r.forStock;
@@ -213,16 +241,49 @@ export class TradeRequestsService {
   }
 
   /**
+   * A Manual request (added as a supply): its demand stays; the rest is changed on the supply too, which keeps the
+   * request in step.
+   */
+  private async updateFromSupply(seller: User, r: Row, dto: UpdateTradeRequestDto): Promise<TradeRequestDto> {
+    if (dto.targetOrderId || dto.forStock || (dto.demandId !== undefined && dto.demandId !== r.demandId) || (dto.unit !== undefined && dto.unit !== r.unit)) {
+      throw new BadRequestException("This request was added as a supply on that demand. Change the supply, or delete it and add another.");
+    }
+    const trader = dto.traderId
+      ? await this.prisma.trader.findFirst({ where: { id: dto.traderId, ownerId: seller.id }, select: { id: true, name: true } })
+      : null;
+    if (dto.traderId && !trader) throw new BadRequestException("Choose one of your traders.");
+    await this.supplyDemand.updateSupply(seller, r.supplyId!, {
+      ...(dto.quantity !== undefined ? { quantity: dto.quantity } : {}),
+      ...(dto.unitPrice !== undefined ? { unitPrice: dto.unitPrice } : {}),
+      ...(dto.date !== undefined ? { date: dto.date } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes ?? "" } : {}),
+      ...(dto.portionId !== undefined ? { portionId: dto.portionId } : {}),
+      ...(trader ? { traderId: trader.id, supplierName: trader.name } : {}),
+    });
+    if (dto.product !== undefined) await this.prisma.tradeRequest.update({ where: { id: r.id }, data: { productName: dto.product } });
+    return toDto(await this.find(this.prisma, seller, r.id));
+  }
+
+  /** The supply a Manual request was added as, as applySupplyStatus wants it. */
+  private supplyOf(tx: Prisma.TransactionClient, supplyId: string) {
+    return tx.supply.findUniqueOrThrow({ where: { id: supplyId }, include: { demand: { select: { productId: true, productName: true, unit: true } } } });
+  }
+
+  /**
    * Records that the trader agreed. SELL: creates the off-market order. BUY for an order: adds a confirmed piece from
    * the trader (within what the order still needs). BUY for stock: it now waits under Incoming.
    */
-  async accept(seller: User, id: string): Promise<TradeRequestDto> {
+  async accept(seller: User, id: string, byTrader = false): Promise<TradeRequestDto> {
     return this.prisma.$transaction(async (tx) => {
       const r = await this.find(tx, seller, id);
+      if (r.trader.userId && !byTrader) throw new BadRequestException(`${r.trader.name} is on AgriSync and answers this request there.`);
       const { count } = await tx.tradeRequest.updateMany({ where: { id, status: "PENDING" }, data: { status: "ACCEPTED", decidedAt: new Date() } });
       if (count === 0) throw new ConflictException("This request was already decided.");
 
-      if (r.direction === "SELL") {
+      if (r.fromSupply && r.supplyId) {
+        // Added as a supply: agreeing moves that supply to Agreed (which keeps this request Accepted).
+        await this.supplyDemand.applySupplyStatus(tx, seller.id, await this.supplyOf(tx, r.supplyId), { status: "AGREED" });
+      } else if (r.direction === "SELL") {
         const orderId = await this.orders.createManual(tx, seller, {
           traderId: r.traderId,
           productName: r.productName,
@@ -317,14 +378,73 @@ export class TradeRequestsService {
     });
   }
 
-  /** The trader declined (REJECTED) or the seller withdrew it (WITHDRAWN). Pending requests only. */
-  async close(seller: User, id: string, status: "REJECTED" | "WITHDRAWN", reason: string | null = null): Promise<TradeRequestDto> {
-    await this.find(this.prisma, seller, id);
-    const { count } = await this.prisma.tradeRequest.updateMany({
-      where: { id, status: "PENDING" },
-      data: { status, decidedAt: new Date(), ...(status === "REJECTED" ? { rejectReason: reason } : {}) },
+  /**
+   * The trader declined (REJECTED) or the seller withdrew it (WITHDRAWN). Pending requests only. A Manual request's
+   * supply is cancelled too.
+   */
+  async close(seller: User, id: string, status: "REJECTED" | "WITHDRAWN", reason: string | null = null, byTrader = false): Promise<TradeRequestDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const r = await this.find(tx, seller, id);
+      if (r.status !== "PENDING") throw new ConflictException("This request was already decided.");
+      if (status === "REJECTED" && r.trader.userId && !byTrader) {
+        throw new BadRequestException(`${r.trader.name} is on AgriSync and answers this request there.`);
+      }
+      if (r.fromSupply && r.supplyId) {
+        await this.supplyDemand.applySupplyStatus(tx, seller.id, await this.supplyOf(tx, r.supplyId), { status: "CANCELLED" });
+      }
+      // Set after the supply, which marks it Cancelled: the answer recorded here is more precise.
+      const { count } = await tx.tradeRequest.updateMany({
+        where: { id, status: { in: ["PENDING", "CANCELLED"] } },
+        data: { status, decidedAt: new Date(), ...(status === "REJECTED" ? { rejectReason: reason } : {}) },
+      });
+      if (count === 0) throw new ConflictException("This request was already decided.");
+      return toDto(await this.find(tx, seller, id));
     });
-    if (count === 0) throw new ConflictException("This request was already decided.");
-    return toDto(await this.find(this.prisma, seller, id));
+  }
+
+  // ---- Requests others sent you (you're their trader on AgriSync) ----
+
+  /** Manual requests where you are the trader, newest first, from your side (their SELL is your buying). */
+  async listReceived(user: User): Promise<ReceivedTradeRequestDto[]> {
+    const rows = await this.prisma.tradeRequest.findMany({
+      where: { trader: { userId: user.id } },
+      orderBy: { createdAt: "desc" },
+      include: { seller: { select: { id: true, firstName: true, lastName: true, role: true } } },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      from: r.seller,
+      side: r.direction === "SELL" ? ("BUYING" as const) : ("SELLING" as const),
+      product: r.productName,
+      unit: r.unit,
+      quantity: r.quantity.toNumber(),
+      unitPrice: r.unitPrice?.toNumber() ?? null,
+      date: toIso(r.date),
+      notes: r.notes,
+      status: r.status,
+      rejectReason: r.rejectReason,
+      decidedAt: r.decidedAt?.toISOString() ?? null,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /** The sender of a pending request sent to you, or 404 when it isn't yours to answer. */
+  private async senderOf(user: User, id: string): Promise<User> {
+    const r = await this.prisma.tradeRequest.findFirst({ where: { id, trader: { userId: user.id } }, include: { seller: true } });
+    if (!r) throw new NotFoundException("Request not found.");
+    return r.seller;
+  }
+
+  /** You agree to a request sent to you: it continues exactly as if the sender recorded your answer. */
+  async acceptReceived(user: User, id: string): Promise<ReceivedTradeRequestDto> {
+    const sender = await this.senderOf(user, id);
+    await this.accept(sender, id, true);
+    return (await this.listReceived(user)).find((r) => r.id === id)!;
+  }
+
+  async rejectReceived(user: User, id: string, reason: string | null): Promise<ReceivedTradeRequestDto> {
+    const sender = await this.senderOf(user, id);
+    await this.close(sender, id, "REJECTED", reason, true);
+    return (await this.listReceived(user)).find((r) => r.id === id)!;
   }
 }

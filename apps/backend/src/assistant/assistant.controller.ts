@@ -1,4 +1,6 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseEnumPipe, Post, Query, UseGuards } from "@nestjs/common";
+import { RequireAi } from "../ai-settings/ai-feature.guard.js";
+import { AiSettingsService } from "../ai-settings/ai-settings.service.js";
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
@@ -51,17 +53,27 @@ const GEMINI_FAILED = { description: "Gemini didn't answer; try again." };
 @UseGuards(AuthGuard)
 @Controller("assistant")
 export class AssistantController {
-  constructor(private readonly assistant: AssistantService) {}
+  constructor(
+    private readonly assistant: AssistantService,
+    private readonly aiSettings: AiSettingsService,
+  ) {}
 
   @Get("status")
   @ApiOperation({ summary: "Whether the AI assistant is available" })
   @ApiOkResponse({ type: AssistantStatusDto })
-  status(@CurrentUser() user: User): AssistantStatusDto {
-    const enabled = this.assistant.enabled;
-    return { enabled, briefs: enabled && user.role !== "ADMIN" && user.aiBriefs };
+  async status(@CurrentUser() user: User): Promise<AssistantStatusDto> {
+    const ai = await this.aiSettings.effective();
+    return {
+      enabled: ai.assistant,
+      briefs: ai.briefs && user.role !== "ADMIN" && user.aiBriefs,
+      chat: ai.chat,
+      mcp: ai.mcp && user.role !== "ADMIN",
+      configured: ai.configured,
+    };
   }
 
   @Post("greeting")
+  @RequireAi("assistant")
   @HttpCode(200)
   @ApiOperation({ summary: "A short greeting after sign-in that offers help", description: "Falls back to a fixed greeting if Gemini fails." })
   @ApiOkResponse({ type: AssistantGreetingDto })
@@ -72,6 +84,7 @@ export class AssistantController {
   }
 
   @Post("chat")
+  @RequireAi("assistant")
   @HttpCode(200)
   @ApiOperation({
     summary: "One chat turn with the assistant",
@@ -88,6 +101,7 @@ export class AssistantController {
   }
 
   @Get("brief")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({ summary: "Today's brief on market, business and stocks", description: "Cached per user for a while (ASSISTANT_BRIEF_CACHE_MINUTES)." })
   @ApiOkResponse({ type: DailyBriefDto })
@@ -98,6 +112,7 @@ export class AssistantController {
   }
 
   @Get("market-brief")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "A detailed brief for the Market page",
@@ -113,6 +128,7 @@ export class AssistantController {
   }
 
   @Get("insights-brief/:tab")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "A detailed brief for one Insights tab",
@@ -133,6 +149,7 @@ export class AssistantController {
   }
 
   @Get("selling-brief/:page")
+  @RequireAi("briefs")
   @Roles("BUYER", "SELLER", "SUPPLIER")
   @ApiOperation({
     summary: "A detailed brief for one Selling page",

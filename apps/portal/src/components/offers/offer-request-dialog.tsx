@@ -4,12 +4,11 @@ import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
-import { SelectButton } from "primereact/selectbutton";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { type Demand, formatLkr, type OfferRequest, PERIOD_LABELS, type ProduceOffer, type SellerOrder } from "@/lib/types";
+import { type Demand, formatLkr, type OfferRequest, PERIOD_LABELS, type ProduceOffer } from "@/lib/types";
 import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
 import { formatDue } from "../supply-demand/demand-utils";
@@ -47,60 +46,35 @@ function demandTargets(demands: Demand[], unit: string): Target[] {
   return out;
 }
 
-function orderTargets(orders: SellerOrder[], unit: string): Target[] {
-  return orders
-    .filter((o) => o.unit === unit && (o.status === "IN_PROGRESS" || o.status === "READY") && o.unassigned > 0 && o.buyerSupplyStatus !== "CANCELLED" && o.buyerSupplyStatus !== null)
-    .map((o) => ({
-      key: o.id,
-      label: `${o.product} for ${o.buyerName} · deliver ${formatDue(o.date)}`,
-      needed: o.unassigned,
-      due: o.date,
-      body: { orderId: o.id },
-    }));
-}
-
-type Purpose = "ORDER" | "DEMAND" | "STOCK";
-const PURPOSE_OPTIONS: { label: string; value: Purpose; icon: string }[] = [
-  { label: "For an order", value: "ORDER", icon: "pi pi-box" },
-  { label: "For a stock demand", value: "DEMAND", icon: "pi pi-arrow-right-arrow-left" },
-  { label: "For my stock", value: "STOCK", icon: "pi pi-warehouse" },
-];
-
 /**
- * A buyer requests part of an offer for one of their demands; a seller for one of their orders or for their own
- * stock. The poster reviews it; accepting adds it to the buyer's supplies (or the seller's order) at the offer's
- * price, or (stock) it's the seller's to list under My stocks.
+ * A buyer requests part of an offer for one of their demands; a seller (or supplier) simply for their stock. The poster
+ * reviews it; accepting adds it to the buyer's supplies at the offer's price, or it waits under the seller's My stocks →
+ * Incoming (they can link it to an order or stock demand from My requests).
  */
 export function OfferRequestDialog({
   offer,
   viewer,
   demands = [],
-  orders = [],
   onClose,
   onSent,
 }: {
   offer: ProduceOffer;
   viewer: "BUYER" | "SELLER";
   demands?: Demand[];
-  orders?: SellerOrder[];
   onClose: () => void;
   onSent: (r: OfferRequest) => void;
 }) {
   const qty = qtyOf(offer.unit);
   const isSeller = viewer === "SELLER";
-  const orderOptions = useMemo(() => orderTargets(orders, offer.unit), [orders, offer.unit]);
   const demandOptions = useMemo(() => demandTargets(demands, offer.unit), [demands, offer.unit]);
-  // Sellers with no matching order start on a stock demand, else own stock, so the dialog is never a dead end.
-  const [purpose, setPurpose] = useState<Purpose>(
-    !isSeller ? "DEMAND" : orderOptions.length ? "ORDER" : demandOptions.length ? "DEMAND" : "STOCK",
-  );
-  const targets = !isSeller || purpose === "DEMAND" ? demandOptions : purpose === "ORDER" ? orderOptions : [];
-  const forStock = isSeller && purpose === "STOCK";
+  // Sellers and suppliers always request for their stock; buyers for one of their demands.
+  const forStock = isSeller;
+  const targets = forStock ? [] : demandOptions;
   const defaultDate = (t: Target | undefined) => fromIsoDate(t && t.due > offer.availableFrom ? t.due : offer.availableFrom);
 
   const [key, setKey] = useState<string | null>(targets[0]?.key ?? null);
   useEffect(() => {
-    // Switching purpose picks the first target of the new kind.
+    // Keeps the chosen demand valid as the list changes.
     if (!targets.some((t) => t.key === key)) setKey(targets[0]?.key ?? null);
   }, [targets, key]);
   const target = targets.find((t) => t.key === key);
@@ -111,7 +85,7 @@ export function OfferRequestDialog({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const formId = "offer-request-form";
-  const what = !isSeller || purpose === "DEMAND" ? (isSeller ? "stock demand" : "demand") : "order";
+  const what = "demand";
   const outside =
     date !== null && (toIsoDate(date) < offer.availableFrom || (offer.availableUntil !== null && toIsoDate(date) > offer.availableUntil));
 
@@ -175,46 +149,9 @@ export function OfferRequestDialog({
           <small className="text-color-secondary text-right line-height-3" style={{ maxWidth: "15rem" }}>
             {viewer === "BUYER"
               ? "The poster reviews your request. If they accept, it's added to your supplies for that demand at their price."
-              : forStock
-                ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price; list it under My stocks to sell it on.`
-                : purpose === "DEMAND"
-                  ? `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's a supply on your stock demand at their price; receive it into stock when it arrives.`
-                  : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, they're added to your order as a confirmed supplier at their price.`}
+              : `The ${POSTER_LABEL[offer.posterRole].toLowerCase()} reviews your request. If they accept, it's your stock at their price: receive it under My stocks → Incoming. You can link it to an order or stock demand from My requests.`}
           </small>
         </div>
-
-        {isSeller && (
-          <div className="flex flex-column gap-2">
-            <label>What&apos;s it for?</label>
-            <SelectButton
-              value={purpose}
-              options={PURPOSE_OPTIONS}
-              optionLabel="label"
-              optionValue="value"
-              allowEmpty={false}
-              itemTemplate={(o: (typeof PURPOSE_OPTIONS)[number]) => (
-                <span className="flex align-items-center gap-2">
-                  <i className={o.icon} />
-                  {o.label}
-                </span>
-              )}
-              onChange={(e) => {
-                const next = e.value as Purpose;
-                setPurpose(next);
-                const nextTargets = next === "ORDER" ? orderOptions : next === "DEMAND" ? demandOptions : [];
-                const first = nextTargets[0];
-                setKey(first?.key ?? null);
-                if (next === "STOCK") {
-                  setQuantity(offer.available);
-                  setDate(defaultDate(undefined));
-                } else if (first) {
-                  setQuantity(Math.min(offer.available, first.needed));
-                  setDate(defaultDate(first));
-                } else setQuantity(null);
-              }}
-            />
-          </div>
-        )}
 
         {forStock ? null : targets.length ? (
           <div className="flex flex-column gap-2">
@@ -236,9 +173,7 @@ export function OfferRequestDialog({
         ) : (
           <p className="m-0 line-height-3" style={{ color: "var(--orange-600)" }}>
             <i className="pi pi-info-circle mr-2" />
-            {!isSeller || purpose === "DEMAND"
-              ? `You have no ${isSeller ? "stock " : ""}demand in ${offer.unit} that still needs supply. Add one under Supply & demand first.`
-              : `You have no open order in ${offer.unit} with quantity left to assign.`}
+            {`You have no demand in ${offer.unit} that still needs supply. Add one under Supply & demand first.`}
           </p>
         )}
 

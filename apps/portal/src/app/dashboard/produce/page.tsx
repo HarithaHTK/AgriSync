@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { StockTabs } from "@/components/stock/stock-tabs";
 import { stockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
+import type { Demand, IncomingSupply, ProduceOffer, Product, ProductCategory, StockAllocation, StockLot, Trader, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync" };
 
@@ -22,7 +22,7 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function BuyerProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireBuyer();
   const { tab: raw } = await searchParams;
-  const [lots, releases, incoming, waste, products, categories, offers] = await Promise.all([
+  const [lots, releases, incoming, waste, products, categories, offers, demands, traders] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<StockAllocation>("/api/stock/allocations"),
     load<IncomingSupply>("/api/stock/incoming"),
@@ -30,6 +30,8 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
     load<Product>("/api/products"),
     load<ProductCategory>("/api/product-categories"),
     load<ProduceOffer>("/api/offers/mine"),
+    load<Demand>("/api/demands"),
+    load<Trader>("/api/traders"),
   ]);
   const failed = (
     [
@@ -66,6 +68,8 @@ export default async function BuyerProducePage({ searchParams }: { searchParams:
         categories={categories.data}
         offerCount={offers.data.length}
         pendingOfferRequests={offers.data.reduce((n, o) => n + o.pendingRequests, 0)}
+        demands={demands.data}
+        traders={traders.data}
         market={
           <MyOffersView offers={offers.data} viewer="BUYER" title="Produce for sale" ordersHref="/dashboard/orders" posterName={`${user.firstName} ${user.lastName}`} />
         }
