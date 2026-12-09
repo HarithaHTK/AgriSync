@@ -58,14 +58,26 @@ describe("S22 stock added by hand", () => {
     assert.ok(waste.some((w: any) => w.lotCode === lot.code || w.code === lot.code || w.lotId === lot.id), "a waste record for the lot");
   });
 
-  it("S22.4 bad input leaves nothing behind; sellers can't add this way", async () => {
+  it("S22.4 bad input leaves nothing behind", async () => {
     const p = await product(buyer, uniq("Garlic"));
     const before = (await buyer.get("/stock/lots")).length;
     assert.equal((await buyer.raw("POST", "/stock/lots", { bucket: "IN_STOCK", productId: p.id, quantity: 5, stockedAt: day(2) })).status, 400, "future day");
     const bad = await buyer.raw("POST", "/stock/lots", { bucket: "IN_STOCK", productId: p.id, quantity: 5, stockedAt: day(-1), inspection: check(day(-3)) });
     assert.equal(bad.status, 400, "best-before before the stocked day");
     assert.equal((await buyer.get("/stock/lots")).length, before, "no lot left behind");
+  });
+
+  it("S22.5 sellers and suppliers add stock the same way", async () => {
     const sp = await product(seller, uniq("Leeks"));
-    assert.equal((await seller.raw("POST", "/stock/lots", { bucket: "IN_STOCK", productId: sp.id, quantity: 5 })).status, 403);
+    const lot = await seller.post("/stock/lots", { bucket: "IN_STOCK", productId: sp.id, quantity: 15, supplierName: "Own farm", inspection: check() });
+    assert.equal(lot.manual, true);
+    assert.equal(lot.state, "FRESH");
+    const posted = await seller.post(`/stock/lots/${lot.id}/market`, { quantity: 5, unitPrice: 90, visibleTo: ["BUYER"] });
+    assert.equal(posted.onMarket, 5);
+
+    const farmer = await register("stock-farmer", "SUPPLIER");
+    const fp = await product(farmer, uniq("Chillies"));
+    const wasted = await farmer.post("/stock/lots", { bucket: "WASTE", productId: fp.id, quantity: 2, wasteReason: "Bruised" });
+    assert.equal(wasted.remaining, 0);
   });
 });

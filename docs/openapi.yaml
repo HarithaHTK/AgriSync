@@ -3121,9 +3121,10 @@ paths:
         - stock
     post:
       description: >-
-        A lot for stock that didn't come through a supply, into In stock, Extra or Waste. From there
-        it works like any lot (allocate, post to the market, move to waste). Stock on its way is a
-        supply on one of your demands (POST /api/supplies).
+        A lot for stock that didn't come through a delivery or purchase, into In stock, Extra or
+        Waste. From there it works like any lot (quality check, allocate or assign, post to the
+        market, move to waste). Stock on its way is a supply on one of your demands (buyers, POST
+        /api/supplies) or a buying request for your stock (sellers, POST /api/trade-requests).
       operationId: createLot
       parameters: []
       requestBody:
@@ -3146,7 +3147,7 @@ paths:
         '401':
           description: Not signed in.
         '403':
-          description: Not a buyer.
+          description: Signed in, but not a buyer, seller or supplier (some routes are for some of them only).
       security:
         - agrisync_session: []
       summary: Add stock by hand
@@ -10031,7 +10032,7 @@ components:
         Stock you add by hand on My stocks. IN_STOCK: a new lot (checked now if `inspection` is
         given, else awaiting a check). EXTRA: a checked lot that's extra from the day it's stocked
         (needs `inspection`). WASTE: recorded straight to waste. Stock on its way is a supply on one
-        of your demands instead (POST /api/supplies).
+        of your demands (buyers) or a buying request for your stock (sellers) instead.
       required:
         - bucket
         - productId

@@ -681,7 +681,7 @@ export type ManualStockBucketName = (typeof MANUAL_STOCK_BUCKETS)[number];
   description:
     "Stock you add by hand on My stocks. IN_STOCK: a new lot (checked now if `inspection` is given, else awaiting a check). " +
     "EXTRA: a checked lot that's extra from the day it's stocked (needs `inspection`). WASTE: recorded straight to waste. " +
-    "Stock on its way is a supply on one of your demands instead (POST /api/supplies).",
+    "Stock on its way is a supply on one of your demands (buyers) or a buying request for your stock (sellers) instead.",
 })
 export class CreateStockLotDto {
   @ApiProperty({ enum: MANUAL_STOCK_BUCKETS })
