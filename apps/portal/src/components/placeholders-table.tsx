@@ -8,21 +8,34 @@ import { IconField } from "primereact/iconfield";
 import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
-import { useMemo, useState } from "react";
+import { Toast } from "primereact/toast";
+import { useMemo, useRef, useState } from "react";
 import { usePagination } from "@/lib/pagination";
 import { type AdminPlaceholder, ROLE_LABELS } from "@/lib/types";
+import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { InviteUserDialog } from "./invite-user-dialog";
+import { PlaceholderDialog } from "./placeholder-dialog";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 /**
- * Traders users added who aren't on AgriSync yet, with an Invite button each. Accepting the invite creates their
- * account, and every trader pointing at the placeholder links to it.
+ * Traders users added who aren't on AgriSync yet, with Invite, Edit and Delete each. Accepting the invite creates
+ * their account, and every trader pointing at the placeholder links to it.
  */
 export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceholder[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [inviting, setInviting] = useState<AdminPlaceholder | null>(null);
+  const [editing, setEditing] = useState<AdminPlaceholder | null>(null);
+  const [deleting, setDeleting] = useState<AdminPlaceholder | null>(null);
+  const toast = useRef<Toast>(null);
+
+  function done(message: string) {
+    setEditing(null);
+    setDeleting(null);
+    toast.current?.show({ severity: "success", summary: "Done", detail: message, life: 4000 });
+    router.refresh();
+  }
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -36,6 +49,7 @@ export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceho
 
   return (
     <>
+      <Toast ref={toast} />
       <div className="flex flex-wrap align-items-center gap-2 px-4 py-3">
         <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
           <InputIcon className="pi pi-search" />
@@ -103,17 +117,63 @@ export function PlaceholdersTable({ placeholders }: { placeholders: AdminPlaceho
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(p: AdminPlaceholder) => (
-            <Button
-              type="button"
-              label={p.invite ? "Invite again" : "Invite"}
-              icon="pi pi-user-plus"
-              size="small"
-              outlined={!!p.invite}
-              onClick={() => setInviting(p)}
-            />
+            <div className="flex justify-content-end align-items-center gap-1">
+              <Button
+                type="button"
+                label={p.invite ? "Invite again" : "Invite"}
+                icon="pi pi-user-plus"
+                size="small"
+                outlined={!!p.invite}
+                onClick={() => setInviting(p)}
+              />
+              <Button
+                type="button"
+                icon="pi pi-pencil"
+                rounded
+                text
+                aria-label={`Edit ${p.name}`}
+                tooltip="Edit"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => setEditing(p)}
+              />
+              <Button
+                type="button"
+                icon="pi pi-trash"
+                rounded
+                text
+                severity="danger"
+                aria-label={`Delete ${p.name}`}
+                tooltip="Delete"
+                tooltipOptions={{ position: "top" }}
+                onClick={() => setDeleting(p)}
+              />
+            </div>
           )}
         />
       </DataTable>
+      {editing && <PlaceholderDialog placeholder={editing} onClose={() => setEditing(null)} onSaved={(p) => done(`Saved changes to ${p.name}.`)} />}
+      {deleting && (
+        <ConfirmDeleteDialog
+          header="Delete this placeholder?"
+          endpoint={`/api/admin/placeholders/${deleting.id}`}
+          summary={[
+            { label: "Placeholder", value: deleting.name },
+            { label: "Email", value: deleting.email },
+            { label: "In traders of", value: `${deleting.traderCount} user${deleting.traderCount === 1 ? "" : "s"}` },
+          ]}
+          note={
+            deleting.invite
+              ? "A pending invite for this email stays valid; revoke it under Pending invites if you don't want them to join. This can't be undone."
+              : "This can't be undone."
+          }
+          onClose={() => setDeleting(null)}
+          onDeleted={() => done(`Deleted ${deleting.name}.`)}
+        >
+          {deleting.traderCount
+            ? `The ${deleting.traderCount} user${deleting.traderCount === 1 ? "" : "s"} who have ${deleting.name} as a trader keep that trader and its deals as their own private record. It won't be shared any more, or linked if someone joins with ${deleting.email}.`
+            : `Nobody has ${deleting.name} as a trader any more, so nothing else changes.`}
+        </ConfirmDeleteDialog>
+      )}
       {inviting && (
         <InviteUserDialog
           prefill={{
