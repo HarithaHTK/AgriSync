@@ -2781,4 +2781,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String chartPercent({required num percent}) {
     return '$percent%';
   }
+
+  @override
+  String get locationsEmpty =>
+      'No saved places yet. Add your farm, shop or store to see the weather there.';
+
+  @override
+  String get addLocation => 'Add location';
+
+  @override
+  String get editLocation => 'Edit location';
+
+  @override
+  String get locationDefault => 'Default';
+
+  @override
+  String get locationNameLabel => 'Name';
+
+  @override
+  String get locationNameHint => 'Such as Home farm';
+
+  @override
+  String get addressLine1Label => 'Address';
+
+  @override
+  String get addressLine2Label => 'Address line 2';
+
+  @override
+  String get provinceLabel => 'Province';
+
+  @override
+  String get districtLabel => 'District';
+
+  @override
+  String get cityLabel => 'City';
+
+  @override
+  String get locationMapLabel => 'Place on the map';
+
+  @override
+  String get locationMapHelp =>
+      'Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.';
+
+  @override
+  String get locationNoMap =>
+      'The map isn\'t set up in this version. Use where you are now, or choose the city: the place is then its centre.';
+
+  @override
+  String get locationUseHere => 'Use where I am now';
+
+  @override
+  String get locationNotFound =>
+      'Your position couldn\'t be found. Try again, or mark the place yourself.';
+
+  @override
+  String get locationDenied =>
+      'Without your location, mark the place on the map or choose the city.';
+
+  @override
+  String get locationBlocked =>
+      'Location is not allowed for AgriSync. Allow it in the phone\'s settings, or mark the place yourself.';
+
+  @override
+  String get locationOff =>
+      'Location is turned off on this phone. Turn it on, or mark the place yourself.';
+
+  @override
+  String get enterLocationName => 'Enter a name for the place.';
+
+  @override
+  String get enterAddress => 'Enter the address.';
+
+  @override
+  String get chooseCity => 'Choose the province, district and city.';
+
+  @override
+  String get locationAdded => 'Location added';
+
+  @override
+  String get locationSaved => 'Changes saved';
+
+  @override
+  String get makeDefaultLocation => 'Make default';
+
+  @override
+  String defaultLocationChanged({required String name}) {
+    return '$name is your default location now.';
+  }
+
+  @override
+  String get deleteLocation => 'Delete location';
+
+  @override
+  String deleteLocationTitle({required String name}) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteLocationFact => 'It won\'t show in the weather any more.';
+
+  @override
+  String get deleteDefaultFact =>
+      'Your oldest other location becomes the default.';
+
+  @override
+  String get locationDeleted => 'Location deleted';
+
+  @override
+  String get regionsFailed => 'The list of cities couldn\'t be loaded.';
+
+  @override
+  String get choosePlace =>
+      'Mark the place on the map, or use where you are now.';
+
+  @override
+  String get locationGone => 'This location was deleted.';
+
+  @override
+  String get backToLocations => 'Back to locations';
 }

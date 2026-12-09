@@ -12,21 +12,38 @@ class PhonePosition {
 
   /// Where the phone is, if the person has allowed it and location is on.
   /// Never asks, never throws: null when it can't be had quickly.
-  Future<({double lat, double lng})?> ifAllowed() async {
+  ///
+  /// The last known position is enough for the weather. [fresh] asks the
+  /// phone where it is now, for placing a location.
+  Future<({double lat, double lng})?> ifAllowed({bool fresh = false}) async {
     try {
       if (!await _allowed() || !await Geolocator.isLocationServiceEnabled()) {
         return null;
       }
-      final position =
+      // Low for the weather, which needs only the town. High for placing a
+      // location: it may use GPS, which works in a field without Wi-Fi.
+      // Google may ask to turn on its location accuracy first.
+      Future<Position> now() => Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: fresh ? LocationAccuracy.high : LocationAccuracy.low,
+          timeLimit: const Duration(seconds: 8),
+        ),
+      );
+      Position? position;
+      if (fresh) {
+        try {
+          position = await now();
+        } on Exception {
+          // Where the phone last was is better than nothing.
+        }
+      }
+      position ??=
           await Geolocator.getLastKnownPosition() ??
-          await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.low,
-              timeLimit: Duration(seconds: 8),
-            ),
-          );
-      // Three decimals, about 100 m, as the web portal sends.
-      double round(double v) => (v * 1000).roundToDouble() / 1000;
+          (fresh ? null : await now());
+      if (position == null) return null;
+      // For the weather, three decimals (about 100 m), as the web portal
+      // sends. A location keeps where the phone is.
+      double round(double v) => fresh ? v : (v * 1000).roundToDouble() / 1000;
       return (lat: round(position.latitude), lng: round(position.longitude));
     } on Exception {
       return null;

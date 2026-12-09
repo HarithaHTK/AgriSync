@@ -3990,5 +3990,155 @@
         "type": "num"
       }
     }
+  },
+  "locationsEmpty": "No saved places yet. Add your farm, shop or store to see the weather there.",
+  "@locationsEmpty": {
+    "description": "Locations with none saved."
+  },
+  "addLocation": "Add location",
+  "@addLocation": {
+    "description": "Button and title: add a saved place."
+  },
+  "editLocation": "Edit location",
+  "@editLocation": {
+    "description": "Title of the form that changes a saved place."
+  },
+  "locationDefault": "Default",
+  "@locationDefault": {
+    "description": "Chip on your default location."
+  },
+  "locationNameLabel": "Name",
+  "@locationNameLabel": {
+    "description": "A saved place's name, such as 'Home farm'."
+  },
+  "locationNameHint": "Such as Home farm",
+  "@locationNameHint": {
+    "description": "Hint in the location name field."
+  },
+  "addressLine1Label": "Address",
+  "@addressLine1Label": {
+    "description": "First line of a saved place's address."
+  },
+  "addressLine2Label": "Address line 2",
+  "@addressLine2Label": {
+    "description": "Second line of a saved place's address."
+  },
+  "provinceLabel": "Province",
+  "@provinceLabel": {
+    "description": "A province of Sri Lanka."
+  },
+  "districtLabel": "District",
+  "@districtLabel": {
+    "description": "A district of Sri Lanka."
+  },
+  "cityLabel": "City",
+  "@cityLabel": {
+    "description": "A city of Sri Lanka."
+  },
+  "locationMapLabel": "Place on the map",
+  "@locationMapLabel": {
+    "description": "Above the map in the location form."
+  },
+  "locationMapHelp": "Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.",
+  "@locationMapHelp": {
+    "description": "Under the map in the location form."
+  },
+  "locationNoMap": "The map isn't set up in this version. Use where you are now, or choose the city: the place is then its centre.",
+  "@locationNoMap": {
+    "description": "Instead of the map when this build has no map key."
+  },
+  "locationUseHere": "Use where I am now",
+  "@locationUseHere": {
+    "description": "Puts the pin at the phone's position."
+  },
+  "locationNotFound": "Your position couldn't be found. Try again, or mark the place yourself.",
+  "@locationNotFound": {
+    "description": "The phone gave no position."
+  },
+  "locationDenied": "Without your location, mark the place on the map or choose the city.",
+  "@locationDenied": {
+    "description": "Location permission refused in the location form."
+  },
+  "locationBlocked": "Location is not allowed for AgriSync. Allow it in the phone's settings, or mark the place yourself.",
+  "@locationBlocked": {
+    "description": "Location permission refused for good, in the location form."
+  },
+  "locationOff": "Location is turned off on this phone. Turn it on, or mark the place yourself.",
+  "@locationOff": {
+    "description": "Phone location off, in the location form."
+  },
+  "enterLocationName": "Enter a name for the place.",
+  "@enterLocationName": {
+    "description": "Form error."
+  },
+  "enterAddress": "Enter the address.",
+  "@enterAddress": {
+    "description": "Form error."
+  },
+  "chooseCity": "Choose the province, district and city.",
+  "@chooseCity": {
+    "description": "Form error."
+  },
+  "locationAdded": "Location added",
+  "@locationAdded": {
+    "description": "Snackbar after adding a place."
+  },
+  "locationSaved": "Changes saved",
+  "@locationSaved": {
+    "description": "Snackbar after editing a place."
+  },
+  "makeDefaultLocation": "Make default",
+  "@makeDefaultLocation": {
+    "description": "Makes this place your default."
+  },
+  "defaultLocationChanged": "{name} is your default location now.",
+  "@defaultLocationChanged": {
+    "description": "Snackbar after changing the default.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteLocation": "Delete location",
+  "@deleteLocation": {
+    "description": "Deletes a saved place."
+  },
+  "deleteLocationTitle": "Delete {name}?",
+  "@deleteLocationTitle": {
+    "description": "Confirm sheet title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteLocationFact": "It won't show in the weather any more.",
+  "@deleteLocationFact": {
+    "description": "Confirm sheet fact."
+  },
+  "deleteDefaultFact": "Your oldest other location becomes the default.",
+  "@deleteDefaultFact": {
+    "description": "Confirm sheet fact when deleting the default."
+  },
+  "locationDeleted": "Location deleted",
+  "@locationDeleted": {
+    "description": "Snackbar after deleting a place."
+  },
+  "regionsFailed": "The list of cities couldn't be loaded.",
+  "@regionsFailed": {
+    "description": "Location form when the regions fail to load."
+  },
+  "choosePlace": "Mark the place on the map, or use where you are now.",
+  "@choosePlace": {
+    "description": "Form error: no position."
+  },
+  "locationGone": "This location was deleted.",
+  "@locationGone": {
+    "description": "Opened a location that no longer exists."
+  },
+  "backToLocations": "Back to locations",
+  "@backToLocations": {
+    "description": "Button back to the list of locations."
   }
 }

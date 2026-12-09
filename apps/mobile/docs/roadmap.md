@@ -128,8 +128,9 @@ The first version worth putting in a farmer's hands.
   `docs/qa/bug-report.md`.
 - [ ] **B5 Date checks on the server.** `fix/api-date-checks`
   Fixes OUT-04, so the app doesn't need its own rules.
-- [ ] **5.3 Locations.** `feat/mobile-locations`
-  Save a place using the phone's position. *Owner:* Google Maps key restricted to the app.
+- [x] **5.3 Locations.** `feat/mobile-locations`
+  Save a place using the phone's position or a pin on the map (M45). *Owner:* a Google Maps key restricted to the
+  app (package `com.agrisync.agrisync`), passed with `--dart-define=MAPS_API_KEY=...`.
 
 ## 6. Release on Android
 

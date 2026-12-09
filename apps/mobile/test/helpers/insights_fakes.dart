@@ -20,7 +20,8 @@ class FakePosition implements PhonePosition {
   var asked = 0;
 
   @override
-  Future<({double lat, double lng})?> ifAllowed() async => where;
+  Future<({double lat, double lng})?> ifAllowed({bool fresh = false}) async =>
+      where;
 
   @override
   Future<PositionAnswer> ask() async {
@@ -44,7 +45,7 @@ Override noCharts() {
 }
 
 /// No weather, as when the server has it switched off.
-List<Override> noWeather() {
+List<Override> noWeather({PhonePosition? position}) {
   final weather = MockWeatherRepository();
   when(
     () => weather.summary(
@@ -54,7 +55,7 @@ List<Override> noWeather() {
   ).thenAnswer((_) async => null);
   return [
     weatherRepositoryProvider.overrideWithValue(weather),
-    phonePositionProvider.overrideWithValue(FakePosition()),
+    phonePositionProvider.overrideWithValue(position ?? FakePosition()),
   ];
 }
 

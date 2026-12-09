@@ -4719,6 +4719,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}%'**
   String chartPercent({required num percent});
+
+  /// Locations with none saved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet. Add your farm, shop or store to see the weather there.'**
+  String get locationsEmpty;
+
+  /// Button and title: add a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Add location'**
+  String get addLocation;
+
+  /// Title of the form that changes a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit location'**
+  String get editLocation;
+
+  /// Chip on your default location.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get locationDefault;
+
+  /// A saved place's name, such as 'Home farm'.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get locationNameLabel;
+
+  /// Hint in the location name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as Home farm'**
+  String get locationNameHint;
+
+  /// First line of a saved place's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressLine1Label;
+
+  /// Second line of a saved place's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address line 2'**
+  String get addressLine2Label;
+
+  /// A province of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'Province'**
+  String get provinceLabel;
+
+  /// A district of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get districtLabel;
+
+  /// A city of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get cityLabel;
+
+  /// Above the map in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Place on the map'**
+  String get locationMapLabel;
+
+  /// Under the map in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.'**
+  String get locationMapHelp;
+
+  /// Instead of the map when this build has no map key.
+  ///
+  /// In en, this message translates to:
+  /// **'The map isn\'t set up in this version. Use where you are now, or choose the city: the place is then its centre.'**
+  String get locationNoMap;
+
+  /// Puts the pin at the phone's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Use where I am now'**
+  String get locationUseHere;
+
+  /// The phone gave no position.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position couldn\'t be found. Try again, or mark the place yourself.'**
+  String get locationNotFound;
+
+  /// Location permission refused in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Without your location, mark the place on the map or choose the city.'**
+  String get locationDenied;
+
+  /// Location permission refused for good, in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is not allowed for AgriSync. Allow it in the phone\'s settings, or mark the place yourself.'**
+  String get locationBlocked;
+
+  /// Phone location off, in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off on this phone. Turn it on, or mark the place yourself.'**
+  String get locationOff;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the place.'**
+  String get enterLocationName;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address.'**
+  String get enterAddress;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the province, district and city.'**
+  String get chooseCity;
+
+  /// Snackbar after adding a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Location added'**
+  String get locationAdded;
+
+  /// Snackbar after editing a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get locationSaved;
+
+  /// Makes this place your default.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get makeDefaultLocation;
+
+  /// Snackbar after changing the default.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is your default location now.'**
+  String defaultLocationChanged({required String name});
+
+  /// Deletes a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete location'**
+  String get deleteLocation;
+
+  /// Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteLocationTitle({required String name});
+
+  /// Confirm sheet fact.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t show in the weather any more.'**
+  String get deleteLocationFact;
+
+  /// Confirm sheet fact when deleting the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Your oldest other location becomes the default.'**
+  String get deleteDefaultFact;
+
+  /// Snackbar after deleting a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Location deleted'**
+  String get locationDeleted;
+
+  /// Location form when the regions fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of cities couldn\'t be loaded.'**
+  String get regionsFailed;
+
+  /// Form error: no position.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the place on the map, or use where you are now.'**
+  String get choosePlace;
+
+  /// Opened a location that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This location was deleted.'**
+  String get locationGone;
+
+  /// Button back to the list of locations.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to locations'**
+  String get backToLocations;
 }
 
 class _AppLocalizationsDelegate

@@ -64,4 +64,7 @@ abstract final class Sizes {
 
   /// A weather icon, in the bar on Home and in its sheet.
   static const double weatherIcon = 28;
+
+  /// Height of the map that places a location's pin.
+  static const double map = 240;
 }

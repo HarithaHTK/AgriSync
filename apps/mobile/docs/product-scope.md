@@ -53,7 +53,7 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Receiving (seller, supplier) | Seller, supplier | See what's coming; receive into stock or straight to an order | `GET /stock/seller/incoming`, `POST /stock/seller/receive` |
 | Demands | Buyer | Create (delivered all at once), publish, follow progress | `/demands`, `POST /feed` |
 | Receiving (buyer) | Buyer | Mark a supply as supplied, which creates a lot, then inspect it | `GET /stock/incoming`, `PATCH /supplies/{id}/status` |
-| Locations | All | Save a place, using the phone's position | `/locations` |
+| Locations | All | List, add, edit, make default and delete places; the pin on a map or the phone's position (M45) | `/locations`, `GET /locations/regions` |
 | Assistant | All | Ask about their own data, from a button on Home. It can't change anything | `GET /assistant/status`, `POST /assistant/chat/stream` |
 | Today's brief | All | Read the day's headline on Home, written by AI from their own data; tap for the rest | `GET /assistant/status`, `GET /assistant/brief/stream` |
 | Notifications | All | A list with a count on Home, and a switch per category. Push later | `features/notifications.md` |

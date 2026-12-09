@@ -14,6 +14,8 @@ import 'package:agrisync/features/demands/presentation/demand_screen.dart';
 import 'package:agrisync/features/demands/presentation/demands_screen.dart';
 import 'package:agrisync/features/demands/presentation/new_demand_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
+import 'package:agrisync/features/locations/presentation/location_form_screen.dart';
+import 'package:agrisync/features/locations/presentation/locations_screen.dart';
 import 'package:agrisync/features/market/presentation/market_offer_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
@@ -178,6 +180,7 @@ GoRoute _route(
     Destination.demands => const DemandsScreen(),
     Destination.profile => const ProfileScreen(),
     Destination.notificationSettings => const NotificationSettingsScreen(),
+    Destination.locations => const LocationsScreen(),
     _ => ComingScreen(destination),
   },
   routes: [
@@ -223,6 +226,20 @@ GoRoute _route(
                 SellCropScreen(id: state.pathParameters['id']!),
           ),
         ],
+      ),
+    ],
+    if (destination == Destination.locations) ...[
+      // Before ':id', which would otherwise take "new" for a location.
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: root,
+        builder: (context, state) => const LocationFormScreen(),
+      ),
+      GoRoute(
+        path: ':id',
+        parentNavigatorKey: root,
+        builder: (context, state) =>
+            LocationFormScreen(id: state.pathParameters['id']),
       ),
     ],
     if (destination == Destination.demands) ...[
