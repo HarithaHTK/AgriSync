@@ -696,6 +696,8 @@ export interface StockLot {
   offerRequestId: string | null;
   /** Sellers: the order piece received into stock as this lot. */
   pieceId: string | null;
+  /** Buyers: added by hand on My stocks (not from a delivery). */
+  manual: boolean;
   productId: string | null;
   product: string;
   category: string | null;
