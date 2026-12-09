@@ -22,6 +22,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/assistant_fakes.dart';
 import '../../helpers/auth_fakes.dart';
 import '../../helpers/home_fakes.dart';
+import '../../helpers/insights_fakes.dart';
 import '../../helpers/market_fakes.dart';
 import '../../helpers/notification_fakes.dart';
 import '../../helpers/order_fakes.dart';
@@ -112,6 +113,8 @@ void main() {
           homeRepositoryProvider.overrideWithValue(home),
           noAssistant(),
           noNotifications(),
+          noCharts(),
+          ...noWeather(),
           ...lists(),
         ],
         child: const AgriSyncApp(),

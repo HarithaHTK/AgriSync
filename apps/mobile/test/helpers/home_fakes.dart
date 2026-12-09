@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'assistant_fakes.dart';
+import 'insights_fakes.dart';
 
 class MockHomeRepository extends Mock implements HomeRepository {}
 
@@ -74,9 +75,14 @@ MarketProductInsight testShortage({String product = 'Okra'}) =>
       'status': 'SHORT',
     });
 
-/// Home with nothing to do, and no AI.
+/// Home with nothing to do, no AI, no charts and no weather.
 List<Override> quietHome() {
   final home = MockHomeRepository();
   when(home.summary).thenAnswer((_) async => testHome());
-  return [homeRepositoryProvider.overrideWithValue(home), noAssistant()];
+  return [
+    homeRepositoryProvider.overrideWithValue(home),
+    noAssistant(),
+    noCharts(),
+    ...noWeather(),
+  ];
 }

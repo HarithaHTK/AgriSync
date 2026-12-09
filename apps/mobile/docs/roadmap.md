@@ -107,6 +107,8 @@ The first version worth putting in a farmer's hands.
 - [x] **5.6 The web portal's tabs.** `feat/mobile-portal-tabs`
   Market, Orders and My stocks have the portal's tabs, in its order (M42). New tabs list only; Allocate points to the
   web portal. My offers moves to My stocks' On market.
+- [x] **5.9 Weather and charts on Home.** `feat/mobile-home-charts`
+  The portal's weather card and home page charts (M43, M44). Left out: sellers' sales tiles, until the API sends them.
 - [ ] **5.7 Manual requests.** `feat/mobile-trade-requests`
   Answer received manual (trade) requests, and My requests as Selling and Buying with Market and Manual in one list,
   as on the web portal.

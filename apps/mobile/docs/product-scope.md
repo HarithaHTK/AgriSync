@@ -28,7 +28,8 @@ My stocks (supplier), Orders (buyer, for excess stock they sold). Your offers ar
 
 **Home** is a to-do list, not a dashboard: weather warnings, deals at risk, requests to answer, orders due, harvests coming
 up, stock to inspect or use soon, and what the market is short of. A row opens the thing to act on. With nothing to do, it
-says so. Above the list is the headline of today's brief, when the server has AI set up.
+says so. Above the list is the headline of today's brief, when the server has AI set up. Below it are the web portal home
+page's charts (M43), and at the top the weather (M44).
 
 ## First release
 
@@ -81,7 +82,7 @@ The backend enforces these. The full list is in `docs/qa/business-rule-decisions
 
 ## Later
 
-Phone number sign-in, self-service password reset, quick consumption entry, off-market deals with traders, price lists, simple charts, buyers' supplier contacts and invites,
+Phone number sign-in, self-service password reset, quick consumption entry, off-market deals with traders, price lists, buyers' supplier contacts and invites,
 photos, demands in portions, sending actions while offline, Sinhala and Tamil, iOS release.
 
 ## Web only

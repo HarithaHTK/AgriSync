@@ -15,6 +15,9 @@ abstract final class Space {
 
 /// Corner radii.
 abstract final class Corners {
+  /// The colour marks in a chart's legend.
+  static const mark = BorderRadius.all(Radius.circular(3));
+
   /// Status chips and other small shapes.
   static const chip = BorderRadius.all(Radius.circular(8));
 
@@ -46,4 +49,19 @@ abstract final class Sizes {
 
   /// One of the dots shown while the AI works.
   static const double dot = 6;
+
+  /// Height of a bar chart, without its legend.
+  static const double chart = 200;
+
+  /// Width and height of a doughnut chart.
+  static const double doughnut = 152;
+
+  /// The coloured square beside each name in a chart's legend.
+  static const double legendMark = 12;
+
+  /// The widest a bar in a chart gets.
+  static const double barMax = 20;
+
+  /// A weather icon, in the bar on Home and in its sheet.
+  static const double weatherIcon = 28;
 }

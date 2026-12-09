@@ -2485,4 +2485,300 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deliveredEmpty => 'No orders delivered yet.';
+
+  @override
+  String get chartNumbers => 'Numbers';
+
+  @override
+  String chartWeekOf({required String day}) {
+    return 'Week of $day';
+  }
+
+  @override
+  String productInUnit({required String product, required String unit}) {
+    return '$product ($unit)';
+  }
+
+  @override
+  String get chartsMarket => 'Market';
+
+  @override
+  String get chartsProduce => 'Produce';
+
+  @override
+  String get chartsBusiness => 'Business';
+
+  @override
+  String get chartsStocks => 'Stocks';
+
+  @override
+  String get chartsMarketEmpty =>
+      'Nothing on the market yet. Demand posts and offers show up here as people post them.';
+
+  @override
+  String get chartsProduceEmpty =>
+      'No produce planned yet. Crops you plan under My produce show up here.';
+
+  @override
+  String get chartsBusinessEmpty =>
+      'No stock yet. Once you buy stock or receive supplies, what it costs, earns and wastes shows up here.';
+
+  @override
+  String get chartsBusinessEmptyBuyer =>
+      'No stock yet. Once supplies are accepted, what they cost, earn and waste shows up here.';
+
+  @override
+  String get chartsStocksEmpty =>
+      'No stock recorded yet. Stock you receive into My stocks shows up here.';
+
+  @override
+  String get chartsProductsInDemand => 'Products in demand';
+
+  @override
+  String get chartsShortOfSupply => 'Short of supply';
+
+  @override
+  String get chartsOffersForSale => 'Offers for sale now';
+
+  @override
+  String get chartsOffersComing => 'Offers coming to market';
+
+  @override
+  String get chartsCropsGrowing => 'Crops growing';
+
+  @override
+  String get chartsCropsAtRisk => 'Crops at risk';
+
+  @override
+  String get chartsNextHarvest => 'Next harvest';
+
+  @override
+  String chartsNextHarvestValue({
+    required String product,
+    required String day,
+  }) {
+    return '$product, $day';
+  }
+
+  @override
+  String get chartsNone => 'None';
+
+  @override
+  String get chartsPaid => 'Paid for stock';
+
+  @override
+  String get chartsEarned => 'Earned on the market';
+
+  @override
+  String get chartsProfit => 'Market profit';
+
+  @override
+  String get chartsLostToWaste => 'Lost to waste';
+
+  @override
+  String get chartsToPay => 'To pay for incoming';
+
+  @override
+  String get chartDemandVsSupply => 'Demand vs supply';
+
+  @override
+  String get chartDemandVsSupplyHelp =>
+      'The most wanted products: what\'s needed, for sale now and coming. Each is in its product\'s unit.';
+
+  @override
+  String get chartDemandVsSupplyEmpty =>
+      'Nobody is asking for anything right now.';
+
+  @override
+  String get chartMarketBalance => 'Market balance';
+
+  @override
+  String get chartMarketBalanceHelp =>
+      'How many products are short, covered later, covered, or for sale with nobody asking.';
+
+  @override
+  String get chartWeekly => 'Coming vs needed, week by week';
+
+  @override
+  String chartWeeklyHelp({required String unit}) {
+    return 'In $unit, the unit most of the market trades in. Needs already due count in this week.';
+  }
+
+  @override
+  String get chartWeeklyEmpty => 'Nothing coming or needed yet.';
+
+  @override
+  String get chartNeeded => 'Needed';
+
+  @override
+  String get chartForSaleNow => 'For sale now';
+
+  @override
+  String get chartComing => 'Coming';
+
+  @override
+  String get chartPipeline => 'Harvest pipeline by product';
+
+  @override
+  String get chartPipelineHelp =>
+      'How much of each crop still to harvest is sold ahead, and what\'s harvested so far. Each bar is in its product\'s unit.';
+
+  @override
+  String get chartPipelineEmpty => 'No crops to show yet.';
+
+  @override
+  String get chartSoldAhead => 'Sold ahead';
+
+  @override
+  String get chartNotSoldYet => 'Not sold yet';
+
+  @override
+  String get chartHarvested => 'Harvested';
+
+  @override
+  String get chartOutlook => '8-week harvest outlook';
+
+  @override
+  String get chartOutlookHelp =>
+      'What you expect to harvest each week. Each product is in its own unit.';
+
+  @override
+  String get chartOutlookEmpty => 'No harvests in the next 8 weeks.';
+
+  @override
+  String get chartMoney => 'Where the money went';
+
+  @override
+  String get chartMoneyHelp =>
+      'What you paid for stock: still in stock, used, on the market, sold or wasted.';
+
+  @override
+  String get chartMoneyEmpty => 'Nothing paid for yet.';
+
+  @override
+  String get chartSpend => 'Top products by spend';
+
+  @override
+  String get chartSpendHelp =>
+      'What you paid for each product, and where it went.';
+
+  @override
+  String get chartSpendEmpty => 'No products yet.';
+
+  @override
+  String get chartPaid => 'Paid';
+
+  @override
+  String get chartInStock => 'In stock';
+
+  @override
+  String get chartUsed => 'Used';
+
+  @override
+  String get chartOnMarket => 'On market';
+
+  @override
+  String get chartSold => 'Sold';
+
+  @override
+  String get chartWasted => 'Wasted';
+
+  @override
+  String get chartIncoming => 'Incoming';
+
+  @override
+  String get chartStockByProduct => 'Stock by product';
+
+  @override
+  String get chartStockByProductHelp =>
+      'What happened to what you received, and what\'s still coming. Each bar is in its product\'s unit.';
+
+  @override
+  String get chartWaste => 'Waste by product';
+
+  @override
+  String get chartWasteHelp =>
+      'The share of what you received that was discarded or expired.';
+
+  @override
+  String get chartWasteEmpty => 'No waste recorded.';
+
+  @override
+  String get weatherTitle => 'Weather';
+
+  @override
+  String weatherAt({required String place, required String degrees}) {
+    return 'Weather at $place: $degrees. Show every place.';
+  }
+
+  @override
+  String weatherDegrees({required int degrees}) {
+    return '$degrees°';
+  }
+
+  @override
+  String get weatherNoTemperature => '–°';
+
+  @override
+  String weatherNow({required String degrees, required String description}) {
+    return '$degrees, $description';
+  }
+
+  @override
+  String weatherRainChance({required int percent}) {
+    return '$percent% chance of rain';
+  }
+
+  @override
+  String get weatherUnavailable => 'Weather unavailable';
+
+  @override
+  String get weatherHere => 'Where you are';
+
+  @override
+  String get weatherDefault => 'Default';
+
+  @override
+  String get weatherUseHere => 'Show the weather where you are';
+
+  @override
+  String get weatherDenied =>
+      'Without your location, the weather shows only for your saved places.';
+
+  @override
+  String get weatherBlocked =>
+      'Location is not allowed for AgriSync. Allow it in the phone\'s settings to see the weather where you are.';
+
+  @override
+  String get weatherLocationOff =>
+      'Location is turned off on this phone. Turn it on to see the weather where you are.';
+
+  @override
+  String get openPhoneSettings => 'Open settings';
+
+  @override
+  String get weatherNoPlaces =>
+      'You have no saved places yet. Add your farm, shop or store to see their weather here.';
+
+  @override
+  String weatherUpdated({required String time}) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get weatherAddPlaces => 'Add locations';
+
+  @override
+  String get weatherManagePlaces => 'Manage locations';
+
+  @override
+  String get chartProductCount => 'Products';
+
+  @override
+  String get chartAmount => 'Amount';
+
+  @override
+  String chartPercent({required num percent}) {
+    return '$percent%';
+  }
 }

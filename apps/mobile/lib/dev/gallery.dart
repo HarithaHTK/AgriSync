@@ -7,6 +7,7 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
+import 'package:agrisync/core/widgets/charts.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
 import 'package:agrisync/core/widgets/detail_header.dart';
@@ -41,6 +42,7 @@ final galleryRoute = GoRoute(
     GoRoute(path: 'buttons', builder: (context, state) => const _Buttons()),
     GoRoute(path: 'states', builder: (context, state) => const _States()),
     GoRoute(path: 'brand', builder: (context, state) => const _Brand()),
+    GoRoute(path: 'charts', builder: (context, state) => const _Charts()),
   ],
 );
 
@@ -54,6 +56,7 @@ class _GalleryHome extends StatelessWidget {
     ('Buttons and statuses', 'Every kind, and the busy state', 'buttons'),
     ('Loading, empty and error', 'What a list shows without data', 'states'),
     ('Logo and tagline', 'The header of the sign-in screen', 'brand'),
+    ('Charts', 'Bars, stacked bars and a doughnut, as on Home', 'charts'),
   ];
 
   @override
@@ -446,3 +449,84 @@ class _States extends StatelessWidget {
 }
 
 void _nothing() {}
+
+class _Charts extends StatelessWidget {
+  const _Charts();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors.chart;
+    const products = ['Tomatoes', 'Carrots', 'Leeks', 'Pumpkin', 'Cabbage'];
+    final series = [
+      ChartSeries(
+        label: 'Needed',
+        color: colors.orange,
+        values: const [200, 120, 40, 80, 300],
+      ),
+      ChartSeries(
+        label: 'For sale now',
+        color: colors.green,
+        values: const [50, 60, 75, 20, 20],
+      ),
+      ChartSeries(
+        label: 'Coming',
+        color: colors.lightBlue,
+        values: const [30, 90, 0, 40, 0],
+      ),
+    ];
+    final slices = [
+      ChartSeries(label: 'Short', color: colors.red, values: const [2]),
+      ChartSeries(
+        label: 'Covered later',
+        color: colors.yellow,
+        values: const [1],
+      ),
+      ChartSeries(label: 'Covered', color: colors.green, values: const [1]),
+      ChartSeries(
+        label: 'Supply only',
+        color: colors.lightBlue,
+        values: const [1],
+      ),
+    ];
+    final details = [
+      for (final (i, product) in products.indexed)
+        ChartDetail(
+          title: product,
+          values: [for (final s in series) (s.label, '${s.values[i]} kg')],
+        ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Charts')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        children: [
+          ChartCard(
+            title: 'Demand vs supply',
+            takeaway: 'Bars side by side. Numbers opens the values.',
+            chart: BarsChart(labels: products, series: series),
+            legend: series,
+            details: details,
+          ),
+          ChartCard(
+            title: 'Stacked',
+            chart: BarsChart(labels: products, series: series, stacked: true),
+            legend: series,
+            details: details,
+          ),
+          ChartCard(
+            title: 'Market balance',
+            chart: DoughnutChart(slices: slices),
+            legend: slices,
+            details: details,
+          ),
+          const ChartCard(
+            title: 'Empty',
+            chart: SizedBox(),
+            details: [],
+            empty: 'Nothing to show yet.',
+          ),
+        ],
+      ),
+    );
+  }
+}

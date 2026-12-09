@@ -1,0 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+
+final phonePositionProvider = Provider<PhonePosition>(
+  (ref) => const PhonePosition(),
+);
+
+/// Where the phone is, for the weather there. Rough is enough, and nothing
+/// is asked unless the person chooses to see it (M44).
+class PhonePosition {
+  const PhonePosition();
+
+  /// Where the phone is, if the person has allowed it and location is on.
+  /// Never asks, never throws: null when it can't be had quickly.
+  Future<({double lat, double lng})?> ifAllowed() async {
+    try {
+      if (!await _allowed() || !await Geolocator.isLocationServiceEnabled()) {
+        return null;
+      }
+      final position =
+          await Geolocator.getLastKnownPosition() ??
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+      // Three decimals, about 100 m, as the web portal sends.
+      double round(double v) => (v * 1000).roundToDouble() / 1000;
+      return (lat: round(position.latitude), lng: round(position.longitude));
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// Asks for the phone's position, once the person chose to use it.
+  Future<PositionAnswer> ask() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return PositionAnswer.locationOff;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      return switch (permission) {
+        LocationPermission.always ||
+        LocationPermission.whileInUse => PositionAnswer.allowed,
+        LocationPermission.deniedForever => PositionAnswer.blocked,
+        _ => PositionAnswer.denied,
+      };
+    } on Exception {
+      return PositionAnswer.denied;
+    }
+  }
+
+  /// The app's page in the phone's settings, to allow it after "never".
+  Future<void> openSettings() async {
+    await Geolocator.openAppSettings();
+  }
+
+  Future<bool> _allowed() async {
+    final permission = await Geolocator.checkPermission();
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+  }
+}
+
+enum PositionAnswer {
+  allowed,
+  denied,
+
+  /// The person chose "don't ask again": only the phone's settings can
+  /// change it.
+  blocked,
+
+  /// Location is turned off on the phone.
+  locationOff,
+}

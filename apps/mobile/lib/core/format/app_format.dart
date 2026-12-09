@@ -31,6 +31,9 @@ class AppFormat {
     _locale,
   ).format(day);
 
+  /// A day where room is short, as under a chart's bars: "3 Dec".
+  String shortDay(DateTime day) => DateFormat('d MMM', _locale).format(day);
+
   /// The day a moment fell on: "Today", "Yesterday" or as [day].
   String recentDay(DateTime moment) {
     final local = moment.toLocal();
