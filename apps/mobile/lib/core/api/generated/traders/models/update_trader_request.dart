@@ -5,6 +5,8 @@ class UpdateTraderRequest {
   const UpdateTraderRequest({
     this.name,
     this.phone,
+
+    /// Required. If it's the email of an AgriSync user or of a trader someone else added, you get 409: add that one with POST /api/traders/link instead (look it up with GET /api/traders/lookup).
     this.email,
     this.location,
     this.notes,
@@ -16,7 +18,7 @@ class UpdateTraderRequest {
   ) => UpdateTraderRequest(
     name: json.containsKey("name") ? json["name"] as String : null,
     phone: json.containsKey("phone") ? (value: json["phone"] as String?) : null,
-    email: json.containsKey("email") ? (value: json["email"] as String?) : null,
+    email: json.containsKey("email") ? json["email"] as String : null,
     location: json.containsKey("location")
         ? (value: json["location"] as String?)
         : null,
@@ -31,7 +33,8 @@ class UpdateTraderRequest {
 
   final ({String? value})? phone;
 
-  final ({String? value})? email;
+  /// Required. If it's the email of an AgriSync user or of a trader someone else added, you get 409: add that one with POST /api/traders/link instead (look it up with GET /api/traders/lookup).
+  final String? email;
 
   final ({String? value})? location;
 
@@ -52,7 +55,7 @@ class UpdateTraderRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.name != null) "name": this.name,
     if (this.phone case final record?) "phone": record.value,
-    if (this.email case final record?) "email": record.value,
+    if (this.email != null) "email": this.email,
     if (this.location case final record?) "location": record.value,
     if (this.notes case final record?) "notes": record.value,
   };

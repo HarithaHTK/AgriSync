@@ -14,14 +14,14 @@ class SellerDetails {
     /// A seller's supply requests to you.
     required this.requests,
 
-    /// Your supplier entry for them, if they're in your list.
-    required this.supplierId,
+    /// Your trader for them, if they're in your list.
+    required this.traderId,
     this.additionalProperties = const {},
   });
 
   factory SellerDetails.fromJson(Map<String, Object?> json) {
-    if (!json.containsKey("supplierId")) {
-      throw ArgumentError("Missing required property: supplierId");
+    if (!json.containsKey("traderId")) {
+      throw ArgumentError("Missing required property: traderId");
     }
     return SellerDetails(
       id: json["id"] as String,
@@ -32,7 +32,7 @@ class SellerDetails {
       requests: SellerRequestStats.fromJson(
         json["requests"] as Map<String, Object?>,
       ),
-      supplierId: json["supplierId"] as String?,
+      traderId: json["traderId"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -53,8 +53,8 @@ class SellerDetails {
   /// A seller's supply requests to you.
   final SellerRequestStats requests;
 
-  /// Your supplier entry for them, if they're in your list.
-  final String? supplierId;
+  /// Your trader for them, if they're in your list.
+  final String? traderId;
 
   static const _knownKeys = <String>{
     "id",
@@ -63,7 +63,7 @@ class SellerDetails {
     "email",
     "memberSince",
     "requests",
-    "supplierId",
+    "traderId",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -77,6 +77,6 @@ class SellerDetails {
     "email": this.email,
     "memberSince": this.memberSince.toUtc().toIso8601String(),
     "requests": this.requests.toJson(),
-    "supplierId": this.supplierId,
+    "traderId": this.traderId,
   };
 }

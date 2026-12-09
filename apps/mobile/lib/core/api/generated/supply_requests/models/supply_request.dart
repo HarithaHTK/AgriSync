@@ -14,7 +14,7 @@ class SupplyRequest {
     required this.id,
     required this.status,
 
-    /// The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+    /// The requester's user id (buyers can look them up at /api/traders/sellers/{id}).
     required this.sellerId,
 
     /// The requester.
@@ -169,7 +169,7 @@ class SupplyRequest {
 
   final SupplyRequestStatus status;
 
-  /// The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+  /// The requester's user id (buyers can look them up at /api/traders/sellers/{id}).
   final String sellerId;
 
   /// The requester.

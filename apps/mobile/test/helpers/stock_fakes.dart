@@ -30,6 +30,7 @@ StockLot testLot({
     'category': null,
     'unit': 'kg',
     'supplierName': 'Sunil Perera',
+    'manual': false,
     'quantity': 100,
     'remaining': remaining,
     'stockedAt': '2030-03-05',

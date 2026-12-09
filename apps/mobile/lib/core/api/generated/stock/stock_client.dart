@@ -10,6 +10,9 @@ import 'models/allocation_plan.dart' as models show AllocationPlan;
 import 'models/cancel_stock_allocation_request.dart'
     as models
     show CancelStockAllocationRequest;
+import 'models/create_stock_lot_request.dart'
+    as models
+    show CreateStockLotRequest;
 import 'models/discard_stock_request.dart' as models show DiscardStockRequest;
 import 'models/get_api_stock_lots_view.dart' as models show GetApiStockLotsView;
 import 'models/incoming_supply.dart' as models show IncomingSupply;
@@ -67,6 +70,45 @@ class StockClient {
     return (response.data as List<Object?>)
         .map((item) => models.StockLot.fromJson(item as Map<String, Object?>))
         .toList();
+  }
+
+  /// Add stock by hand
+  ///
+  /// A lot for stock that didn't come through a delivery or purchase, into In stock, Extra or Waste. From there it works like any lot (quality check, allocate or assign, post to the market, move to waste). Stock on its way is a supply on one of your demands (buyers, POST /api/supplies) or a buying request for your stock (sellers, POST /api/trade-requests).
+  Future<models.StockLot> postStockLots({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.CreateStockLotRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/stock/lots",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.StockLot.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Find a lot by the code on the physical stock
