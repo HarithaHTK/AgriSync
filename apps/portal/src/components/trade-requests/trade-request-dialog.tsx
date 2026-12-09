@@ -6,7 +6,6 @@ import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
-import { SelectButton } from "primereact/selectbutton";
 import { type FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import type { Demand, Product, SellerOrder, Trader, TradeDirection, TradeRequest } from "@/lib/types";
@@ -16,11 +15,6 @@ import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { ProductInput, TraderSelect, UNIT_OPTIONS } from "./trade-fields";
 
 type Purpose = "ORDER" | "DEMAND" | "STOCK";
-const PURPOSES: { label: string; value: Purpose }[] = [
-  { label: "For an order", value: "ORDER" },
-  { label: "For a stock demand", value: "DEMAND" },
-  { label: "For my stock", value: "STOCK" },
-];
 
 /** A stock demand (or one of its portions) that still needs supply, as a choice. */
 export function demandChoices(demands: Demand[], unit?: string) {
@@ -80,7 +74,7 @@ export function TradeRequestDialog({
   const [unitPrice, setUnitPrice] = useState<number | null>(request?.unitPrice ?? null);
   const [date, setDate] = useState<Date | null>(request ? fromIsoDate(request.date) : null);
   const [notes, setNotes] = useState(request?.notes ?? "");
-  const [purpose, setPurpose] = useState<Purpose>(
+  const [purpose] = useState<Purpose>(
     request
       ? request.forStock
         ? "STOCK"
@@ -206,46 +200,34 @@ export function TradeRequestDialog({
             ? "An offer to supply one of your traders outside the market. When they agree, mark it accepted and it becomes an order."
             : buyer
               ? "A request for stock from one of your traders outside the market, for one of your demands. When they agree, mark it accepted: it becomes a supply on that demand (Supply & demand), and goes into your stock once it's supplied."
-              : "A request for stock from one of your traders outside the market. When they agree, mark it accepted: it becomes a supplier piece of your order, a supply on your stock demand, or waits under My stocks → Incoming."}
+              : "A request for stock from one of your traders outside the market. When they agree, mark it accepted: it waits under My stocks → Incoming. You can link it to an order or stock demand from My requests."}
         </small>
         <TraderSelect id="tr-trader" label={sell ? "Buyer" : "Supplier"} traders={traders} value={traderId} onChange={setTraderId} />
-        {!sell && (
+        {!sell && buyer && (
           <div className="flex flex-column gap-2">
-            <span id="tr-purpose-label">{buyer ? "Which demand it's for" : "What it's for"}</span>
-            {!buyer && (
-            <SelectButton
-              value={purpose}
-              options={PURPOSES}
-              optionLabel="label"
-              optionValue="value"
-              allowEmpty={false}
-              onChange={(e) => setPurpose(e.value as Purpose)}
-              aria-labelledby="tr-purpose-label"
+            <label htmlFor="tr-demand">Which demand it&apos;s for</label>
+            <Dropdown
+              inputId="tr-demand"
+              value={demandKey}
+              options={demandChoice || !demandKey ? demandOptions : [...demandOptions, { label: request?.demandLabel ?? "Current demand", value: demandKey }]}
+              onChange={(e) => pickDemand(e.value as string)}
+              placeholder="Choose a demand"
+              emptyMessage="No demands still needing supply. Add one under Supply & demand."
+              filter
             />
-            )}
-            {purpose === "ORDER" && (
-              <Dropdown
-                inputId="tr-order"
-                value={orderId}
-                options={openOrders}
-                onChange={(e) => pickOrder(e.value as string)}
-                placeholder="Choose an open order"
-                emptyMessage="No open orders with something left to assign."
-                filter
-              />
-            )}
-            {purpose === "DEMAND" && (
-              <Dropdown
-                inputId="tr-demand"
-                value={demandKey}
-                options={demandChoice || !demandKey ? demandOptions : [...demandOptions, { label: request?.demandLabel ?? "Current demand", value: demandKey }]}
-                onChange={(e) => pickDemand(e.value as string)}
-                placeholder={buyer ? "Choose a demand" : "Choose a stock demand"}
-                emptyMessage={buyer ? "No demands still needing supply. Add one under Supply & demand." : "No stock demands still needing supply. Add one under Supply & demand."}
-                filter
-              />
-            )}
           </div>
+        )}
+        {!sell && !buyer && (
+          // Sellers and suppliers simply request for their stock; one made for an order or stock demand (from Supply &
+          // demand, or linked later) keeps what it's for. Linking is done from My requests.
+          <small className="text-color-secondary line-height-3">
+            <i className={`${purpose === "STOCK" ? "pi pi-warehouse" : purpose === "ORDER" ? "pi pi-box" : "pi pi-arrow-right-arrow-left"} mr-1`} />
+            {purpose === "STOCK"
+              ? "For my stock"
+              : purpose === "ORDER"
+                ? `For order · ${openOrders.find((o) => o.value === orderId)?.label ?? request?.targetOrderBuyer ?? "your order"}`
+                : `For stock demand · ${demandChoice?.label ?? request?.demandLabel ?? "your stock demand"}`}
+          </small>
         )}
         <div className="grid">
           <div className="col-12 sm:col-8 flex flex-column gap-2">

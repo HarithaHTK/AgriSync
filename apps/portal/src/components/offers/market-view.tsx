@@ -179,7 +179,6 @@ export function MarketView({
           offer={requesting}
           viewer={viewer}
           demands={demands}
-          orders={orders}
           onClose={() => setRequesting(null)}
           onSent={(r) => {
             setRequesting(null);

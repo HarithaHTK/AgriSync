@@ -237,7 +237,7 @@ export function TradeRequestActions({
             ? `${r.trader.name} agreed. They're now a supplier on that order.`
             : d.supplyId
               ? `${r.trader.name} agreed. It's now a pending supply on that demand.`
-              : `${r.trader.name} agreed. Receive it under My stocks → Incoming when it arrives.`,
+              : `${r.trader.name} agreed. Receive it under My stocks → Incoming when it arrives, or link it to an order or stock demand here.`,
     );
   }
 
