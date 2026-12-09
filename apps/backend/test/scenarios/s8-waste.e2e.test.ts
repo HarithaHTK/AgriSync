@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it, before } from "node:test";
-import { as, day, uniq, product, race, sql, type Session } from "../support/api.ts";
+import { as, day, uniq, uniqEmail, product, race, sql, type Session } from "../support/api.ts";
 
 let shop: Session, other: Session, seller: Session, farmer: Session;
 
@@ -146,7 +146,7 @@ describe("S8 waste", () => {
     const { lotId } = await seller.post("/stock/seller/receive", { kind: "PURCHASE", id: req.id, mode: "STOCK" });
     await seller.patch(`/stock/lots/${lotId}/inspection`, { quality: "FAIR", bestBefore: day(4) });
     await seller.post(`/stock/lots/${lotId}/discard`, { quantity: 15, reason: "overripe" });
-    const trader = await seller.post("/traders", { name: uniq("Juice bar") });
+    const trader = await seller.post("/traders", { name: uniq("Juice bar"), email: uniqEmail() });
     const order = await seller.post("/orders", { traderId: trader.id, product: name, unit: "kg", quantity: 30, unitPrice: 420, date: day(1) });
     const r = await seller.raw("POST", `/orders/${order.id}/stock`, { quantity: 30 });
     assert.ok(r.status === 400 || r.status === 409, `only 25 kg is left, so 30 kg can't be assigned (got ${r.status})`);

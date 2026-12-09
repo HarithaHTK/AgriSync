@@ -5,6 +5,7 @@ import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { claimPlaceholder } from "../traders/placeholders.js";
 import type {
   AuthResponseDto,
   ChangePasswordDto,
@@ -76,13 +77,8 @@ export class AuthService {
             role: dto.accountType,
           },
         });
-        // A seller signing up from a buyer's invite link becomes that buyer's linked supplier.
-        if (dto.inviteToken && dto.accountType === "SELLER") {
-          await tx.supplier.updateMany({
-            where: { inviteToken: dto.inviteToken, sellerId: null },
-            data: { sellerId: created.id, inviteToken: null },
-          });
-        }
+        // Traders others added for this email before they joined now point at the new account.
+        await claimPlaceholder(tx, created);
         return created;
       });
       return this.issueSession(user, dto.client);
@@ -112,10 +108,15 @@ export class AuthService {
     const emailChanged = dto.email !== undefined && dto.email !== user.email;
     if (emailChanged) await this.assertPassword(user, dto.currentPassword, "Enter your current password to change your email.");
     try {
-      const updated = await this.prisma.user.update({
-        where: { id: user.id },
-        data: { firstName: dto.firstName, lastName: dto.lastName, email: emailChanged ? dto.email : undefined, aiBriefs: dto.aiBriefs, aiLanguage: dto.aiLanguage },
-        select: USER_DTO_SELECT,
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const row = await tx.user.update({
+          where: { id: user.id },
+          data: { firstName: dto.firstName, lastName: dto.lastName, email: emailChanged ? dto.email : undefined, aiBriefs: dto.aiBriefs, aiLanguage: dto.aiLanguage },
+          select: USER_DTO_SELECT,
+        });
+        // A placeholder trader with the new email is this user too.
+        if (emailChanged) await claimPlaceholder(tx, { id: user.id, email: row.email });
+        return row;
       });
       return toUserDto(updated);
     } catch (e) {

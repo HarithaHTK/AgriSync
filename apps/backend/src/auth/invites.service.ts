@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { AppConfig } from "../config/configuration.js";
 import { Prisma, type User, type UserInvite } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import { claimPlaceholder } from "../traders/placeholders.js";
 import { AuthService, hashToken, type IssuedSession } from "./auth.service.js";
 import type { AcceptInviteDto, CreatedInviteDto, CreateInviteDto, InviteDto, InvitePreviewDto } from "./dto/invite.dto.js";
 import { hashPassword } from "./password.js";
@@ -111,9 +112,11 @@ export class InvitesService {
           data: { acceptedAt: new Date() },
         });
         if (!count) throw new NotFoundException(NOT_VALID);
-        return tx.user.create({
+        const created = await tx.user.create({
           data: { email: invite.email, firstName: dto.firstName, lastName: dto.lastName, passwordHash, role: invite.role },
         });
+        await claimPlaceholder(tx, created);
+        return created;
       });
       return this.auth.issueSession(user, dto.client);
     } catch (e) {

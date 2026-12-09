@@ -1425,6 +1425,9 @@ paths:
       tags:
         - traders
     post:
+      description: >-
+        Creates a placeholder for their email, shared with anyone else who adds that email. When
+        they sign up with it, they're linked automatically. Email is required.
       operationId: create
       parameters: []
       requestBody:
@@ -1441,24 +1444,158 @@ paths:
               schema:
                 $ref: '#/components/schemas/Trader'
         '400':
-          description: Validation failed.
+          description: Validation failed, or it's your own email.
         '401':
           description: Not signed in.
         '403':
           description: Signed in as an admin.
         '409':
-          description: You already have a trader with this name.
+          description: >-
+            You already have a trader with this name, or the email is already an AgriSync user's or
+            a placeholder's. The body's `match` (TraderMatch) says who: add them with POST
+            /api/traders/link instead.
       security:
         - agrisync_session: []
-      summary: Add a trader
+      summary: Add a trader who isn't on AgriSync
+      tags:
+        - traders
+  /api/traders/search:
+    get:
+      description: >-
+        AgriSync buyers, sellers and suppliers (not you, not suspended) whose name or email contains
+        the search, then placeholders: people others added as traders who aren't on AgriSync yet. Up
+        to 10 of each. traderId is set when they're already in your list.
+      operationId: search
+      parameters:
+        - name: q
+          required: true
+          in: query
+          description: Part of a name or email, at least 2 characters.
+          schema:
+            minLength: 2
+            maxLength: 100
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TraderMatch'
+        '400':
+          description: Search shorter than 2 characters.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Find people to add as traders
+      tags:
+        - traders
+  /api/traders/lookup:
+    get:
+      description: >-
+        Check before adding a new trader: an AgriSync user or a placeholder with this exact email,
+        or null. If there is one, ask whether it's the same person and add them with POST
+        /api/traders/link; a new trader can't use it.
+      operationId: lookup
+      parameters:
+        - name: email
+          required: true
+          in: query
+          schema:
+            example: greenfarm@example.com
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraderLookup'
+        '400':
+          description: Not a valid email.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Who already has an email
+      tags:
+        - traders
+  /api/traders/sellers/{sellerId}:
+    get:
+      description: traderId is your trader for them, if any.
+      operationId: seller
+      parameters:
+        - name: sellerId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerDetails'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such seller has sent you a request.
+      security:
+        - agrisync_session: []
+      summary: Basic details of a seller who has sent you requests
+      tags:
+        - traders
+  /api/traders/link:
+    post:
+      description: >-
+        Send userId or placeholderId from search or lookup. A trader you know only by the same name
+        becomes them.
+      operationId: link
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkTraderRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Trader'
+        '400':
+          description: Neither or both ids, or yourself.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such user or placeholder (a placeholder goes once they join AgriSync).
+        '409':
+          description: Already in your traders, or another trader of yours has their name.
+      security:
+        - agrisync_session: []
+      summary: Add an AgriSync user or a placeholder to your traders
       tags:
         - traders
   /api/traders/import/preview:
     post:
       description: >-
-        Columns: name*, phone, email, location, notes. Each row comes back ACCEPTED (with notes,
-        e.g. linked to an AgriSync user by email) or REJECTED (with reasons, e.g. you already have a
-        trader with that name).
+        Columns: name*, phone, email*, location, notes. Each row comes back ACCEPTED (with notes:
+        linked to an AgriSync user or a placeholder by email, or added as a new placeholder) or
+        REJECTED (with reasons, e.g. you already have a trader with that name).
       operationId: previewImport
       parameters: []
       requestBody:
@@ -1537,7 +1674,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Trader'
         '400':
-          description: Validation failed, or a name used by suppliers' pieces can't be renamed.
+          description: >-
+            Validation failed, a name used by suppliers' pieces can't be renamed, or a linked
+            trader's email can't change.
         '401':
           description: Not signed in.
         '403':
@@ -1545,7 +1684,7 @@ paths:
         '404':
           description: No such trader of yours.
         '409':
-          description: You already have a trader with this name.
+          description: You already have a trader with this name, or the new email is someone's already.
       security:
         - agrisync_session: []
       summary: Edit a trader's details
@@ -3566,233 +3705,6 @@ paths:
       summary: Reject a request
       tags:
         - supply requests
-  /api/suppliers:
-    get:
-      description: Sorted by name, with how many supplies you've recorded from each.
-      operationId: list
-      parameters: []
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Supplier'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-      security:
-        - agrisync_session: []
-      summary: Your suppliers
-      tags:
-        - suppliers
-    post:
-      description: >-
-        With invite: true the response is a SupplierInvite (the link to share plus the supplier);
-        otherwise a Supplier.
-      operationId: create
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateSupplierRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/Supplier'
-                  - $ref: '#/components/schemas/SupplierInvite'
-        '400':
-          description: Validation failed.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-      security:
-        - agrisync_session: []
-      summary: Add a supplier
-      tags:
-        - suppliers
-  /api/suppliers/from-seller:
-    post:
-      description: >-
-        Only sellers who've sent you a supply request. Their accepted supplies are linked to the new
-        entry.
-      operationId: addSeller
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AddSellerAsSupplierRequest'
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Supplier'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such seller has sent you a request.
-        '409':
-          description: Already in your suppliers.
-      security:
-        - agrisync_session: []
-      summary: Add an AgriSync seller to your suppliers
-      tags:
-        - suppliers
-  /api/suppliers/sellers/{sellerId}:
-    get:
-      operationId: seller
-      parameters:
-        - name: sellerId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerDetails'
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such seller has sent you a request.
-      security:
-        - agrisync_session: []
-      summary: Basic details of a seller who has sent you requests
-      tags:
-        - suppliers
-  /api/suppliers/{id}:
-    patch:
-      operationId: update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateSupplierRequest'
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Supplier'
-        '400':
-          description: Validation failed.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such supplier of yours.
-      security:
-        - agrisync_session: []
-      summary: Edit a supplier
-      tags:
-        - suppliers
-    delete:
-      description: Supplies recorded from them keep the supplier's name.
-      operationId: remove
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '204':
-          description: Removed.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such supplier of yours.
-      security:
-        - agrisync_session: []
-      summary: Remove a supplier
-      tags:
-        - suppliers
-  /api/suppliers/{id}/invite:
-    post:
-      description: >-
-        Creates it the first time. When they sign up as a seller with it, they're linked to this
-        supplier entry.
-      operationId: invite
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '201':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplierInvite'
-        '400':
-          description: Already on AgriSync.
-        '401':
-          description: Not signed in.
-        '403':
-          description: Signed in, but not a buyer.
-        '404':
-          description: No such supplier of yours.
-      security:
-        - agrisync_session: []
-      summary: Get an invite link for a supplier
-      tags:
-        - suppliers
-  /api/supplier-invites/{token}:
-    get:
-      description: No sign-in needed.
-      operationId: preview
-      parameters:
-        - name: token
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplierInvitePreview'
-        '404':
-          description: Unknown or already used.
-      summary: Look up an invite link
-      tags:
-        - suppliers
   /api/offers:
     get:
       description: >-
@@ -5772,11 +5684,6 @@ components:
           description: Buyer, seller or supplier (someone who grows or produces goods).
           allOf:
             - $ref: '#/components/schemas/AccountType'
-        inviteToken:
-          type: string
-          description: >-
-            Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller
-            with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
         client:
           description: >-
             Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and
@@ -7309,6 +7216,13 @@ components:
           format: uuid
           nullable: true
           description: The AgriSync user, when it is one.
+        placeholderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Set while they aren't on AgriSync yet: the shared placeholder for their email. Cleared
+            (and userId set) when they sign up.
         role:
           type: string
           enum:
@@ -7344,7 +7258,8 @@ components:
           format: date-time
       description: >-
         Someone you trade with. AgriSync users you bought stock from or sold to are added
-        automatically; add others by hand or by CSV.
+        automatically. Add others from search (AgriSync users and placeholders), as a new
+        placeholder by email, or by CSV.
       required:
         - id
         - name
@@ -7353,12 +7268,137 @@ components:
         - location
         - notes
         - userId
+        - placeholderId
         - role
         - relation
         - bought
         - sold
         - lastDealOn
         - createdAt
+    TraderMatch:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - USER
+            - PLACEHOLDER
+          description: 'USER: on AgriSync. PLACEHOLDER: added by someone, not on AgriSync yet.'
+        id:
+          type: string
+          format: uuid
+          description: 'The user id (USER) or placeholder id (PLACEHOLDER): send it to POST /api/traders/link.'
+        name:
+          type: string
+          example: Green Farm
+        email:
+          type: string
+          example: greenfarm@example.com
+        role:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+            - SUPPLIER
+            - null
+          nullable: true
+          description: The account type (USER only).
+        location:
+          type: string
+          nullable: true
+        traderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your trader for them, when they're already in your list.
+      description: 'Someone you can add to your traders: an AgriSync user, or a placeholder someone added.'
+      required:
+        - kind
+        - id
+        - name
+        - email
+        - role
+        - location
+        - traderId
+    TraderLookup:
+      type: object
+      properties:
+        match:
+          nullable: true
+          description: Null when nobody on AgriSync or among placeholders has it.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/TraderMatch'
+      description: Who already has an email.
+      required:
+        - match
+    SellerRequestStats:
+      type: object
+      properties:
+        total:
+          type: number
+        pending:
+          type: number
+        accepted:
+          type: number
+        rejected:
+          type: number
+        delivered:
+          type: number
+          description: Accepted requests the seller has delivered.
+      description: A seller's supply requests to you.
+      required:
+        - total
+        - pending
+        - accepted
+        - rejected
+        - delivered
+    SellerDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+          example: Sunil
+        lastName:
+          type: string
+          example: Perera
+        email:
+          type: string
+          example: sunil@example.com
+        memberSince:
+          type: string
+          format: date-time
+        requests:
+          $ref: '#/components/schemas/SellerRequestStats'
+        traderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your trader for them, if they're in your list.
+      description: Basic details of a seller who has sent you supply requests.
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - memberSince
+        - requests
+        - traderId
+    LinkTraderRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: An AgriSync user (from search or lookup).
+        placeholderId:
+          type: string
+          format: uuid
+          description: A placeholder trader (from search or lookup).
+      description: Add an AgriSync user or an existing placeholder to your traders. Send exactly one.
     CreateTraderRequest:
       type: object
       properties:
@@ -7375,7 +7415,10 @@ components:
           type: string
           example: greenfarm@example.com
           maxLength: 254
-          nullable: true
+          description: >-
+            Required. If it's the email of an AgriSync user or of a trader someone else added, you
+            get 409: add that one with POST /api/traders/link instead (look it up with GET
+            /api/traders/lookup).
         location:
           type: string
           example: Dambulla
@@ -7388,6 +7431,7 @@ components:
       description: Someone you buy stock from or sell stock to.
       required:
         - name
+        - email
     UpdateTraderRequest:
       type: object
       properties:
@@ -7404,7 +7448,10 @@ components:
           type: string
           example: greenfarm@example.com
           maxLength: 254
-          nullable: true
+          description: >-
+            Required. If it's the email of an AgriSync user or of a trader someone else added, you
+            get 409: add that one with POST /api/traders/link instead (look it up with GET
+            /api/traders/lookup).
         location:
           type: string
           example: Dambulla
@@ -8779,11 +8826,11 @@ components:
         supplierName:
           type: string
           example: Lanka Agro Suppliers
-        supplierId:
+        traderId:
           type: string
           format: uuid
           nullable: true
-          description: Your supplier entry, when chosen from your list.
+          description: Your trader it comes from, when known.
         date:
           type: string
           format: date
@@ -8827,7 +8874,7 @@ components:
         - demandPeriodStart
         - demandPeriodEnd
         - supplierName
-        - supplierId
+        - traderId
         - date
         - quantity
         - unitPrice
@@ -8851,13 +8898,13 @@ components:
             Which of the demand's portions this fills. Required when the demand is filled in
             portions (several suppliers can fill the same portion); leave out or null for demands
             filled at once.
-        supplierId:
+        traderId:
           type: string
           format: uuid
           nullable: true
           description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
+            One of your traders (see /api/traders). supplierName is still saved as the name on the
+            supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -8896,13 +8943,13 @@ components:
             Which of the demand's portions this fills. Required when the demand is filled in
             portions (several suppliers can fill the same portion); leave out or null for demands
             filled at once.
-        supplierId:
+        traderId:
           type: string
           format: uuid
           nullable: true
           description: >-
-            One of your suppliers (see /api/suppliers). supplierName is still saved as the name on
-            the supply.
+            One of your traders (see /api/traders). supplierName is still saved as the name on the
+            supply.
         supplierName:
           type: string
           example: Lanka Agro Suppliers
@@ -11189,7 +11236,7 @@ components:
         sellerId:
           type: string
           format: uuid
-          description: The requester's user id (buyers can look them up at /api/suppliers/sellers/{id}).
+          description: The requester's user id (buyers can look them up at /api/traders/sellers/{id}).
         seller:
           description: The requester.
           allOf:
@@ -11366,253 +11413,6 @@ components:
           example: Price is too high
           maxLength: 300
           description: Shown to the seller.
-    SupplierSeller:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        firstName:
-          type: string
-          example: Sunil
-        lastName:
-          type: string
-          example: Perera
-      description: The AgriSync seller a supplier is linked to.
-      required:
-        - id
-        - firstName
-        - lastName
-    Supplier:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-          example: Sunil Perera
-        phone:
-          type: string
-          nullable: true
-        email:
-          type: string
-          nullable: true
-        location:
-          type: string
-          nullable: true
-        products:
-          type: string
-          nullable: true
-        notes:
-          type: string
-          nullable: true
-        seller:
-          nullable: true
-          description: Set once they're on AgriSync as a seller.
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/SupplierSeller'
-        invited:
-          type: boolean
-          description: An invite link is out and hasn't been used yet.
-        invitedAt:
-          type: string
-          format: date-time
-          nullable: true
-        supplyCount:
-          type: number
-          description: Supplies you've recorded from them.
-        lastSupplyDate:
-          type: string
-          format: date
-          nullable: true
-          description: Day of their latest supply.
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - name
-        - phone
-        - email
-        - location
-        - products
-        - notes
-        - seller
-        - invited
-        - invitedAt
-        - supplyCount
-        - lastSupplyDate
-        - createdAt
-    SupplierInvite:
-      type: object
-      properties:
-        token:
-          type: string
-        url:
-          type: string
-          example: http://localhost:3000/register?invite=…
-        supplier:
-          $ref: '#/components/schemas/Supplier'
-      description: A link the supplier opens to sign up as a seller, linked to you.
-      required:
-        - token
-        - url
-        - supplier
-    CreateSupplierRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Sunil Perera
-          maxLength: 100
-        phone:
-          type: string
-          example: '0771234567'
-          maxLength: 30
-          nullable: true
-        email:
-          type: string
-          example: sunil@example.com
-          maxLength: 254
-          nullable: true
-        location:
-          type: string
-          example: Nuwara Eliya
-          maxLength: 100
-          nullable: true
-        products:
-          type: string
-          example: Carrots, leeks, cabbage
-          maxLength: 200
-          nullable: true
-        notes:
-          type: string
-          maxLength: 500
-          nullable: true
-        invite:
-          type: boolean
-          default: false
-          description: Also create an invite link for them to join AgriSync as a seller.
-      description: Someone you get supplies from.
-      required:
-        - name
-    AddSellerAsSupplierRequest:
-      type: object
-      properties:
-        sellerId:
-          type: string
-          format: uuid
-          description: A seller who has sent you a supply request (see SupplyRequest.sellerId).
-      required:
-        - sellerId
-    SellerRequestStats:
-      type: object
-      properties:
-        total:
-          type: number
-        pending:
-          type: number
-        accepted:
-          type: number
-        rejected:
-          type: number
-        delivered:
-          type: number
-          description: Accepted requests the seller has delivered.
-      description: A seller's supply requests to you.
-      required:
-        - total
-        - pending
-        - accepted
-        - rejected
-        - delivered
-    SellerDetails:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        firstName:
-          type: string
-          example: Sunil
-        lastName:
-          type: string
-          example: Perera
-        email:
-          type: string
-          example: sunil@example.com
-        memberSince:
-          type: string
-          format: date-time
-        requests:
-          $ref: '#/components/schemas/SellerRequestStats'
-        supplierId:
-          type: string
-          format: uuid
-          nullable: true
-          description: Your supplier entry for them, if they're in your list.
-      description: Basic details of a seller who has sent you supply requests.
-      required:
-        - id
-        - firstName
-        - lastName
-        - email
-        - memberSince
-        - requests
-        - supplierId
-    UpdateSupplierRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Sunil Perera
-          maxLength: 100
-        phone:
-          type: string
-          example: '0771234567'
-          maxLength: 30
-          nullable: true
-        email:
-          type: string
-          example: sunil@example.com
-          maxLength: 254
-          nullable: true
-        location:
-          type: string
-          example: Nuwara Eliya
-          maxLength: 100
-          nullable: true
-        products:
-          type: string
-          example: Carrots, leeks, cabbage
-          maxLength: 200
-          nullable: true
-        notes:
-          type: string
-          maxLength: 500
-          nullable: true
-      description: Fields to change; omitted fields stay as they are.
-    SupplierInvitePreview:
-      type: object
-      properties:
-        buyerName:
-          type: string
-          example: Nimal Silva
-          description: The buyer who sent the invite.
-        name:
-          type: string
-          example: Sunil Perera
-          description: The name the buyer saved for the supplier.
-        email:
-          type: string
-          nullable: true
-      description: What the sign-up page shows for an invite link.
-      required:
-        - buyerName
-        - name
-        - email
     MarketOfferStatus:
       type: string
       enum:
@@ -11688,7 +11488,7 @@ components:
         requesterId:
           type: string
           format: uuid
-          description: The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+          description: The requester's user id (buyers can look sellers up at /api/traders/sellers/{id}).
         requester:
           $ref: '#/components/schemas/OfferParty'
         requesterRole:
@@ -11883,7 +11683,7 @@ components:
         posterId:
           type: string
           format: uuid
-          description: The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+          description: The poster's user id (buyers can look sellers up at /api/traders/sellers/{id}).
         postedBy:
           description: The seller or supplier who posted it (name only).
           allOf:

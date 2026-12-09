@@ -304,12 +304,22 @@ export class SupplyRequestsService {
       );
     }
 
-    // Link it to the buyer's supplier entry for this seller, if they have one.
-    const supplier = await tx.supplier.findFirst({ where: { buyerId: req.buyerId, sellerId: req.sellerId }, select: { id: true } });
+    // The seller as one of the buyer's traders, so the supply counts in their deals.
+    const trader =
+      (await tx.trader.findFirst({ where: { ownerId: req.buyerId, userId: req.sellerId }, select: { id: true } })) ??
+      (await tx.trader.create({
+        data: {
+          ownerId: req.buyerId,
+          userId: req.sellerId,
+          name: fullName(req.seller),
+          email: (await tx.user.findUniqueOrThrow({ where: { id: req.sellerId }, select: { email: true } })).email,
+        },
+        select: { id: true },
+      }));
     const supply = await tx.supply.create({
       data: {
         userId: req.buyerId,
-        supplierId: supplier?.id ?? null,
+        traderId: trader.id,
         demandId: demand.id,
         portionId,
         supplierName: fullName(req.seller),

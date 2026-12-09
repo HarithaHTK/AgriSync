@@ -43,7 +43,7 @@ const toSupplyDto = (s: SupplyRow): SupplyDto => ({
   demandPeriodStart: toIso(s.demand.periodStart),
   demandPeriodEnd: periodEnd(s.demand.period, toIso(s.demand.periodStart)),
   supplierName: s.supplierName,
-  supplierId: s.supplierId,
+  traderId: s.traderId,
   date: toIso(s.date),
   quantity: s.quantity.toNumber(),
   unitPrice: s.unitPrice?.toNumber() ?? null,
@@ -251,11 +251,11 @@ export class SupplyDemandService {
     if (!portion) throw new BadRequestException("Choose one of the demand's portions.");
   }
 
-  /** A chosen supplier must be in the buyer's own list (sellers have traders instead). `undefined` on an edit keeps the current one. */
-  private async checkSupplier(userId: string, supplierId: string | null | undefined) {
-    if (!supplierId) return;
-    const found = await this.prisma.supplier.findFirst({ where: { id: supplierId, buyerId: userId }, select: { id: true } });
-    if (!found) throw new BadRequestException("Choose one of your suppliers.");
+  /** A chosen trader must be in the user's own list. `undefined` on an edit keeps the current one. */
+  private async checkTrader(userId: string, traderId: string | null | undefined) {
+    if (!traderId) return;
+    const found = await this.prisma.trader.findFirst({ where: { id: traderId, ownerId: userId }, select: { id: true } });
+    if (!found) throw new BadRequestException("Choose one of your traders.");
   }
 
   /**
@@ -331,7 +331,7 @@ export class SupplyDemandService {
     if (!demand) throw new BadRequestException("Choose one of your demands.");
     const date = this.supplyDay(dto.date, false);
     await this.checkPortion(demand, dto.portionId ?? null);
-    await this.checkSupplier(user.id, dto.supplierId);
+    await this.checkTrader(user.id, dto.traderId);
 
     const created = await this.prisma.$transaction(async (tx) => {
       const row = await tx.supply.create({
@@ -340,7 +340,7 @@ export class SupplyDemandService {
           demandId: dto.demandId,
           portionId: dto.portionId ?? null,
           supplierName: dto.supplierName,
-          supplierId: dto.supplierId ?? null,
+          traderId: dto.traderId ?? null,
           date,
           quantity: dto.quantity,
           unitPrice: dto.unitPrice ?? null,
@@ -363,7 +363,7 @@ export class SupplyDemandService {
     });
     if (!existing) throw new NotFoundException("Supply not found.");
     await this.checkPortion(existing.demand, dto.portionId);
-    await this.checkSupplier(user.id, dto.supplierId);
+    await this.checkTrader(user.id, dto.traderId);
     const delivered = existing.status === "SUPPLIED";
     if (delivered && dto.unitPrice === null) {
       throw new BadRequestException("A supplied supply needs a unit price. Change its status first to remove the price.");

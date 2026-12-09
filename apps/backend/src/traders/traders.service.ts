@@ -1,9 +1,19 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import type { Prisma, User } from "../generated/prisma/client.js";
+import { Prisma, type User } from "../generated/prisma/client.js";
 import { type ImportPreviewDto, type ImportResultDto, readImportCsv, toPreview } from "../common/import.js";
 import { toIso } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
-import type { CreateTraderDto, TraderDealsDto, TraderDto, TraderRelationName, UpdateTraderDto } from "./dto/trader.dto.js";
+import type {
+  CreateTraderDto,
+  LinkTraderDto,
+  SellerDetailsDto,
+  TraderDealsDto,
+  TraderDto,
+  TraderLookupDto,
+  TraderMatchDto,
+  TraderRelationName,
+  UpdateTraderDto,
+} from "./dto/trader.dto.js";
 import { checkTraderRows, TRADER_COLUMNS, TRADER_REQUIRED } from "./traders-import.js";
 
 type Party = { id: string; firstName: string; lastName: string; email: string; role: User["role"] };
@@ -17,6 +27,23 @@ const PARTY = { select: { id: true, firstName: true, lastName: true, email: true
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
 const money = (n: number) => Math.round(n * 100) / 100;
 const emptyDeals = (): TraderDealsDto => ({ deals: 0, amount: 0, amountIncomplete: false });
+const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+/** Accounts that can be found and added as traders. */
+const LISTED_ROLES = ["BUYER", "SELLER", "SUPPLIER"] as const;
+const SEARCH_LIMIT = 10;
+const MATCH_USER = { id: true, firstName: true, lastName: true, email: true, role: true } as const;
+type MatchUser = { id: string; firstName: string; lastName: string; email: string; role: User["role"] };
+type MatchPlaceholder = { id: string; name: string; email: string; location: string | null };
+
+/** Why a new trader with this email can't be added, and what to do instead. */
+const matchMessage = (m: TraderMatchDto) =>
+  m.traderId
+    ? `${m.name} (${m.email}) is already in your traders.`
+    : m.kind === "USER"
+      ? `${m.name} (${m.email}) is already on AgriSync. Add them instead.`
+      : `${m.email} is already used by ${m.name}, a trader someone added who isn't on AgriSync yet. ` +
+        "You can't add a new trader with this email, but you can add that one if it's the same person.";
 
 type TraderRow = Prisma.TraderGetPayload<{ include: { user: { select: { role: true } } } }>;
 
@@ -173,6 +200,7 @@ export class TradersService {
       location: t.location,
       notes: t.notes,
       userId: t.userId,
+      placeholderId: t.placeholderId,
       role: t.user?.role ?? null,
       relation,
       bought: { ...bought, amount: money(bought.amount) },
@@ -205,33 +233,241 @@ export class TradersService {
     if (clash) throw new ConflictException("You already have a trader with this name.");
   }
 
-  async create(seller: User, dto: CreateTraderDto): Promise<TraderDto> {
-    await this.assertNameFree(seller, dto.name);
-    const t = await this.prisma.trader.create({
-      data: {
-        ownerId: seller.id,
-        name: dto.name,
-        phone: dto.phone ?? null,
-        email: dto.email ?? null,
-        location: dto.location ?? null,
-        notes: dto.notes ?? null,
-      },
-    });
-    return this.one(seller, t.id);
+  /**
+   * Adds someone who isn't on AgriSync yet, as a new placeholder for their email. An email that's already someone's
+   * (an AgriSync user, or a placeholder another user added) is a 409 carrying who it is: add that one with link().
+   */
+  async create(owner: User, dto: CreateTraderDto): Promise<TraderDto> {
+    await this.assertEmailFree(owner, dto.email);
+    await this.assertNameFree(owner, dto.name);
+    try {
+      const t = await this.prisma.$transaction(async (tx) => {
+        const p = await tx.placeholderTrader.create({
+          data: { email: dto.email, name: dto.name, phone: dto.phone ?? null, location: dto.location ?? null, createdById: owner.id },
+        });
+        return tx.trader.create({
+          data: {
+            ownerId: owner.id,
+            placeholderId: p.id,
+            name: dto.name,
+            phone: dto.phone ?? null,
+            email: dto.email,
+            location: dto.location ?? null,
+            notes: dto.notes ?? null,
+          },
+        });
+      });
+      return this.one(owner, t.id);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException("Someone just added a trader with this email. Search for them and add that one.");
+      throw e;
+    }
   }
 
-  async update(seller: User, id: string, dto: UpdateTraderDto): Promise<TraderDto> {
-    const t = await this.prisma.trader.findFirst({ where: { id, ownerId: seller.id } });
+  async update(owner: User, id: string, dto: UpdateTraderDto): Promise<TraderDto> {
+    const t = await this.prisma.trader.findFirst({ where: { id, ownerId: owner.id } });
     if (!t) throw new NotFoundException("Trader not found.");
     if (dto.name !== undefined && dto.name.toLowerCase() !== t.name.toLowerCase()) {
-      await this.assertNameFree(seller, dto.name, id);
+      await this.assertNameFree(owner, dto.name, id);
       // A trader known only by name is matched to suppliers' pieces by that name; renaming would lose them.
-      if (!t.userId && (await this.hasDeals(seller, t))) {
+      if (!t.userId && (await this.hasDeals(owner, t))) {
         throw new BadRequestException("Suppliers' pieces on your orders use this name, so it can't be renamed. Edit the pieces instead.");
       }
     }
-    await this.prisma.trader.update({ where: { id }, data: dto });
-    return this.one(seller, id);
+    const emailChanged = dto.email !== undefined && dto.email !== (t.email ?? "").toLowerCase();
+    if (emailChanged && (t.userId || t.placeholderId)) {
+      throw new BadRequestException("Their email is how they're linked, so it can't be changed. Add the right person as a new trader instead.");
+    }
+    if (!emailChanged) {
+      await this.prisma.trader.update({ where: { id }, data: { ...dto, email: undefined } });
+      return this.one(owner, id);
+    }
+    // A trader known only by name gets an email: they become a placeholder, like a new trader.
+    await this.assertEmailFree(owner, dto.email!);
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const p = await tx.placeholderTrader.create({
+          data: {
+            email: dto.email!,
+            name: dto.name ?? t.name,
+            phone: dto.phone !== undefined ? dto.phone : t.phone,
+            location: dto.location !== undefined ? dto.location : t.location,
+            createdById: owner.id,
+          },
+        });
+        await tx.trader.update({ where: { id }, data: { ...dto, placeholderId: p.id } });
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException("Someone just added a trader with this email. Search for them and add that one.");
+      throw e;
+    }
+    return this.one(owner, id);
+  }
+
+  /** Adds an AgriSync user or an existing placeholder to the owner's traders. */
+  async link(owner: User, dto: LinkTraderDto): Promise<TraderDto> {
+    if (!!dto.userId === !!dto.placeholderId) throw new BadRequestException("Choose one person to add.");
+    let data: { userId?: string; placeholderId?: string; name: string; email: string; phone?: string | null; location?: string | null };
+    if (dto.userId) {
+      if (dto.userId === owner.id) throw new BadRequestException("You can't add yourself as a trader.");
+      const u = await this.prisma.user.findFirst({
+        where: { id: dto.userId, role: { in: [...LISTED_ROLES] }, suspendedAt: null },
+        select: MATCH_USER,
+      });
+      if (!u) throw new NotFoundException("That AgriSync user wasn't found.");
+      if (await this.prisma.trader.findFirst({ where: { ownerId: owner.id, userId: u.id }, select: { id: true } })) {
+        throw new ConflictException(`${fullName(u)} is already in your traders.`);
+      }
+      data = { userId: u.id, name: fullName(u), email: u.email };
+    } else {
+      const p = await this.prisma.placeholderTrader.findUnique({ where: { id: dto.placeholderId } });
+      if (!p) throw new NotFoundException("That trader wasn't found. They may have just joined AgriSync: search again.");
+      if (await this.prisma.trader.findFirst({ where: { ownerId: owner.id, placeholderId: p.id }, select: { id: true } })) {
+        throw new ConflictException(`${p.name} is already in your traders.`);
+      }
+      data = { placeholderId: p.id, name: p.name, email: p.email, phone: p.phone, location: p.location };
+    }
+    // A trader the owner knows only by this name becomes this person.
+    const sameName = await this.prisma.trader.findFirst({
+      where: { ownerId: owner.id, name: { equals: data.name, mode: "insensitive" } },
+      select: { id: true, userId: true, placeholderId: true, phone: true, location: true },
+    });
+    try {
+      if (sameName) {
+        if (sameName.userId || sameName.placeholderId) {
+          throw new ConflictException(`You already have another trader named ${data.name}. Rename that one first.`);
+        }
+        await this.prisma.trader.update({
+          where: { id: sameName.id },
+          data: { ...data, phone: sameName.phone ?? data.phone, location: sameName.location ?? data.location },
+        });
+        return this.one(owner, sameName.id);
+      }
+      const t = await this.prisma.trader.create({ data: { ownerId: owner.id, ...data } });
+      return this.one(owner, t.id);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException(`${data.name} is already in your traders.`);
+      throw e;
+    }
+  }
+
+  /** AgriSync users (buyers, sellers, suppliers) and placeholders whose name or email contains the search. */
+  async search(owner: User, q: string): Promise<TraderMatchDto[]> {
+    const words = q.split(/\s+/).filter(Boolean);
+    const [users, placeholders] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          role: { in: [...LISTED_ROLES] },
+          suspendedAt: null,
+          id: { not: owner.id },
+          AND: words.map((w) => ({
+            OR: [
+              { firstName: { contains: w, mode: "insensitive" as const } },
+              { lastName: { contains: w, mode: "insensitive" as const } },
+              { email: { contains: w, mode: "insensitive" as const } },
+            ],
+          })),
+        },
+        select: MATCH_USER,
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        take: SEARCH_LIMIT,
+      }),
+      this.prisma.placeholderTrader.findMany({
+        where: { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] },
+        select: { id: true, name: true, email: true, location: true },
+        orderBy: { name: "asc" },
+        take: SEARCH_LIMIT,
+      }),
+    ]);
+    return this.toMatches(owner, users, placeholders);
+  }
+
+  /** Who already has this email: an AgriSync user, a placeholder, or nobody. */
+  async lookup(owner: User, email: string): Promise<TraderLookupDto> {
+    return { match: await this.findByEmail(owner, email) };
+  }
+
+  private async findByEmail(owner: User, email: string): Promise<TraderMatchDto | null> {
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" }, role: { in: [...LISTED_ROLES] } },
+      select: MATCH_USER,
+    });
+    if (user) return (await this.toMatches(owner, [user], []))[0];
+    const p = await this.prisma.placeholderTrader.findUnique({ where: { email }, select: { id: true, name: true, email: true, location: true } });
+    return p ? (await this.toMatches(owner, [], [p]))[0] : null;
+  }
+
+  private async toMatches(owner: User, users: MatchUser[], placeholders: MatchPlaceholder[]): Promise<TraderMatchDto[]> {
+    const mine = users.length || placeholders.length
+      ? await this.prisma.trader.findMany({
+          where: {
+            ownerId: owner.id,
+            OR: [{ userId: { in: users.map((u) => u.id) } }, { placeholderId: { in: placeholders.map((p) => p.id) } }],
+          },
+          select: { id: true, userId: true, placeholderId: true },
+        })
+      : [];
+    const byUser = new Map(mine.filter((t) => t.userId).map((t) => [t.userId!, t.id]));
+    const byPlaceholder = new Map(mine.filter((t) => t.placeholderId).map((t) => [t.placeholderId!, t.id]));
+    return [
+      ...users.map((u) => ({
+        kind: "USER" as const,
+        id: u.id,
+        name: fullName(u),
+        email: u.email,
+        role: u.role as TraderMatchDto["role"],
+        location: null,
+        traderId: byUser.get(u.id) ?? null,
+      })),
+      ...placeholders.map((p) => ({
+        kind: "PLACEHOLDER" as const,
+        id: p.id,
+        name: p.name,
+        email: p.email,
+        role: null,
+        location: p.location,
+        traderId: byPlaceholder.get(p.id) ?? null,
+      })),
+    ];
+  }
+
+  /** New traders' emails must be nobody's yet: not the owner's, not an AgriSync user's, not a placeholder's. */
+  private async assertEmailFree(owner: User, email: string) {
+    if (email === owner.email.toLowerCase()) throw new BadRequestException("That's your own email.");
+    const match = await this.findByEmail(owner, email);
+    if (match) throw new ConflictException({ statusCode: 409, error: "Conflict", message: matchMessage(match), match });
+  }
+
+  // ---- Sellers who sent the owner supply requests ----
+
+  /** Sellers and suppliers the owner may look up: those who've sent them at least one supply request. */
+  async sellerDetails(owner: User, sellerId: string): Promise<SellerDetailsDto> {
+    const seller = await this.prisma.user.findFirst({
+      where: { id: sellerId, role: { in: ["SELLER", "SUPPLIER"] }, sentRequests: { some: { buyerId: owner.id } } },
+      select: { id: true, firstName: true, lastName: true, email: true, createdAt: true },
+    });
+    if (!seller) throw new NotFoundException("Seller not found.");
+    const [byStatus, delivered, trader] = await Promise.all([
+      this.prisma.supplyRequest.groupBy({ by: ["status"], where: { sellerId, buyerId: owner.id }, _count: { _all: true } }),
+      this.prisma.sellerOrder.count({ where: { sellerId, status: "DELIVERED", request: { buyerId: owner.id } } }),
+      this.prisma.trader.findFirst({ where: { ownerId: owner.id, userId: sellerId }, select: { id: true } }),
+    ]);
+    const count = (st: string) => byStatus.find((g) => g.status === st)?._count._all ?? 0;
+    return {
+      id: seller.id,
+      firstName: seller.firstName,
+      lastName: seller.lastName,
+      email: seller.email,
+      memberSince: seller.createdAt.toISOString(),
+      requests: {
+        total: byStatus.reduce((n, g) => n + g._count._all, 0),
+        pending: count("PENDING"),
+        accepted: count("ACCEPTED"),
+        rejected: count("REJECTED"),
+        delivered,
+      },
+      traderId: trader?.id ?? null,
+    };
   }
 
   private async hasDeals(seller: User, t: { id: string }): Promise<boolean> {
@@ -258,37 +494,62 @@ export class TradersService {
 
   // ---- CSV import ----
 
-  private async checkImport(seller: User, csv: string) {
+  private async checkImport(owner: User, csv: string) {
     const { rows, warnings } = readImportCsv(csv, TRADER_COLUMNS, TRADER_REQUIRED);
     const emails = [...new Set(rows.map((r) => (r.values.email ?? "").trim().toLowerCase()).filter(Boolean))];
-    const [traders, users] = await Promise.all([
-      this.prisma.trader.findMany({ where: { ownerId: seller.id }, select: { name: true, userId: true } }),
+    const [traders, users, placeholders] = await Promise.all([
+      this.prisma.trader.findMany({ where: { ownerId: owner.id }, select: { name: true, userId: true, placeholderId: true } }),
       emails.length
-        ? this.prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true, email: true, role: true, firstName: true, lastName: true } })
+        ? this.prisma.user.findMany({
+            where: { email: { in: emails, mode: "insensitive" }, role: { in: [...LISTED_ROLES] } },
+            select: { id: true, email: true, role: true, firstName: true, lastName: true },
+          })
+        : Promise.resolve([]),
+      emails.length
+        ? this.prisma.placeholderTrader.findMany({ where: { email: { in: emails } }, select: { id: true, email: true, name: true } })
         : Promise.resolve([]),
     ]);
     const checked = checkTraderRows(
       rows,
       traders.map((t) => t.name),
-      new Set(traders.map((t) => t.userId).filter((x): x is string => !!x)),
+      new Set(traders.flatMap((t) => [t.userId, t.placeholderId]).filter((x): x is string => !!x)),
       new Map(users.map((u) => [u.email.toLowerCase(), { id: u.id, role: u.role, name: fullName(u) }])),
-      seller.id,
+      new Map(placeholders.map((p) => [p.email, { id: p.id, name: p.name }])),
+      owner,
     );
     return { checked, warnings };
   }
 
   /** Validates a traders CSV without saving anything. */
-  async previewImport(seller: User, csv: string): Promise<ImportPreviewDto> {
-    const { checked, warnings } = await this.checkImport(seller, csv);
+  async previewImport(owner: User, csv: string): Promise<ImportPreviewDto> {
+    const { checked, warnings } = await this.checkImport(owner, csv);
     return toPreview(TRADER_COLUMNS, checked, warnings);
   }
 
-  /** Re-validates the CSV and saves the accepted rows in one go. */
-  async importCsv(seller: User, csv: string): Promise<ImportResultDto> {
-    const { checked } = await this.checkImport(seller, csv);
+  /** Re-validates the CSV and saves the accepted rows in one go, adding placeholders for new emails. */
+  async importCsv(owner: User, csv: string): Promise<ImportResultDto> {
+    const { checked } = await this.checkImport(owner, csv);
     const accepted = checked.flatMap((c) => (c.ok ? [c.value] : []));
     if (!accepted.length) throw new BadRequestException("No valid rows to import. Fix the rejected rows and upload again.");
-    await this.prisma.trader.createMany({ data: accepted.map((v) => ({ ownerId: seller.id, ...v })) });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        for (const v of accepted) {
+          let placeholderId = v.placeholderId;
+          if (!v.userId && !placeholderId) {
+            placeholderId = (
+              await tx.placeholderTrader.create({
+                data: { email: v.email, name: v.name, phone: v.phone, location: v.location, createdById: owner.id },
+                select: { id: true },
+              })
+            ).id;
+          }
+          await tx.trader.create({ data: { ownerId: owner.id, ...v, placeholderId } });
+        }
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException("Someone just added one of these traders. Upload the file again to re-check it.");
+      throw e;
+    }
     return { imported: accepted.length, skipped: checked.length - accepted.length };
   }
 }
