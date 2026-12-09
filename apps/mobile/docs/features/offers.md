@@ -10,14 +10,14 @@ take it off the market.
 ## Flow
 
 1. **My produce** → a crop → **Sell before harvest** → quantity, price, who sees it → **Add to market**.
-2. **More** → **My offers** → an offer → **Edit offer** or **Close offer**.
+2. **My stocks** → **On market** → an offer → **Edit offer** or **Close offer**.
 
 ## Screens
 
 | Screen | Path | Shows | Main action |
 |---|---|---|---|
 | Sell before harvest | `/produce/:id/sell` | The crop, quantity, price, notes, who can see it | Add to market |
-| My offers | `/offers` | Product, status, what's left and the price, requests waiting or the days | |
+| My stocks, On market tab | `/stocks?tab=market` (`/offers` opens it) | Product, status, what's left and the price, requests waiting or the days | |
 | Offer | `/offers/:id` | Price, quantities, days, harvest, lot, location, who sees it, notes | By status, below |
 | Edit offer | `/offers/:id/edit` | Quantity, price, days, location, notes | Save changes |
 

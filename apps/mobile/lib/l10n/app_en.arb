@@ -1172,10 +1172,6 @@
   "@offerGone": {
     "description": "The offer was not found"
   },
-  "backToOffers": "Back to My offers",
-  "@backToOffers": {
-    "description": "Button when an offer was not found"
-  },
   "editOffer": "Edit offer",
   "@editOffer": {
     "description": "Button and screen title"
@@ -2339,14 +2335,6 @@
   "@writeAgain": {
     "description": "Button that asks for a new brief"
   },
-  "marketNeedsTab": "Needs",
-  "@marketNeedsTab": {
-    "description": "Market tab: what others need supplied."
-  },
-  "marketProduceTab": "Produce",
-  "@marketProduceTab": {
-    "description": "Market tab: what others have for sale."
-  },
   "produceMarketEmpty": "No produce is on sale right now. New offers appear here.",
   "@produceMarketEmpty": {
     "description": "Empty produce market."
@@ -3390,5 +3378,215 @@
   "yesterday": "Yesterday",
   "@yesterday": {
     "description": "Heading for what happened yesterday."
+  },
+  "marketProductsTab": "Products",
+  "@marketProductsTab": {
+    "description": "Tab of Market: every product's demand against what's for sale. The same as on the web portal."
+  },
+  "marketDemandsTab": "Demands & orders",
+  "@marketDemandsTab": {
+    "description": "Tab of Market: open needs and orders to supply. The same as on the web portal."
+  },
+  "marketStocksTab": "Stocks",
+  "@marketStocksTab": {
+    "description": "Tab of Market: stock buyers and sellers have for sale. The same as on the web portal."
+  },
+  "marketProducedTab": "Produced",
+  "@marketProducedTab": {
+    "description": "Tab of Market: produce suppliers have grown. The same as on the web portal."
+  },
+  "productsEmpty": "Nothing is on the market yet.",
+  "@productsEmpty": {
+    "description": "Market's Products tab is empty."
+  },
+  "productsNoMatch": "No product matching \"{query}\" is on the market.",
+  "@productsNoMatch": {
+    "description": "No product on Products matches the search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "stockMarketEmpty": "No stock is on sale right now. New offers appear here.",
+  "@stockMarketEmpty": {
+    "description": "Market's Stocks tab is empty."
+  },
+  "stockMarketNoMatch": "No stock matching \"{query}\" is on sale right now.",
+  "@stockMarketNoMatch": {
+    "description": "No stock on Market's Stocks tab matches the search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceShort": "Short",
+  "@balanceShort": {
+    "description": "A product's balance: not enough, even with what's coming."
+  },
+  "balanceCoveredLater": "Covered later",
+  "@balanceCoveredLater": {
+    "description": "A product's balance: enough once coming supply arrives."
+  },
+  "balanceCovered": "Covered",
+  "@balanceCovered": {
+    "description": "A product's balance: enough for sale right now."
+  },
+  "balanceSupplyOnly": "Supply only",
+  "@balanceSupplyOnly": {
+    "description": "A product's balance: for sale or coming, but nobody is asking."
+  },
+  "verdictShort": "Short by {quantity}",
+  "@verdictShort": {
+    "description": "How short a product is. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictCoveredLaterFrom": "Covered once supply arrives, from {day}",
+  "@verdictCoveredLaterFrom": {
+    "description": "A product covered once coming supply arrives. {day} is the first day it arrives.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictCoveredLater": "Covered once supply arrives",
+  "@verdictCoveredLater": {
+    "description": "A product covered once coming supply arrives."
+  },
+  "verdictCovered": "Covered, {quantity} spare for sale",
+  "@verdictCovered": {
+    "description": "A product covered now. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictNoDemand": "Nobody asking yet",
+  "@verdictNoDemand": {
+    "description": "A product for sale that nobody wants yet."
+  },
+  "productAmounts": "Wanted {needed} · For sale {forSale} · Coming {coming}",
+  "@productAmounts": {
+    "description": "Under a product on Market: how much is wanted, for sale and coming. Each has its unit.",
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "forSale": {
+        "type": "String"
+      },
+      "coming": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersToFillTab": "To fill",
+  "@ordersToFillTab": {
+    "description": "Tab of Orders: orders you deliver. The same as on the web portal."
+  },
+  "ordersPlacedTab": "Placed by me",
+  "@ordersPlacedTab": {
+    "description": "Tab of Orders: what you bought on the market. The same as on the web portal."
+  },
+  "placedEmpty": "Nothing yet. Requests you send on other sellers' stock or suppliers' produce appear here once accepted.",
+  "@placedEmpty": {
+    "description": "Orders' Placed by me tab is empty."
+  },
+  "placedForStock": "Bought for stock",
+  "@placedForStock": {
+    "description": "Something you bought for your own stock."
+  },
+  "placedListed": "Listed in My stocks",
+  "@placedListed": {
+    "description": "Something you bought for stock and put on the market."
+  },
+  "placedRemoved": "Removed from the order",
+  "@placedRemoved": {
+    "description": "Something you bought that was taken off its order."
+  },
+  "stocksAllocateTab": "Allocate",
+  "@stocksAllocateTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksReleasedTab": "Released",
+  "@stocksReleasedTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksExtraTab": "Extra",
+  "@stocksExtraTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksWasteTab": "Waste",
+  "@stocksWasteTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksOutgoingTab": "Outgoing",
+  "@stocksOutgoingTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksOnMarketTab": "On market",
+  "@stocksOnMarketTab": {
+    "description": "Tab of My stocks: what you've put on the market. The same as on the web portal."
+  },
+  "allocateInPortal": "Allocating stock to your needs isn't in the app yet. Use the web portal for now.",
+  "@allocateInPortal": {
+    "description": "My stocks' Allocate tab, until the app has it."
+  },
+  "releasedEmpty": "Nothing released yet. Stock you allocate on the web portal appears here.",
+  "@releasedEmpty": {
+    "description": "My stocks' Released tab is empty, for buyers."
+  },
+  "releasedFact": "{quantity} released",
+  "@releasedFact": {
+    "description": "How much stock a release took. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseNeededOn": "{code} · for {day}",
+  "@releaseNeededOn": {
+    "description": "Under a release: its code and the day it was for.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "extraEmpty": "No extra stock, and nothing past its best-before.",
+  "@extraEmpty": {
+    "description": "My stocks' Extra tab is empty."
+  },
+  "wasteEmpty": "Nothing wasted.",
+  "@wasteEmpty": {
+    "description": "My stocks' Waste tab is empty."
+  },
+  "wastedOn": "Wasted on {day}",
+  "@wastedOn": {
+    "description": "Under waste: the day it was wasted.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "outgoingEmpty": "No orders waiting to go out.",
+  "@outgoingEmpty": {
+    "description": "My stocks' Outgoing tab is empty."
+  },
+  "deliveredEmpty": "No orders delivered yet.",
+  "@deliveredEmpty": {
+    "description": "My stocks' Released tab is empty, for sellers and suppliers."
   }
 }

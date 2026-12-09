@@ -1510,12 +1510,6 @@ abstract class AppLocalizations {
   /// **'This offer is no longer in your list.'**
   String get offerGone;
 
-  /// Button when an offer was not found
-  ///
-  /// In en, this message translates to:
-  /// **'Back to My offers'**
-  String get backToOffers;
-
   /// Button and screen title
   ///
   /// In en, this message translates to:
@@ -2904,18 +2898,6 @@ abstract class AppLocalizations {
   /// **'Write again'**
   String get writeAgain;
 
-  /// Market tab: what others need supplied.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs'**
-  String get marketNeedsTab;
-
-  /// Market tab: what others have for sale.
-  ///
-  /// In en, this message translates to:
-  /// **'Produce'**
-  String get marketProduceTab;
-
   /// Empty produce market.
   ///
   /// In en, this message translates to:
@@ -3989,6 +3971,244 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get yesterday;
+
+  /// Tab of Market: every product's demand against what's for sale. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get marketProductsTab;
+
+  /// Tab of Market: open needs and orders to supply. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Demands & orders'**
+  String get marketDemandsTab;
+
+  /// Tab of Market: stock buyers and sellers have for sale. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get marketStocksTab;
+
+  /// Tab of Market: produce suppliers have grown. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Produced'**
+  String get marketProducedTab;
+
+  /// Market's Products tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is on the market yet.'**
+  String get productsEmpty;
+
+  /// No product on Products matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No product matching \"{query}\" is on the market.'**
+  String productsNoMatch({required String query});
+
+  /// Market's Stocks tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock is on sale right now. New offers appear here.'**
+  String get stockMarketEmpty;
+
+  /// No stock on Market's Stocks tab matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock matching \"{query}\" is on sale right now.'**
+  String stockMarketNoMatch({required String query});
+
+  /// A product's balance: not enough, even with what's coming.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get balanceShort;
+
+  /// A product's balance: enough once coming supply arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered later'**
+  String get balanceCoveredLater;
+
+  /// A product's balance: enough for sale right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered'**
+  String get balanceCovered;
+
+  /// A product's balance: for sale or coming, but nobody is asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply only'**
+  String get balanceSupplyOnly;
+
+  /// How short a product is. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {quantity}'**
+  String verdictShort({required String quantity});
+
+  /// A product covered once coming supply arrives. {day} is the first day it arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered once supply arrives, from {day}'**
+  String verdictCoveredLaterFrom({required String day});
+
+  /// A product covered once coming supply arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered once supply arrives'**
+  String get verdictCoveredLater;
+
+  /// A product covered now. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered, {quantity} spare for sale'**
+  String verdictCovered({required String quantity});
+
+  /// A product for sale that nobody wants yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody asking yet'**
+  String get verdictNoDemand;
+
+  /// Under a product on Market: how much is wanted, for sale and coming. Each has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted {needed} · For sale {forSale} · Coming {coming}'**
+  String productAmounts({
+    required String needed,
+    required String forSale,
+    required String coming,
+  });
+
+  /// Tab of Orders: orders you deliver. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'To fill'**
+  String get ordersToFillTab;
+
+  /// Tab of Orders: what you bought on the market. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed by me'**
+  String get ordersPlacedTab;
+
+  /// Orders' Placed by me tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Requests you send on other sellers\' stock or suppliers\' produce appear here once accepted.'**
+  String get placedEmpty;
+
+  /// Something you bought for your own stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought for stock'**
+  String get placedForStock;
+
+  /// Something you bought for stock and put on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed in My stocks'**
+  String get placedListed;
+
+  /// Something you bought that was taken off its order.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the order'**
+  String get placedRemoved;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate'**
+  String get stocksAllocateTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get stocksReleasedTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get stocksExtraTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get stocksWasteTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get stocksOutgoingTab;
+
+  /// Tab of My stocks: what you've put on the market. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'On market'**
+  String get stocksOnMarketTab;
+
+  /// My stocks' Allocate tab, until the app has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocating stock to your needs isn\'t in the app yet. Use the web portal for now.'**
+  String get allocateInPortal;
+
+  /// My stocks' Released tab is empty, for buyers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing released yet. Stock you allocate on the web portal appears here.'**
+  String get releasedEmpty;
+
+  /// How much stock a release took. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} released'**
+  String releasedFact({required String quantity});
+
+  /// Under a release: its code and the day it was for.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} · for {day}'**
+  String releaseNeededOn({required String code, required String day});
+
+  /// My stocks' Extra tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra stock, and nothing past its best-before.'**
+  String get extraEmpty;
+
+  /// My stocks' Waste tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing wasted.'**
+  String get wasteEmpty;
+
+  /// Under waste: the day it was wasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Wasted on {day}'**
+  String wastedOn({required String day});
+
+  /// My stocks' Outgoing tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders waiting to go out.'**
+  String get outgoingEmpty;
+
+  /// My stocks' Released tab is empty, for sellers and suppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders delivered yet.'**
+  String get deliveredEmpty;
 }
 
 class _AppLocalizationsDelegate

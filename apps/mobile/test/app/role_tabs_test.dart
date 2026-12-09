@@ -76,29 +76,15 @@ void main() {
   final expected = {
     Role.supplier: (
       ['Home', 'Market', 'My produce', 'Orders', 'More'],
-      [
-        'Requests received',
-        'My requests',
-        'My offers',
-        'My stocks',
-        'Locations',
-        'Profile',
-      ],
+      ['Requests received', 'My requests', 'My stocks', 'Locations', 'Profile'],
     ),
     Role.seller: (
       ['Home', 'Market', 'Orders', 'My stocks', 'More'],
-      ['Requests received', 'My requests', 'My offers', 'Locations', 'Profile'],
+      ['Requests received', 'My requests', 'Locations', 'Profile'],
     ),
     Role.buyer: (
       ['Home', 'Market', 'Demands', 'My stocks', 'More'],
-      [
-        'Requests received',
-        'My requests',
-        'My offers',
-        'Orders',
-        'Locations',
-        'Profile',
-      ],
+      ['Requests received', 'My requests', 'Orders', 'Locations', 'Profile'],
     ),
   };
 

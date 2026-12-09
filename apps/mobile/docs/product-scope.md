@@ -20,7 +20,9 @@ Suppliers and sellers come first. Admins use the web portal only.
 | Buyer | Home | Market | Demands | My stocks | More |
 
 **More** is everything else for that role, in groups. **Requests:** Requests received, My requests. **Selling and stock:**
-My offers, My stocks (supplier), Orders (buyer, for excess stock they sold). **Settings:** Notification settings, Locations, Profile.
+My stocks (supplier), Orders (buyer, for excess stock they sold). Your offers are My stocks' On market tab.
+
+**Market, Orders and My stocks** have the web portal's tabs, named and ordered as there (M42). **Settings:** Notification settings, Locations, Profile.
 
 **Profile** is also opened by the initials at the top of Home, and is where you sign out.
 
@@ -35,13 +37,16 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Feature | Roles | What people can do | Main endpoints |
 |---|---|---|---|
 | Account | All | Register, sign in, edit profile, change password, sign out | `/auth/*` |
-| Market: needs | Seller, supplier (buyers view only) | Browse demands and orders that need supply; send a supply request | `GET /feed`, `POST /supply-requests` |
-| Market: produce | All | Browse stock and upcoming harvests; request part of an offer | `GET /offers`, `POST /offer-requests` |
+| Market: Products | All | Each product's demand against what's for sale and coming | `GET /market/insights` |
+| Market: Demands & orders | Seller, supplier (buyers view only) | Browse demands and orders that need supply; send a supply request | `GET /feed`, `POST /supply-requests` |
+| Market: Stocks, Produced | All | Browse buyers' and sellers' stock, and suppliers' produce; request part of an offer | `GET /offers`, `POST /offer-requests` |
 | Requests received | All | Accept, or reject with a reason | `GET /supply-requests`, `GET /offer-requests`, `POST …/{id}/accept`, `POST …/{id}/reject` |
 | My requests | All | Follow and withdraw | `GET /supply-requests/mine`, `GET /offer-requests/mine`, `POST …/{id}/withdraw` |
 | My produce | Supplier | Plan a crop, update its status, record the harvest, sell before harvest | `/produce-plans`, `POST /produce-plans/{id}/status`, `POST /offers` |
-| My offers | All | See, edit, close | `GET /offers/mine`, `PATCH /offers/{id}` |
+| My offers (My stocks, On market) | All | See, edit, close | `GET /offers/mine`, `PATCH /offers/{id}` |
 | Orders | All | See progress, assign stock, mark ready or delivered, cancel | `/orders`, `POST /orders/{id}/stock/preview`, `POST /orders/{id}/stock` |
+| Orders: Placed by me | Seller, supplier | See what you bought on the market | `GET /offer-requests/mine` |
+| My stocks: Released, Extra, Waste, Outgoing | All (by role, as on the portal) | See only | `GET /stock/allocations`, `GET /stock/lots`, `GET /stock/waste`, `GET /orders` |
 | Sourcing an order | Seller first | Add a supplier piece; ask the market for the rest | `POST /orders/{id}/pieces`, `POST /feed/orders` |
 | My stocks | All | See lots, find one by code, inspect, sell, discard | `/stock/lots`, `GET /stock/lots/by-code/{code}`, `PATCH …/inspection`, `POST …/market`, `POST …/discard`, `POST …/waste` |
 | Receiving (seller, supplier) | Seller, supplier | See what's coming; receive into stock or straight to an order | `GET /stock/seller/incoming`, `POST /stock/seller/receive` |

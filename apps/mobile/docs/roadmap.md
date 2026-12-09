@@ -104,6 +104,14 @@ The first version worth putting in a farmer's hands.
 - [x] **5.5 Polish: screens and feel.** `feat/mobile-polish-look`
   Detail screens led by the key figure, empty screens with an icon and a next step, Profile order, arrows on More and
   Profile rows, notifications by day. Content that fades in, bars that fill, handles on sheets (M41). No vibration.
+- [x] **5.6 The web portal's tabs.** `feat/mobile-portal-tabs`
+  Market, Orders and My stocks have the portal's tabs, in its order (M42). New tabs list only; Allocate points to the
+  web portal. My offers moves to My stocks' On market.
+- [ ] **5.7 Manual requests.** `feat/mobile-trade-requests`
+  Answer received manual (trade) requests, and My requests as Selling and Buying with Market and Manual in one list,
+  as on the web portal.
+- [ ] **5.8 Add stock by hand.** `feat/mobile-add-stock`
+  `POST /stock/lots`, into In stock, Extra or Waste for buyers and In stock, Incoming or Waste for sellers and suppliers.
 - [ ] **B8 Push notifications.** `feat/api-push`
   Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
   ask for permission after the first request is sent, not at first launch. Needed before release (M5).

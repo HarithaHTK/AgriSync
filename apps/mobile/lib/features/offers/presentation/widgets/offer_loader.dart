@@ -22,8 +22,8 @@ class OfferLoader extends ConsumerWidget {
       builder: builder,
       onRetry: () => ref.invalidate(myOffersProvider),
       goneMessage: l10n.offerGone,
-      backLabel: l10n.backToOffers,
-      listPath: '/offers',
+      backLabel: l10n.backToStocks,
+      listPath: '/stocks?tab=market',
     );
   }
 }

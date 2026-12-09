@@ -92,6 +92,8 @@ void main() {
 
   Future<void> openIncoming(WidgetTester tester, {double textScale = 1}) async {
     await openStocks(tester, textScale: textScale);
+    await tester.ensureVisible(find.text('Incoming'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming'));
     await tester.pumpAndSettle();
   }

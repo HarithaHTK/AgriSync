@@ -21,11 +21,7 @@ class MoreScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final groups = {
       l10n.moreRequests: [Destination.received, Destination.requests],
-      l10n.moreSelling: [
-        Destination.offers,
-        Destination.stocks,
-        Destination.orders,
-      ],
+      l10n.moreSelling: [Destination.stocks, Destination.orders],
       l10n.moreSettings: [
         Destination.notificationSettings,
         Destination.locations,

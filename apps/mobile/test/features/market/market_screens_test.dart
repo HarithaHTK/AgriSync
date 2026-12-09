@@ -42,11 +42,12 @@ void main() {
     market = MockMarketRepository();
     requests = MockRequestsRepository();
     when(market.openNeeds).thenAnswer((_) async => [testNeed()]);
+    when(market.insights).thenAnswer((_) async => testInsights());
     when(requests.supplyRequests).thenAnswer((_) async => []);
     when(() => market.send(any())).thenAnswer((_) async {});
   });
 
-  /// The whole app, signed in and on the Market tab.
+  /// The whole app, signed in and on the Market's Demands & orders tab.
   Future<void> openMarket(
     WidgetTester tester, {
     Role role = Role.supplier,
@@ -72,6 +73,11 @@ void main() {
     await tester.pump(splashDuration);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Market'));
+    await tester.pumpAndSettle();
+    // The tab bar scrolls, so a large text size can push it aside.
+    await tester.ensureVisible(find.text('Demands & orders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demands & orders'));
     if (settle) {
       await tester.pumpAndSettle();
     } else {

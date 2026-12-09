@@ -828,9 +828,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerGone => 'This offer is no longer in your list.';
 
   @override
-  String get backToOffers => 'Back to My offers';
-
-  @override
   String get editOffer => 'Edit offer';
 
   @override
@@ -1653,12 +1650,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get writeAgain => 'Write again';
 
   @override
-  String get marketNeedsTab => 'Needs';
-
-  @override
-  String get marketProduceTab => 'Produce';
-
-  @override
   String get produceMarketEmpty =>
       'No produce is on sale right now. New offers appear here.';
 
@@ -2351,4 +2342,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesterday => 'Yesterday';
+
+  @override
+  String get marketProductsTab => 'Products';
+
+  @override
+  String get marketDemandsTab => 'Demands & orders';
+
+  @override
+  String get marketStocksTab => 'Stocks';
+
+  @override
+  String get marketProducedTab => 'Produced';
+
+  @override
+  String get productsEmpty => 'Nothing is on the market yet.';
+
+  @override
+  String productsNoMatch({required String query}) {
+    return 'No product matching \"$query\" is on the market.';
+  }
+
+  @override
+  String get stockMarketEmpty =>
+      'No stock is on sale right now. New offers appear here.';
+
+  @override
+  String stockMarketNoMatch({required String query}) {
+    return 'No stock matching \"$query\" is on sale right now.';
+  }
+
+  @override
+  String get balanceShort => 'Short';
+
+  @override
+  String get balanceCoveredLater => 'Covered later';
+
+  @override
+  String get balanceCovered => 'Covered';
+
+  @override
+  String get balanceSupplyOnly => 'Supply only';
+
+  @override
+  String verdictShort({required String quantity}) {
+    return 'Short by $quantity';
+  }
+
+  @override
+  String verdictCoveredLaterFrom({required String day}) {
+    return 'Covered once supply arrives, from $day';
+  }
+
+  @override
+  String get verdictCoveredLater => 'Covered once supply arrives';
+
+  @override
+  String verdictCovered({required String quantity}) {
+    return 'Covered, $quantity spare for sale';
+  }
+
+  @override
+  String get verdictNoDemand => 'Nobody asking yet';
+
+  @override
+  String productAmounts({
+    required String needed,
+    required String forSale,
+    required String coming,
+  }) {
+    return 'Wanted $needed · For sale $forSale · Coming $coming';
+  }
+
+  @override
+  String get ordersToFillTab => 'To fill';
+
+  @override
+  String get ordersPlacedTab => 'Placed by me';
+
+  @override
+  String get placedEmpty =>
+      'Nothing yet. Requests you send on other sellers\' stock or suppliers\' produce appear here once accepted.';
+
+  @override
+  String get placedForStock => 'Bought for stock';
+
+  @override
+  String get placedListed => 'Listed in My stocks';
+
+  @override
+  String get placedRemoved => 'Removed from the order';
+
+  @override
+  String get stocksAllocateTab => 'Allocate';
+
+  @override
+  String get stocksReleasedTab => 'Released';
+
+  @override
+  String get stocksExtraTab => 'Extra';
+
+  @override
+  String get stocksWasteTab => 'Waste';
+
+  @override
+  String get stocksOutgoingTab => 'Outgoing';
+
+  @override
+  String get stocksOnMarketTab => 'On market';
+
+  @override
+  String get allocateInPortal =>
+      'Allocating stock to your needs isn\'t in the app yet. Use the web portal for now.';
+
+  @override
+  String get releasedEmpty =>
+      'Nothing released yet. Stock you allocate on the web portal appears here.';
+
+  @override
+  String releasedFact({required String quantity}) {
+    return '$quantity released';
+  }
+
+  @override
+  String releaseNeededOn({required String code, required String day}) {
+    return '$code · for $day';
+  }
+
+  @override
+  String get extraEmpty => 'No extra stock, and nothing past its best-before.';
+
+  @override
+  String get wasteEmpty => 'Nothing wasted.';
+
+  @override
+  String wastedOn({required String day}) {
+    return 'Wasted on $day';
+  }
+
+  @override
+  String get outgoingEmpty => 'No orders waiting to go out.';
+
+  @override
+  String get deliveredEmpty => 'No orders delivered yet.';
 }

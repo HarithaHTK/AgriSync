@@ -47,6 +47,7 @@ void main() {
     when(demands.list).thenAnswer((_) async => [testDemand()]);
     when(market.openNeeds).thenAnswer((_) async => []);
     when(market.openOffers).thenAnswer((_) async => [testOffer()]);
+    when(market.insights).thenAnswer((_) async => testInsights());
     when(orders.list).thenAnswer((_) async => [testOrder()]);
     when(requests.supplyRequests).thenAnswer((_) async => []);
     when(requests.offerRequests).thenAnswer((_) async => []);
@@ -60,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The whole app, signed in and on the market's produce.
+  /// The whole app, signed in and on the market's Produced tab.
   Future<void> openProduce(
     WidgetTester tester, {
     Role role = Role.seller,
@@ -89,9 +90,11 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Market'));
     if (settle) {
-      await tap(tester, find.text('Produce'));
+      await tap(tester, find.text('Produced'));
     } else {
-      await tester.tap(find.text('Produce'));
+      await tester.ensureVisible(find.text('Produced'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Produced'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
