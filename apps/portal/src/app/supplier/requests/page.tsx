@@ -21,13 +21,14 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SupplierRequestsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSupplier();
   const { tab: raw, place } = await searchParams;
-  const [supplyRequests, offerRequests, trades, traders, products, orders] = await Promise.all([
+  const [supplyRequests, offerRequests, trades, traders, products, orders, onMyOffers] = await Promise.all([
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<TradeRequest>("/api/trade-requests"),
     load<Trader>("/api/traders"),
     load<Product>("/api/products"),
     load<SellerOrder>("/api/orders"),
+    load<OfferRequest>("/api/offer-requests"),
   ]);
   const demands = await load<Demand>("/api/demands");
   const failed = [
@@ -53,6 +54,7 @@ export default async function SupplierRequestsPage({ searchParams }: { searchPar
         initialPlace={requestPlaceOf(place)}
         supplyRequests={supplyRequests.data}
         offerRequests={offerRequests.data}
+        receivedOfferRequests={onMyOffers.data}
         offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data, demands: demands.data }}
       />
     </>
