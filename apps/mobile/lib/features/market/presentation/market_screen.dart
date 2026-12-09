@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
-import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/main_app_bar.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
+import 'package:agrisync/core/widgets/search_field.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
 import 'package:agrisync/features/market/application/produce_market_controller.dart';
 import 'package:agrisync/features/market/presentation/widgets/market_offer_text.dart';
@@ -76,8 +78,8 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
     final typed = _search.text.trim();
     final query = typed.toLowerCase();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.navMarket),
+      appBar: MainAppBar(
+        title: l10n.navMarket,
         bottom: TabBar(
           controller: _tabs,
           tabs: [
@@ -95,7 +97,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
               return AsyncList<FeedPost>(
                 value: ref.watch(needsProvider),
                 onRefresh: _refresh,
-                empty: EmptyState(message: l10n.marketEmpty),
+                empty: EmptyState(
+                  icon: Destination.market.icon,
+                  message: l10n.marketEmpty,
+                ),
                 header: _searchField(context),
                 where: (post) => post.product.toLowerCase().contains(query),
                 noMatch: l10n.marketNoMatch(query: typed),
@@ -111,7 +116,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
               return AsyncList<ProduceOffer>(
                 value: ref.watch(marketOffersProvider),
                 onRefresh: _refreshOffers,
-                empty: EmptyState(message: l10n.produceMarketEmpty),
+                empty: EmptyState(
+                  icon: Destination.market.icon,
+                  message: l10n.produceMarketEmpty,
+                ),
                 header: _searchField(context),
                 where: (offer) => offer.product.toLowerCase().contains(query),
                 noMatch: l10n.produceMarketNoMatch(query: typed),
@@ -127,30 +135,24 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
 
   Widget _searchField(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.colors.border)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.md,
+        Space.screen,
+        Space.sm,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.screen,
-          vertical: Space.sm,
-        ),
-        child: TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: l10n.searchByProduct,
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: l10n.clearSearch,
-                    onPressed: _search.clear,
-                    icon: const Icon(Icons.close),
-                  ),
-          ),
-        ),
+      child: SearchField(
+        controller: _search,
+        hint: l10n.searchByProduct,
+        leading: const Icon(Icons.search),
+        trailing: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: l10n.clearSearch,
+                onPressed: _search.clear,
+                icon: const Icon(Icons.close),
+              ),
       ),
     );
   }
@@ -164,10 +166,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
     return ListRow(
       title: post.product,
       status: pending == null ? null : requestStatusChip(l10n, 'PENDING'),
+      fact: l10n.stillNeeded(
+        quantity: context.format.quantity(post.remaining, post.unit),
+      ),
       lines: [
-        l10n.stillNeeded(
-          quantity: context.format.quantity(post.remaining, post.unit),
-        ),
         l10n.posterNeedsBy(
           name: posterName(post),
           when: neededWhen(context, post),
@@ -183,13 +185,11 @@ class _MarketScreenState extends ConsumerState<MarketScreen>
     return ListRow(
       title: offer.product,
       status: pending ? requestStatusChip(l10n, 'PENDING') : null,
-      lines: [
-        l10n.availableAt(
-          quantity: format.quantity(offer.available, offer.unit),
-          price: format.unitPrice(offer.unitPrice, offer.unit),
-        ),
-        sellerAndWhen(context, offer),
-      ],
+      fact: l10n.availableAt(
+        quantity: format.quantity(offer.available, offer.unit),
+        price: format.unitPrice(offer.unitPrice, offer.unit),
+      ),
+      lines: [sellerAndWhen(context, offer)],
       onTap: () => unawaited(context.push('/market/produce/${offer.id}')),
     );
   }

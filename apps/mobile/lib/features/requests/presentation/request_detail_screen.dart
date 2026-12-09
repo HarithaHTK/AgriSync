@@ -8,7 +8,9 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/item_loader.dart';
 import 'package:agrisync/core/widgets/piece_status_chip.dart';
@@ -31,7 +33,7 @@ class RequestDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<RequestEntry>(
-      title: l10n.navRequests,
+      title: l10n.detailRequest,
       items: ref.watch(myRequestsProvider),
       matches: (request) => request.id == id,
       builder: (context, request) => _Request(request),
@@ -98,7 +100,7 @@ class _Request extends ConsumerWidget {
     final muted = AppText.body.copyWith(color: context.colors.textMuted);
 
     return ActionScaffold(
-      title: l10n.navRequests,
+      title: l10n.detailRequest,
       actions: [
         if (request.isPending)
           AppButton.danger(
@@ -113,46 +115,43 @@ class _Request extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: Space.lg),
             child: FormErrors(messages: failure.messages(l10n)),
           ),
-        Text(request.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(
-          supplying
+        DetailHeader(
+          title: request.product,
+          figure: supplying
               ? l10n.youSupply(amount: requestAmount(context, request))
               : l10n.youBuy(amount: requestAmount(context, request)),
-          style: AppText.heading,
-        ),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [requestStatusChip(l10n, request.status), ?risk?.chip],
+          status: [requestStatusChip(l10n, request.status), ?risk?.chip],
         ),
         if (risk != null) ...[
           const SizedBox(height: Space.md),
           Text(risk.explanation, style: AppText.body),
         ],
         const SizedBox(height: Space.lg),
-        DetailRow(
-          label: supplying ? l10n.toLabel : l10n.fromLabel,
-          value: request.otherName,
-        ),
-        DetailRow(
-          label: l10n.deliveryDayLabel,
-          value: format.day(parseDay(request.date)),
-        ),
-        if (request.portionDueDate case final due?)
-          DetailRow(
-            label: l10n.portionDueLabel,
-            value: format.day(parseDay(due)),
-          ),
-        if (request.pieceStatus case final status?)
-          DetailRow(
-            label: l10n.onTheOrderLabel,
-            value: pieceStatusLabel(l10n, status),
-          ),
-        DetailRow(
-          label: l10n.sentLabel,
-          value: format.timestamp(request.createdAt),
+        FactPanel(
+          children: [
+            DetailRow(
+              label: supplying ? l10n.toLabel : l10n.fromLabel,
+              value: request.otherName,
+            ),
+            DetailRow(
+              label: l10n.deliveryDayLabel,
+              value: format.day(parseDay(request.date)),
+            ),
+            if (request.portionDueDate case final due?)
+              DetailRow(
+                label: l10n.portionDueLabel,
+                value: format.day(parseDay(due)),
+              ),
+            if (request.pieceStatus case final status?)
+              DetailRow(
+                label: l10n.onTheOrderLabel,
+                value: pieceStatusLabel(l10n, status),
+              ),
+            DetailRow(
+              label: l10n.sentLabel,
+              value: format.timestamp(request.createdAt),
+            ),
+          ],
         ),
         if (request.rejectReason case final reason? when reason.isNotEmpty)
           Section(

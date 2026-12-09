@@ -16,7 +16,7 @@ class LotLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<StockLot>(
-      title: l10n.navStocks,
+      title: l10n.detailLot,
       items: ref.watch(lotListProvider(id)),
       matches: (lot) => lot.id == id,
       builder: builder,

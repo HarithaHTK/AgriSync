@@ -37,6 +37,7 @@ class RoleShell extends ConsumerWidget {
             for (final tab in tabs)
               NavigationDestination(
                 icon: Icon(tab.icon),
+                selectedIcon: Icon(tab.selectedIcon ?? tab.icon),
                 label: tab.label(l10n),
               ),
           ],

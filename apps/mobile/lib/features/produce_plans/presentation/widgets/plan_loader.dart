@@ -16,7 +16,7 @@ class PlanLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<ProducePlan>(
-      title: l10n.navProduce,
+      title: l10n.detailCrop,
       items: ref.watch(producePlansProvider),
       matches: (plan) => plan.id == id,
       builder: builder,

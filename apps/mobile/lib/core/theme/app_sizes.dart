@@ -15,14 +15,17 @@ abstract final class Space {
 
 /// Corner radii.
 abstract final class Corners {
-  /// Buttons, fields and chips.
-  static const control = BorderRadius.all(Radius.circular(8));
+  /// Status chips and other small shapes.
+  static const chip = BorderRadius.all(Radius.circular(8));
 
-  /// Cards.
-  static const card = BorderRadius.all(Radius.circular(12));
+  /// Buttons and fields.
+  static const control = BorderRadius.all(Radius.circular(12));
+
+  /// Cards and groups of rows.
+  static const card = BorderRadius.all(Radius.circular(16));
 
   /// Bottom sheets.
-  static const sheet = BorderRadius.vertical(top: Radius.circular(12));
+  static const sheet = BorderRadius.vertical(top: Radius.circular(16));
 }
 
 abstract final class Sizes {
@@ -31,6 +34,9 @@ abstract final class Sizes {
 
   static const double button = 52;
   static const double icon = 24;
+
+  /// The one icon of an empty screen.
+  static const double illustration = 48;
 
   /// A person's initials, beside a title and at the top of their profile.
   static const double avatar = 36;

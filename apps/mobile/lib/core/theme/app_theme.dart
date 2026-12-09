@@ -104,11 +104,13 @@ abstract final class AppTheme {
         elevation: 0,
         modalElevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: Corners.sheet),
+        showDragHandle: true,
+        dragHandleColor: c.controlBorder,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         elevation: 0,
-        indicatorColor: Colors.transparent,
+        indicatorColor: c.primarySoft,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: Sizes.icon,

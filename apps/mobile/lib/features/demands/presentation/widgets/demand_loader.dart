@@ -16,7 +16,7 @@ class DemandLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<Demand>(
-      title: l10n.navDemands,
+      title: l10n.detailDemand,
       items: ref.watch(demandsProvider),
       matches: (demand) => demand.id == id,
       builder: builder,

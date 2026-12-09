@@ -99,6 +99,11 @@ The first version worth putting in a farmer's hands.
   Stored notifications, inbox endpoints and a switch per category, as in `features/notifications.md`. No Firebase yet.
 - [x] **5.1 Notifications.** `feat/mobile-notifications`
   A bell with the unread count on Home, the list, and the settings. Tapping one opens the right screen. Needs B2.
+- [x] **5.4 Polish: the look.** `feat/mobile-polish-look`
+  Grouped rows, rounder corners, large tab titles, stronger quantities, softer fields and search (M40).
+- [x] **5.5 Polish: screens and feel.** `feat/mobile-polish-look`
+  Detail screens led by the key figure, empty screens with an icon and a next step, Profile order, arrows on More and
+  Profile rows, notifications by day. Content that fades in, bars that fill, handles on sheets (M41). No vibration.
 - [ ] **B8 Push notifications.** `feat/api-push`
   Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
   ask for permission after the first request is sent, not at first launch. Needed before release (M5).

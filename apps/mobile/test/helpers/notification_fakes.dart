@@ -16,6 +16,7 @@ NotificationDto testNotification({
   String? date = '2026-12-09',
   String? note,
   bool read = false,
+  DateTime? createdAt,
 }) => NotificationDto(
   id: id,
   type: type,
@@ -29,7 +30,7 @@ NotificationDto testNotification({
   date: date,
   note: note,
   read: read,
-  createdAt: DateTime.utc(2026, 12, 8, 4, 30),
+  createdAt: createdAt ?? DateTime.utc(2026, 12, 8, 4, 30),
 );
 
 NotificationPageDto testPage(

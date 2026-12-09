@@ -93,6 +93,12 @@ void main() {
   }) async {
     await openApp(tester, role: role, textScale: textScale);
     await tap(tester, find.text('More'));
+    // Below the fold when the text is large.
+    await tester.scrollUntilVisible(
+      find.text('My offers'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('My offers'));
     if (settle) {
       await tester.pumpAndSettle();

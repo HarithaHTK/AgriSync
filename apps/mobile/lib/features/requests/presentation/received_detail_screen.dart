@@ -8,7 +8,9 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/item_loader.dart';
 import 'package:agrisync/core/widgets/request_status_chip.dart';
@@ -31,7 +33,7 @@ class ReceivedDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<RequestEntry>(
-      title: l10n.navReceived,
+      title: l10n.detailRequest,
       items: ref.watch(receivedRequestsProvider),
       matches: (request) => request.id == id,
       builder: (context, request) => _Received(request),
@@ -119,7 +121,7 @@ class _Received extends ConsumerWidget {
     final muted = AppText.body.copyWith(color: context.colors.textMuted);
 
     return ActionScaffold(
-      title: l10n.navReceived,
+      title: l10n.detailRequest,
       actions: [
         if (request.isPending) ...[
           AppButton.primary(
@@ -141,14 +143,10 @@ class _Received extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: Space.lg),
             child: FormErrors(messages: failure.messages(l10n)),
           ),
-        Text(request.product, style: AppText.title),
-        const SizedBox(height: Space.xs),
-        Text(receivedSummary(context, request), style: AppText.heading),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [requestStatusChip(l10n, request.status), ?risk?.chip],
+        DetailHeader(
+          title: request.product,
+          figure: receivedSummary(context, request),
+          status: [requestStatusChip(l10n, request.status), ?risk?.chip],
         ),
         if (risk != null) ...[
           const SizedBox(height: Space.md),
@@ -159,19 +157,23 @@ class _Received extends ConsumerWidget {
           Text(overLimitWarning(l10n, request), style: AppText.body),
         ],
         const SizedBox(height: Space.lg),
-        DetailRow(label: l10n.fromLabel, value: request.requesterName),
-        DetailRow(
-          label: l10n.deliveryDayLabel,
-          value: format.day(parseDay(request.date)),
-        ),
-        if (request.portionDueDate case final due?)
-          DetailRow(
-            label: l10n.portionDueLabel,
-            value: format.day(parseDay(due)),
-          ),
-        DetailRow(
-          label: l10n.receivedLabel,
-          value: format.timestamp(request.createdAt),
+        FactPanel(
+          children: [
+            DetailRow(label: l10n.fromLabel, value: request.requesterName),
+            DetailRow(
+              label: l10n.deliveryDayLabel,
+              value: format.day(parseDay(request.date)),
+            ),
+            if (request.portionDueDate case final due?)
+              DetailRow(
+                label: l10n.portionDueLabel,
+                value: format.day(parseDay(due)),
+              ),
+            DetailRow(
+              label: l10n.receivedLabel,
+              value: format.timestamp(request.createdAt),
+            ),
+          ],
         ),
         if (request.notes case final notes? when notes.isNotEmpty)
           Section(

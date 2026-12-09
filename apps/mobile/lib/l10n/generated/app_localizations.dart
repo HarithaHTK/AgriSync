@@ -3929,6 +3929,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{what}. Reason: {reason}'**
   String notificationWithReason({required String what, required String reason});
+
+  /// Title of one market need.
+  ///
+  /// In en, this message translates to:
+  /// **'Need'**
+  String get detailNeed;
+
+  /// Title of one offer on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce for sale'**
+  String get detailMarketOffer;
+
+  /// Title of one of your offers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get detailOffer;
+
+  /// Title of one demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand'**
+  String get detailDemand;
+
+  /// Title of one crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get detailCrop;
+
+  /// Title of one request, sent or received.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get detailRequest;
+
+  /// Title of one lot of stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock lot'**
+  String get detailLot;
+
+  /// Title of one order.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get detailOrder;
+
+  /// Heading for what happened today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// Heading for what happened yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
 }
 
 class _AppLocalizationsDelegate

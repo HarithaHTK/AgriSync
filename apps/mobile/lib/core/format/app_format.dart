@@ -31,6 +31,22 @@ class AppFormat {
     _locale,
   ).format(day);
 
+  /// The day a moment fell on: "Today", "Yesterday" or as [day].
+  String recentDay(DateTime moment) {
+    final local = moment.toLocal();
+    final now = _now();
+    final on = DateTime(local.year, local.month, local.day);
+    if (on == DateTime(now.year, now.month, now.day)) return _l10n.today;
+    if (on == DateTime(now.year, now.month, now.day - 1)) {
+      return _l10n.yesterday;
+    }
+    return day(local);
+  }
+
+  /// "14:05", in the phone's time zone.
+  String time(DateTime moment) =>
+      DateFormat.Hm(_locale).format(moment.toLocal());
+
   /// A moment, in the phone's time zone: "Thu, 3 Dec, 14:05".
   String timestamp(DateTime moment) {
     final local = moment.toLocal();

@@ -303,7 +303,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Orders'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Order'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

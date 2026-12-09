@@ -30,6 +30,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textMuted,
     required this.primary,
     required this.onPrimary,
+    required this.primarySoft,
     required this.success,
     required this.warning,
     required this.danger,
@@ -41,11 +42,12 @@ class AppColors extends ThemeExtension<AppColors> {
     background: Color(0xFFFAFAFA),
     surface: Color(0xFFFFFFFF),
     border: Color(0xFFE4E4E7),
-    controlBorder: Color(0xFF71717A),
+    controlBorder: Color(0xFF8C8C95),
     text: Color(0xFF18181B),
     textMuted: Color(0xFF71717A),
     primary: Color(0xFF347614),
     onPrimary: Color(0xFFFFFFFF),
+    primarySoft: Color(0xFFE3F1DB),
     success: ToneColors(background: Color(0xFFDCFCE7), text: Color(0xFF166534)),
     warning: ToneColors(background: Color(0xFFFEF3C7), text: Color(0xFF92400E)),
     danger: ToneColors(background: Color(0xFFFEE2E2), text: Color(0xFF991B1B)),
@@ -57,11 +59,12 @@ class AppColors extends ThemeExtension<AppColors> {
     background: Color(0xFF09090B),
     surface: Color(0xFF18181B),
     border: Color(0xFF27272A),
-    controlBorder: Color(0xFFA1A1AA),
+    controlBorder: Color(0xFF71717A),
     text: Color(0xFFFAFAFA),
     textMuted: Color(0xFFA1A1AA),
     primary: Color(0xFF6BBF3B),
     onPrimary: Color(0xFF0B1F06),
+    primarySoft: Color(0xFF1E3314),
     success: ToneColors(background: Color(0xFF052E16), text: Color(0xFF86EFAC)),
     warning: ToneColors(background: Color(0xFF451A03), text: Color(0xFFFCD34D)),
     danger: ToneColors(background: Color(0xFF450A0A), text: Color(0xFFFCA5A5)),
@@ -77,6 +80,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textMuted;
   final Color primary;
   final Color onPrimary;
+
+  /// Behind the icon of the selected tab.
+  final Color primarySoft;
   final ToneColors success;
   final ToneColors warning;
   final ToneColors danger;
@@ -108,6 +114,7 @@ class AppColors extends ThemeExtension<AppColors> {
       textMuted: mix(textMuted, other.textMuted),
       primary: mix(primary, other.primary),
       onPrimary: mix(onPrimary, other.onPrimary),
+      primarySoft: mix(primarySoft, other.primarySoft),
       success: ToneColors.lerp(success, other.success, t),
       warning: ToneColors.lerp(warning, other.warning, t),
       danger: ToneColors.lerp(danger, other.danger, t),

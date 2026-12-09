@@ -11,6 +11,7 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_heading.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,13 +46,13 @@ class ProfileScreen extends ConsumerWidget {
                         lastName: user.lastName,
                         size: Sizes.avatarLarge,
                       ),
-                      Text(_roleName(user, l10n), style: muted),
                       const SizedBox(height: Space.sm),
                       Text(
                         '${user.firstName} ${user.lastName}',
                         style: AppText.title,
                         textAlign: TextAlign.center,
                       ),
+                      Text(_roleName(user, l10n), style: muted),
                       Text(
                         user.email,
                         style: AppText.body,
@@ -61,16 +62,24 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 ListHeading(l10n.profileAccountSection),
-                ListRow(
-                  title: l10n.editProfile,
-                  icon: Icons.edit_outlined,
-                  onTap: () => unawaited(context.push('/profile/edit')),
+                RowGroup(
+                  children: [
+                    ListRow(
+                      title: l10n.editProfile,
+                      icon: Icons.edit_outlined,
+                      onTap: () => unawaited(context.push('/profile/edit')),
+                    ),
+                  ],
                 ),
                 ListHeading(l10n.profileSecuritySection),
-                ListRow(
-                  title: l10n.changePassword,
-                  icon: Icons.lock_outlined,
-                  onTap: () => unawaited(context.push('/profile/password')),
+                RowGroup(
+                  children: [
+                    ListRow(
+                      title: l10n.changePassword,
+                      icon: Icons.lock_outlined,
+                      onTap: () => unawaited(context.push('/profile/password')),
+                    ),
+                  ],
                 ),
               ],
             ),

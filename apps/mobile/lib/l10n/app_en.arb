@@ -3350,5 +3350,45 @@
         "type": "String"
       }
     }
+  },
+  "detailNeed": "Need",
+  "@detailNeed": {
+    "description": "Title of one market need."
+  },
+  "detailMarketOffer": "Produce for sale",
+  "@detailMarketOffer": {
+    "description": "Title of one offer on the market."
+  },
+  "detailOffer": "Offer",
+  "@detailOffer": {
+    "description": "Title of one of your offers."
+  },
+  "detailDemand": "Demand",
+  "@detailDemand": {
+    "description": "Title of one demand."
+  },
+  "detailCrop": "Crop",
+  "@detailCrop": {
+    "description": "Title of one crop."
+  },
+  "detailRequest": "Request",
+  "@detailRequest": {
+    "description": "Title of one request, sent or received."
+  },
+  "detailLot": "Stock lot",
+  "@detailLot": {
+    "description": "Title of one lot of stock."
+  },
+  "detailOrder": "Order",
+  "@detailOrder": {
+    "description": "Title of one order."
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Heading for what happened today."
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Heading for what happened yesterday."
   }
 }
