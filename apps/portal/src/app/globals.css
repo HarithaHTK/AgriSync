@@ -96,6 +96,8 @@ html { scroll-padding-top: 4.5rem; }
 .app-quicknav-menu-active .p-menuitem-content,
 .app-quicknav-menu-active .p-menuitem-icon,
 .app-quicknav-menu-active .p-menuitem-text { color: var(--primary-color) !important; }
+.app-weather-card { gap: 0.4rem; padding: 0 0.5rem; }
+.app-weather-card img { display: block; }
 .app-avatar-button { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
 .app-avatar-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .app-avatar.p-avatar {

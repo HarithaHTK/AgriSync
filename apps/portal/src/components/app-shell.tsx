@@ -16,6 +16,7 @@ import { aiLanguageChanged, briefsChanged, resetAssistant } from "@/lib/assistan
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { AI_LANGUAGES, type AiLanguage, fullName, ROLE_LABELS, type User } from "@/lib/types";
+import { WeatherCard } from "./weather/weather-card";
 
 const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
@@ -125,7 +126,9 @@ export function AppShell({
             onClick={() => setMobileOpen(true)}
           />
           <QuickNav sections={sections} isActive={isActive} />
-          <div className="ml-auto">
+          <div className="ml-auto flex align-items-center gap-2">
+            {/* Admins have no locations or weather. */}
+            {user.role !== "ADMIN" && <WeatherCard />}
             <UserMenu user={user} />
           </div>
         </header>

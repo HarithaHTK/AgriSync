@@ -1137,6 +1137,33 @@ export interface TradeRequest {
   createdAt: string;
 }
 
+/** Current weather at one of your locations, or where you are now (`id` null). From GET /api/weather/summary. */
+export interface WeatherSpot {
+  id: string | null;
+  name: string;
+  isDefault: boolean;
+  latitude: number;
+  longitude: number;
+  now: {
+    condition: string | null;
+    description: string | null;
+    iconUri: string | null;
+    isDaytime: boolean | null;
+    temperature: number | null;
+    feelsLike: number | null;
+    humidity: number | null;
+    rainChance: number | null;
+    windKph: number | null;
+    windDirection: string | null;
+  } | null;
+}
+
+export interface WeatherSummary {
+  fetchedAt: string;
+  current: WeatherSpot | null;
+  locations: WeatherSpot[];
+}
+
 /** A manual request another AgriSync user sent you (you're their trader). `side` is from your point of view. */
 export interface ReceivedTradeRequest {
   id: string;
