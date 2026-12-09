@@ -26,10 +26,10 @@ import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY, R
 const ALL = "__all";
 const STATUS_FILTER = [{ label: "Any status", value: ALL }, ...REQUEST_STATUSES.map((s) => ({ label: REQUEST_STATUS_LABELS[s], value: s }))];
 
-const party = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : r.recipientRole === "SUPPLIER" ? "supplier" : "buyer");
+export const party = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : r.recipientRole === "SUPPLIER" ? "supplier" : "buyer");
 
 /** Explains a request's status in a line, e.g. why it was cancelled. */
-function statusNote(r: SupplyRequest): string | null {
+export function statusNote(r: SupplyRequest): string | null {
   switch (r.status) {
     case "ACCEPTED":
       if (r.targetOrderId || r.pieceId) {
@@ -64,8 +64,6 @@ export function SellerRequestsView({
   const toast = useRef<Toast>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
-  const [withdrawing, setWithdrawing] = useState<SupplyRequest | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -79,19 +77,11 @@ export function SellerRequestsView({
   const paging = usePagination(visible.length, filterKey);
   const pendingCount = requests.filter((r) => r.status === "PENDING").length;
 
-  async function withdraw() {
-    if (!withdrawing) return;
-    setBusy(true);
-    const result = await apiRequest<SupplyRequest>("POST", `/api/supply-requests/${withdrawing.id}/withdraw`);
-    setBusy(false);
-    if (!result.ok) {
-      toast.current?.show({ severity: "error", summary: "Couldn't withdraw", detail: result.errors.join(" "), life: 6000 });
-      return;
-    }
-    setWithdrawing(null);
-    toast.current?.show({ severity: "success", summary: "Withdrawn", detail: `Withdrew your request for ${result.data.product}.`, life: 4000 });
+  const changed = (detail: string) => {
+    toast.current?.show({ severity: "success", summary: "Done", detail, life: 4000 });
     router.refresh();
-  }
+  };
+  const failed = (detail: string) => toast.current?.show({ severity: "error", summary: "Couldn't withdraw", detail, life: 6000 });
 
   return (
     <>
@@ -173,36 +163,66 @@ export function SellerRequestsView({
             )}
           />
           <Column header="Delivery" body={(r: SupplyRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
-          <Column
-            header="Status"
-            body={(r: SupplyRequest) => {
-              const note = statusNote(r);
-              return (
-                <span className="flex flex-column gap-1 align-items-start">
-                  <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
-                  {r.offerId && <Tag value="From produce offer" icon="pi pi-shop" severity="secondary" className="white-space-nowrap" />}
-                  {note && <small className="text-color-secondary line-height-3">{note}</small>}
-                </span>
-              );
-            }}
-          />
+          <Column header="Status" body={(r: SupplyRequest) => <SupplyRequestStatus request={r} />} />
           <Column header="Sent" body={(r: SupplyRequest) => <small className="text-color-secondary white-space-nowrap">{formatDue(r.createdAt.slice(0, 10), true)}</small>} />
           <Column
             header={<span className="p-hidden-accessible">Actions</span>}
             align="right"
-            body={(r: SupplyRequest) =>
-              r.status === "PENDING" ? (
-                <Button type="button" label="Withdraw" icon="pi pi-undo" size="small" text severity="danger" onClick={() => setWithdrawing(r)} />
-              ) : r.orderId ? (
-                <Link href={`${basePath}/orders/${r.orderId}`}>
-                  <Button type="button" label="View order" icon="pi pi-box" size="small" text />
-                </Link>
-              ) : null
-            }
+            body={(r: SupplyRequest) => <SupplyRequestActions request={r} basePath={basePath} onChanged={changed} onError={failed} />}
           />
         </DataTable>
       </SectionCard>
 
+    </>
+  );
+}
+
+/** A request to supply's status, with a line on what happened (accepted, rejected, cancelled). */
+export function SupplyRequestStatus({ request: r }: { request: SupplyRequest }) {
+  const note = statusNote(r);
+  return (
+    <span className="flex flex-column gap-1 align-items-start">
+      <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+      {r.offerId && <Tag value="From produce offer" icon="pi pi-shop" severity="secondary" className="white-space-nowrap" />}
+      {note && <small className="text-color-secondary line-height-3">{note}</small>}
+    </span>
+  );
+}
+
+/** Withdraw (with a confirm) while a request to supply is pending; View order once it became one. */
+export function SupplyRequestActions({
+  request: r,
+  basePath,
+  onChanged,
+  onError,
+}: {
+  request: SupplyRequest;
+  basePath: string;
+  onChanged: (detail: string) => void;
+  onError: (detail: string) => void;
+}) {
+  const [withdrawing, setWithdrawing] = useState<SupplyRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function withdraw() {
+    if (!withdrawing) return;
+    setBusy(true);
+    const result = await apiRequest<SupplyRequest>("POST", `/api/supply-requests/${withdrawing.id}/withdraw`);
+    setBusy(false);
+    if (!result.ok) return onError(result.errors.join(" "));
+    setWithdrawing(null);
+    onChanged(`Withdrew your request for ${result.data.product}.`);
+  }
+
+  return (
+    <>
+      {r.status === "PENDING" ? (
+        <Button type="button" label="Withdraw" icon="pi pi-undo" size="small" text severity="danger" onClick={() => setWithdrawing(r)} />
+      ) : r.orderId ? (
+        <Link href={`${basePath}/orders/${r.orderId}`}>
+          <Button type="button" label="View order" icon="pi pi-box" size="small" text />
+        </Link>
+      ) : null}
       {withdrawing && (
         <Dialog
           visible

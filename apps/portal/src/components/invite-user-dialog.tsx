@@ -13,12 +13,22 @@ const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as Role[]).map((r) => ({ label: R
 
 const DIALOG_PROPS = { visible: true, modal: true, draggable: false, breakpoints: { "640px": "95vw" } } as const;
 
+/** Pre-filled invite details, e.g. for a placeholder trader. The email is then fixed. */
+export interface InvitePrefill {
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role?: Role;
+  /** Shown above the form. */
+  note?: string;
+}
+
 /** "Invite user": asks for email, names and role, then shows the one-time link to send. */
-export function InviteUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+export function InviteUserDialog({ onClose, onCreated, prefill }: { onClose: () => void; onCreated: () => void; prefill?: InvitePrefill }) {
   const [created, setCreated] = useState<CreatedAccountInvite | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [role, setRole] = useState<Role>("BUYER");
+  const [role, setRole] = useState<Role>(prefill?.role ?? "BUYER");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,7 +36,7 @@ export function InviteUserDialog({ onClose, onCreated }: { onClose: () => void; 
     setBusy(true);
     setErrors([]);
     const result = await apiRequest<CreatedAccountInvite>("POST", "/api/admin/invites", {
-      email: form.email,
+      email: prefill?.email ?? form.email,
       firstName: form.firstName,
       lastName: form.lastName,
       role,
@@ -43,7 +53,7 @@ export function InviteUserDialog({ onClose, onCreated }: { onClose: () => void; 
     <Dialog
       {...DIALOG_PROPS}
       style={{ width: "34rem" }}
-      header="Invite a user"
+      header={prefill ? `Invite ${prefill.email}` : "Invite a user"}
       onHide={() => !busy && onClose()}
       footer={
         <div className="flex justify-content-end gap-2">
@@ -54,18 +64,28 @@ export function InviteUserDialog({ onClose, onCreated }: { onClose: () => void; 
     >
       <form id="invite-user" className="flex flex-column gap-3" onSubmit={onSubmit}>
         <FormErrors errors={errors} />
+        {prefill?.note && <small className="text-color-secondary line-height-3">{prefill.note}</small>}
         <div className="flex flex-column gap-2">
           <label htmlFor="invite-email">Email</label>
-          <InputText id="invite-email" name="email" type="email" required maxLength={254} autoFocus />
+          <InputText
+            id="invite-email"
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoFocus={!prefill}
+            defaultValue={prefill?.email}
+            disabled={!!prefill}
+          />
         </div>
         <div className="grid">
           <div className="col-12 sm:col-6 flex flex-column gap-2">
             <label htmlFor="invite-firstName">First name (optional)</label>
-            <InputText id="invite-firstName" name="firstName" maxLength={100} />
+            <InputText id="invite-firstName" name="firstName" maxLength={100} defaultValue={prefill?.firstName} />
           </div>
           <div className="col-12 sm:col-6 flex flex-column gap-2">
             <label htmlFor="invite-lastName">Last name (optional)</label>
-            <InputText id="invite-lastName" name="lastName" maxLength={100} />
+            <InputText id="invite-lastName" name="lastName" maxLength={100} defaultValue={prefill?.lastName} />
           </div>
         </div>
         <div className="flex flex-column gap-2">

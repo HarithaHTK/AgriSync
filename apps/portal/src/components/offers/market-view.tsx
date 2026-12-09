@@ -179,7 +179,6 @@ export function MarketView({
           offer={requesting}
           viewer={viewer}
           demands={demands}
-          orders={orders}
           onClose={() => setRequesting(null)}
           onSent={(r) => {
             setRequesting(null);
@@ -354,22 +353,7 @@ export function OfferRequestsTable({
   emptyMessage?: string;
   className?: string;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [listing, setListing] = useState<OfferRequest | null>(null);
-  const [linking, setLinking] = useState<OfferRequest | null>(null);
-  /** Pending, or accepted for stock (not listed, not received): what it's for can still change. */
-  const linkable = (r: OfferRequest) =>
-    !!link && viewer === "SELLER" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId && !r.receivedAt));
-
-  async function withdraw(r: OfferRequest) {
-    setBusy(r.id);
-    setErrors([]);
-    const result = await apiRequest("POST", `/api/offer-requests/${r.id}/withdraw`);
-    setBusy(null);
-    if (!result.ok) return setErrors(result.errors);
-    onChanged(`Withdrew your request for ${r.product}.`);
-  }
 
   return (
     <SectionCard title={title} actions={actions} className={className} flush>
@@ -409,49 +393,83 @@ export function OfferRequestsTable({
           )}
         />
         <Column header="Wanted on" body={(r: OfferRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
-        <Column
-          header="Status"
-          body={(r: OfferRequest) => (
-            <span className="flex flex-column gap-1 align-items-start">
-              <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
-              {r.status === "ACCEPTED" && (
-                <small className="text-color-secondary line-height-3">
-                  {r.purpose === "STOCK" && r.stockOfferId ? "Listed in My stocks" : ACCEPTED_NOTE[r.purpose]}
-                </small>
-              )}
-              {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
-              {r.planRisk && (
-                <Tag
-                  value={PLAN_RISK_TAG[r.planRisk].label}
-                  title={PLAN_RISK_TAG[r.planRisk].title}
-                  icon="pi pi-exclamation-triangle"
-                  severity="danger"
-                  className="white-space-nowrap"
-                />
-              )}
-            </span>
-          )}
-        />
+        <Column header="Status" body={(r: OfferRequest) => <OfferRequestStatus request={r} />} />
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
-          body={(r: OfferRequest) =>
-            r.status === "PENDING" ? (
-              <span className="flex flex-wrap justify-content-end gap-1">
-                {linkable(r) && (
-                  <Button icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(r)} disabled={!!busy} />
-                )}
-                <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={() => withdraw(r)} loading={busy === r.id} disabled={!!busy} />
-              </span>
-            ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
-              <span className="flex flex-wrap justify-content-end gap-1">
-                {linkable(r) && <Button label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(r)} disabled={!!busy} />}
-                {!r.receivedAt && <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} disabled={!!busy} />}
-              </span>
-            ) : null
-          }
+          body={(r: OfferRequest) => (
+            <OfferRequestActions request={r} viewer={viewer} link={link} onChanged={onChanged} onError={(e) => setErrors(e)} />
+          )}
         />
       </DataTable>
+    </SectionCard>
+  );
+}
+
+/** An offer request's status, with what happened next (accepted note, decline reason, crop risk). */
+export function OfferRequestStatus({ request: r }: { request: OfferRequest }) {
+  return (
+    <span className="flex flex-column gap-1 align-items-start">
+      <Tag value={REQUEST_STATUS_LABELS[r.status]} icon={REQUEST_STATUS_ICONS[r.status]} severity={REQUEST_STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+      {r.status === "ACCEPTED" && (
+        <small className="text-color-secondary line-height-3">{r.purpose === "STOCK" && r.stockOfferId ? "Listed in My stocks" : ACCEPTED_NOTE[r.purpose]}</small>
+      )}
+      {r.status === "REJECTED" && r.rejectReason && <small className="text-color-secondary line-height-3">“{r.rejectReason}”</small>}
+      {r.planRisk && (
+        <Tag value={PLAN_RISK_TAG[r.planRisk].label} title={PLAN_RISK_TAG[r.planRisk].title} icon="pi pi-exclamation-triangle" severity="danger" className="white-space-nowrap" />
+      )}
+    </span>
+  );
+}
+
+/**
+ * What you can do with one offer request you sent: Withdraw while pending; sellers can change what it's for, and list
+ * stock they bought as their own offer.
+ */
+export function OfferRequestActions({
+  request: r,
+  viewer,
+  link,
+  onChanged,
+  onError,
+}: {
+  request: OfferRequest;
+  viewer: "BUYER" | "SELLER";
+  /** Sellers: what a request can be linked to. Leave out to hide Link. */
+  link?: { orders: SellerOrder[]; demands: Demand[] };
+  onChanged: (message: string) => void;
+  onError: (errors: string[]) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [listing, setListing] = useState<OfferRequest | null>(null);
+  const [linking, setLinking] = useState<OfferRequest | null>(null);
+  /** Pending, or accepted for stock (not listed, not received): what it's for can still change. */
+  const linkable = !!link && viewer === "SELLER" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId && !r.receivedAt));
+
+  async function withdraw() {
+    setBusy(true);
+    onError([]);
+    const result = await apiRequest("POST", `/api/offer-requests/${r.id}/withdraw`);
+    setBusy(false);
+    if (!result.ok) return onError(result.errors);
+    onChanged(`Withdrew your request for ${r.product}.`);
+  }
+
+  return (
+    <>
+      {r.status === "PENDING" ? (
+        <span className="flex flex-wrap justify-content-end gap-1">
+          {linkable && (
+            <Button icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(r)} disabled={busy} />
+          )}
+          <Button label="Withdraw" icon="pi pi-undo" size="small" text severity="secondary" onClick={withdraw} loading={busy} disabled={busy} />
+        </span>
+      ) : r.status === "ACCEPTED" && r.purpose === "STOCK" && !r.stockOfferId ? (
+        <span className="flex flex-wrap justify-content-end gap-1">
+          {linkable && <Button label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(r)} />}
+          {!r.receivedAt && <Button label="List as my stock" icon="pi pi-megaphone" size="small" outlined onClick={() => setListing(r)} />}
+        </span>
+      ) : null}
       {linking && link && (
         <LinkDemandDialog
           kind="OFFER"
@@ -475,6 +493,6 @@ export function OfferRequestsTable({
           }}
         />
       )}
-    </SectionCard>
+    </>
   );
 }

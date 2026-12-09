@@ -174,7 +174,7 @@ cancelled). It closes by itself when nothing is left, or the poster can close it
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), supply & demand, consumption, suppliers, prices, products |
+| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), supply & demand, consumption, traders, prices, products |
 | `/seller` | `SELLER` | Seller portal: market (buyer demands, other sellers' stock, supplier produce), supply requests, orders (split across suppliers, publish to the suppliers' feed), my produce |
 | `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market (buyer demands, sellers' stock, supplier produce), supply requests, direct orders, my produce |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
@@ -185,8 +185,14 @@ Signed-in users who open another role's portal are redirected to their own.
 **Roles**: `ADMIN`, `BUYER`, `SELLER`, `SUPPLIER`. A supplier is someone who grows vegetables or produces goods.
 Registration asks for first name, last name, email, password + confirmation, and whether the user is a buyer, a seller
 or a supplier. The open types are `OPEN_ACCOUNT_TYPES` in `apps/backend/src/auth/dto/auth.dto.ts` (keep the `enabled`
-flags in `apps/portal/src/components/auth-form.tsx` in sync). A buyer's supplier invite link (`/register?invite=…`)
-always registers a `SELLER`. `ADMIN` can never be chosen at registration.
+flags in `apps/portal/src/components/auth-form.tsx` in sync). `ADMIN` can never be chosen at registration.
+
+**Traders** (every portal's Traders page) are the people a user buys from or sells to. AgriSync users they dealt with
+are added automatically; others are found by name or email (`GET /api/traders/search`) and added
+(`POST /api/traders/link`). Someone who isn't on AgriSync is added with a required email as a **placeholder**: one per
+email, shared by everyone who adds that email. Adding an email that's already a user's or a placeholder's is refused
+(409) and the portal asks whether it's the same person, then links to that one. When the person signs up (or accepts an
+admin invite, or changes their email) with that email, every trader pointing at the placeholder links to their account.
 
 **User management safety rules** (enforced by the backend): an admin can't delete, suspend or demote themselves, the
 last active admin can't be demoted, deleted or suspended, and a password reset signs that user out everywhere. Admins

@@ -30,8 +30,11 @@ import type { User } from "../generated/prisma/client.js";
 import { AdminService } from "./admin.service.js";
 import { DashboardService } from "./dashboard.service.js";
 import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
+import { AdminPlaceholderDto, UpdatePlaceholderDto } from "./dto/admin-placeholder.dto.js";
+import { BulkIdsDto, BulkResultDto, BulkSuspendDto } from "./dto/bulk.dto.js";
 import { AdminDashboardDto } from "./dto/dashboard.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
+import { PlaceholdersService } from "./placeholders.service.js";
 
 @ApiTags("admin")
 @ApiCookieAuth(SESSION_COOKIE)
@@ -48,6 +51,43 @@ export class AdminController {
   @ApiOkResponse({ type: [AdminUserDto] })
   listUsers(): Promise<AdminUserDto[]> {
     return this.admin.listUsers();
+  }
+
+  // Bulk routes come before the :id ones so "bulk" is never read as an id.
+
+  @Post("bulk/suspend")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Suspend several users (admin only)",
+    description:
+      "Same rules as one at a time, per user: never yourself, and never the last active admin. The ones that can be " +
+      "suspended are; the rest come back in `failed` with the reason.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkSuspend(@CurrentUser() actor: User, @Body() dto: BulkSuspendDto): Promise<BulkResultDto> {
+    return this.admin.bulkSuspend(actor, dto.ids, dto.reason);
+  }
+
+  @Post("bulk/reactivate")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Reactivate several users (admin only)" })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkReactivate(@Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.admin.bulkReactivate(dto.ids);
+  }
+
+  @Post("bulk/delete")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete several users (admin only)",
+    description: "Same rules as one at a time, per user: never yourself, and never the last active admin. Failures come back in `failed`.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkDelete(@CurrentUser() actor: User, @Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.admin.bulkDelete(actor, dto.ids);
   }
 
   @Post(":id/suspend")
@@ -132,5 +172,69 @@ export class AdminDashboardController {
   @ApiOkResponse({ type: AdminDashboardDto })
   get(): Promise<AdminDashboardDto> {
     return this.dashboard.dashboard();
+  }
+}
+
+@ApiTags("admin")
+@ApiCookieAuth(SESSION_COOKIE)
+@ApiUnauthorizedResponse({ description: "Not signed in." })
+@ApiForbiddenResponse({ description: "Signed in, but not an admin." })
+@UseGuards(AuthGuard)
+@Roles("ADMIN")
+@Controller("admin/placeholders")
+export class AdminPlaceholdersController {
+  constructor(private readonly placeholders: PlaceholdersService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: "Placeholder traders (admin only)",
+    description:
+      "People users added as traders who aren't on AgriSync yet, most-added first. Invite one with POST " +
+      "/api/admin/invites using their email: when they accept, every trader pointing at the placeholder links to them.",
+  })
+  @ApiOkResponse({ type: [AdminPlaceholderDto] })
+  list(): Promise<AdminPlaceholderDto[]> {
+    return this.placeholders.list();
+  }
+
+  @Post("bulk/delete")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete several placeholders (admin only)",
+    description: "Users who had them as traders keep those traders as private records. Ones already gone come back in `failed`.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkRemove(@Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.placeholders.bulkRemove(dto.ids);
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Edit a placeholder (admin only)",
+    description:
+      "Name, email, phone, location. A new email can't be an AgriSync account's or another placeholder's; traders " +
+      "linked to the placeholder get it too. Users' own names and notes for their trader stay as they are.",
+  })
+  @ApiOkResponse({ type: AdminPlaceholderDto })
+  @ApiBadRequestResponse({ description: "Validation failed." })
+  @ApiNotFoundResponse({ description: "No such placeholder (it goes once they join)." })
+  @ApiConflictResponse({ description: "The email is an AgriSync account's or another placeholder's." })
+  update(@Param("id", new ParseUUIDPipe()) id: string, @Body() dto: UpdatePlaceholderDto): Promise<AdminPlaceholderDto> {
+    return this.placeholders.update(id, dto);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Delete a placeholder (admin only)",
+    description:
+      "Users who had them as a trader keep that trader and its deals as a private record. It's no longer shared, and " +
+      "no longer linked if someone signs up with the email.",
+  })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: "No such placeholder (it goes once they join)." })
+  remove(@Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.placeholders.remove(id);
   }
 }

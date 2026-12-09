@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Chart } from "primereact/chart";
 import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
@@ -51,7 +52,7 @@ function UsersSection({ data, theme }: { data: AdminDashboard; theme: Theme }) {
   const busiest = users.signupsByDay.reduce((a, b) => (b.count > a.count ? b : a), users.signupsByDay[0]);
 
   return (
-    <DashboardSection title="Users" icon="pi pi-users" subtitle="Accounts, sign-ups and invites" href="/admin/users" linkLabel="Manage users">
+    <DashboardSection title="Users" icon="pi pi-users" subtitle="Accounts, sign-ups, invites and placeholder traders" href="/admin/users" linkLabel="Manage users">
       <div className="grid">
         <StatTile label="Accounts" value={n(users.total)} note={`${n(users.active)} active`} />
         <StatTile
@@ -119,7 +120,53 @@ function UsersSection({ data, theme }: { data: AdminDashboard; theme: Theme }) {
           <p className="m-0 px-4 py-3 text-color-secondary">Nobody has signed in yet.</p>
         )}
       </SectionCard>
+      <PlaceholdersCard placeholders={users.placeholders} />
     </DashboardSection>
+  );
+}
+
+/** Traders users added who aren't on AgriSync yet: counts and the most-added, linking to the Placeholders tab. */
+function PlaceholdersCard({ placeholders: p }: { placeholders: AdminDashboard["users"]["placeholders"] }) {
+  const notInvited = p.total - p.invited;
+  return (
+    <SectionCard
+      title="Placeholder traders"
+      actions={
+        <Link href="/admin/users?tab=placeholders" className="text-sm no-underline">
+          View and invite
+        </Link>
+      }
+      flush
+    >
+      <p className="m-0 px-4 pt-3 text-color-secondary line-height-3">
+        People users added as traders who aren&apos;t on AgriSync yet. Inviting them links them to everyone who added them.
+      </p>
+      <div className="grid px-3 pt-2">
+        <StatTile label="Placeholders" value={n(p.total)} note={`${n(p.newLast30Days)} added in the last 30 days`} />
+        <StatTile label="Invited" value={n(p.invited)} note="Invite pending for their email" />
+        <StatTile label="Not invited yet" value={n(notInvited)} tone={notInvited ? "warning" : undefined} note="Waiting for an invite" />
+      </div>
+      {p.mostAdded.length ? (
+        <ul className="list-none m-0 p-0">
+          {p.mostAdded.map((x) => (
+            <li key={x.id} className="flex align-items-center justify-content-between gap-3 px-4 py-2 border-top-1 surface-border">
+              <span className="flex flex-column min-w-0">
+                <span className="font-medium white-space-nowrap overflow-hidden text-overflow-ellipsis">{x.name}</span>
+                <small className="text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">{x.email}</small>
+              </span>
+              <span className="flex align-items-center gap-2 flex-shrink-0">
+                <small className="text-color-secondary">
+                  In {n(x.traderCount)} user{x.traderCount === 1 ? "'s" : "s'"} traders
+                </small>
+                {x.invited ? <Tag value="Invited" severity="info" /> : <Tag value="Not invited" severity="secondary" />}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 px-4 py-3 text-color-secondary">No placeholders. Everyone users added as a trader is on AgriSync.</p>
+      )}
+    </SectionCard>
   );
 }
 

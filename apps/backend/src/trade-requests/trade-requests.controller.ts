@@ -18,6 +18,7 @@ import {
   CreateTradeRequestDto,
   LinkRequestDto,
   ListTradeRequestsQueryDto,
+  ReceivedTradeRequestDto,
   RejectTradeRequestDto,
   TradeRequestDto,
   UpdateTradeRequestDto,
@@ -39,6 +40,40 @@ export class TradeRequestsController {
   @ApiOkResponse({ type: [TradeRequestDto] })
   list(@CurrentUser() user: User, @Query() query: ListTradeRequestsQueryDto): Promise<TradeRequestDto[]> {
     return this.service.list(user, query);
+  }
+
+  @Get("received")
+  @ApiOperation({
+    summary: "Manual requests sent to you",
+    description:
+      "Requests other AgriSync users added with you as their trader, newest first. side is from your point of view: " +
+      "BUYING when they offer to sell to you, SELLING when they ask to buy from you. Accept or reject pending ones.",
+  })
+  @ApiOkResponse({ type: [ReceivedTradeRequestDto] })
+  received(@CurrentUser() user: User): Promise<ReceivedTradeRequestDto[]> {
+    return this.service.listReceived(user);
+  }
+
+  @Post("received/:id/accept")
+  @ApiOperation({
+    summary: "Accept a manual request sent to you",
+    description: "It continues as when the sender records an agreement (their order, supply, piece or incoming stock).",
+  })
+  @ApiCreatedResponse({ type: ReceivedTradeRequestDto })
+  @ApiBadRequestResponse({ description: "The sender's order can't take it any more." })
+  @ApiNotFoundResponse({ description: "No such request sent to you." })
+  @ApiConflictResponse({ description: "Already decided." })
+  acceptReceived(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string): Promise<ReceivedTradeRequestDto> {
+    return this.service.acceptReceived(user, id);
+  }
+
+  @Post("received/:id/reject")
+  @ApiOperation({ summary: "Reject a manual request sent to you", description: "The sender sees it declined, with your reason if you give one." })
+  @ApiCreatedResponse({ type: ReceivedTradeRequestDto })
+  @ApiNotFoundResponse({ description: "No such request sent to you." })
+  @ApiConflictResponse({ description: "Already decided." })
+  rejectReceived(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string, @Body() dto: RejectTradeRequestDto): Promise<ReceivedTradeRequestDto> {
+    return this.service.rejectReceived(user, id, dto.reason ?? null);
   }
 
   @Post()
@@ -66,7 +101,7 @@ export class TradeRequestsController {
       "BUY for your stock: it shows under My stocks → Incoming until you receive it.",
   })
   @ApiCreatedResponse({ type: TradeRequestDto })
-  @ApiBadRequestResponse({ description: "The order can't take it any more." })
+  @ApiBadRequestResponse({ description: "The order can't take it any more, or the trader is on AgriSync and answers it themselves." })
   @ApiNotFoundResponse({ description: "Request not found." })
   @ApiConflictResponse({ description: "Already decided." })
   accept(@CurrentUser() user: User, @Param("id", ParseUUIDPipe) id: string): Promise<TradeRequestDto> {

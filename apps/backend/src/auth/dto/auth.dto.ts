@@ -125,16 +125,6 @@ export class RegisterDto {
   accountType: AccountType;
 
   @ApiPropertyOptional({
-    description:
-      "Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller with it links you to " +
-      "that buyer's supplier entry. Unknown or used tokens are ignored.",
-  })
-  @IsOptional()
-  @MaxLength(100)
-  @IsString()
-  inviteToken?: string;
-
-  @ApiPropertyOptional({
     enum: CLIENT_TYPES,
     enumName: "ClientType",
     description:

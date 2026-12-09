@@ -139,4 +139,29 @@ describe("S18 user management", () => {
     const existing = await register("m5c");
     assert.equal((await admin.raw("POST", "/admin/invites", { email: existing.email, role: "BUYER" })).status, 409);
   });
+
+  it("S18.6 bulk suspend, reactivate and delete act per user and skip the admin's own account", async (t) => {
+    if (!adminOk) return t.skip("admin credentials changed locally");
+    const [a, b] = await Promise.all([register("bulk-a"), register("bulk-b")]);
+    const ids = [await userId(a), await userId(b)];
+    assert.equal((await a.raw("POST", "/admin/users/bulk/delete", { ids })).status, 403, "admins only");
+
+    const suspended = await admin.post("/admin/users/bulk/suspend", { ids: [...ids, adminId], reason: "Spam" });
+    assert.deepEqual(suspended.done.sort(), [...ids].sort(), "both users suspended");
+    assert.equal(suspended.failed.length, 1, "not the admin's own account");
+    assert.equal(suspended.failed[0].id, adminId);
+    assert.equal((await login(a.email)).status, 403, "suspended users can't sign in");
+    const rows = (await admin.get("/admin/users")).filter((u: any) => ids.includes(u.id));
+    assert.ok(rows.every((u: any) => u.suspendedReason === "Spam"));
+
+    const reactivated = await admin.post("/admin/users/bulk/reactivate", { ids });
+    assert.equal(reactivated.done.length, 2);
+    assert.equal((await login(a.email)).status, 200);
+
+    assert.equal((await admin.raw("POST", "/admin/users/bulk/delete", { ids: [] })).status, 400, "at least one");
+    const deleted = await admin.post("/admin/users/bulk/delete", { ids: [...ids, adminId] });
+    assert.equal(deleted.done.length, 2);
+    assert.equal(deleted.failed[0].reason, "You can't delete your own account.");
+    assert.equal((await login(b.email)).status, 401, "deleted");
+  });
 });

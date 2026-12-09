@@ -10,6 +10,8 @@ export interface NavItem {
 export interface NavSection {
   label: string;
   items: NavItem[];
+  /** Shown only in the top bar's quick links (as a menu), not in the side menu. */
+  topBarOnly?: boolean;
 }
 
 /** The AI chat page (saved chats with the assistant), listed before Marketplace in every portal. */
@@ -35,6 +37,7 @@ export const PORTAL_NAV: NavSection[] = [
   { label: "Marketplace", items: [{ label: "Market", href: "/dashboard/market", icon: "pi pi-shop" }] },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/dashboard/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/dashboard/insights/stocks", icon: "pi pi-chart-bar" },
@@ -45,6 +48,7 @@ export const PORTAL_NAV: NavSection[] = [
   {
     label: "Selling",
     items: [
+      { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "My stocks", href: "/dashboard/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/dashboard/orders", icon: "pi pi-box" },
       { label: "My requests", href: "/dashboard/requests", icon: "pi pi-send" },
@@ -53,9 +57,6 @@ export const PORTAL_NAV: NavSection[] = [
   {
     label: "Records",
     items: [
-      { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
-      { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
-      { label: "Suppliers", href: "/dashboard/suppliers", icon: "pi pi-truck" },
       { label: "Traders", href: "/dashboard/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/dashboard/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },
@@ -73,6 +74,7 @@ export const SELLER_NAV: NavSection[] = [
   },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/seller/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/seller/insights/stocks", icon: "pi pi-chart-bar" },
@@ -83,6 +85,7 @@ export const SELLER_NAV: NavSection[] = [
   {
     label: "Selling",
     items: [
+      { label: "Supply & demand", href: "/seller/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "My stocks", href: "/seller/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/seller/orders", icon: "pi pi-box" },
       { label: "My requests", href: "/seller/requests", icon: "pi pi-send" },
@@ -91,7 +94,6 @@ export const SELLER_NAV: NavSection[] = [
   {
     label: "Records",
     items: [
-      { label: "Supply & demand", href: "/seller/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "Traders", href: "/seller/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/seller/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/seller/products", icon: "pi pi-box" },
@@ -109,6 +111,7 @@ export const SUPPLIER_NAV: NavSection[] = [
   },
   {
     label: "Insights",
+    topBarOnly: true,
     items: [
       { label: "Business", href: "/supplier/insights/business", icon: "pi pi-chart-line" },
       { label: "Stocks", href: "/supplier/insights/stocks", icon: "pi pi-chart-bar" },
@@ -120,6 +123,7 @@ export const SUPPLIER_NAV: NavSection[] = [
   {
     label: "Selling",
     items: [
+      { label: "Supply & demand", href: "/supplier/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "My produce", href: "/supplier/my-produce", icon: "pi pi-sun" },
       { label: "My stocks", href: "/supplier/produce", icon: "pi pi-tags" },
       { label: "Orders", href: "/supplier/orders", icon: "pi pi-box" },
@@ -129,7 +133,6 @@ export const SUPPLIER_NAV: NavSection[] = [
   {
     label: "Records",
     items: [
-      { label: "Supply & demand", href: "/supplier/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "Traders", href: "/supplier/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/supplier/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/supplier/products", icon: "pi pi-box" },

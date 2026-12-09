@@ -98,7 +98,7 @@ export class InvitePreviewDto {
 
 // Same name and password rules as registration; email and role come from the invite.
 @ApiSchema({ name: "AcceptAccountInviteRequest" })
-export class AcceptInviteDto extends OmitType(RegisterDto, ["email", "accountType", "inviteToken", "client"] as const) {
+export class AcceptInviteDto extends OmitType(RegisterDto, ["email", "accountType", "client"] as const) {
   @ApiPropertyOptional({
     enum: CLIENT_TYPES,
     enumName: "ClientType",

@@ -6,6 +6,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { normalizeVisibleTo } from "../common/visible-to.js";
 import { DEMAND_INCLUDE, fromMilli, milli, toDemandDto } from "../supply-demand/demand.mapper.js";
 import type {
+  CreateStockLotDto,
   SellStockDto,
   StockMarketPostDto,
   WasteRecordDto,
@@ -155,6 +156,7 @@ export function toLotDto(l: LotRow, day = today()): StockLotDto {
     supplyId: l.supplyId,
     offerRequestId: l.offerRequestId,
     pieceId: l.pieceId,
+    manual: l.manual,
     productId: l.productId,
     product: l.productName,
     category: l.categoryName,
@@ -212,6 +214,47 @@ export class StockService {
     });
     if (!lot) throw new NotFoundException("No stock lot with that code.");
     return toLotDto(lot);
+  }
+
+  /**
+   * Stock a buyer adds by hand: a new lot, then the same steps as any lot. IN_STOCK is checked now when a quality check
+   * is given; EXTRA is checked and extra from the day it's stocked; WASTE is moved straight to waste. If a step fails
+   * its usual checks, the new lot is removed again.
+   */
+  async createManual(user: User, dto: CreateStockLotDto): Promise<StockLotDto> {
+    const day = today();
+    const stockedAt = dto.stockedAt ?? day;
+    if (toIso(toDate(stockedAt)) !== stockedAt) throw new BadRequestException("Choose a valid day it came into stock.");
+    if (stockedAt > day) throw new BadRequestException("The day it came into stock can't be in the future. Stock on its way is a supply on one of your demands.");
+    if (dto.bucket === "EXTRA" && !dto.inspection) throw new BadRequestException("Record the quality check (quality and best-before) to add it as extra.");
+    const product = await this.prisma.product.findFirst({ where: { id: dto.productId, userId: user.id }, select: { id: true, name: true, unit: true } });
+    if (!product) throw new BadRequestException("Choose one of your products.");
+
+    const lot = await this.prisma.$transaction((tx) =>
+      this.stockLots.createLot(tx, {
+        userId: user.id,
+        source: { manual: true },
+        productId: product.id,
+        productName: product.name,
+        unit: product.unit,
+        supplierName: dto.supplierName || "Added by hand",
+        quantity: dto.quantity,
+        stockedAt: toDate(stockedAt),
+        notes: dto.notes || null,
+      }),
+    );
+    try {
+      if (dto.bucket === "EXTRA") return await this.inspect(user, lot.id, { ...dto.inspection!, sellFrom: stockedAt });
+      if (dto.inspection) {
+        const checked = await this.inspect(user, lot.id, dto.inspection);
+        if (dto.bucket === "IN_STOCK") return checked;
+      }
+      if (dto.bucket === "WASTE") return await this.waste(user, lot.id, { reason: dto.wasteReason });
+      return toLotDto(await this.prisma.stockLot.findUniqueOrThrow({ where: { id: lot.id }, include: LOT_INCLUDE }), day);
+    } catch (e) {
+      await this.prisma.stockLot.delete({ where: { id: lot.id } }).catch(() => undefined);
+      throw e;
+    }
   }
 
   async inspect(user: User, id: string, dto: InspectStockLotDto): Promise<StockLotDto> {

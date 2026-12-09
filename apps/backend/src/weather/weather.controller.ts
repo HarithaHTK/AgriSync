@@ -13,7 +13,7 @@ import {
 import { AuthGuard, CurrentUser, Roles } from "../auth/auth.guard.js";
 import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
-import { WeatherQueryDto, WeatherResponseDto } from "./dto/weather.dto.js";
+import { WeatherQueryDto, WeatherResponseDto, WeatherSummaryDto, WeatherSummaryQueryDto } from "./dto/weather.dto.js";
 import { WeatherService } from "./weather.service.js";
 
 @ApiTags("weather")
@@ -25,6 +25,20 @@ import { WeatherService } from "./weather.service.js";
 @Controller("weather")
 export class WeatherController {
   constructor(private readonly weather: WeatherService) {}
+
+  @Get("summary")
+  @ApiOperation({
+    summary: "Current weather for the top bar",
+    description:
+      "Current conditions at each of your saved locations (default first) and, when lat and lng are sent, where you are " +
+      "now. Same cache as the map (about 1 km, 30 minutes).",
+  })
+  @ApiOkResponse({ type: WeatherSummaryDto })
+  @ApiBadRequestResponse({ description: "lat or lng out of range." })
+  @ApiServiceUnavailableResponse({ description: "GOOGLE_MAPS_API_KEY isn't set." })
+  summary(@CurrentUser() user: User, @Query() query: WeatherSummaryQueryDto): Promise<WeatherSummaryDto> {
+    return this.weather.summary(user, query.lat, query.lng);
+  }
 
   @Get()
   @ApiOperation({

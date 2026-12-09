@@ -16,6 +16,7 @@ import { aiLanguageChanged, briefsChanged, resetAssistant } from "@/lib/assistan
 import { LOGO_FULL, LOGO_MARK, type NavItem, type NavSection, LOCATIONS_HREF, MCP_HREF, PROFILE_HREF } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 import { AI_LANGUAGES, type AiLanguage, fullName, ROLE_LABELS, type User } from "@/lib/types";
+import { WeatherCard } from "./weather/weather-card";
 
 const COLLAPSED_KEY = "agrisync.nav.collapsed";
 
@@ -125,7 +126,9 @@ export function AppShell({
             onClick={() => setMobileOpen(true)}
           />
           <QuickNav sections={sections} isActive={isActive} />
-          <div className="ml-auto">
+          <div className="ml-auto flex align-items-center gap-2">
+            {/* Admins have no locations or weather. */}
+            {user.role !== "ADMIN" && <WeatherCard />}
             <UserMenu user={user} />
           </div>
         </header>
@@ -163,7 +166,7 @@ function NavMenu({
 }) {
   return (
     <nav className="flex-1 overflow-y-auto px-3 pb-4">
-      {sections.map((section) => (
+      {sections.filter((section) => !section.topBarOnly).map((section) => (
         <div key={section.label} className="mt-4">
           {collapsed ? (
             <div className="app-nav-section-rule" aria-hidden />
@@ -197,7 +200,7 @@ function NavMenu({
 }
 
 /**
- * Quick links on the left of the top bar: Dashboard, Market, My stocks, My produce (suppliers), AI chat and Insights (a menu of the insight pages), taken from the portal's
+ * Quick links on the left of the top bar: Dashboard, Market, AI chat and Insights (a menu of the insight pages), taken from the portal's
  * own nav sections, so a portal without a section simply doesn't get that link. Icons only on small screens.
  */
 function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (item: NavItem) => boolean }) {
@@ -210,10 +213,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
   const market = section("Marketplace")[0];
   const insights = section("Insights");
   const chat = section("Assistant")[0];
-  const stocks = section("Selling").find((i) => i.label === "My stocks");
-  // Only the supplier portal has My produce.
-  const produce = section("Selling").find((i) => i.label === "My produce");
-  if (!dashboard && !market && !stocks && !produce && !chat && !insights.length) return null;
+  if (!dashboard && !market && !chat && !insights.length) return null;
 
   const onInsights = insights.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   const link = (item: NavItem, label: string) => {
@@ -236,8 +236,6 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
     <nav className="flex align-items-center gap-1" aria-label="Quick links">
       {dashboard && link(dashboard, "Dashboard")}
       {market && link(market, "Market")}
-      {stocks && link(stocks, "My stocks")}
-      {produce && link(produce, "My produce")}
       {chat && link(chat, "AI chat")}
       {insights.length > 0 && (
         <>

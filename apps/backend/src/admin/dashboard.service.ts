@@ -43,6 +43,7 @@ export class DashboardService {
       openOffers,
       orderRows,
       effective,
+      placeholders,
     ] = await Promise.all([
       p.user.groupBy({ by: ["role"], _count: { _all: true } }),
       p.user.count({ where: { suspendedAt: { not: null } } }),
@@ -63,7 +64,20 @@ export class DashboardService {
       p.produceOffer.count({ where: { status: "OPEN" } }),
       p.sellerOrder.groupBy({ by: ["status"], where: { createdAt: { gte: monthStart } }, _count: { _all: true } }),
       this.aiSettings.effective(),
+      p.placeholderTrader.findMany({
+        select: { id: true, name: true, email: true, createdAt: true, _count: { select: { traders: true } } },
+      }),
     ]);
+    const invitedEmails = new Set(
+      placeholders.length
+        ? (
+            await p.userInvite.findMany({
+              where: { email: { in: placeholders.map((x) => x.email) }, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+              select: { email: true },
+            })
+          ).map((i) => i.email.toLowerCase())
+        : [],
+    );
 
     const byRole: RoleCountsDto = { ADMIN: 0, BUYER: 0, SELLER: 0, SUPPLIER: 0 };
     for (const r of byRoleRows) byRole[r.role] = r._count._all;
@@ -95,6 +109,15 @@ export class DashboardService {
           role: u.role,
           lastLoginAt: u.lastLoginAt!.toISOString(),
         })),
+        placeholders: {
+          total: placeholders.length,
+          invited: placeholders.filter((x) => invitedEmails.has(x.email)).length,
+          newLast30Days: placeholders.filter((x) => x.createdAt >= since).length,
+          mostAdded: [...placeholders]
+            .sort((a, b) => b._count.traders - a._count.traders || b.createdAt.getTime() - a.createdAt.getTime())
+            .slice(0, 5)
+            .map((x) => ({ id: x.id, name: x.name, email: x.email, traderCount: x._count.traders, invited: invitedEmails.has(x.email) })),
+        },
       },
       ai: { effective, savedChats, chatsLast30Days, activeMcpTokens, mcpUsers, briefsOffUsers },
       marketplace: {

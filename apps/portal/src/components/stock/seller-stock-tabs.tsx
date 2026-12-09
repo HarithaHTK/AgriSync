@@ -1,12 +1,15 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { Button } from "primereact/button";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { SellerIncoming, SellerOrder, StockLot, TraderPortalPath, WasteRecord } from "@/lib/types";
+import type { Product, SellerIncoming, SellerOrder, StockLot, Trader, TraderPortalPath, WasteRecord } from "@/lib/types";
+import { TradeRequestDialog } from "../trade-requests/trade-request-dialog";
+import { AddStockDialog } from "./add-stock-dialog";
 import { formatQty } from "../supply-demand/demand-utils";
 import { DiscardDialog, InspectionDialog, SellLotDialog, WasteDialog } from "./lot-dialogs";
 import { LotsTable } from "./lots-table";
@@ -15,7 +18,7 @@ import { isOutgoing, isReleased, SellerOutgoingPanel } from "./seller-outgoing-p
 import { SELLER_STOCK_TABS, type SellerStockTab } from "./stock-utils";
 import { WastePanel } from "./waste-panel";
 
-type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | null;
+type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | { kind: "add" } | { kind: "request" } | null;
 
 /**
  * A seller's My stocks: In stock (lots, i.e. batches, with their quality checks), Incoming (purchases and order pieces
@@ -32,7 +35,12 @@ export function SellerStockTabs({
   offerCount,
   pendingOfferRequests,
   basePath = "/seller",
+  products = [],
+  traders = [],
 }: {
+  /** For Add stock and its buying request. */
+  products?: Product[];
+  traders?: Trader[];
   initialTab: SellerStockTab;
   lots: StockLot[];
   incoming: SellerIncoming[];
@@ -73,6 +81,9 @@ export function SellerStockTabs({
   return (
     <>
       <Toast ref={toast} />
+      <div className="flex justify-content-end mb-2">
+        <Button type="button" label="Add stock" icon="pi pi-plus" onClick={() => setModal({ kind: "add" })} />
+      </div>
       <TabView activeIndex={SELLER_STOCK_TABS.indexOf(tab)} onTabChange={(e) => choose(SELLER_STOCK_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-box" label="In stock" count={lots.length} attention={needsAttention} attentionHint="awaiting a check or past best-before" />} />
         <TabPanel header={<TabHeader icon="pi pi-truck" label="Incoming" count={incoming.length} />} />
@@ -123,6 +134,44 @@ export function SellerStockTabs({
       {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
 
+      {modal?.kind === "add" && (
+        <AddStockDialog
+          products={products}
+          traders={traders}
+          supplierNames={[...new Set(lots.map((l) => l.supplierName).filter((n) => n !== "Added by hand"))].sort((a, b) => a.localeCompare(b))}
+          buckets={["IN_STOCK", "INCOMING", "WASTE"]}
+          incoming="request"
+          onIncomingRequest={() => setModal({ kind: "request" })}
+          onClose={() => setModal(null)}
+          onSaved={(lot, bucket, sell) => {
+            choose(bucket === "WASTE" ? "waste" : "in-stock");
+            if (sell) {
+              setModal({ kind: "sell", lot });
+              toast.current?.show({ severity: "success", summary: "Added", detail: `Added ${lot.product} as ${lot.code}. Now choose how much to sell.`, life: 5000 });
+              return;
+            }
+            setModal(null);
+            done(
+              bucket === "WASTE"
+                ? `Recorded ${lot.quantity} ${lot.unit} of ${lot.product} as waste (${lot.code}).`
+                : `Added ${lot.quantity} ${lot.unit} of ${lot.product} as ${lot.code}.${lot.quality ? "" : " Record its quality check before assigning or selling it."}`,
+            );
+          }}
+        />
+      )}
+      {modal?.kind === "request" && (
+        <TradeRequestDialog
+          direction="BUY"
+          traders={traders}
+          products={products}
+          orders={orders}
+          onClose={() => setModal(null)}
+          onSaved={(r) => {
+            setModal(null);
+            done(`Asked ${r.trader.name} for ${formatQty(r.quantity)} ${r.unit} of ${r.product}. It shows in My requests; once accepted it's under Incoming.`);
+          }}
+        />
+      )}
       {modal?.kind === "inspect" && (
         <InspectionDialog
           lot={modal.lot}

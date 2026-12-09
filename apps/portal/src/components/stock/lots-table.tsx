@@ -93,6 +93,7 @@ export function LotsTable({
               <span className="font-medium">{l.product}</span>
               <small className="text-color-secondary">
                 {l.category ?? "Uncategorized"} · {l.supplierName}
+                {l.manual && <> · <i className="pi pi-pencil text-xs" title="Added by hand on My stocks" /> added by hand</>}
               </small>
             </div>
           )}
