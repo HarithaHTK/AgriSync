@@ -94,6 +94,13 @@ export interface AdminDashboard {
     pendingInvites: number;
     signupsByDay: { date: string; count: number }[];
     recentSignIns: { id: string; name: string; email: string; role: Role; lastLoginAt: string }[];
+    /** Traders users added who aren't on AgriSync yet. */
+    placeholders: {
+      total: number;
+      invited: number;
+      newLast30Days: number;
+      mostAdded: { id: string; name: string; email: string; traderCount: number; invited: boolean }[];
+    };
   };
   ai: {
     effective: EffectiveAi;
@@ -113,6 +120,21 @@ export interface AdminDashboard {
 }
 
 /** A pending account invite (GET /api/admin/invites). Mirrors AccountInvite in docs/openapi.yaml. */
+/** A trader users added who isn't on AgriSync yet (GET /api/admin/placeholders). */
+export interface AdminPlaceholder {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  location: string | null;
+  addedBy: { id: string; name: string; email: string } | null;
+  /** How many users have them in their traders. */
+  traderCount: number;
+  /** The pending invite for their email, if any. */
+  invite: { id: string; role: Role; expiresAt: string } | null;
+  createdAt: string;
+}
+
 export interface AccountInvite {
   id: string;
   email: string;

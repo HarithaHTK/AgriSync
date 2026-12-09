@@ -3,19 +3,25 @@ import { Message } from "primereact/message";
 import { Tag } from "primereact/tag";
 import { InvitesTable, InviteUserButton } from "@/components/invites-table";
 import { PageHeader } from "@/components/page-header";
+import { AdminUsersTabs } from "@/components/admin-users-tabs";
 import { SectionCard } from "@/components/section-card";
-import { UsersTable } from "@/components/users-table";
 import { backendFetch, requireAdmin } from "@/lib/session";
-import type { AccountInvite, AdminUser } from "@/lib/types";
+import type { AccountInvite, AdminPlaceholder, AdminUser } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Users · AgriSync Admin" };
 
 /** Admin portal: ADMIN only (checked here and by the backend's /api/admin/* guard). */
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireAdmin();
-  const [usersRes, invitesRes] = await Promise.all([backendFetch("/api/admin/users"), backendFetch("/api/admin/invites")]);
+  const { tab } = await searchParams;
+  const [usersRes, invitesRes, placeholdersRes] = await Promise.all([
+    backendFetch("/api/admin/users"),
+    backendFetch("/api/admin/invites"),
+    backendFetch("/api/admin/placeholders"),
+  ]);
   const users: AdminUser[] = usersRes.ok ? await usersRes.json() : [];
   const invites: AccountInvite[] = invitesRes.ok ? await invitesRes.json() : [];
+  const placeholders: AdminPlaceholder[] = placeholdersRes.ok ? await placeholdersRes.json() : [];
   const suspended = users.filter((u) => u.suspendedAt).length;
 
   return (
@@ -28,8 +34,15 @@ export default async function AdminUsersPage() {
           className="w-full justify-content-start mb-3"
         />
       )}
+      {!placeholdersRes.ok && (
+        <Message
+          severity="error"
+          text={`Could not load placeholders (HTTP ${placeholdersRes.status}).`}
+          className="w-full justify-content-start mb-3"
+        />
+      )}
       <SectionCard
-        title="All users"
+        title="People"
         actions={
           <span className="flex gap-2">
             {suspended > 0 && <Tag value={`${suspended} suspended`} severity="danger" />}
@@ -38,7 +51,7 @@ export default async function AdminUsersPage() {
         }
         flush
       >
-        <UsersTable users={users} currentUserId={user.id} />
+        <AdminUsersTabs users={users} placeholders={placeholders} currentUserId={user.id} tab={typeof tab === "string" ? tab : undefined} />
       </SectionCard>
 
       <div className="mt-4">
