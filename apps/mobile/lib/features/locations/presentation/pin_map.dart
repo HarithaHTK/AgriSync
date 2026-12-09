@@ -33,6 +33,9 @@ class _PinMapState extends State<PinMap> {
   /// Where the person last put the pin on the map, which needs no moving to.
   Pin? _put;
 
+  /// Where the finger last touched the map, in logical pixels.
+  Offset? _touch;
+
   @override
   void didUpdateWidget(PinMap old) {
     super.didUpdateWidget(old);
@@ -54,6 +57,22 @@ class _PinMapState extends State<PinMap> {
     super.dispose();
   }
 
+  /// A tap on a town name, shop or other place on the map comes as a tap on
+  /// that place, with only its Google id. The pin goes where the finger was.
+  Future<void> _placeAtTouch() async {
+    final (touch, map) = (_touch, _map);
+    if (touch == null || map == null) return;
+    // The map counts in the screen's pixels, not Flutter's.
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final point = await map.getLatLng(
+      ScreenCoordinate(
+        x: (touch.dx * ratio).round(),
+        y: (touch.dy * ratio).round(),
+      ),
+    );
+    if (mounted) _place(point);
+  }
+
   void _place(LatLng point) {
     final pin = (lat: point.latitude, lng: point.longitude);
     _put = pin;
@@ -67,27 +86,36 @@ class _PinMapState extends State<PinMap> {
       borderRadius: Corners.card,
       child: SizedBox(
         height: Sizes.map,
-        child: GoogleMap(
-          initialCameraPosition: pin == null
-              ? _island
-              : CameraPosition(target: LatLng(pin.lat, pin.lng), zoom: _close),
-          onMapCreated: (map) => _map = map,
-          // The map moves under a finger, not the form around it.
-          gestureRecognizers: {
-            Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
-          },
-          mapToolbarEnabled: false,
-          myLocationButtonEnabled: false,
-          onTap: widget.onPin == null ? null : _place,
-          markers: {
-            if (pin != null)
-              Marker(
-                markerId: const MarkerId('pin'),
-                position: LatLng(pin.lat, pin.lng),
-                draggable: widget.onPin != null,
-                onDragEnd: _place,
-              ),
-          },
+        child: Listener(
+          onPointerDown: (event) => _touch = event.localPosition,
+          child: GoogleMap(
+            initialCameraPosition: pin == null
+                ? _island
+                : CameraPosition(
+                    target: LatLng(pin.lat, pin.lng),
+                    zoom: _close,
+                  ),
+            onMapCreated: (map) => _map = map,
+            // The map moves under a finger, not the form around it.
+            gestureRecognizers: {
+              Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+            },
+            mapToolbarEnabled: false,
+            myLocationButtonEnabled: false,
+            onTap: widget.onPin == null ? null : _place,
+            onPointOfInterestTap: widget.onPin == null
+                ? null
+                : (_) => unawaited(_placeAtTouch()),
+            markers: {
+              if (pin != null)
+                Marker(
+                  markerId: const MarkerId('pin'),
+                  position: LatLng(pin.lat, pin.lng),
+                  draggable: widget.onPin != null,
+                  onDragEnd: _place,
+                ),
+            },
+          ),
         ),
       ),
     );
