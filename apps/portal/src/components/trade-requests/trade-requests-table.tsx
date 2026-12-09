@@ -17,12 +17,19 @@ import { SectionCard } from "../section-card";
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { TradeRequestDialog } from "./trade-request-dialog";
 
-const STATUS_LABELS: Record<TradeRequestStatus, string> = { PENDING: "Pending", ACCEPTED: "Accepted", REJECTED: "Declined", WITHDRAWN: "Withdrawn" };
+const STATUS_LABELS: Record<TradeRequestStatus, string> = {
+  PENDING: "Pending",
+  ACCEPTED: "Accepted",
+  REJECTED: "Declined",
+  WITHDRAWN: "Withdrawn",
+  CANCELLED: "Cancelled",
+};
 const STATUS_SEVERITY: Record<TradeRequestStatus, "warning" | "success" | "danger" | "secondary"> = {
   PENDING: "warning",
   ACCEPTED: "success",
   REJECTED: "danger",
   WITHDRAWN: "secondary",
+  CANCELLED: "danger",
 };
 
 /**
@@ -57,39 +64,7 @@ export function TradeRequestsTable({
   const rows = requests.filter((r) => r.direction === direction);
   const pending = rows.filter((r) => r.status === "PENDING").length;
   const paging = usePagination(rows.length);
-  const [editing, setEditing] = useState<TradeRequest | "new" | null>(null);
-  const [declining, setDeclining] = useState<TradeRequest | null>(null);
-  const [linking, setLinking] = useState<TradeRequest | null>(null);
-  /** Buying requests whose demand can still change: pending, or accepted for stock and not received yet. */
-  // Buyers pick their demand in the request itself; linking later is for sellers' and suppliers' purchases.
-  const linkable = (r: TradeRequest) => !buyer && r.direction === "BUY" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.forStock && !r.receivedAt));
-  const [busy, setBusy] = useState<string | null>(null);
-
-  async function act(r: TradeRequest, action: "accept" | "withdraw") {
-    setBusy(r.id);
-    const result = await apiRequest<TradeRequest>("POST", `/api/trade-requests/${r.id}/${action}`, action === "accept" ? undefined : {});
-    setBusy(null);
-    if (!result.ok) return onError(result.errors.join(" "));
-    if (action === "withdraw") return onChanged(`Withdrew your request to ${r.trader.name}.`);
-    const d = result.data;
-    onChanged(
-      d.orderId
-        ? `${r.trader.name} agreed. It's now an order to fill under Orders.`
-        : d.pieceId
-          ? `${r.trader.name} agreed. They're now a supplier on that order.`
-          : `${r.trader.name} agreed. Receive it under My stocks → Incoming when it arrives.`,
-    );
-  }
-
-  function outcome(r: TradeRequest) {
-    if (r.orderId) return <Link href={`${basePath}/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>;
-    if (r.pieceId && r.targetOrderId) return <Link href={`${basePath}/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>;
-    if (r.lotCode) return <small className="text-color-secondary">In stock as {r.lotCode}</small>;
-    if (r.supplyId) return <Link href={buyer ? "/dashboard/supply-demand" : `${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">View supply</Link>;
-    if (r.status === "ACCEPTED" && r.forStock) return <Link href={`${basePath}/produce?tab=incoming`} className="text-sm no-underline">Receive under Incoming</Link>;
-    if (r.status === "REJECTED" && r.rejectReason) return <small className="text-color-secondary">{r.rejectReason}</small>;
-    return null;
-  }
+  const [adding, setAdding] = useState(false);
 
   return (
     <SectionCard
@@ -98,7 +73,7 @@ export function TradeRequestsTable({
           Off-market {sell ? "selling" : "buying"} requests {pending > 0 && <Tag value={`${pending} pending`} severity="warning" rounded className="ml-2" />}
         </span>
       }
-      actions={<Button type="button" label="New request" icon="pi pi-plus" size="small" onClick={() => setEditing("new")} />}
+      actions={<Button type="button" label="New request" icon="pi pi-plus" size="small" onClick={() => setAdding(true)} />}
       className="mb-3"
       flush
     >
@@ -151,67 +126,157 @@ export function TradeRequestsTable({
           )}
         />
         <Column header={sell ? "Deliver" : "Receive"} body={(r: TradeRequest) => <span className="white-space-nowrap">{formatDue(r.date, true)}</span>} />
-        <Column
-          header="Status"
-          body={(r: TradeRequest) => (
-            <span className="flex flex-column gap-1 align-items-start">
-              <Tag value={STATUS_LABELS[r.status]} severity={STATUS_SEVERITY[r.status]} />
-              {outcome(r)}
-            </span>
-          )}
-        />
+        <Column header="Status" body={(r: TradeRequest) => <TradeRequestStatusCell request={r} basePath={basePath} />} />
         <Column
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
-          body={(r: TradeRequest) =>
-            r.status !== "PENDING" ? (
-              linkable(r) ? (
-                <Button type="button" label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(r)} disabled={busy !== null} />
-              ) : null
-            ) : (
-              <span className="flex flex-wrap justify-content-end gap-1">
-                {linkable(r) && (
-                  <Button type="button" icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(r)} disabled={busy !== null} />
-                )}
-                <Button type="button" label="Accepted" icon="pi pi-check" size="small" text onClick={() => act(r, "accept")} loading={busy === r.id} disabled={busy !== null} tooltip="They agreed" tooltipOptions={{ position: "top" }} />
-                <Button type="button" label="Declined" icon="pi pi-times" size="small" text severity="danger" onClick={() => setDeclining(r)} disabled={busy !== null} />
-                <Button type="button" icon="pi pi-pencil" size="small" text aria-label="Edit" onClick={() => setEditing(r)} disabled={busy !== null} />
-                <Button type="button" icon="pi pi-undo" size="small" text severity="secondary" aria-label="Withdraw" tooltip="Withdraw" tooltipOptions={{ position: "top" }} onClick={() => act(r, "withdraw")} disabled={busy !== null} />
-              </span>
-            )
-          }
+          body={(r: TradeRequest) => (
+            <TradeRequestActions
+              request={r}
+              traders={traders}
+              products={products}
+              orders={orders}
+              demands={demands}
+              basePath={basePath}
+              onChanged={onChanged}
+              onError={onError}
+            />
+          )}
         />
       </DataTable>
 
-      {editing && (
+      {adding && (
         <TradeRequestDialog
           direction={direction}
-          request={editing === "new" ? undefined : editing}
           traders={traders}
           products={products}
           orders={orders}
           demands={demands}
           buyer={buyer}
-          onClose={() => setEditing(null)}
+          onClose={() => setAdding(false)}
           onSaved={(r) => {
-            const added = editing === "new";
-            setEditing(null);
-            onChanged(added ? `Added a request to ${r.trader.name}. Mark it accepted when they agree.` : "Request updated.");
+            setAdding(false);
+            onChanged(`Added a request to ${r.trader.name}. Mark it accepted when they agree.`);
+          }}
+        />
+      )}
+    </SectionCard>
+  );
+}
+
+/** Where a supply added by hand has got to, as the request's status. */
+const supplyLabel = (r: TradeRequest) =>
+  r.status === "ACCEPTED" && r.receivedAt ? "Received" : r.fromSupply && r.status === "ACCEPTED" ? "Accepted · agreed" : STATUS_LABELS[r.status];
+
+/** An off-market request's status, with a link to what it became (order, supply, lot) or the decline reason. */
+export function TradeRequestStatusCell({ request: r, basePath = "/seller" }: { request: TradeRequest; basePath?: PortalPath }) {
+  const buyer = basePath === "/dashboard";
+  const outcome = r.orderId ? (
+    <Link href={`${basePath}/orders/${r.orderId}`} className="text-sm no-underline">View order</Link>
+  ) : r.pieceId && r.targetOrderId ? (
+    <Link href={`${basePath}/orders/${r.targetOrderId}`} className="text-sm no-underline">View order</Link>
+  ) : r.lotCode ? (
+    <small className="text-color-secondary">In stock as {r.lotCode}</small>
+  ) : r.supplyId ? (
+    <Link href={buyer ? "/dashboard/supply-demand" : `${basePath}/supply-demand?tab=supply`} className="text-sm no-underline">View supply</Link>
+  ) : r.status === "ACCEPTED" && r.forStock ? (
+    <Link href={`${basePath}/produce?tab=incoming`} className="text-sm no-underline">Receive under Incoming</Link>
+  ) : r.status === "REJECTED" && r.rejectReason ? (
+    <small className="text-color-secondary">{r.rejectReason}</small>
+  ) : null;
+  return (
+    <span className="flex flex-column gap-1 align-items-start">
+      <Tag value={supplyLabel(r)} severity={r.receivedAt && r.status === "ACCEPTED" ? "info" : STATUS_SEVERITY[r.status]} className="white-space-nowrap" />
+      {outcome}
+    </span>
+  );
+}
+
+/** What you can do with one off-market request: record the trader's answer, edit, withdraw, or change what it's for. */
+export function TradeRequestActions({
+  request: r,
+  traders,
+  products,
+  orders,
+  demands = [],
+  basePath = "/seller",
+  onChanged,
+  onError,
+}: {
+  request: TradeRequest;
+  traders: Trader[];
+  products: Product[];
+  orders: SellerOrder[];
+  demands?: Demand[];
+  basePath?: PortalPath;
+  onChanged: (detail: string) => void;
+  onError: (detail: string) => void;
+}) {
+  const buyer = basePath === "/dashboard";
+  const [editing, setEditing] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // Buyers pick their demand in the request itself; linking later is for sellers' and suppliers' purchases. A request
+  // added as a supply stays on that demand.
+  const linkable = !buyer && !r.fromSupply && r.direction === "BUY" && (r.status === "PENDING" || (r.status === "ACCEPTED" && r.forStock && !r.receivedAt));
+
+  async function act(action: "accept" | "withdraw") {
+    setBusy(true);
+    const result = await apiRequest<TradeRequest>("POST", `/api/trade-requests/${r.id}/${action}`, action === "accept" ? undefined : {});
+    setBusy(false);
+    if (!result.ok) return onError(result.errors.join(" "));
+    if (action === "withdraw") return onChanged(r.fromSupply ? `Withdrew your request to ${r.trader.name}; its supply is cancelled.` : `Withdrew your request to ${r.trader.name}.`);
+    const d = result.data;
+    onChanged(
+      d.fromSupply
+        ? `${r.trader.name} agreed. The supply is now Agreed; mark it Supplied when it arrives.`
+        : d.orderId
+          ? `${r.trader.name} agreed. It's now an order to fill under Orders.`
+          : d.pieceId
+            ? `${r.trader.name} agreed. They're now a supplier on that order.`
+            : d.supplyId
+              ? `${r.trader.name} agreed. It's now a pending supply on that demand.`
+              : `${r.trader.name} agreed. Receive it under My stocks → Incoming when it arrives.`,
+    );
+  }
+
+  return (
+    <>
+      {r.status !== "PENDING" ? (
+        linkable ? <Button type="button" label="Link to demand" icon="pi pi-link" size="small" text onClick={() => setLinking(true)} disabled={busy} /> : null
+      ) : (
+        <span className="flex flex-wrap justify-content-end gap-1">
+          {linkable && (
+            <Button type="button" icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(true)} disabled={busy} />
+          )}
+          <Button type="button" label="Accepted" icon="pi pi-check" size="small" text onClick={() => act("accept")} loading={busy} disabled={busy} tooltip="They agreed" tooltipOptions={{ position: "top" }} />
+          <Button type="button" label="Declined" icon="pi pi-times" size="small" text severity="danger" onClick={() => setDeclining(true)} disabled={busy} />
+          <Button type="button" icon="pi pi-pencil" size="small" text aria-label="Edit" onClick={() => setEditing(true)} disabled={busy} />
+          <Button type="button" icon="pi pi-undo" size="small" text severity="secondary" aria-label="Withdraw" tooltip="Withdraw" tooltipOptions={{ position: "top" }} onClick={() => act("withdraw")} disabled={busy} />
+        </span>
+      )}
+      {editing && (
+        <TradeRequestDialog
+          direction={r.direction}
+          request={r}
+          traders={traders}
+          products={products}
+          orders={orders}
+          demands={demands}
+          buyer={buyer}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            onChanged(r.fromSupply ? "Request and its supply updated." : "Request updated.");
           }}
         />
       )}
       {linking && (
-        <LinkDemandDialog
-          kind="TRADE"
-          request={linking}
-          orders={orders}
-          demands={demands}
-          onClose={() => setLinking(null)}
-          onDone={(d) => (setLinking(null), onChanged(d))}
-        />
+        <LinkDemandDialog kind="TRADE" request={r} orders={orders} demands={demands} onClose={() => setLinking(false)} onDone={(d) => (setLinking(false), onChanged(d))} />
       )}
-      {declining && <DeclineDialog request={declining} onClose={() => setDeclining(null)} onDone={(d) => (setDeclining(null), onChanged(d))} />}
-    </SectionCard>
+      {declining && <DeclineDialog request={r} onClose={() => setDeclining(false)} onDone={(d) => (setDeclining(false), onChanged(d))} />}
+    </>
   );
 }
 

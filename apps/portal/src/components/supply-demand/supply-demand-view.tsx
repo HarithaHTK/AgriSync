@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
@@ -30,11 +29,12 @@ import {
   type SupplyRequest,
   type SupplyStatus,
   type Trader,
+  type TradeRequest,
 } from "@/lib/types";
 import { formatPeriod } from "../consumption/period-dates";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { SectionCard } from "../section-card";
-import { OfferRequestsTable } from "../offers/market-view";
+import { BuyingRequestsTable } from "../requests/buying-requests-table";
 import { DemandDialog } from "./demand-dialog";
 import {
   formatDue,
@@ -98,7 +98,10 @@ export function SupplyDemandView({
   traders,
   buyerName,
   sentRequests = [],
+  tradeRequests = [],
 }: {
+  /** Off-market buying requests, including the Manual ones added as supplies. */
+  tradeRequests?: TradeRequest[];
   /** Requests the buyer sent on others' stock and produce in the Market, for their demands. */
   sentRequests?: OfferRequest[];
   demands: Demand[];
@@ -114,7 +117,6 @@ export function SupplyDemandView({
 }) {
   const router = useRouter();
   const toast = useRef<Toast>(null);
-  const sentPending = sentRequests.filter((r) => r.status === "PENDING").length;
   const [modal, setModal] = useState<Modal>(null);
   const [tab, setTab] = useState<Tab>("DEMAND");
   const [search, setSearch] = useState("");
@@ -259,23 +261,19 @@ export function SupplyDemandView({
         )}
       </SectionCard>
       {tab === "REQUESTS" && (
-        <OfferRequestsTable
-          requests={sentRequests}
-          viewer="BUYER"
-          title={
-            <span>
-              Requests you sent{" "}
-              {sentPending > 0 && <Tag value={`${sentPending} awaiting review`} severity="warning" rounded className="ml-2" />}
-            </span>
-          }
-          actions={
-            <Link href="/dashboard/market?tab=stocks">
-              <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
-            </Link>
-          }
-          emptyMessage="You haven't requested anyone's stock yet. Find stock or produce in the Market and choose “Request”."
-          onChanged={done}
-        />
+        <div className="mt-3">
+          <BuyingRequestsTable
+            offerRequests={sentRequests}
+            tradeRequests={tradeRequests}
+            viewer="BUYER"
+            basePath="/dashboard"
+            offMarket={{ traders, products, orders: [], demands }}
+            title="Requests you sent"
+            intro="Market: requests you sent on others' stock and produce. Manual: requests you track with a trader yourself, including every supply you add by hand on the Supply tab. Both follow the same flow."
+            onChanged={done}
+            onError={(detail) => toast.current?.show({ severity: "error", summary: "Couldn't save", detail, life: 6000 })}
+          />
+        </div>
       )}
 
       {modal?.kind === "demand" && (

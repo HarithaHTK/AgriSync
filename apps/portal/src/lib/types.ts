@@ -1093,7 +1093,7 @@ export interface TraderMatch {
 // ---- Off-market requests (sellers) ----
 
 export type TradeDirection = "SELL" | "BUY";
-export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
 
 /** An off-market request a seller tracks with one of their traders. */
 export interface TradeRequest {
@@ -1119,6 +1119,10 @@ export interface TradeRequest {
   portionId: string | null;
   demandLabel: string | null;
   supplyId: string | null;
+  /** BUY for a demand: added by hand as a supply (shown as Manual). Its status follows the supply. */
+  fromSupply: boolean;
+  /** The status of supplyId, when there is one. */
+  supplyStatus: SupplyStatus | null;
   /** SELL, accepted: the order it became. */
   orderId: string | null;
   /** BUY for an order, accepted: the piece it became. */

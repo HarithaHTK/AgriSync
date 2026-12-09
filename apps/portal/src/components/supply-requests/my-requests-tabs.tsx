@@ -9,9 +9,10 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
 import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import { BuyingRequestsTable } from "../requests/buying-requests-table";
 import { TradeRequestsTable } from "../trade-requests/trade-requests-table";
 import { OfferRequestsTable } from "../offers/market-view";
-import { MY_REQUEST_TABS, type MyRequestTab, REQUEST_PLACES, type RequestPlace } from "./request-utils";
+import { MY_REQUEST_TABS, type MyRequestTab, type RequestPlace } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
 import { SellerRequestsView } from "./seller-requests-view";
 
@@ -22,14 +23,15 @@ const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
   { label: "For my stock", value: "STOCK" },
 ];
 
-const SIDES: { label: string; value: MyRequestTab; icon: string }[] = [
-  { label: "Selling", value: "selling", icon: "pi pi-arrow-up-right" },
-  { label: "Buying", value: "buying", icon: "pi pi-arrow-down-left" },
+const PLACES: { label: string; value: RequestPlace; icon: string }[] = [
+  { label: "On market", value: "market", icon: "pi pi-shop" },
+  { label: "Off market", value: "off-market", icon: "pi pi-user" },
 ];
 
 /**
- * My requests: two tabs, On market (requests sent on the market) and Off market (requests with their traders), each
- * switching between Selling and Buying. Without `offMarket`, just Selling and Buying on the market.
+ * My requests: Selling (On market or Off market) and Buying (one list of Market and Manual requests: sent on the
+ * market, or tracked with a trader, including supplies added by hand). Without `offMarket`, just Selling and Buying
+ * on the market.
  */
 export function MyRequestsTabs({
   basePath,
@@ -129,54 +131,82 @@ export function MyRequestsTabs({
     );
   }
 
-  // On market | Off market, each with Selling / Buying.
-  const placeCount = (p: RequestPlace) => rowsOf(p, "selling").length + rowsOf(p, "buying").length;
-  const placePending = (p: RequestPlace) => pendingOf(rowsOf(p, "selling")) + pendingOf(rowsOf(p, "buying"));
+  // Selling (On market | Off market) and Buying (one list: Market and Manual requests together).
+  const buyingRows = [...offerRequests, ...tradesOf("BUY")];
+  const sellingPlaceRows = (p: RequestPlace) => rowsOf(p, "selling");
   return (
     <>
       <Toast ref={toast} />
-      <TabView activeIndex={REQUEST_PLACES.indexOf(place)} onTabChange={(e) => go(REQUEST_PLACES[e.index], tab)} className="app-tabs mb-3" renderActiveOnly>
-        <TabPanel header={<TabHeader icon="pi pi-shop" label="On market" count={placeCount("market")} pending={placePending("market")} />} />
-        <TabPanel header={<TabHeader icon="pi pi-user" label="Off market" count={placeCount("off-market")} pending={placePending("off-market")} />} />
+      <TabView activeIndex={MY_REQUEST_TABS.indexOf(tab)} onTabChange={(e) => go(place, MY_REQUEST_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
+        <TabPanel
+          header={
+            <TabHeader
+              icon="pi pi-arrow-up-right"
+              label="Selling"
+              count={sellingPlaceRows("market").length + sellingPlaceRows("off-market").length}
+              pending={pendingOf(sellingPlaceRows("market")) + pendingOf(sellingPlaceRows("off-market"))}
+            />
+          }
+        />
+        <TabPanel header={<TabHeader icon="pi pi-arrow-down-left" label="Buying" count={buyingRows.length} pending={pendingOf(buyingRows)} />} />
       </TabView>
 
-      <div className="flex align-items-center gap-3 flex-wrap mb-3">
-        <SelectButton
-          value={tab}
-          options={SIDES}
-          optionValue="value"
-          allowEmpty={false}
-          onChange={(e) => go(place, e.value as MyRequestTab)}
-          itemTemplate={(o: (typeof SIDES)[number]) => {
-            const rows = rowsOf(place, o.value);
-            const pending = pendingOf(rows);
-            return (
-              <span className="flex align-items-center gap-2">
-                <i className={o.icon} />
-                {o.label}
-                <Tag value={String(rows.length)} severity={pending > 0 ? "warning" : rows.length ? "info" : "secondary"} rounded />
-              </span>
-            );
-          }}
-          aria-label="Show selling or buying requests"
-        />
-        <small className="text-color-secondary">
-          {place === "market" ? "Requests you sent on the market." : "Requests you track with your traders outside the market."}
-        </small>
-      </div>
-
-      {place === "market" ? (
-        tab === "selling" ? marketSelling : marketBuying
+      {tab === "selling" ? (
+        <>
+          <div className="flex align-items-center gap-3 flex-wrap mb-3">
+            <SelectButton
+              value={place}
+              options={PLACES}
+              optionValue="value"
+              allowEmpty={false}
+              onChange={(e) => go(e.value as RequestPlace, "selling")}
+              itemTemplate={(o: (typeof PLACES)[number]) => {
+                const rows = sellingPlaceRows(o.value);
+                const pending = pendingOf(rows);
+                return (
+                  <span className="flex align-items-center gap-2">
+                    <i className={o.icon} />
+                    {o.label}
+                    <Tag value={String(rows.length)} severity={pending > 0 ? "warning" : rows.length ? "info" : "secondary"} rounded />
+                  </span>
+                );
+              }}
+              aria-label="Show selling requests on or off the market"
+            />
+            <small className="text-color-secondary">
+              {place === "market" ? "Requests you sent on the market." : "Requests you track with your traders outside the market."}
+            </small>
+          </div>
+          {place === "market" ? (
+            marketSelling
+          ) : (
+            <TradeRequestsTable
+              direction="SELL"
+              requests={offMarket.requests}
+              traders={offMarket.traders}
+              products={offMarket.products}
+              orders={offMarket.orders}
+              demands={offMarket.demands}
+              basePath={basePath}
+              onChanged={notify}
+              onError={fail}
+            />
+          )}
+        </>
       ) : (
-        <TradeRequestsTable
-          key={tab}
-          direction={tab === "selling" ? "SELL" : "BUY"}
-          requests={offMarket.requests}
-          traders={offMarket.traders}
-          products={offMarket.products}
-          orders={offMarket.orders}
-          demands={offMarket.demands}
+        <BuyingRequestsTable
+          offerRequests={buying}
+          tradeRequests={offMarket.requests}
+          viewer={isBuyer ? "BUYER" : "SELLER"}
           basePath={basePath}
+          offMarket={offMarket}
+          link={!isBuyer ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
+          initialSource={initialPlace === "off-market" ? "MANUAL" : "ALL"}
+          extraActions={
+            !isBuyer && (
+              <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter market requests by purpose" />
+            )
+          }
           onChanged={notify}
           onError={fail}
         />
