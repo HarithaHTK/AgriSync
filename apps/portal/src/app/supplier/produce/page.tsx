@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { SellerStockTabs } from "@/components/stock/seller-stock-tabs";
 import { sellerStockTabOf } from "@/components/stock/stock-utils";
 import { backendFetch, requireSupplier } from "@/lib/session";
-import type { ProduceOffer, SellerIncoming, SellerOrder, StockLot, WasteRecord } from "@/lib/types";
+import type { ProduceOffer, Product, SellerIncoming, SellerOrder, StockLot, Trader, WasteRecord } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My stocks · AgriSync Supplier" };
 
@@ -22,12 +22,14 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SupplierProducePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { user } = await requireSupplier();
   const { tab: raw } = await searchParams;
-  const [lots, incoming, orders, waste, offers] = await Promise.all([
+  const [lots, incoming, orders, waste, offers, products, traders] = await Promise.all([
     load<StockLot>("/api/stock/lots"),
     load<SellerIncoming>("/api/stock/seller/incoming"),
     load<SellerOrder>("/api/orders"),
     load<WasteRecord>("/api/stock/waste"),
     load<ProduceOffer>("/api/offers/mine"),
+    load<Product>("/api/products"),
+    load<Trader>("/api/traders"),
   ]);
   const failed = (
     [
@@ -56,6 +58,8 @@ export default async function SupplierProducePage({ searchParams }: { searchPara
         basePath="/supplier"
         initialTab={sellerStockTabOf(raw)}
         lots={lots.data}
+        products={products.data}
+        traders={traders.data}
         incoming={incoming.data}
         orders={orders.data}
         waste={waste.data}

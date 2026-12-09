@@ -29,6 +29,7 @@ const HINTS: Record<AddStockBucket, string> = {
   IN_STOCK: "A new lot in stock. Record the quality check now, or later from the In stock tab, before it can be allocated or sold.",
   EXTRA: "A checked lot that counts as extra from the day it's stocked, ready to sell on the market.",
   INCOMING: "Stock still on its way is a supply on one of your demands: it shows under Incoming and as a Manual buying request, and becomes a lot when you mark it Supplied.",
+
   WASTE: "Stock that's already unusable: it's recorded straight under Waste.",
 };
 const QUALITY_OPTIONS = QUALITIES.map((q) => ({ label: QUALITY_LABELS[q], value: q }));
@@ -39,7 +40,10 @@ const QUALITY_OPTIONS = QUALITIES.map((q) => ({ label: QUALITY_LABELS[q], value:
  */
 export function AddStockDialog({
   products,
-  demands,
+  demands = [],
+  buckets = ["IN_STOCK", "EXTRA", "INCOMING", "WASTE"],
+  incoming = "demand",
+  onIncomingRequest,
   traders = [],
   supplierNames = [],
   onClose,
@@ -47,7 +51,13 @@ export function AddStockDialog({
   onIncoming,
 }: {
   products: Product[];
-  demands: Demand[];
+  demands?: Demand[];
+  /** Which buckets to offer (sellers and suppliers have no Extra tab). */
+  buckets?: AddStockBucket[];
+  /** What Incoming means: a supply on a demand (buyers), or a buying request for stock (sellers and suppliers). */
+  incoming?: "demand" | "request";
+  /** Incoming as a request: continue with the buying request form. */
+  onIncomingRequest?: () => void;
   /** Your traders, listed first for who it came from (as in Add supply). */
   traders?: Trader[];
   /** Suppliers named on your lots before, suggested after your traders. */
@@ -55,8 +65,8 @@ export function AddStockDialog({
   onClose: () => void;
   /** The new lot, its bucket, and whether to open "Sell on the market" for it. */
   onSaved: (lot: StockLot, bucket: Exclude<AddStockBucket, "INCOMING">, sell: boolean) => void;
-  /** Incoming: continue with Add supply on this demand. */
-  onIncoming: (demand: Demand) => void;
+  /** Incoming as a supply: continue with Add supply on this demand. */
+  onIncoming?: (demand: Demand) => void;
 }) {
   const [bucket, setBucket] = useState<AddStockBucket>("IN_STOCK");
   const [productId, setProductId] = useState<string | null>(null);
@@ -91,8 +101,9 @@ export function AddStockDialog({
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (bucket === "INCOMING") {
+      if (incoming === "request") return onIncomingRequest?.();
       const d = demands.find((x) => x.id === demandId);
-      return d ? onIncoming(d) : setErrors(["Choose the demand it's coming for."]);
+      return d ? onIncoming?.(d) : setErrors(["Choose the demand it's coming for."]);
     }
     const problems: string[] = [];
     if (!product) problems.push("Choose the product.");
@@ -146,7 +157,7 @@ export function AddStockDialog({
           <Button
             type="submit"
             form={formId}
-            label={bucket === "INCOMING" ? "Next: add the supply" : busy ? "Saving…" : canSell && sell ? "Add and sell" : "Add stock"}
+            label={bucket === "INCOMING" ? (incoming === "request" ? "Next: add the request" : "Next: add the supply") : busy ? "Saving…" : canSell && sell ? "Add and sell" : "Add stock"}
             icon={bucket === "INCOMING" ? "pi pi-arrow-right" : "pi pi-check"}
             loading={busy}
           />
@@ -159,7 +170,7 @@ export function AddStockDialog({
           <span>Where does it go?</span>
           <SelectButton
             value={bucket}
-            options={BUCKETS}
+            options={BUCKETS.filter((b) => buckets.includes(b.value))}
             optionValue="value"
             allowEmpty={false}
             onChange={(e) => (setBucket(e.value as AddStockBucket), setErrors([]))}
@@ -171,9 +182,14 @@ export function AddStockDialog({
             )}
             aria-label="Where the stock goes"
           />
-          <small className="text-color-secondary line-height-3">{HINTS[bucket]}</small>
+          <small className="text-color-secondary line-height-3">
+            {bucket === "INCOMING" && incoming === "request"
+              ? "Stock on its way is a purchase for your stock: add the buying request next. It shows in My requests and, once accepted, under Incoming, where you receive it into stock."
+              : HINTS[bucket]}
+          </small>
         </div>
 
+        {!(bucket === "INCOMING" && incoming === "request") && (
         <div className="flex flex-column gap-2">
           <label htmlFor="add-stock-product">Product</label>
           <Dropdown
@@ -186,8 +202,9 @@ export function AddStockDialog({
             onChange={(e) => (setProductId(e.value as string), setDemandId(null))}
           />
         </div>
+        )}
 
-        {bucket === "INCOMING" ? (
+        {bucket === "INCOMING" && incoming === "request" ? null : bucket === "INCOMING" ? (
           <div className="flex flex-column gap-2">
             <label htmlFor="add-stock-demand">For which demand?</label>
             <Dropdown
