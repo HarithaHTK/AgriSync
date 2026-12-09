@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "primereact/button";
-import { SelectButton } from "primereact/selectbutton";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
@@ -15,13 +14,6 @@ import { OfferRequestsTable } from "../offers/market-view";
 import { MY_REQUEST_TABS, type MyRequestTab, type RequestPlace } from "./request-utils";
 import { marketHrefOf } from "../offers/offer-utils";
 import { SellerRequestsView } from "./seller-requests-view";
-
-type PurposeFilter = "ALL" | "ORDER" | "STOCK";
-const PURPOSE_FILTER: { label: string; value: PurposeFilter }[] = [
-  { label: "All", value: "ALL" },
-  { label: "For orders", value: "ORDER" },
-  { label: "For my stock", value: "STOCK" },
-];
 
 /**
  * My requests: Selling and Buying, each one list of Market requests (sent, or received on your posts and offers) and
@@ -56,11 +48,10 @@ export function MyRequestsTabs({
   const pathname = usePathname();
   const toast = useRef<Toast>(null);
   const [tab, setTab] = useState<MyRequestTab>(initialTab);
-  const [purpose, setPurpose] = useState<PurposeFilter>("ALL");
   const trades = offMarket?.requests ?? [];
   const tradesOf = (d: "SELL" | "BUY") => trades.filter((r) => r.direction === d);
   const pendingOf = (rows: { status: string }[]) => rows.filter((r) => r.status === "PENDING").length;
-  const buying = purpose === "ALL" ? offerRequests : offerRequests.filter((r) => r.purpose === purpose);
+  const buying = offerRequests;
   // Buyers only ever request stock for their demands, so the order/stock filter means nothing to them.
   const isBuyer = basePath === "/dashboard";
 
@@ -96,7 +87,6 @@ export function MyRequestsTabs({
         }
         actions={
           <>
-            {!isBuyer && <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter by purpose" />}
             <Link href={`${marketHrefOf(basePath)}?tab=stocks`}>
               <Button type="button" label="Browse market" icon="pi pi-shop" outlined size="small" />
             </Link>
@@ -156,11 +146,6 @@ export function MyRequestsTabs({
           offMarket={offMarket}
           link={!isBuyer ? { orders: offMarket.orders, demands: offMarket.demands } : undefined}
           initialSource={initialPlace === "off-market" ? "MANUAL" : "ALL"}
-          extraActions={
-            !isBuyer && (
-              <SelectButton value={purpose} options={PURPOSE_FILTER} allowEmpty={false} onChange={(e) => setPurpose(e.value as PurposeFilter)} aria-label="Filter market requests by purpose" />
-            )
-          }
           onChanged={notify}
           onError={fail}
         />

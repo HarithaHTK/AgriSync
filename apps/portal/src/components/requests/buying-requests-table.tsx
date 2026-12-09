@@ -171,7 +171,8 @@ export function BuyingRequestsTable({
                   {x.r.portionDueDate && <> · portion due {formatDue(x.r.portionDueDate)}</>}
                 </small>
                 {viewer === "SELLER" && (
-                  <small className="text-color-secondary">{x.r.purpose === "STOCK" ? "For my stock" : x.r.purpose === "DEMAND" ? "For a stock demand" : "For an order"}</small>
+                  // Requests are for your stock; one linked later says where it goes.
+                  x.r.purpose !== "STOCK" && <small className="text-color-secondary">{x.r.purpose === "DEMAND" ? "Linked to a stock demand" : "Linked to an order"}</small>
                 )}
               </span>
             ) : (
