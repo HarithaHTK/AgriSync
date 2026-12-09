@@ -16,8 +16,15 @@ export interface NavSection {
 const chatSection = (href: string): NavSection => ({ label: "Assistant", items: [{ label: "AI chat", href, icon: "pi pi-comments" }] });
 
 export const ADMIN_NAV: NavSection[] = [
+  { label: "Main", items: [{ label: "Dashboard", href: "/admin", icon: "pi pi-home" }] },
   chatSection("/admin/chat"),
-  { label: "Management", items: [{ label: "Users", href: "/admin", icon: "pi pi-users" }] },
+  {
+    label: "Management",
+    items: [
+      { label: "Users", href: "/admin/users", icon: "pi pi-users" },
+      { label: "Manage AI", href: "/admin/ai", icon: "pi pi-sparkles" },
+    ],
+  },
   { label: "System", items: [{ label: "System health", href: "/admin/health", icon: "pi pi-heart" }] },
 ];
 
