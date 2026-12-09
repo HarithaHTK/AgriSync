@@ -1987,6 +1987,102 @@ paths:
       summary: Add an off-market request
       tags:
         - trade-requests
+  /api/trade-requests/received:
+    get:
+      description: >-
+        Requests other AgriSync users added with you as their trader, newest first. side is from
+        your point of view: BUYING when they offer to sell to you, SELLING when they ask to buy from
+        you. Accept or reject pending ones.
+      operationId: received
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceivedTradeRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+      security:
+        - agrisync_session: []
+      summary: Manual requests sent to you
+      tags:
+        - trade-requests
+  /api/trade-requests/received/{id}/accept:
+    post:
+      description: >-
+        It continues as when the sender records an agreement (their order, supply, piece or incoming
+        stock).
+      operationId: acceptReceived
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedTradeRequest'
+        '400':
+          description: The sender's order can't take it any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such request sent to you.
+        '409':
+          description: Already decided.
+      security:
+        - agrisync_session: []
+      summary: Accept a manual request sent to you
+      tags:
+        - trade-requests
+  /api/trade-requests/received/{id}/reject:
+    post:
+      description: The sender sees it declined, with your reason if you give one.
+      operationId: rejectReceived
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectTradeRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedTradeRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '404':
+          description: No such request sent to you.
+        '409':
+          description: Already decided.
+      security:
+        - agrisync_session: []
+      summary: Reject a manual request sent to you
+      tags:
+        - trade-requests
   /api/trade-requests/{id}:
     patch:
       operationId: update
@@ -2043,7 +2139,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/TradeRequest'
         '400':
-          description: The order can't take it any more.
+          description: >-
+            The order can't take it any more, or the trader is on AgriSync and answers it
+            themselves.
         '401':
           description: Not signed in.
         '403':
@@ -8023,6 +8121,11 @@ components:
           description: >-
             BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its
             status follows the supply.
+        traderOnAgriSync:
+          type: boolean
+          description: >-
+            The trader is an AgriSync user: they accept or reject it themselves (GET
+            /api/trade-requests/received).
         supplyStatus:
           type: string
           enum:
@@ -8079,12 +8182,108 @@ components:
         - demandLabel
         - supplyId
         - fromSupply
+        - traderOnAgriSync
         - supplyStatus
         - orderId
         - pieceId
         - receivedAt
         - lotCode
         - createdAt
+    TradeRequestSender:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+            - SUPPLIER
+            - ADMIN
+      description: Who sent you a manual request.
+      required:
+        - id
+        - firstName
+        - lastName
+        - role
+    ReceivedTradeRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        from:
+          $ref: '#/components/schemas/TradeRequestSender'
+        side:
+          type: string
+          enum:
+            - BUYING
+            - SELLING
+          description: 'For you: BUYING when they offer to sell to you, SELLING when they ask to buy from you.'
+        product:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+          nullable: true
+        date:
+          type: string
+          format: date
+          description: Day it's to be delivered.
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - PENDING
+            - ACCEPTED
+            - REJECTED
+            - WITHDRAWN
+            - CANCELLED
+        rejectReason:
+          type: string
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      description: >-
+        A manual request another AgriSync user sent you (you're their trader). Accept or reject it
+        to continue.
+      required:
+        - id
+        - from
+        - side
+        - product
+        - unit
+        - quantity
+        - unitPrice
+        - date
+        - notes
+        - status
+        - rejectReason
+        - decidedAt
+        - createdAt
+    RejectTradeRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: object
+          maxLength: 300
+          example: They found another supplier
     CreateTradeRequestRequest:
       type: object
       properties:
@@ -8225,13 +8424,6 @@ components:
         Link an accepted stock purchase that hasn't been received yet to one of your orders (it
         becomes a supplier piece of it) or stock demands (it becomes a supply on it). Exactly one of
         orderId / demandId.
-    RejectTradeRequestRequest:
-      type: object
-      properties:
-        reason:
-          type: object
-          maxLength: 300
-          example: They found another supplier
     SellerOrderTrader:
       type: object
       properties:

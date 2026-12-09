@@ -166,6 +166,8 @@ export class TradeRequestDto {
     description: "BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its status follows the supply.",
   })
   fromSupply: boolean;
+  @ApiProperty({ description: "The trader is an AgriSync user: they accept or reject it themselves (GET /api/trade-requests/received)." })
+  traderOnAgriSync: boolean;
   @ApiProperty({ enum: ["PENDING", "AGREED", "SUPPLIED", "CANCELLED"], nullable: true, description: "The status of supplyId, when there is one." })
   supplyStatus: "PENDING" | "AGREED" | "SUPPLIED" | "CANCELLED" | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "SELL, accepted: the order it became." }) orderId: string | null;
@@ -174,5 +176,34 @@ export class TradeRequestDto {
   @ApiProperty({ format: "date-time", type: String, nullable: true, description: "BUY for stock: when it was received." })
   receivedAt: string | null;
   @ApiProperty({ type: String, nullable: true, description: "BUY for stock, received: the lot's code." }) lotCode: string | null;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+}
+
+@ApiSchema({ name: "TradeRequestSender", description: "Who sent you a manual request." })
+export class TradeRequestSenderDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty() firstName: string;
+  @ApiProperty() lastName: string;
+  @ApiProperty({ enum: ["BUYER", "SELLER", "SUPPLIER", "ADMIN"] }) role: "BUYER" | "SELLER" | "SUPPLIER" | "ADMIN";
+}
+
+@ApiSchema({
+  name: "ReceivedTradeRequest",
+  description: "A manual request another AgriSync user sent you (you're their trader). Accept or reject it to continue.",
+})
+export class ReceivedTradeRequestDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ type: TradeRequestSenderDto }) from: TradeRequestSenderDto;
+  @ApiProperty({ enum: ["BUYING", "SELLING"], description: "For you: BUYING when they offer to sell to you, SELLING when they ask to buy from you." })
+  side: "BUYING" | "SELLING";
+  @ApiProperty() product: string;
+  @ApiProperty() unit: string;
+  @ApiProperty() quantity: number;
+  @ApiProperty({ type: Number, nullable: true }) unitPrice: number | null;
+  @ApiProperty({ format: "date", description: "Day it's to be delivered." }) date: string;
+  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+  @ApiProperty({ enum: TRADE_REQUEST_STATUSES }) status: TradeRequestStatusName;
+  @ApiProperty({ type: String, nullable: true }) rejectReason: string | null;
+  @ApiProperty({ format: "date-time", type: String, nullable: true }) decidedAt: string | null;
   @ApiProperty({ format: "date-time" }) createdAt: string;
 }
