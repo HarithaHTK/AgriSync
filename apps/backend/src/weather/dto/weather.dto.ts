@@ -1,5 +1,6 @@
-import { ApiProperty, ApiSchema } from "@nestjs/swagger";
-import { IsIn } from "class-validator";
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsIn, IsNumber, IsOptional, Max, Min } from "class-validator";
 import { MAP_VIEWS, type MapView } from "../../common/map-views.js";
 
 export const WEATHER_VIEWS = MAP_VIEWS;
@@ -62,4 +63,41 @@ export class WeatherPointDto {
 export class WeatherResponseDto {
   @ApiProperty({ format: "date-time" }) fetchedAt: string;
   @ApiProperty({ type: [WeatherPointDto] }) points: WeatherPointDto[];
+}
+
+export class WeatherSummaryQueryDto {
+  @ApiPropertyOptional({ example: 6.93, description: "Your current position (with lng): adds `current`." })
+  @IsOptional()
+  @Max(90, { message: "lat must be between -90 and 90." })
+  @Min(-90, { message: "lat must be between -90 and 90." })
+  @IsNumber({}, { message: "lat must be a number." })
+  @Type(() => Number)
+  lat?: number;
+
+  @ApiPropertyOptional({ example: 79.86 })
+  @IsOptional()
+  @Max(180, { message: "lng must be between -180 and 180." })
+  @Min(-180, { message: "lng must be between -180 and 180." })
+  @IsNumber({}, { message: "lng must be a number." })
+  @Type(() => Number)
+  lng?: number;
+}
+
+@ApiSchema({ name: "WeatherSpot", description: "Current weather at one of your locations, or where you are now." })
+export class WeatherSpotDto {
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Your saved location; null for where you are now." }) id: string | null;
+  @ApiProperty({ example: "Home farm" }) name: string;
+  @ApiProperty() isDefault: boolean;
+  @ApiProperty() latitude: number;
+  @ApiProperty() longitude: number;
+  @ApiProperty({ type: WeatherNowDto, nullable: true, description: "Null when Google couldn't be reached for this place." })
+  now: WeatherNowDto | null;
+}
+
+@ApiSchema({ name: "WeatherSummary", description: "Current weather where you are and at each of your saved locations (default first)." })
+export class WeatherSummaryDto {
+  @ApiProperty({ format: "date-time" }) fetchedAt: string;
+  @ApiProperty({ type: WeatherSpotDto, nullable: true, description: "Where you are now, when lat and lng were sent." })
+  current: WeatherSpotDto | null;
+  @ApiProperty({ type: [WeatherSpotDto] }) locations: WeatherSpotDto[];
 }

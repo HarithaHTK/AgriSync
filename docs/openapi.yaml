@@ -4495,6 +4495,46 @@ paths:
       summary: Reject a request on your offer
       tags:
         - produce offers
+  /api/weather/summary:
+    get:
+      description: >-
+        Current conditions at each of your saved locations (default first) and, when lat and lng are
+        sent, where you are now. Same cache as the map (about 1 km, 30 minutes).
+      operationId: summary
+      parameters:
+        - name: lat
+          required: false
+          in: query
+          description: 'Your current position (with lng): adds `current`.'
+          schema:
+            example: 6.93
+            type: number
+        - name: lng
+          required: false
+          in: query
+          schema:
+            example: 79.86
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherSummary'
+        '400':
+          description: lat or lng out of range.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in as an admin.
+        '503':
+          description: GOOGLE_MAPS_API_KEY isn't set.
+      security:
+        - agrisync_session: []
+      summary: Current weather for the top bar
+      tags:
+        - weather
   /api/weather:
     get:
       description: >-
@@ -12816,6 +12856,58 @@ components:
         - rainChance
         - windKph
         - windDirection
+    WeatherSpot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your saved location; null for where you are now.
+        name:
+          type: string
+          example: Home farm
+        isDefault:
+          type: boolean
+        latitude:
+          type: number
+        longitude:
+          type: number
+        now:
+          nullable: true
+          description: Null when Google couldn't be reached for this place.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/WeatherNow'
+      description: Current weather at one of your locations, or where you are now.
+      required:
+        - id
+        - name
+        - isDefault
+        - latitude
+        - longitude
+        - now
+    WeatherSummary:
+      type: object
+      properties:
+        fetchedAt:
+          type: string
+          format: date-time
+        current:
+          nullable: true
+          description: Where you are now, when lat and lng were sent.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/WeatherSpot'
+        locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherSpot'
+      description: Current weather where you are and at each of your saved locations (default first).
+      required:
+        - fetchedAt
+        - current
+        - locations
     WeatherDay:
       type: object
       properties:
