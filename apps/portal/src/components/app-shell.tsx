@@ -197,7 +197,7 @@ function NavMenu({
 }
 
 /**
- * Quick links on the left of the top bar: Dashboard, Market, My stocks, My produce (suppliers), AI chat and Insights (a menu of the insight pages), taken from the portal's
+ * Quick links on the left of the top bar: Dashboard, Market, AI chat and Insights (a menu of the insight pages), taken from the portal's
  * own nav sections, so a portal without a section simply doesn't get that link. Icons only on small screens.
  */
 function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (item: NavItem) => boolean }) {
@@ -210,10 +210,7 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
   const market = section("Marketplace")[0];
   const insights = section("Insights");
   const chat = section("Assistant")[0];
-  const stocks = section("Selling").find((i) => i.label === "My stocks");
-  // Only the supplier portal has My produce.
-  const produce = section("Selling").find((i) => i.label === "My produce");
-  if (!dashboard && !market && !stocks && !produce && !chat && !insights.length) return null;
+  if (!dashboard && !market && !chat && !insights.length) return null;
 
   const onInsights = insights.some((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   const link = (item: NavItem, label: string) => {
@@ -236,8 +233,6 @@ function QuickNav({ sections, isActive }: { sections: NavSection[]; isActive: (i
     <nav className="flex align-items-center gap-1" aria-label="Quick links">
       {dashboard && link(dashboard, "Dashboard")}
       {market && link(market, "Market")}
-      {stocks && link(stocks, "My stocks")}
-      {produce && link(produce, "My produce")}
       {chat && link(chat, "AI chat")}
       {insights.length > 0 && (
         <>
