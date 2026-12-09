@@ -53,6 +53,41 @@ export interface AuthResponse {
   redirectTo: string;
 }
 
+/** A user as admins see them (GET /api/admin/users). Mirrors AdminUser in docs/openapi.yaml. */
+export interface AdminUser extends User {
+  /** Set while an admin has suspended the account (it can't sign in); null when active. */
+  suspendedAt: string | null;
+  suspendedReason: string | null;
+  lastLoginAt: string | null;
+}
+
+/** A pending account invite (GET /api/admin/invites). Mirrors AccountInvite in docs/openapi.yaml. */
+export interface AccountInvite {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  invitedBy: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** A new or renewed invite plus its one-time token (shown once). */
+export interface CreatedAccountInvite {
+  invite: AccountInvite;
+  token: string;
+}
+
+/** What an account invite link signs you up as (GET /api/auth/invites/:token). */
+export interface AccountInvitePreview {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  expiresAt: string;
+}
+
 export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstName} ${u.lastName}`.trim();
 
 export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
