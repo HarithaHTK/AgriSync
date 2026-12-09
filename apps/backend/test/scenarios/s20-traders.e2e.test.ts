@@ -142,4 +142,21 @@ describe("S20 traders", () => {
     assert.ok(kept, "the user's trader stays");
     assert.equal(kept.placeholderId, null, "no longer linked");
   });
+
+  it("S20.7 admins delete several placeholders at once", async (t) => {
+    const admin = new Session(process.env.ADMIN_EMAIL ?? "admin@agrisync.com");
+    const signIn = await admin.raw("POST", "/auth/login", { email: admin.email, password: process.env.ADMIN_PASSWORD ?? "Password@123" });
+    if (!signIn.ok) return t.skip("admin credentials changed locally");
+    const [x, y] = await Promise.all([
+      buyerA.post("/traders", { name: uniq("Bulk One"), email: uniqEmail("bulk") }),
+      buyerA.post("/traders", { name: uniq("Bulk Two"), email: uniqEmail("bulk") }),
+    ]);
+    const gone = "00000000-0000-4000-8000-000000000000";
+    const r = await admin.post("/admin/placeholders/bulk/delete", { ids: [x.placeholderId, y.placeholderId, gone] });
+    assert.deepEqual(r.done.sort(), [x.placeholderId, y.placeholderId].sort());
+    assert.equal(r.failed[0].id, gone, "a missing one is reported, not an error");
+    const left = await admin.get("/admin/placeholders");
+    assert.ok(!left.some((p: any) => p.id === x.placeholderId || p.id === y.placeholderId));
+    assert.ok((await buyerA.get("/traders")).some((t2: any) => t2.id === x.id && t2.placeholderId === null), "the trader stays");
+  });
 });

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import type { AdminPlaceholderDto, UpdatePlaceholderDto } from "./dto/admin-placeholder.dto.js";
+import type { BulkResultDto } from "./dto/bulk.dto.js";
 
 /** Placeholder traders as admins see them, with who added them, how many users have them, and any pending invite. */
 @Injectable()
@@ -52,6 +53,18 @@ export class PlaceholdersService {
   async remove(id: string): Promise<void> {
     const { count } = await this.prisma.placeholderTrader.deleteMany({ where: { id } });
     if (!count) throw new NotFoundException("Placeholder not found. They may have just joined AgriSync.");
+  }
+
+  /** Deletes several placeholders; ones already gone (e.g. they just joined) are reported, not an error. */
+  async bulkRemove(ids: string[]): Promise<BulkResultDto> {
+    const unique = [...new Set(ids)];
+    const found = await this.prisma.placeholderTrader.findMany({ where: { id: { in: unique } }, select: { id: true } });
+    const existing = new Set(found.map((p) => p.id));
+    await this.prisma.placeholderTrader.deleteMany({ where: { id: { in: [...existing] } } });
+    return {
+      done: unique.filter((id) => existing.has(id)),
+      failed: unique.filter((id) => !existing.has(id)).map((id) => ({ id, name: id, reason: "Not found. They may have just joined AgriSync." })),
+    };
   }
 
   private async query(id?: string): Promise<AdminPlaceholderDto[]> {

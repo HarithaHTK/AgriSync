@@ -284,6 +284,96 @@ paths:
       summary: List all portal accounts (admin only)
       tags:
         - admin
+  /api/admin/users/bulk/suspend:
+    post:
+      description: >-
+        Same rules as one at a time, per user: never yourself, and never the last active admin. The
+        ones that can be suspended are; the rest come back in `failed` with the reason.
+      operationId: bulkSuspend
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkSuspendRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        '400':
+          description: No ids, more than 200, or not UUIDs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Suspend several users (admin only)
+      tags:
+        - admin
+  /api/admin/users/bulk/reactivate:
+    post:
+      operationId: bulkReactivate
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIdsRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        '400':
+          description: No ids, more than 200, or not UUIDs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Reactivate several users (admin only)
+      tags:
+        - admin
+  /api/admin/users/bulk/delete:
+    post:
+      description: >-
+        Same rules as one at a time, per user: never yourself, and never the last active admin.
+        Failures come back in `failed`.
+      operationId: bulkDelete
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIdsRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        '400':
+          description: No ids, more than 200, or not UUIDs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Delete several users (admin only)
+      tags:
+        - admin
   /api/admin/users/{id}/suspend:
     post:
       description: >-
@@ -461,6 +551,37 @@ paths:
       security:
         - agrisync_session: []
       summary: Placeholder traders (admin only)
+      tags:
+        - admin
+  /api/admin/placeholders/bulk/delete:
+    post:
+      description: >-
+        Users who had them as traders keep those traders as private records. Ones already gone come
+        back in `failed`.
+      operationId: bulkRemove
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIdsRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+        '400':
+          description: No ids, more than 200, or not UUIDs.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Delete several placeholders (admin only)
       tags:
         - admin
   /api/admin/placeholders/{id}:
@@ -6134,6 +6255,72 @@ components:
         - suspendedAt
         - suspendedReason
         - lastLoginAt
+    BulkSuspendRequest:
+      type: object
+      properties:
+        ids:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          example: Spam accounts
+          description: Why they're suspended (shown to admins only), for all of them.
+      required:
+        - ids
+    BulkFailure:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Jane Admin
+          description: Who it is, or the id if they no longer exist.
+        reason:
+          type: string
+          example: You can't delete your own account.
+      description: One row that wasn't changed, and why.
+      required:
+        - id
+        - name
+        - reason
+    BulkResult:
+      type: object
+      properties:
+        done:
+          description: Ids that were changed.
+          type: array
+          items:
+            type: string
+            format: uuid
+        failed:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkFailure'
+      description: >-
+        Each row is handled on its own: the ones that could be done are, the rest are listed with
+        the reason.
+      required:
+        - done
+        - failed
+    BulkIdsRequest:
+      type: object
+      properties:
+        ids:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            format: uuid
+      description: Up to 200 ids to act on at once.
+      required:
+        - ids
     SuspendUserRequest:
       type: object
       properties:

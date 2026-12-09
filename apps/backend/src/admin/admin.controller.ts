@@ -31,6 +31,7 @@ import { AdminService } from "./admin.service.js";
 import { DashboardService } from "./dashboard.service.js";
 import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
 import { AdminPlaceholderDto, UpdatePlaceholderDto } from "./dto/admin-placeholder.dto.js";
+import { BulkIdsDto, BulkResultDto, BulkSuspendDto } from "./dto/bulk.dto.js";
 import { AdminDashboardDto } from "./dto/dashboard.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
 import { PlaceholdersService } from "./placeholders.service.js";
@@ -50,6 +51,43 @@ export class AdminController {
   @ApiOkResponse({ type: [AdminUserDto] })
   listUsers(): Promise<AdminUserDto[]> {
     return this.admin.listUsers();
+  }
+
+  // Bulk routes come before the :id ones so "bulk" is never read as an id.
+
+  @Post("bulk/suspend")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Suspend several users (admin only)",
+    description:
+      "Same rules as one at a time, per user: never yourself, and never the last active admin. The ones that can be " +
+      "suspended are; the rest come back in `failed` with the reason.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkSuspend(@CurrentUser() actor: User, @Body() dto: BulkSuspendDto): Promise<BulkResultDto> {
+    return this.admin.bulkSuspend(actor, dto.ids, dto.reason);
+  }
+
+  @Post("bulk/reactivate")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Reactivate several users (admin only)" })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkReactivate(@Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.admin.bulkReactivate(dto.ids);
+  }
+
+  @Post("bulk/delete")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete several users (admin only)",
+    description: "Same rules as one at a time, per user: never yourself, and never the last active admin. Failures come back in `failed`.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkDelete(@CurrentUser() actor: User, @Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.admin.bulkDelete(actor, dto.ids);
   }
 
   @Post(":id/suspend")
@@ -157,6 +195,18 @@ export class AdminPlaceholdersController {
   @ApiOkResponse({ type: [AdminPlaceholderDto] })
   list(): Promise<AdminPlaceholderDto[]> {
     return this.placeholders.list();
+  }
+
+  @Post("bulk/delete")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Delete several placeholders (admin only)",
+    description: "Users who had them as traders keep those traders as private records. Ones already gone come back in `failed`.",
+  })
+  @ApiOkResponse({ type: BulkResultDto })
+  @ApiBadRequestResponse({ description: "No ids, more than 200, or not UUIDs." })
+  bulkRemove(@Body() dto: BulkIdsDto): Promise<BulkResultDto> {
+    return this.placeholders.bulkRemove(dto.ids);
   }
 
   @Patch(":id")

@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException } from "@nestjs/common";
 import { toUserDto, USER_DTO_SELECT } from "../auth/auth.service.js";
 import type { UserDto } from "../auth/dto/auth.dto.js";
 import type { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
+import type { BulkResultDto } from "./dto/bulk.dto.js";
 import { hashPassword } from "../auth/password.js";
 import { Prisma, type User } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -92,6 +93,45 @@ export class AdminService {
     if (target.id === actor.id) throw new BadRequestException("You can't delete your own account.");
     if (target.role === "ADMIN" && !target.suspendedAt) await this.assertAnotherAdminExists(target.id);
     await this.prisma.user.delete({ where: { id } }); // sessions are removed by ON DELETE CASCADE
+  }
+
+  // ---- Bulk actions: each user is handled on its own, with the same rules as one at a time ----
+
+  /**
+   * Runs `action` for each id in order, so the safety rules see the earlier changes (e.g. suspending every active
+   * admin stops before the last one). Rule failures are reported per user; anything else is thrown.
+   */
+  private async bulk(ids: string[], action: (id: string) => Promise<unknown>): Promise<BulkResultDto> {
+    const unique = [...new Set(ids)];
+    const names = new Map(
+      (await this.prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, firstName: true, lastName: true } })).map((u) => [
+        u.id,
+        `${u.firstName} ${u.lastName}`,
+      ]),
+    );
+    const result: BulkResultDto = { done: [], failed: [] };
+    for (const id of unique) {
+      try {
+        await action(id);
+        result.done.push(id);
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        result.failed.push({ id, name: names.get(id) ?? id, reason: e.message });
+      }
+    }
+    return result;
+  }
+
+  bulkSuspend(actor: User, ids: string[], reason?: string): Promise<BulkResultDto> {
+    return this.bulk(ids, (id) => this.suspendUser(actor, id, { reason }));
+  }
+
+  bulkReactivate(ids: string[]): Promise<BulkResultDto> {
+    return this.bulk(ids, (id) => this.reactivateUser(id));
+  }
+
+  bulkDelete(actor: User, ids: string[]): Promise<BulkResultDto> {
+    return this.bulk(ids, (id) => this.deleteUser(actor, id));
   }
 
   private async findOrThrow(id: string): Promise<User> {
