@@ -19,6 +19,7 @@ import type {
   CreateSupplyDto,
   ListSuppliesQueryDto,
   SupplyDto,
+  SupplyStatusName,
   UpdateSupplyDto,
   UpdateSupplyStatusDto,
 } from "./dto/supply.dto.js";
@@ -326,7 +327,7 @@ export class SupplyDemandService {
   async createSupply(user: User, dto: CreateSupplyDto): Promise<SupplyDto> {
     const demand = await this.prisma.demand.findFirst({
       where: { id: dto.demandId, userId: user.id },
-      select: { id: true, fulfillment: true },
+      select: { id: true, fulfillment: true, productName: true, unit: true },
     });
     if (!demand) throw new BadRequestException("Choose one of your demands.");
     const date = this.supplyDay(dto.date, false);
@@ -334,13 +335,14 @@ export class SupplyDemandService {
     await this.checkTrader(user.id, dto.traderId);
 
     const created = await this.prisma.$transaction(async (tx) => {
+      const traderId = dto.traderId ?? (await this.traderByName(tx, user.id, dto.supplierName));
       const row = await tx.supply.create({
         data: {
           userId: user.id,
           demandId: dto.demandId,
           portionId: dto.portionId ?? null,
           supplierName: dto.supplierName,
-          traderId: dto.traderId ?? null,
+          traderId,
           date,
           quantity: dto.quantity,
           unitPrice: dto.unitPrice ?? null,
@@ -349,10 +351,63 @@ export class SupplyDemandService {
         },
         include: SUPPLY_INCLUDE,
       });
+      // Added by hand: it's also a buying request (shown as Manual) whose status follows this supply.
+      await tx.tradeRequest.create({
+        data: {
+          sellerId: user.id,
+          traderId,
+          direction: "BUY",
+          productName: demand.productName,
+          unit: demand.unit,
+          quantity: row.quantity,
+          unitPrice: row.unitPrice,
+          date: row.date,
+          notes: row.notes,
+          demandId: row.demandId,
+          portionId: row.portionId,
+          supplyId: row.id,
+          fromSupply: true,
+        },
+      });
       await this.feed.syncDemand(tx, dto.demandId);
       return row;
     });
     return toSupplyDto(created);
+  }
+
+  /** The owner's trader with this name (case-insensitive), or a new name-only one. */
+  private async traderByName(tx: Prisma.TransactionClient, ownerId: string, name: string): Promise<string> {
+    const found = await tx.trader.findFirst({ where: { ownerId, name: { equals: name.trim(), mode: "insensitive" } }, select: { id: true } });
+    return found?.id ?? (await tx.trader.create({ data: { ownerId, name: name.trim() }, select: { id: true } })).id;
+  }
+
+  /**
+   * Keeps the buying request a supply came from in step with the supply's status. One added by hand follows it
+   * fully (Pending, Accepted, Received, Cancelled); one accepted from a request records receipt or cancellation.
+   */
+  private async syncTradeRequest(tx: Prisma.TransactionClient, supplyId: string, status: SupplyStatusName) {
+    const req = await tx.tradeRequest.findUnique({ where: { supplyId }, select: { id: true, fromSupply: true, status: true, decidedAt: true } });
+    if (!req) return;
+    const now = new Date();
+    if (req.fromSupply) {
+      const next =
+        status === "PENDING"
+          ? { status: "PENDING" as const, decidedAt: null, receivedAt: null }
+          : status === "AGREED"
+            ? { status: "ACCEPTED" as const, decidedAt: req.decidedAt ?? now, receivedAt: null }
+            : status === "SUPPLIED"
+              ? { status: "ACCEPTED" as const, decidedAt: req.decidedAt ?? now, receivedAt: now }
+              : { status: "CANCELLED" as const, decidedAt: req.decidedAt ?? now, receivedAt: null };
+      await tx.tradeRequest.update({ where: { id: req.id }, data: next });
+    } else if (req.status === "ACCEPTED" || req.status === "CANCELLED") {
+      await tx.tradeRequest.update({
+        where: { id: req.id },
+        data:
+          status === "CANCELLED"
+            ? { status: "CANCELLED", receivedAt: null }
+            : { status: "ACCEPTED", receivedAt: status === "SUPPLIED" ? now : null },
+      });
+    }
   }
 
   /** Edits the details. A SUPPLIED supply keeps its consumption record (and that day's price) in step. */
@@ -392,6 +447,18 @@ export class SupplyDemandService {
         await this.prices.syncFromConsumption(tx, user.id, priceKeys(record.productId, [existing.date, row.date]));
       }
       if (delivered) await this.stockLots.syncFromSupply(tx, row);
+      // A supply added by hand keeps its Manual buying request in step.
+      await tx.tradeRequest.updateMany({
+        where: { supplyId: id, fromSupply: true },
+        data: {
+          quantity: row.quantity,
+          unitPrice: row.unitPrice,
+          date: row.date,
+          notes: row.notes,
+          portionId: row.portionId,
+          ...(row.traderId ? { traderId: row.traderId } : {}),
+        },
+      });
       await this.feed.syncDemand(tx, existing.demandId);
       return row;
     });
@@ -474,6 +541,7 @@ export class SupplyDemandService {
       include: SUPPLY_INCLUDE,
     });
     if (toSupplied) await this.stockLots.createForSupply(tx, { ...existing, quantity: row.quantity }, date);
+    await this.syncTradeRequest(tx, existing.id, dto.status);
     await this.feed.syncDemand(tx, existing.demandId);
     await this.offers.syncForDemand(tx, existing.demandId);
     return row;
@@ -493,6 +561,8 @@ export class SupplyDemandService {
     await this.prisma.$transaction(async (tx) => {
       await this.stockLots.assertUntouched(tx, id); // The lot itself goes with the supply (cascade).
       if (existing.status === "PENDING" || existing.status === "AGREED") await tellSupplier(tx, id, "SUPPLY_CANCELLED", user);
+      // Its Manual buying request goes with it; requests accepted from a trader stay.
+      await tx.tradeRequest.deleteMany({ where: { supplyId: id, fromSupply: true } });
       await tx.supply.delete({ where: { id } });
       if (existing.consumptionRecordId) {
         const record = await tx.consumptionRecord.delete({ where: { id: existing.consumptionRecordId } });

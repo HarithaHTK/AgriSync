@@ -5,7 +5,7 @@ import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 
 export const TRADE_DIRECTIONS = ["SELL", "BUY"] as const;
 export type TradeDirectionName = (typeof TRADE_DIRECTIONS)[number];
-export const TRADE_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN"] as const;
+export const TRADE_REQUEST_STATUSES = ["PENDING", "ACCEPTED", "REJECTED", "WITHDRAWN", "CANCELLED"] as const;
 export type TradeRequestStatusName = (typeof TRADE_REQUEST_STATUSES)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
@@ -137,7 +137,10 @@ export class TradeRequestTraderDto {
   @ApiProperty({ type: String, nullable: true }) phone: string | null;
 }
 
-@ApiSchema({ name: "TradeRequest", description: "An off-market request you track with one of your traders." })
+@ApiSchema({
+  name: "TradeRequest",
+  description: "An off-market request you track with one of your traders, or a Manual one added as a supply (fromSupply).",
+})
 export class TradeRequestDto {
   @ApiProperty({ format: "uuid" }) id: string;
   @ApiProperty({ enum: TRADE_DIRECTIONS }) direction: TradeDirectionName;
@@ -159,6 +162,12 @@ export class TradeRequestDto {
   @ApiProperty({ type: String, nullable: true, description: "BUY: the stock demand, e.g. \"Tomatoes · week of 2026-12-07\"." }) demandLabel: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY for a demand, accepted: the supply it became." })
   supplyId: string | null;
+  @ApiProperty({
+    description: "BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its status follows the supply.",
+  })
+  fromSupply: boolean;
+  @ApiProperty({ enum: ["PENDING", "AGREED", "SUPPLIED", "CANCELLED"], nullable: true, description: "The status of supplyId, when there is one." })
+  supplyStatus: "PENDING" | "AGREED" | "SUPPLIED" | "CANCELLED" | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "SELL, accepted: the order it became." }) orderId: string | null;
   @ApiProperty({ format: "uuid", type: String, nullable: true, description: "BUY for an order, accepted: the piece it became." })
   pieceId: string | null;

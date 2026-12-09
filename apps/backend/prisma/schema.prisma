@@ -892,6 +892,8 @@ enum TradeRequestStatus {
   ACCEPTED
   REJECTED
   WITHDRAWN
+  /// Its supply was cancelled after it was accepted (or, for one added as a supply, at any time).
+  CANCELLED
 }
 
 /// An off-market request the seller tracks themselves, with one of their traders. Accepting a SELL request creates an
@@ -933,7 +935,9 @@ model TradeRequest {
   /// BUY for an order, accepted: the piece it became.
   pieceId       String?            @unique @map("piece_id") @db.Uuid
   piece         OrderPiece?        @relation("PieceFromTrade", fields: [pieceId], references: [id], onDelete: SetNull)
-  /// BUY for stock: when it was received (it then became a lot).
+  /// BUY for a demand: added by hand as a supply on Supply & demand (shown as "Manual"). Its status follows the supply.
+  fromSupply    Boolean            @default(false) @map("from_supply")
+  /// BUY: when it was received (stock: it then became a lot; demand: its supply was marked supplied).
   receivedAt    DateTime?          @map("received_at") @db.Timestamptz(6)
   stockLot      StockLot?
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)

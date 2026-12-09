@@ -7947,6 +7947,7 @@ components:
             - ACCEPTED
             - REJECTED
             - WITHDRAWN
+            - CANCELLED
         rejectReason:
           type: string
           nullable: true
@@ -7984,6 +7985,21 @@ components:
           format: uuid
           nullable: true
           description: 'BUY for a demand, accepted: the supply it became.'
+        fromSupply:
+          type: boolean
+          description: >-
+            BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its
+            status follows the supply.
+        supplyStatus:
+          type: string
+          enum:
+            - PENDING
+            - AGREED
+            - SUPPLIED
+            - CANCELLED
+            - null
+          nullable: true
+          description: The status of supplyId, when there is one.
         orderId:
           type: string
           format: uuid
@@ -8006,7 +8022,9 @@ components:
         createdAt:
           type: string
           format: date-time
-      description: An off-market request you track with one of your traders.
+      description: >-
+        An off-market request you track with one of your traders, or a Manual one added as a supply
+        (fromSupply).
       required:
         - id
         - direction
@@ -8027,6 +8045,8 @@ components:
         - portionId
         - demandLabel
         - supplyId
+        - fromSupply
+        - supplyStatus
         - orderId
         - pieceId
         - receivedAt
