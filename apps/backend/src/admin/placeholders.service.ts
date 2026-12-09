@@ -1,6 +1,7 @@
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../prisma/prisma.service.js";
-import type { AdminPlaceholderDto } from "./dto/admin-placeholder.dto.js";
+import type { AdminPlaceholderDto, UpdatePlaceholderDto } from "./dto/admin-placeholder.dto.js";
 
 /** Placeholder traders as admins see them, with who added them, how many users have them, and any pending invite. */
 @Injectable()
@@ -9,8 +10,54 @@ export class PlaceholdersService {
 
   /** Most-added first, then newest. */
   async list(): Promise<AdminPlaceholderDto[]> {
+    return this.query();
+  }
+
+  private async one(id: string): Promise<AdminPlaceholderDto> {
+    const [row] = await this.query(id);
+    if (!row) throw new NotFoundException("Placeholder not found. They may have just joined AgriSync.");
+    return row;
+  }
+
+  /**
+   * Fixes a placeholder's details. A new email must be nobody's yet; the traders linked to it get the new email too.
+   * Users' own trader names, phones and notes stay as they wrote them.
+   */
+  async update(id: string, dto: UpdatePlaceholderDto): Promise<AdminPlaceholderDto> {
+    const existing = await this.prisma.placeholderTrader.findUnique({ where: { id }, select: { email: true } });
+    if (!existing) throw new NotFoundException("Placeholder not found. They may have just joined AgriSync.");
+    const emailChanged = dto.email !== undefined && dto.email !== existing.email;
+    if (emailChanged) {
+      const user = await this.prisma.user.findFirst({ where: { email: { equals: dto.email, mode: "insensitive" } }, select: { id: true } });
+      if (user) throw new ConflictException("That email belongs to an AgriSync account. Users can add that account as a trader instead.");
+    }
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.placeholderTrader.update({ where: { id }, data: dto });
+        if (emailChanged) await tx.trader.updateMany({ where: { placeholderId: id }, data: { email: dto.email } });
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        throw new ConflictException("Another placeholder already has that email.");
+      }
+      throw e;
+    }
+    return this.one(id);
+  }
+
+  /**
+   * Deletes a placeholder. Users who had them as a trader keep that trader (and its deals) as their own private record,
+   * no longer shared or linked when someone signs up with the email.
+   */
+  async remove(id: string): Promise<void> {
+    const { count } = await this.prisma.placeholderTrader.deleteMany({ where: { id } });
+    if (!count) throw new NotFoundException("Placeholder not found. They may have just joined AgriSync.");
+  }
+
+  private async query(id?: string): Promise<AdminPlaceholderDto[]> {
     const now = new Date();
     const rows = await this.prisma.placeholderTrader.findMany({
+      where: id ? { id } : undefined,
       include: {
         createdBy: { select: { id: true, firstName: true, lastName: true, email: true } },
         _count: { select: { traders: true } },

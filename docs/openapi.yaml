@@ -463,6 +463,72 @@ paths:
       summary: Placeholder traders (admin only)
       tags:
         - admin
+  /api/admin/placeholders/{id}:
+    patch:
+      description: >-
+        Name, email, phone, location. A new email can't be an AgriSync account's or another
+        placeholder's; traders linked to the placeholder get it too. Users' own names and notes for
+        their trader stay as they are.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlaceholderRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPlaceholder'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such placeholder (it goes once they join).
+        '409':
+          description: The email is an AgriSync account's or another placeholder's.
+      security:
+        - agrisync_session: []
+      summary: Edit a placeholder (admin only)
+      tags:
+        - admin
+    delete:
+      description: >-
+        Users who had them as a trader keep that trader and its deals as a private record. It's no
+        longer shared, and no longer linked if someone signs up with the email.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such placeholder (it goes once they join).
+      security:
+        - agrisync_session: []
+      summary: Delete a placeholder (admin only)
+      tags:
+        - admin
   /api/admin/invites:
     get:
       description: Not yet accepted, revoked or expired.
@@ -6395,6 +6461,31 @@ components:
         - traderCount
         - invite
         - createdAt
+    UpdatePlaceholderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Green Farm
+          maxLength: 100
+        email:
+          type: string
+          example: greenfarm@example.com
+          maxLength: 254
+          description: >-
+            Must not be an AgriSync user's or another placeholder's. Every trader linked to the
+            placeholder gets it too.
+        phone:
+          type: string
+          example: '0771234567'
+          maxLength: 30
+          nullable: true
+        location:
+          type: string
+          example: Dambulla
+          maxLength: 100
+          nullable: true
+      description: Fields to change; omitted fields stay as they are.
     AccountInvite:
       type: object
       properties:

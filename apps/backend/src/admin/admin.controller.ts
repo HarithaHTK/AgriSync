@@ -30,7 +30,7 @@ import type { User } from "../generated/prisma/client.js";
 import { AdminService } from "./admin.service.js";
 import { DashboardService } from "./dashboard.service.js";
 import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
-import { AdminPlaceholderDto } from "./dto/admin-placeholder.dto.js";
+import { AdminPlaceholderDto, UpdatePlaceholderDto } from "./dto/admin-placeholder.dto.js";
 import { AdminDashboardDto } from "./dto/dashboard.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
 import { PlaceholdersService } from "./placeholders.service.js";
@@ -157,5 +157,34 @@ export class AdminPlaceholdersController {
   @ApiOkResponse({ type: [AdminPlaceholderDto] })
   list(): Promise<AdminPlaceholderDto[]> {
     return this.placeholders.list();
+  }
+
+  @Patch(":id")
+  @ApiOperation({
+    summary: "Edit a placeholder (admin only)",
+    description:
+      "Name, email, phone, location. A new email can't be an AgriSync account's or another placeholder's; traders " +
+      "linked to the placeholder get it too. Users' own names and notes for their trader stay as they are.",
+  })
+  @ApiOkResponse({ type: AdminPlaceholderDto })
+  @ApiBadRequestResponse({ description: "Validation failed." })
+  @ApiNotFoundResponse({ description: "No such placeholder (it goes once they join)." })
+  @ApiConflictResponse({ description: "The email is an AgriSync account's or another placeholder's." })
+  update(@Param("id", new ParseUUIDPipe()) id: string, @Body() dto: UpdatePlaceholderDto): Promise<AdminPlaceholderDto> {
+    return this.placeholders.update(id, dto);
+  }
+
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Delete a placeholder (admin only)",
+    description:
+      "Users who had them as a trader keep that trader and its deals as a private record. It's no longer shared, and " +
+      "no longer linked if someone signs up with the email.",
+  })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: "No such placeholder (it goes once they join)." })
+  remove(@Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.placeholders.remove(id);
   }
 }

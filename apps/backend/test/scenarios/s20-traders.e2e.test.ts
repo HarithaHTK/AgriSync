@@ -117,4 +117,29 @@ describe("S20 traders", () => {
     const t2 = (await buyerA.get("/traders")).find((x: any) => x.id === a.id);
     assert.equal(t2.role, "SUPPLIER", "linked to the invited account");
   });
+
+  it("S20.6 admins edit and delete placeholders; deleting keeps users' traders as private records", async (t) => {
+    const admin = new Session(process.env.ADMIN_EMAIL ?? "admin@agrisync.com");
+    const signIn = await admin.raw("POST", "/auth/login", { email: admin.email, password: process.env.ADMIN_PASSWORD ?? "Password@123" });
+    if (!signIn.ok) return t.skip("admin credentials changed locally");
+
+    const a = await buyerA.post("/traders", { name: uniq("Typo Farm"), email: uniqEmail("typo") });
+    const other = await buyerB.post("/traders", { name: uniq("Other Farm"), email: uniqEmail("other") });
+    const id = a.placeholderId;
+
+    const fixed = uniqEmail("fixed");
+    const row = await admin.patch(`/admin/placeholders/${id}`, { name: "Fixed Farm", email: fixed.toUpperCase(), location: "Kandy" });
+    assert.equal(row.name, "Fixed Farm");
+    assert.equal(row.email, fixed, "lower-cased");
+    assert.equal((await buyerA.get("/traders")).find((x: any) => x.id === a.id).email, fixed, "the linked trader gets the new email");
+    assert.equal((await admin.raw("PATCH", `/admin/placeholders/${id}`, { email: other.email })).status, 409, "another placeholder's email");
+    assert.equal((await admin.raw("PATCH", `/admin/placeholders/${id}`, { email: buyerB.email })).status, 409, "an account's email");
+    assert.equal((await buyerA.raw("PATCH", `/admin/placeholders/${id}`, { name: "x" })).status, 403, "admins only");
+
+    assert.equal((await admin.raw("DELETE", `/admin/placeholders/${id}`)).status, 204);
+    assert.equal((await admin.raw("DELETE", `/admin/placeholders/${id}`)).status, 404);
+    const kept = (await buyerA.get("/traders")).find((x: any) => x.id === a.id);
+    assert.ok(kept, "the user's trader stays");
+    assert.equal(kept.placeholderId, null, "no longer linked");
+  });
 });
