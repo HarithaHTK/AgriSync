@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -27,6 +28,7 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import { UserDto } from "../auth/dto/auth.dto.js";
 import type { User } from "../generated/prisma/client.js";
 import { AdminService } from "./admin.service.js";
+import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
 
 @ApiTags("admin")
@@ -41,9 +43,40 @@ export class AdminController {
 
   @Get()
   @ApiOperation({ summary: "List all portal accounts (admin only)" })
-  @ApiOkResponse({ type: [UserDto] })
-  listUsers(): Promise<UserDto[]> {
+  @ApiOkResponse({ type: [AdminUserDto] })
+  listUsers(): Promise<AdminUserDto[]> {
     return this.admin.listUsers();
+  }
+
+  @Post(":id/suspend")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Suspend a user (admin only)",
+    description:
+      "Blocks sign-in, ends all of the user's sessions and revokes their MCP tokens. Their data stays. " +
+      "An admin can't suspend themselves or the last active admin. Suspending again updates the reason.",
+  })
+  @ApiOkResponse({ type: AdminUserDto })
+  @ApiBadRequestResponse({ description: "Validation failed, suspending yourself, or the last active admin." })
+  @ApiNotFoundResponse({ description: "No such user." })
+  suspendUser(
+    @CurrentUser() actor: User,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: SuspendUserDto,
+  ): Promise<AdminUserDto> {
+    return this.admin.suspendUser(actor, id, dto);
+  }
+
+  @Post(":id/reactivate")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Reactivate a suspended user (admin only)",
+    description: "They can sign in again. MCP tokens revoked by the suspension stay revoked.",
+  })
+  @ApiOkResponse({ type: AdminUserDto })
+  @ApiNotFoundResponse({ description: "No such user." })
+  reactivateUser(@Param("id", new ParseUUIDPipe()) id: string): Promise<AdminUserDto> {
+    return this.admin.reactivateUser(id);
   }
 
   @Patch(":id")

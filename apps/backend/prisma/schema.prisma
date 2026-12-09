@@ -35,7 +35,8 @@ enum AiLanguage {
 }
 
 /// Portal accounts. ADMIN users use the admin portal, SELLERs the seller portal, SUPPLIERs the supplier portal, BUYERs the portal dashboard.
-/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts).
+/// A default admin is created on backend startup (see src/auth/admin-seed.service.ts); admins can also invite accounts
+/// of any role (UserInvite).
 model User {
   id                 String              @id @default(uuid()) @db.Uuid
   email              String              @unique
@@ -53,6 +54,13 @@ model User {
   aiDisabledSources  String[]            @default([]) @map("ai_disabled_sources")
   /// Notification categories the user switched off (see notifications/notification-types.ts). Nothing is written for them.
   notificationsOff   String[]            @default([]) @map("notifications_off")
+  /// Set while an admin has suspended the account: it can't sign in, its sessions are ended and its MCP tokens revoked.
+  suspendedAt        DateTime?           @map("suspended_at") @db.Timestamptz(6)
+  /// Why the admin suspended the account (shown to admins only).
+  suspendedReason    String?             @map("suspended_reason")
+  /// When the user last signed in (portal or mobile).
+  lastLoginAt        DateTime?           @map("last_login_at") @db.Timestamptz(6)
+  sentInvites        UserInvite[]
   notifications      Notification[]
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -85,6 +93,26 @@ model User {
   assistantChats     AssistantChat[]
 
   @@map("users")
+}
+
+/// An admin's invitation to create an account with a set role. The link carries a random token; only its sha256 is stored.
+/// Pending while not accepted, revoked or expired. Creating a new invite for the same email revokes the earlier one.
+model UserInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  firstName   String?   @map("first_name")
+  lastName    String?   @map("last_name")
+  role        Role
+  tokenHash   String    @unique @map("token_hash")
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt  DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email])
+  @@map("user_invites")
 }
 
 /// Login sessions. The browser holds a random token in an httpOnly cookie; only its SHA-256 is stored.

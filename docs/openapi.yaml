@@ -68,7 +68,63 @@ paths:
                 $ref: '#/components/schemas/AuthResponse'
         '401':
           description: Invalid email or password.
+        '403':
+          description: The account is suspended by an administrator.
       summary: Sign in with email and password
+      tags:
+        - auth
+  /api/auth/invites/{token}:
+    get:
+      description: The email, names and role an admin's invite signs you up with.
+      operationId: previewInvite
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountInvitePreview'
+        '404':
+          description: Unknown, used, revoked or expired invite.
+      summary: Look up an account invite link
+      tags:
+        - auth
+  /api/auth/invites/{token}/accept:
+    post:
+      description: Creates the account with the invite's email and role. Each invite works once.
+      operationId: acceptInvite
+      parameters:
+        - name: token
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptAccountInviteRequest'
+      responses:
+        '201':
+          description: Signed in; sets the session cookie, or returns `token` when `client` is `MOBILE`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation failed.
+        '404':
+          description: Unknown, used, revoked or expired invite.
+        '409':
+          description: An account with the invite's email already exists.
+      summary: Accept an account invite and sign in
       tags:
         - auth
   /api/auth/logout:
@@ -167,7 +223,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/User'
+                  $ref: '#/components/schemas/AdminUser'
         '401':
           description: Not signed in.
         '403':
@@ -175,6 +231,73 @@ paths:
       security:
         - agrisync_session: []
       summary: List all portal accounts (admin only)
+      tags:
+        - admin
+  /api/admin/users/{id}/suspend:
+    post:
+      description: >-
+        Blocks sign-in, ends all of the user's sessions and revokes their MCP tokens. Their data
+        stays. An admin can't suspend themselves or the last active admin. Suspending again updates
+        the reason.
+      operationId: suspendUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendUserRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          description: Validation failed, suspending yourself, or the last active admin.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+      security:
+        - agrisync_session: []
+      summary: Suspend a user (admin only)
+      tags:
+        - admin
+  /api/admin/users/{id}/reactivate:
+    post:
+      description: They can sign in again. MCP tokens revoked by the suspension stay revoked.
+      operationId: reactivateUser
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such user.
+      security:
+        - agrisync_session: []
+      summary: Reactivate a suspended user (admin only)
       tags:
         - admin
   /api/admin/users/{id}:
@@ -240,6 +363,112 @@ paths:
       security:
         - agrisync_session: []
       summary: Delete a user (admin only)
+      tags:
+        - admin
+  /api/admin/invites:
+    get:
+      description: Not yet accepted, revoked or expired.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountInvite'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: List pending account invites (admin only)
+      tags:
+        - admin
+    post:
+      description: >-
+        Returns a one-time `token` for the sign-up link (portal: /invite/<token>); share it with the
+        person. A newer invite for the same email replaces the older one.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountInviteRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccountInvite'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '409':
+          description: An account with this email already exists.
+      security:
+        - agrisync_session: []
+      summary: Invite someone to create an account (admin only)
+      tags:
+        - admin
+  /api/admin/invites/{id}/renew:
+    post:
+      description: Resets the expiry. The old link stops working.
+      operationId: renew
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccountInvite'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such invite, or it was accepted or revoked.
+      security:
+        - agrisync_session: []
+      summary: Make a new link for an invite (admin only)
+      tags:
+        - admin
+  /api/admin/invites/{id}:
+    delete:
+      operationId: revoke
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+        '404':
+          description: No such invite, or it was accepted or revoked.
+      security:
+        - agrisync_session: []
+      summary: Revoke an invite (admin only)
       tags:
         - admin
   /api/locations:
@@ -5593,6 +5822,63 @@ components:
       required:
         - email
         - password
+    AccountInvitePreview:
+      type: object
+      properties:
+        email:
+          type: string
+          example: jane@example.com
+          description: The account's email; it can't be changed on sign-up.
+        firstName:
+          type: string
+          nullable: true
+          example: Jane
+        lastName:
+          type: string
+          nullable: true
+          example: Farmer
+        role:
+          example: SELLER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        expiresAt:
+          type: string
+          format: date-time
+      description: What an invite link signs you up as. Shown on the sign-up page.
+      required:
+        - email
+        - firstName
+        - lastName
+        - role
+        - expiresAt
+    AcceptAccountInviteRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        password:
+          type: string
+          minLength: 8
+          example: a-strong-password
+        confirmPassword:
+          type: string
+          example: a-strong-password
+          description: Must equal `password`.
+        client:
+          description: >-
+            Send `MOBILE` from the mobile app to get `token` in the response instead of a cookie.
+            Leave it out for the portal.
+          allOf:
+            - $ref: '#/components/schemas/ClientType'
+      required:
+        - firstName
+        - lastName
+        - password
+        - confirmPassword
     UpdateProfileRequest:
       type: object
       properties:
@@ -5635,6 +5921,75 @@ components:
         - currentPassword
         - newPassword
         - confirmPassword
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        role:
+          example: BUYER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        aiBriefs:
+          type: boolean
+          example: true
+          description: Whether the portal shows this user AI briefs. True unless they turned them off.
+        aiLanguage:
+          example: EN
+          description: >-
+            The language AI answers (assistant, AI chat and briefs) are written in: EN English, SI
+            Sinhala, TA Tamil.
+          allOf:
+            - $ref: '#/components/schemas/AiLanguage'
+        createdAt:
+          type: string
+          format: date-time
+        suspendedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When an admin suspended the account; null while it's active. A suspended account can't
+            sign in.
+        suspendedReason:
+          type: string
+          nullable: true
+          description: Why the account was suspended, if the admin gave a reason.
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the user last signed in; null if never.
+      description: 'A portal account as admins see it: the user plus access and sign-in details.'
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - aiBriefs
+        - aiLanguage
+        - createdAt
+        - suspendedAt
+        - suspendedReason
+        - lastLoginAt
+    SuspendUserRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Unpaid invoices
+          description: Why the account is suspended (shown to admins only).
     UpdateUserRequest:
       type: object
       properties:
@@ -5656,6 +6011,83 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    AccountInvite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          nullable: true
+          example: Jane
+        lastName:
+          type: string
+          nullable: true
+          example: Farmer
+        role:
+          example: SELLER
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        invitedBy:
+          type: string
+          nullable: true
+          description: Full name of the admin who sent it; null if that account is gone.
+        expiresAt:
+          type: string
+          format: date-time
+          description: After this the link no longer works.
+        createdAt:
+          type: string
+          format: date-time
+      description: A pending invitation to create an account.
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - invitedBy
+        - expiresAt
+        - createdAt
+    CreateAccountInviteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          example: jane@example.com
+        firstName:
+          type: string
+          example: Jane
+        lastName:
+          type: string
+          example: Farmer
+        role:
+          example: SELLER
+          description: The role the new account gets.
+          allOf:
+            - $ref: '#/components/schemas/Role'
+      description: Who to invite and with which role. Names pre-fill the sign-up form.
+      required:
+        - email
+        - role
+    CreatedAccountInvite:
+      type: object
+      properties:
+        invite:
+          $ref: '#/components/schemas/AccountInvite'
+        token:
+          type: string
+          description: >-
+            The secret for the sign-up link (portal: /invite/<token>). Only returned now: it's
+            stored hashed and can't be shown again.
+      description: A new (or renewed) invite and its one-time token.
+      required:
+        - invite
+        - token
     UserLocation:
       type: object
       properties:

@@ -188,9 +188,14 @@ or a supplier. The open types are `OPEN_ACCOUNT_TYPES` in `apps/backend/src/auth
 flags in `apps/portal/src/components/auth-form.tsx` in sync). A buyer's supplier invite link (`/register?invite=…`)
 always registers a `SELLER`. `ADMIN` can never be chosen at registration.
 
-**User management safety rules** (enforced by the backend): an admin can't delete their own account or remove their
-own admin role, the last remaining admin can't be demoted or deleted, and a password reset signs that user out everywhere.
-Admins can assign any role.
+**User management safety rules** (enforced by the backend): an admin can't delete, suspend or demote themselves, the
+last active admin can't be demoted, deleted or suspended, and a password reset signs that user out everywhere. Admins
+can assign any role.
+
+**Suspending** a user (Users page) blocks sign-in, ends their sessions and revokes their MCP tokens; their data stays and
+an admin can reactivate them. **Inviting** creates a one-time link (`/invite/<token>`, valid `INVITE_TTL_HOURS`,
+default 168) that the admin copies and sends; the invitee sets their name and password and gets the invited role (any
+role, including `ADMIN`). There is no email sending: the link is only shown to the admin, and can be renewed or revoked.
 
 **Default admin**: on startup the backend creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME`
 (defaults `admin@agrisync.com` / `Password@123`) if no `ADMIN` user exists. It never modifies an existing admin,

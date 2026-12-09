@@ -207,7 +207,7 @@ export class OAuthService {
     if (!code || !verifier || !clientId) {
       throw new OAuthError("invalid_request", "code, code_verifier and client_id are required.");
     }
-    const row = await this.prisma.oAuthCode.findUnique({ where: { codeHash: hashSecret(code) }, include: { client: true } });
+    const row = await this.prisma.oAuthCode.findUnique({ where: { codeHash: hashSecret(code) }, include: { client: true, user: true } });
     if (!row || row.clientId !== clientId) throw new OAuthError("invalid_grant", "The code is invalid.");
     if (row.usedAt) {
       // A code used twice may have been stolen: revoke whatever the first use issued (RFC 6749 §4.1.2).
@@ -215,6 +215,7 @@ export class OAuthService {
       throw new OAuthError("invalid_grant", "The code was already used.");
     }
     if (row.expiresAt <= new Date()) throw new OAuthError("invalid_grant", "The code has expired. Sign in again.");
+    if (row.user.suspendedAt) throw new OAuthError("invalid_grant", "This account is suspended.");
     const redirectUri = str(body, "redirect_uri");
     if (redirectUri !== undefined && redirectUri !== row.redirectUri) {
       throw new OAuthError("invalid_grant", "The redirect_uri doesn't match the authorization request.");
@@ -251,6 +252,7 @@ export class OAuthService {
       throw new OAuthError("invalid_grant", "The refresh token has expired. Connect again.");
     }
     if (!MCP_ROLES.includes(row.user.role)) throw new OAuthError("invalid_grant", "This account can't use AI tools.");
+    if (row.user.suspendedAt) throw new OAuthError("invalid_grant", "This account is suspended.");
     const scope = parseScope(str(body, "scope") ?? row.scope);
     if (!scope || !scope.split(" ").every((s) => row.scope.split(" ").includes(s))) {
       throw new OAuthError("invalid_scope", "A refresh can't ask for more than was granted.");

@@ -19,6 +19,8 @@ export const configuration = () => ({
     // Mobile sessions (bearer token) last longer and renew while the app is used: each request in the second half of
     // the lifetime pushes the expiry out again, so someone who opens the app at least monthly stays signed in.
     mobileSessionTtlHours: Number(process.env.MOBILE_SESSION_TTL_HOURS ?? 24 * 30),
+    // How long an admin's account invite link stays valid.
+    inviteTtlHours: Number(process.env.INVITE_TTL_HOURS ?? 24 * 7),
     // Send the session cookie only over HTTPS. Defaults to on in production.
     secureCookies: (process.env.SECURE_COOKIES ?? String(process.env.NODE_ENV === "production")) === "true",
   },

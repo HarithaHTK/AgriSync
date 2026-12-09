@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "node:crypto";
 import type { AppConfig } from "../config/configuration.js";
@@ -18,7 +18,9 @@ import { DUMMY_HASH, hashPassword, verifyPassword } from "./password.js";
 
 export const SESSION_COOKIE = "agrisync_session";
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const SUSPENDED_MESSAGE = "This account is suspended. Contact an administrator.";
+
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export const USER_DTO_SELECT = {
   id: true,
@@ -96,6 +98,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     const ok = await verifyPassword(dto.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) throw new UnauthorizedException("Invalid email or password.");
+    // Checked only after the password, so it never tells a stranger which emails have accounts.
+    if (user.suspendedAt) throw new ForbiddenException(SUSPENDED_MESSAGE);
     return this.issueSession(user, dto.client);
   }
 
@@ -151,7 +155,7 @@ export class AuthService {
       where: { tokenHash: hashToken(token) },
       include: { user: true },
     });
-    if (!session) return null;
+    if (!session || session.user.suspendedAt) return null;
     if (session.expiresAt <= new Date()) {
       await this.prisma.session.delete({ where: { id: session.id } }).catch(() => {});
       return null;
@@ -167,7 +171,7 @@ export class AuthService {
     return session.user;
   }
 
-  private async issueSession(user: User, client?: ClientType): Promise<IssuedSession> {
+  async issueSession(user: User, client?: ClientType): Promise<IssuedSession> {
     const inBody = client === "MOBILE";
     const token = randomBytes(32).toString("base64url");
     const hours = this.config.get(inBody ? "auth.mobileSessionTtlHours" : "auth.sessionTtlHours", { infer: true });
@@ -177,6 +181,7 @@ export class AuthService {
       // Opportunistic cleanup of this user's expired sessions.
       this.prisma.session.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } }),
       this.prisma.session.create({ data: { tokenHash: hashToken(token), userId: user.id, expiresAt } }),
+      this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
     ]);
     const response: AuthResponseDto = { user: toUserDto(user), redirectTo: homeFor(user.role) };
     if (inBody) Object.assign(response, { token, expiresAt: expiresAt.toISOString() });
