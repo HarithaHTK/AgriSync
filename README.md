@@ -240,6 +240,16 @@ Weather comes from the [Google Weather API](https://developers.google.com/maps/d
 
 A **My places / Whole country** option chooses where weather and floods are shown: on the current view's pins, or on all 25 districts of Sri Lanka, each at the centre of its cities (`?view=country`; for floods, the worst river gauge within 30 km of each district centre). Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
 
+## Manage AI (admin portal → Manage AI)
+
+Admins switch AI off **for everyone at once** (master switch) or one feature at a time: the **MCP server**, **AI briefs**,
+**AI chat** and the **AI assistant**. The backend enforces it (`src/ai-settings/`, `@RequireAi(...)` on each route):
+a switched-off feature answers **503**, and `GET /api/assistant/status` reports `enabled` (assistant), `briefs`, `chat`
+and `mcp` so the portal and app hide what's off. Turning MCP off **pauses** tokens (they work again when it's back on);
+saved AI chats are kept while chat is off. These switches sit above each user's own settings (briefs, data sources).
+The settings are one row in `system_settings`; no row means everything is on. The admin **Dashboard** (`/admin`,
+`GET /api/admin/dashboard`) shows users, AI status and usage, system health and marketplace activity.
+
 ## MCP server (avatar menu → MCP server)
 
 Buyers, sellers and suppliers can connect their own AI tool (Claude Code, Claude Desktop / claude.ai, Cursor, VS Code, ChatGPT, …) to their insights over the [Model Context Protocol](https://modelcontextprotocol.io). The **MCP server** page in the avatar menu shows the server URL (`<MCP_PUBLIC_URL>/api/mcp`, the portal's own origin by default), ready-to-paste setup for each tool, the user's personal tokens and the apps they connected.

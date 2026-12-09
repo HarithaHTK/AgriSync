@@ -28,7 +28,9 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import { UserDto } from "../auth/dto/auth.dto.js";
 import type { User } from "../generated/prisma/client.js";
 import { AdminService } from "./admin.service.js";
+import { DashboardService } from "./dashboard.service.js";
 import { AdminUserDto, SuspendUserDto } from "./dto/admin-user.dto.js";
+import { AdminDashboardDto } from "./dto/dashboard.dto.js";
 import { UpdateUserDto } from "./dto/update-user.dto.js";
 
 @ApiTags("admin")
@@ -109,5 +111,26 @@ export class AdminController {
   @ApiNotFoundResponse({ description: "No such user." })
   deleteUser(@CurrentUser() actor: User, @Param("id", new ParseUUIDPipe()) id: string): Promise<void> {
     return this.admin.deleteUser(actor, id);
+  }
+}
+
+@ApiTags("admin")
+@ApiCookieAuth(SESSION_COOKIE)
+@ApiUnauthorizedResponse({ description: "Not signed in." })
+@ApiForbiddenResponse({ description: "Signed in, but not an admin." })
+@UseGuards(AuthGuard)
+@Roles("ADMIN")
+@Controller("admin/dashboard")
+export class AdminDashboardController {
+  constructor(private readonly dashboard: DashboardService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: "Admin dashboard numbers (admin only)",
+    description: "Users, AI status and usage, and marketplace activity. System health is at /api/health.",
+  })
+  @ApiOkResponse({ type: AdminDashboardDto })
+  get(): Promise<AdminDashboardDto> {
+    return this.dashboard.dashboard();
   }
 }

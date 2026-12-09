@@ -211,6 +211,57 @@ paths:
       summary: Change your password
       tags:
         - auth
+  /api/admin/ai-settings:
+    get:
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiSettings'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: System-wide AI switches (admin only)
+      tags:
+        - admin
+    patch:
+      description: >-
+        aiEnabled is the master switch. A feature works only when the master switch and its own
+        switch are on. Turning MCP off pauses existing tokens; saved AI chats are kept while chat is
+        off.
+      operationId: update
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAiSettingsRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiSettings'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Turn AI features on or off for everyone (admin only)
+      tags:
+        - admin
   /api/admin/users:
     get:
       operationId: listUsers
@@ -363,6 +414,27 @@ paths:
       security:
         - agrisync_session: []
       summary: Delete a user (admin only)
+      tags:
+        - admin
+  /api/admin/dashboard:
+    get:
+      description: Users, AI status and usage, and marketplace activity. System health is at /api/health.
+      operationId: get
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboard'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not an admin.
+      security:
+        - agrisync_session: []
+      summary: Admin dashboard numbers (admin only)
       tags:
         - admin
   /api/admin/invites:
@@ -5921,6 +5993,86 @@ components:
         - currentPassword
         - newPassword
         - confirmPassword
+    EffectiveAi:
+      type: object
+      properties:
+        configured:
+          type: boolean
+          description: >-
+            Gemini is configured on this server. Without it the assistant, AI chat and briefs are
+            off.
+        assistant:
+          type: boolean
+          description: The floating AI assistant (page-aware chat and sign-in greeting).
+        chat:
+          type: boolean
+          description: Saved AI chats (the AI chat page).
+        briefs:
+          type: boolean
+          description: AI briefs (dashboard, Market, Insights, Selling).
+        mcp:
+          type: boolean
+          description: The MCP server for users' own AI tools.
+      description: Whether each AI feature works right now, after every switch and the server setup.
+      required:
+        - configured
+        - assistant
+        - chat
+        - briefs
+        - mcp
+    AiSettings:
+      type: object
+      properties:
+        aiEnabled:
+          type: boolean
+          description: 'Master switch: off turns every AI feature off for everyone.'
+        mcpEnabled:
+          type: boolean
+          description: MCP server. Off pauses existing tokens; they work again when it's back on.
+        briefsEnabled:
+          type: boolean
+          description: AI briefs.
+        chatEnabled:
+          type: boolean
+          description: AI chat. Saved chats are kept while it's off.
+        assistantEnabled:
+          type: boolean
+          description: The AI assistant.
+        effective:
+          $ref: '#/components/schemas/EffectiveAi'
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When an admin last changed a switch; null if never.
+        updatedBy:
+          type: string
+          nullable: true
+          description: Who last changed a switch; null if never or the account is gone.
+      description: System-wide AI switches set by admins, and what they add up to.
+      required:
+        - aiEnabled
+        - mcpEnabled
+        - briefsEnabled
+        - chatEnabled
+        - assistantEnabled
+        - effective
+        - updatedAt
+        - updatedBy
+    UpdateAiSettingsRequest:
+      type: object
+      properties:
+        aiEnabled:
+          type: boolean
+        mcpEnabled:
+          type: boolean
+        briefsEnabled:
+          type: boolean
+        chatEnabled:
+          type: boolean
+        assistantEnabled:
+          type: boolean
+      description: Switches to change; omitted ones stay as they are.
     AdminUser:
       type: object
       properties:
@@ -6011,6 +6163,174 @@ components:
           minLength: 8
           description: Sets a new password and signs the user out everywhere.
       description: Fields to change; omitted fields are left as they are.
+    RoleCounts:
+      type: object
+      properties:
+        ADMIN:
+          type: number
+        BUYER:
+          type: number
+        SELLER:
+          type: number
+        SUPPLIER:
+          type: number
+      description: Accounts per role.
+      required:
+        - ADMIN
+        - BUYER
+        - SELLER
+        - SUPPLIER
+    DailyCount:
+      type: object
+      properties:
+        date:
+          type: string
+          example: '2026-12-01'
+          description: UTC day, YYYY-MM-DD.
+        count:
+          type: number
+      required:
+        - date
+        - count
+    RecentSignIn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Jane Farmer
+        email:
+          type: string
+        role:
+          allOf:
+            - $ref: '#/components/schemas/Role'
+        lastLoginAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - lastLoginAt
+    AdminDashboardUsers:
+      type: object
+      properties:
+        total:
+          type: number
+        byRole:
+          $ref: '#/components/schemas/RoleCounts'
+        active:
+          type: number
+        suspended:
+          type: number
+        newLast30Days:
+          type: number
+          description: Accounts created in the last 30 days.
+        pendingInvites:
+          type: number
+        signupsByDay:
+          description: New accounts per UTC day over the last 30 days, oldest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyCount'
+        recentSignIns:
+          description: The 5 most recent sign-ins.
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentSignIn'
+      required:
+        - total
+        - byRole
+        - active
+        - suspended
+        - newLast30Days
+        - pendingInvites
+        - signupsByDay
+        - recentSignIns
+    AdminDashboardAi:
+      type: object
+      properties:
+        effective:
+          $ref: '#/components/schemas/EffectiveAi'
+        savedChats:
+          type: number
+          description: Saved AI chats across all users.
+        chatsLast30Days:
+          type: number
+          description: Saved AI chats started in the last 30 days.
+        activeMcpTokens:
+          type: number
+          description: MCP tokens that work (not revoked or expired), personal and OAuth.
+        mcpUsers:
+          type: number
+          description: Users with at least one working MCP token.
+        briefsOffUsers:
+          type: number
+          description: Users who turned AI briefs off for themselves.
+      required:
+        - effective
+        - savedChats
+        - chatsLast30Days
+        - activeMcpTokens
+        - mcpUsers
+        - briefsOffUsers
+    OrderStatusCounts:
+      type: object
+      properties:
+        IN_PROGRESS:
+          type: number
+        READY:
+          type: number
+        DELIVERED:
+          type: number
+        CANCELLED:
+          type: number
+      description: Orders created this month, by status.
+      required:
+        - IN_PROGRESS
+        - READY
+        - DELIVERED
+        - CANCELLED
+    AdminDashboardMarketplace:
+      type: object
+      properties:
+        openDemands:
+          type: number
+          description: Open demands on the market feed.
+        openOffers:
+          type: number
+          description: Open produce offers.
+        ordersThisMonth:
+          type: number
+          description: Orders created since the 1st of this month (UTC).
+        ordersByStatus:
+          $ref: '#/components/schemas/OrderStatusCounts'
+      required:
+        - openDemands
+        - openOffers
+        - ordersThisMonth
+        - ordersByStatus
+    AdminDashboard:
+      type: object
+      properties:
+        users:
+          $ref: '#/components/schemas/AdminDashboardUsers'
+        ai:
+          $ref: '#/components/schemas/AdminDashboardAi'
+        marketplace:
+          $ref: '#/components/schemas/AdminDashboardMarketplace'
+        generatedAt:
+          type: string
+          format: date-time
+      description: Numbers for the admin dashboard. System health comes from /api/health.
+      required:
+        - users
+        - ai
+        - marketplace
+        - generatedAt
     AccountInvite:
       type: object
       properties:
@@ -12566,12 +12886,23 @@ components:
       properties:
         enabled:
           type: boolean
-          description: 'False when the server has no Gemini configuration: the portal hides the assistant.'
+          description: >-
+            Whether the AI assistant can be used: Gemini is configured and an admin hasn't turned
+            the assistant (or all AI) off. False hides the assistant.
         briefs:
           type: boolean
           description: >-
-            Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and
-            they haven't turned briefs off.
+            Whether to show this user AI briefs: briefs are on for the system, they aren't an admin,
+            and they haven't turned briefs off.
+        chat:
+          type: boolean
+          description: Whether saved AI chats (the AI chat page) can be used.
+        mcp:
+          type: boolean
+          description: Whether the MCP server is on for this user (never for admins).
+        configured:
+          type: boolean
+          description: Whether Gemini is configured on this server, whatever the admin switches say.
       required:
         - enabled
         - briefs
