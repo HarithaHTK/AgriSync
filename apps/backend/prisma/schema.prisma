@@ -734,6 +734,8 @@ model StockLot {
   /// Suppliers: the produce plan whose harvest became this lot.
   producePlanId   String?        @unique @map("produce_plan_id") @db.Uuid
   producePlan     ProducePlan?   @relation(fields: [producePlanId], references: [id], onDelete: Cascade)
+  /// Buyers: added by hand on My stocks (not from a delivery).
+  manual          Boolean        @default(false)
   productId       String?        @map("product_id") @db.Uuid
   product         Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName     String         @map("product_name")

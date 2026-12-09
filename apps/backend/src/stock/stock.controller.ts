@@ -16,6 +16,7 @@ import { SESSION_COOKIE } from "../auth/auth.service.js";
 import type { User } from "../generated/prisma/client.js";
 import {
   AllocateStockDto,
+  CreateStockLotDto,
   SellStockDto,
   StockMarketPostDto,
   WasteRecordDto,
@@ -62,6 +63,21 @@ export class StockController {
   @ApiBadRequestResponse({ description: "Invalid view." })
   lots(@CurrentUser() user: User, @Query() query: ListStockLotsQueryDto): Promise<StockLotDto[]> {
     return this.service.listLots(user, query);
+  }
+
+  @Post("lots")
+  @Roles("BUYER")
+  @ApiOperation({
+    summary: "Add stock by hand",
+    description:
+      "A lot for stock that didn't come through a supply, into In stock, Extra or Waste. From there it works like any lot " +
+      "(allocate, post to the market, move to waste). Stock on its way is a supply on one of your demands (POST /api/supplies).",
+  })
+  @ApiCreatedResponse({ type: StockLotDto })
+  @ApiBadRequestResponse({ description: "Validation failed: not your product, a future day, a bad quality check, or EXTRA without one." })
+  @ApiForbiddenResponse({ description: "Not a buyer." })
+  createLot(@CurrentUser() user: User, @Body() dto: CreateStockLotDto): Promise<StockLotDto> {
+    return this.service.createManual(user, dto);
   }
 
   @Get("lots/by-code/:code")

@@ -3021,6 +3021,39 @@ paths:
       summary: Your stock lots
       tags:
         - stock
+    post:
+      description: >-
+        A lot for stock that didn't come through a supply, into In stock, Extra or Waste. From there
+        it works like any lot (allocate, post to the market, move to waste). Stock on its way is a
+        supply on one of your demands (POST /api/supplies).
+      operationId: createLot
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStockLotRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockLot'
+        '400':
+          description: >-
+            Validation failed: not your product, a future day, a bad quality check, or EXTRA without
+            one.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Not a buyer.
+      security:
+        - agrisync_session: []
+      summary: Add stock by hand
+      tags:
+        - stock
   /api/stock/lots/by-code/{code}:
     get:
       description: Case-insensitive.
@@ -8795,6 +8828,9 @@ components:
           format: uuid
           nullable: true
           description: 'Sellers: the order piece received into stock as this lot.'
+        manual:
+          type: boolean
+          description: 'Buyers: added by hand on My stocks (not from a delivery).'
         productId:
           type: string
           format: uuid
@@ -8898,6 +8934,7 @@ components:
         - supplyId
         - offerRequestId
         - pieceId
+        - manual
         - productId
         - product
         - category
@@ -9762,6 +9799,51 @@ components:
       required:
         - quality
         - bestBefore
+    CreateStockLotRequest:
+      type: object
+      properties:
+        bucket:
+          type: string
+          enum:
+            - IN_STOCK
+            - EXTRA
+            - WASTE
+        productId:
+          type: string
+          format: uuid
+          description: One of your products; the lot takes its name, unit and category.
+        quantity:
+          type: number
+          example: 25
+        stockedAt:
+          type: string
+          format: date
+          description: 'The day it came into stock: today or earlier. Defaults to today.'
+        supplierName:
+          type: string
+          example: Green Farm
+          maxLength: 100
+          description: Who it came from. Defaults to "Added by hand".
+        notes:
+          type: string
+          maxLength: 500
+        inspection:
+          description: The quality check, done now. Required for EXTRA.
+          allOf:
+            - $ref: '#/components/schemas/InspectStockLotRequest'
+        wasteReason:
+          type: string
+          maxLength: 200
+          description: 'WASTE: why. Defaults to "Past best-before".'
+      description: >-
+        Stock you add by hand on My stocks. IN_STOCK: a new lot (checked now if `inspection` is
+        given, else awaiting a check). EXTRA: a checked lot that's extra from the day it's stocked
+        (needs `inspection`). WASTE: recorded straight to waste. Stock on its way is a supply on one
+        of your demands instead (POST /api/supplies).
+      required:
+        - bucket
+        - productId
+        - quantity
     DiscardStockRequest:
       type: object
       properties:
