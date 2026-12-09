@@ -8,7 +8,7 @@ import { SelectButton } from "primereact/selectbutton";
 import { Tag } from "primereact/tag";
 import { type ReactNode, useMemo, useState } from "react";
 import { usePagination } from "@/lib/pagination";
-import { type Demand, formatLkr, type OfferRequest, type PortalPath, type Product, type SellerOrder, type SupplyRequest, type Trader, type TradeRequest } from "@/lib/types";
+import { type Demand, formatLkr, type OfferRequest, type PortalPath, type Product, type SellerOrder, type SupplyRequest, type Trader, type TradeRequest, type ReceivedTradeRequest } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { OfferRequestActions, OfferRequestStatus } from "../offers/market-view";
 import { marketHrefOf } from "../offers/offer-utils";
@@ -18,6 +18,7 @@ import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY } 
 import { formatDue, formatQty } from "../supply-demand/demand-utils";
 import { TradeRequestDialog } from "../trade-requests/trade-request-dialog";
 import { TradeRequestActions, TradeRequestStatusCell } from "../trade-requests/trade-requests-table";
+import { ReceivedTradeRequestActions, ReceivedTradeRequestStatus } from "./received-trade-request";
 
 export type BuyingSource = "ALL" | "MARKET" | "MANUAL";
 const SOURCES: { label: string; value: BuyingSource }[] = [
@@ -29,6 +30,8 @@ const SOURCES: { label: string; value: BuyingSource }[] = [
 type Row =
   | { kind: "MARKET"; id: string; createdAt: string; r: OfferRequest }
   | { kind: "MANUAL"; id: string; createdAt: string; r: TradeRequest }
+  /** A manual request another AgriSync user sent you (you're their trader). */
+  | { kind: "RECEIVED_MANUAL"; id: string; createdAt: string; r: ReceivedTradeRequest }
   /** A request someone sent on one of your demand posts in the Market. */
   | { kind: "RECEIVED"; id: string; createdAt: string; r: SupplyRequest };
 
@@ -43,6 +46,7 @@ export function BuyingRequestsTable({
   offerRequests,
   tradeRequests,
   receivedRequests = [],
+  receivedManual = [],
   demands = [],
   viewer,
   basePath,
@@ -61,6 +65,8 @@ export function BuyingRequestsTable({
   tradeRequests: TradeRequest[];
   /** Requests others sent on your demand posts (buyers), reviewed here like on Supply & demand. */
   receivedRequests?: SupplyRequest[];
+  /** Manual requests others sent you where you buy (their selling requests). */
+  receivedManual?: ReceivedTradeRequest[];
   /** Your demands, for reviewing received requests. */
   demands?: Demand[];
   viewer: "BUYER" | "SELLER";
@@ -91,10 +97,12 @@ export function BuyingRequestsTable({
         ...offerRequests.map((r) => ({ kind: "MARKET" as const, id: `m-${r.id}`, createdAt: r.createdAt, r })),
         ...tradeRequests.filter((r) => r.direction === "BUY").map((r) => ({ kind: "MANUAL" as const, id: `t-${r.id}`, createdAt: r.createdAt, r })),
         ...receivedRequests.map((r) => ({ kind: "RECEIVED" as const, id: `s-${r.id}`, createdAt: r.createdAt, r })),
+        ...receivedManual.map((r) => ({ kind: "RECEIVED_MANUAL" as const, id: `rt-${r.id}`, createdAt: r.createdAt, r })),
       ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [offerRequests, tradeRequests, receivedRequests],
+    [offerRequests, tradeRequests, receivedRequests, receivedManual],
   );
-  const rows = source === "ALL" ? all : all.filter((x) => (source === "MARKET" ? x.kind !== "MANUAL" : x.kind === "MANUAL"));
+  const isManual = (x: Row) => x.kind === "MANUAL" || x.kind === "RECEIVED_MANUAL";
+  const rows = source === "ALL" ? all : all.filter((x) => (source === "MARKET" ? !isManual(x) : isManual(x)));
   const pending = all.filter((x) => x.r.status === "PENDING").length;
   const paging = usePagination(rows.length, source);
 
@@ -138,7 +146,12 @@ export function BuyingRequestsTable({
         <Column
           header="Source"
           body={(x: Row) =>
-            x.kind !== "MANUAL" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <span className="flex flex-column gap-1 align-items-start">
+                <Tag value="Manual" icon="pi pi-pencil" severity="secondary" className="white-space-nowrap" />
+                <small className="text-color-secondary white-space-nowrap">Received from {x.r.from.firstName}</small>
+              </span>
+            ) : x.kind !== "MANUAL" ? (
               <span className="flex flex-column gap-1 align-items-start">
                 <Tag value="Market" icon="pi pi-shop" severity="info" className="white-space-nowrap" />
                 {x.kind === "RECEIVED" && <small className="text-color-secondary white-space-nowrap">Received on your demand post</small>}
@@ -154,7 +167,14 @@ export function BuyingRequestsTable({
         <Column
           header="Product"
           body={(x: Row) =>
-            x.kind === "RECEIVED" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <span className="flex flex-column gap-1">
+                <span className="font-medium">{x.r.product}</span>
+                <small className="text-color-secondary">
+                  from {x.r.from.firstName} {x.r.from.lastName} · offered to you
+                </small>
+              </span>
+            ) : x.kind === "RECEIVED" ? (
               <span className="flex flex-column gap-1">
                 <span className="font-medium">{x.r.product}</span>
                 <small className="text-color-secondary">
@@ -210,7 +230,9 @@ export function BuyingRequestsTable({
         <Column
           header="Status"
           body={(x: Row) =>
-            x.kind === "RECEIVED" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <ReceivedTradeRequestStatus request={x.r} />
+            ) : x.kind === "RECEIVED" ? (
               <span className="flex flex-column gap-1 align-items-start">
                 <Tag
                   value={x.r.status === "PENDING" ? "Awaiting your review" : REQUEST_STATUS_LABELS[x.r.status]}
@@ -231,7 +253,9 @@ export function BuyingRequestsTable({
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(x: Row) =>
-            x.kind === "RECEIVED" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <ReceivedTradeRequestActions request={x.r} onChanged={onChanged} />
+            ) : x.kind === "RECEIVED" ? (
               x.r.status === "PENDING" && x.r.demandId && demandById.has(x.r.demandId) ? (
                 <span className="flex flex-wrap justify-content-end gap-1">
                   <Button

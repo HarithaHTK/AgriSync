@@ -1123,6 +1123,8 @@ export interface TradeRequest {
   supplyId: string | null;
   /** BUY for a demand: added by hand as a supply (shown as Manual). Its status follows the supply. */
   fromSupply: boolean;
+  /** The trader is an AgriSync user, who accepts or rejects it themselves. */
+  traderOnAgriSync: boolean;
   /** The status of supplyId, when there is one. */
   supplyStatus: SupplyStatus | null;
   /** SELL, accepted: the order it became. */
@@ -1132,6 +1134,23 @@ export interface TradeRequest {
   /** BUY for stock: when received, and the lot's code. */
   receivedAt: string | null;
   lotCode: string | null;
+  createdAt: string;
+}
+
+/** A manual request another AgriSync user sent you (you're their trader). `side` is from your point of view. */
+export interface ReceivedTradeRequest {
+  id: string;
+  from: { id: string; firstName: string; lastName: string; role: Role };
+  side: "BUYING" | "SELLING";
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  date: string;
+  notes: string | null;
+  status: TradeRequestStatus;
+  rejectReason: string | null;
+  decidedAt: string | null;
   createdAt: string;
 }
 

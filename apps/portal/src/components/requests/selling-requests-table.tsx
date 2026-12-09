@@ -22,6 +22,7 @@ import {
   type SupplyRequest,
   type Trader,
   type TradeRequest,
+  type ReceivedTradeRequest,
 } from "@/lib/types";
 import { FormErrors } from "../form-errors";
 import { marketHrefOf } from "../offers/offer-utils";
@@ -31,6 +32,7 @@ import { SupplyRequestActions, SupplyRequestStatus } from "../supply-requests/se
 import { REQUEST_STATUS_ICONS, REQUEST_STATUS_LABELS, REQUEST_STATUS_SEVERITY } from "../supply-requests/request-utils";
 import { TradeRequestDialog } from "../trade-requests/trade-request-dialog";
 import { TradeRequestActions, TradeRequestStatusCell } from "../trade-requests/trade-requests-table";
+import { ReceivedTradeRequestActions, ReceivedTradeRequestStatus } from "./received-trade-request";
 import type { BuyingSource } from "./buying-requests-table";
 
 const SOURCES: { label: string; value: BuyingSource }[] = [
@@ -44,7 +46,9 @@ type Row =
   | { kind: "MARKET"; id: string; createdAt: string; r: SupplyRequest }
   /** A request someone sent on one of your offers. */
   | { kind: "RECEIVED"; id: string; createdAt: string; r: OfferRequest }
-  | { kind: "MANUAL"; id: string; createdAt: string; r: TradeRequest };
+  | { kind: "MANUAL"; id: string; createdAt: string; r: TradeRequest }
+  /** A manual request another AgriSync user sent you (you're their trader). */
+  | { kind: "RECEIVED_MANUAL"; id: string; createdAt: string; r: ReceivedTradeRequest };
 
 const recipient = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller" : r.recipientRole === "SUPPLIER" ? "supplier" : "buyer");
 
@@ -55,6 +59,7 @@ const recipient = (r: SupplyRequest) => (r.recipientRole === "SELLER" ? "seller"
 export function SellingRequestsTable({
   supplyRequests,
   receivedOfferRequests = [],
+  receivedManual = [],
   tradeRequests,
   basePath,
   offMarket,
@@ -66,6 +71,8 @@ export function SellingRequestsTable({
   supplyRequests: SupplyRequest[];
   /** Requests others sent on your offers (`/api/offer-requests`). */
   receivedOfferRequests?: OfferRequest[];
+  /** Manual requests others sent you where you sell (their buying requests). */
+  receivedManual?: ReceivedTradeRequest[];
   /** Off-market requests; only SELL ones are shown. */
   tradeRequests: TradeRequest[];
   basePath: PortalPath;
@@ -84,10 +91,12 @@ export function SellingRequestsTable({
         ...supplyRequests.map((r) => ({ kind: "MARKET" as const, id: `s-${r.id}`, createdAt: r.createdAt, r })),
         ...receivedOfferRequests.map((r) => ({ kind: "RECEIVED" as const, id: `o-${r.id}`, createdAt: r.createdAt, r })),
         ...tradeRequests.filter((r) => r.direction === "SELL").map((r) => ({ kind: "MANUAL" as const, id: `t-${r.id}`, createdAt: r.createdAt, r })),
+        ...receivedManual.map((r) => ({ kind: "RECEIVED_MANUAL" as const, id: `rt-${r.id}`, createdAt: r.createdAt, r })),
       ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [supplyRequests, receivedOfferRequests, tradeRequests],
+    [supplyRequests, receivedOfferRequests, tradeRequests, receivedManual],
   );
-  const rows = source === "ALL" ? all : all.filter((x) => (source === "MARKET" ? x.kind !== "MANUAL" : x.kind === "MANUAL"));
+  const isManual = (x: Row) => x.kind === "MANUAL" || x.kind === "RECEIVED_MANUAL";
+  const rows = source === "ALL" ? all : all.filter((x) => (source === "MARKET" ? !isManual(x) : isManual(x)));
   const pending = all.filter((x) => x.r.status === "PENDING").length;
   const paging = usePagination(rows.length, source);
 
@@ -125,7 +134,12 @@ export function SellingRequestsTable({
         <Column
           header="Source"
           body={(x: Row) =>
-            x.kind !== "MANUAL" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <span className="flex flex-column gap-1 align-items-start">
+                <Tag value="Manual" icon="pi pi-pencil" severity="secondary" className="white-space-nowrap" />
+                <small className="text-color-secondary white-space-nowrap">Received from {x.r.from.firstName}</small>
+              </span>
+            ) : x.kind !== "MANUAL" ? (
               <span className="flex flex-column gap-1 align-items-start">
                 <Tag value="Market" icon="pi pi-shop" severity="info" className="white-space-nowrap" />
                 {x.kind === "RECEIVED" && <small className="text-color-secondary white-space-nowrap">Received on your offer</small>}
@@ -148,6 +162,10 @@ export function SellingRequestsTable({
                   </>
                 ) : x.kind === "RECEIVED" ? (
                   <>from {fullName(x.r.requester)}</>
+                ) : x.kind === "RECEIVED_MANUAL" ? (
+                  <>
+                    from {fullName(x.r.from)} · asked of you
+                  </>
                 ) : (
                   <>
                     to {x.r.trader.name}
@@ -175,7 +193,9 @@ export function SellingRequestsTable({
         <Column
           header="Status"
           body={(x: Row) =>
-            x.kind === "MARKET" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <ReceivedTradeRequestStatus request={x.r} />
+            ) : x.kind === "MARKET" ? (
               <SupplyRequestStatus request={x.r} />
             ) : x.kind === "RECEIVED" ? (
               <span className="flex flex-column gap-1 align-items-start">
@@ -196,7 +216,9 @@ export function SellingRequestsTable({
           header={<span className="p-hidden-accessible">Actions</span>}
           align="right"
           body={(x: Row) =>
-            x.kind === "MARKET" ? (
+            x.kind === "RECEIVED_MANUAL" ? (
+              <ReceivedTradeRequestActions request={x.r} onChanged={onChanged} />
+            ) : x.kind === "MARKET" ? (
               <SupplyRequestActions request={x.r} basePath={basePath} onChanged={onChanged} onError={onError} />
             ) : x.kind === "RECEIVED" ? (
               <ReceivedOfferRequestActions request={x.r} onChanged={onChanged} />

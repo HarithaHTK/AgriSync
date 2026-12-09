@@ -7,7 +7,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest, ReceivedTradeRequest } from "@/lib/types";
 import { BuyingRequestsTable } from "../requests/buying-requests-table";
 import { SellingRequestsTable } from "../requests/selling-requests-table";
 import { OfferRequestsTable } from "../offers/market-view";
@@ -28,8 +28,11 @@ export function MyRequestsTabs({
   offerRequests,
   receivedRequests = [],
   receivedOfferRequests = [],
+  receivedTrades = [],
   offMarket,
 }: {
+  /** Manual requests other users sent you (you're their trader): their BUYING side under Buying, SELLING under Selling. */
+  receivedTrades?: ReceivedTradeRequest[];
   /** Requests others sent on your offers, also shown under Selling. */
   receivedOfferRequests?: OfferRequest[];
   /** Buyers: requests others sent on their demand posts, also shown under Buying. */
@@ -114,8 +117,10 @@ export function MyRequestsTabs({
   }
 
   // Selling and Buying: each one list of Market and Manual requests, with a Source filter.
-  const buyingRows = [...offerRequests, ...tradesOf("BUY"), ...receivedRequests];
-  const sellingRows = [...supplyRequests, ...tradesOf("SELL"), ...receivedOfferRequests];
+  const receivedBuying = receivedTrades.filter((r) => r.side === "BUYING");
+  const receivedSelling = receivedTrades.filter((r) => r.side === "SELLING");
+  const buyingRows = [...offerRequests, ...tradesOf("BUY"), ...receivedRequests, ...receivedBuying];
+  const sellingRows = [...supplyRequests, ...tradesOf("SELL"), ...receivedOfferRequests, ...receivedSelling];
   return (
     <>
       <Toast ref={toast} />
@@ -128,6 +133,7 @@ export function MyRequestsTabs({
         <SellingRequestsTable
           supplyRequests={supplyRequests}
           receivedOfferRequests={receivedOfferRequests}
+          receivedManual={receivedSelling}
           tradeRequests={offMarket.requests}
           basePath={basePath}
           offMarket={offMarket}
@@ -140,6 +146,7 @@ export function MyRequestsTabs({
           offerRequests={buying}
           tradeRequests={offMarket.requests}
           receivedRequests={receivedRequests}
+          receivedManual={receivedBuying}
           demands={offMarket.demands}
           viewer={isBuyer ? "BUYER" : "SELLER"}
           basePath={basePath}

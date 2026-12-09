@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { myRequestTabOf, requestPlaceOf } from "@/components/supply-requests/request-utils";
 import { MyRequestsTabs } from "@/components/supply-requests/my-requests-tabs";
 import { backendFetch, requireSeller } from "@/lib/session";
-import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest } from "@/lib/types";
+import type { Demand, OfferRequest, Product, SellerOrder, SupplyRequest, Trader, TradeRequest, ReceivedTradeRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "My requests · AgriSync Seller" };
 
@@ -21,7 +21,7 @@ async function load<T>(path: string): Promise<{ data: T[]; ok: boolean; status: 
 export default async function SellerRequestsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   await requireSeller();
   const { tab: raw, place } = await searchParams;
-  const [supplyRequests, offerRequests, trades, traders, products, orders, onMyOffers] = await Promise.all([
+  const [supplyRequests, offerRequests, trades, traders, products, orders, onMyOffers, receivedTrades] = await Promise.all([
     load<SupplyRequest>("/api/supply-requests/mine"),
     load<OfferRequest>("/api/offer-requests/mine"),
     load<TradeRequest>("/api/trade-requests"),
@@ -29,6 +29,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
     load<Product>("/api/products"),
     load<SellerOrder>("/api/orders"),
     load<OfferRequest>("/api/offer-requests"),
+    load<ReceivedTradeRequest>("/api/trade-requests/received"),
   ]);
   const demands = await load<Demand>("/api/demands");
   const failed = [
@@ -55,6 +56,7 @@ export default async function SellerRequestsPage({ searchParams }: { searchParam
         supplyRequests={supplyRequests.data}
         offerRequests={offerRequests.data}
         receivedOfferRequests={onMyOffers.data}
+        receivedTrades={receivedTrades.data}
         offMarket={{ requests: trades.data, traders: traders.data, products: products.data, orders: orders.data, demands: demands.data }}
       />
     </>

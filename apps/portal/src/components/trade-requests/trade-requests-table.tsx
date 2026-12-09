@@ -250,8 +250,15 @@ export function TradeRequestActions({
           {linkable && (
             <Button type="button" icon="pi pi-link" size="small" text aria-label="Change what it's for" tooltip="Change what it's for" tooltipOptions={{ position: "top" }} onClick={() => setLinking(true)} disabled={busy} />
           )}
-          <Button type="button" label="Accepted" icon="pi pi-check" size="small" text onClick={() => act("accept")} loading={busy} disabled={busy} tooltip="They agreed" tooltipOptions={{ position: "top" }} />
-          <Button type="button" label="Declined" icon="pi pi-times" size="small" text severity="danger" onClick={() => setDeclining(true)} disabled={busy} />
+          {r.traderOnAgriSync ? (
+            // They're on AgriSync and answer it themselves, from their My requests.
+            <small className="text-color-secondary align-self-center mr-2">Waiting for {r.trader.name} to respond</small>
+          ) : (
+            <>
+              <Button type="button" label="Accepted" icon="pi pi-check" size="small" text onClick={() => act("accept")} loading={busy} disabled={busy} tooltip="They agreed" tooltipOptions={{ position: "top" }} />
+              <Button type="button" label="Declined" icon="pi pi-times" size="small" text severity="danger" onClick={() => setDeclining(true)} disabled={busy} />
+            </>
+          )}
           <Button type="button" icon="pi pi-pencil" size="small" text aria-label="Edit" onClick={() => setEditing(true)} disabled={busy} />
           <Button type="button" icon="pi pi-undo" size="small" text severity="secondary" aria-label="Withdraw" tooltip="Withdraw" tooltipOptions={{ position: "top" }} onClick={() => act("withdraw")} disabled={busy} />
         </span>
