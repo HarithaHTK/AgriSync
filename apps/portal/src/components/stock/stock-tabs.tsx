@@ -148,6 +148,8 @@ export function StockTabs({
         <AddStockDialog
           products={products}
           demands={demands}
+          traders={traders}
+          supplierNames={[...new Set(lots.map((l) => l.supplierName).filter((n) => n !== "Added by hand"))].sort((a, b) => a.localeCompare(b))}
           onClose={() => setModal(null)}
           onIncoming={(demand) => setModal({ kind: "supply", demand })}
           onSaved={(lot, bucket, sell) => {

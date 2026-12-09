@@ -1,6 +1,5 @@
 "use client";
 
-import { AutoComplete } from "primereact/autocomplete";
 import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Dialog } from "primereact/dialog";
@@ -8,12 +7,11 @@ import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
 import { InputTextarea } from "primereact/inputtextarea";
 import { type FormEvent, useState } from "react";
-import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import type { Demand, Supply, Trader } from "@/lib/types";
 import { formatPeriod, fromIsoDate, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
-import { TraderOption, useTradersHref } from "../traders/trader-option";
+import { SupplierNameField, traderNamed } from "../traders/supplier-name-field";
 import { formatDue, formatQty, remainingOf } from "./demand-utils";
 
 
@@ -43,13 +41,8 @@ export function SupplyDialog({
   const own = (pid: string | null) => (supply && supply.status !== "CANCELLED" && supply.portionId === pid ? supply.quantity : 0);
   const [portionId, setPortionId] = useState<string | null>(supply ? supply.portionId : (firstOpen?.id ?? null));
   const [supplierName, setSupplierName] = useState(supply?.supplierName ?? "");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  /** Your traders' Traders page, in whichever portal this is. */
-  const tradersHref = useTradersHref();
-  /** Names of your traders map to that trader; other names are free text. */
-  const traderByName = new Map(traders.map((x) => [x.name.trim().toLowerCase(), x]));
-  const listed = traderByName.get(supplierName.trim().toLowerCase()) ?? null;
-  const allNames = [...traders.map((x) => x.name), ...supplierNames.filter((n) => !traderByName.has(n.trim().toLowerCase()))];
+  /** One of your traders, when the name is theirs (the supply is then linked to them). */
+  const listed = traderNamed(traders, supplierName);
   // New supplies are expected on the chosen portion's due day; the user can still pick another day.
   const [date, setDate] = useState<Date | null>(() =>
     supply ? fromIsoDate(supply.date) : usesPortions && firstOpen ? fromIsoDate(firstOpen.dueDate) : new Date(),
@@ -137,52 +130,7 @@ export function SupplyDialog({
           {left > 0 ? `, ${formatQty(left)} not arranged with a supplier yet.` : ", fully arranged."}
           {!supply && " New supplies start as Pending; change the status from the list once it's agreed or delivered."}
         </small>
-        <div className="flex flex-column gap-2">
-          <span className="flex justify-content-between align-items-center gap-2">
-            <label htmlFor="supply-supplier">Supplier</label>
-            <Link href={tradersHref} className="text-sm no-underline">
-              Manage traders
-            </Link>
-          </span>
-          <AutoComplete
-            inputId="supply-supplier"
-            value={supplierName}
-            suggestions={suggestions}
-            completeMethod={(e) => {
-              const q = e.query.trim().toLowerCase();
-              setSuggestions(allNames.filter((n) => n.toLowerCase().includes(q)));
-            }}
-            itemTemplate={(n: string) => {
-              const x = traderByName.get(n.trim().toLowerCase());
-              return x ? (
-                <TraderOption trader={x} />
-              ) : (
-                <span className="flex flex-column">
-                  <span>{n}</span>
-                  <small className="text-color-secondary">Used before · not in your traders</small>
-                </span>
-              );
-            }}
-            onChange={(e) => setSupplierName(typeof e.value === "string" ? e.value : "")}
-            dropdown={allNames.length > 0}
-            maxLength={100}
-            placeholder="Supplier's name"
-            inputClassName="w-full"
-            className="w-full"
-          />
-          {supplierName.trim() && (
-            <small className="text-color-secondary">
-              {listed ? (
-                <>
-                  <i className="pi pi-check-circle text-green-500 mr-1" />
-                  From your traders{listed.phone ? ` · ${listed.phone}` : ""}
-                </>
-              ) : (
-                <>Not in your traders. You can add them on the Traders page.</>
-              )}
-            </small>
-          )}
-        </div>
+        <SupplierNameField id="supply-supplier" traders={traders} supplierNames={supplierNames} value={supplierName} onChange={setSupplierName} />
         {usesPortions && (
           <div className="flex flex-column gap-2">
             <label htmlFor="supply-portion">Which portion is this for?</label>

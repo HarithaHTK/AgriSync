@@ -11,9 +11,10 @@ import { InputTextarea } from "primereact/inputtextarea";
 import { SelectButton } from "primereact/selectbutton";
 import { type FormEvent, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import type { Demand, Product, StockLot, StockQuality } from "@/lib/types";
+import type { Demand, Product, StockLot, StockQuality, Trader } from "@/lib/types";
 import { formatPeriod, toIsoDate } from "../consumption/period-dates";
 import { FormErrors } from "../form-errors";
+import { SupplierNameField } from "../traders/supplier-name-field";
 import { formatQty, remainingOf } from "../supply-demand/demand-utils";
 import { QUALITIES, QUALITY_LABELS } from "./stock-utils";
 
@@ -39,12 +40,18 @@ const QUALITY_OPTIONS = QUALITIES.map((q) => ({ label: QUALITY_LABELS[q], value:
 export function AddStockDialog({
   products,
   demands,
+  traders = [],
+  supplierNames = [],
   onClose,
   onSaved,
   onIncoming,
 }: {
   products: Product[];
   demands: Demand[];
+  /** Your traders, listed first for who it came from (as in Add supply). */
+  traders?: Trader[];
+  /** Suppliers named on your lots before, suggested after your traders. */
+  supplierNames?: string[];
   onClose: () => void;
   /** The new lot, its bucket, and whether to open "Sell on the market" for it. */
   onSaved: (lot: StockLot, bucket: Exclude<AddStockBucket, "INCOMING">, sell: boolean) => void;
@@ -204,9 +211,15 @@ export function AddStockDialog({
                 <label htmlFor="add-stock-day">Came into stock on</label>
                 <Calendar inputId="add-stock-day" value={stockedAt} maxDate={new Date()} onChange={(e) => setStockedAt((e.value as Date | null) ?? null)} dateFormat="dd M yy" showIcon readOnlyInput />
               </div>
-              <div className="col-12 flex flex-column gap-2">
-                <label htmlFor="add-stock-supplier">From (optional)</label>
-                <InputText id="add-stock-supplier" value={supplierName} maxLength={100} placeholder="Supplier or source, e.g. own farm" onChange={(e) => setSupplierName(e.target.value)} />
+              <div className="col-12">
+                <SupplierNameField
+                  id="add-stock-supplier"
+                  label="Supplier (optional)"
+                  traders={traders}
+                  supplierNames={supplierNames}
+                  value={supplierName}
+                  onChange={setSupplierName}
+                />
               </div>
             </div>
 
