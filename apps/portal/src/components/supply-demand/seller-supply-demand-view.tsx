@@ -391,8 +391,8 @@ export function SellerSupplyDemandView({
         <SupplyDialog
           demand={modal.demand}
           supply={modal.supply}
-          supplierNames={traders.map((t) => t.name)}
-          suppliers={[]}
+          supplierNames={[]}
+          traders={traders}
           onClose={() => setModal(null)}
           onSaved={(s) => done(modal.supply ? "Supply updated." : `Added ${formatQty(s.quantity)} ${s.unit} from ${s.supplierName}. Receive it under My stocks → Incoming.`)}
         />

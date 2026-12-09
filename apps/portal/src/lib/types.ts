@@ -262,8 +262,8 @@ export interface Supply {
   demandPeriodStart: string;
   demandPeriodEnd: string;
   supplierName: string;
-  /** The buyer's supplier entry, when chosen from their Suppliers list. */
-  supplierId: string | null;
+  /** The trader it comes from, when known. */
+  traderId: string | null;
   date: string;
   quantity: number;
   unitPrice: number | null;
@@ -490,40 +490,6 @@ export interface SellerOrder {
   createdAt: string;
 }
 
-/** Someone a buyer gets supplies from, optionally linked to an AgriSync seller. */
-export interface Supplier {
-  id: string;
-  name: string;
-  phone: string | null;
-  email: string | null;
-  location: string | null;
-  /** What they supply, free text. */
-  products: string | null;
-  notes: string | null;
-  /** Set once they're on AgriSync as a seller. */
-  seller: { id: string; firstName: string; lastName: string } | null;
-  /** An invite link is out and hasn't been used yet. */
-  invited: boolean;
-  invitedAt: string | null;
-  supplyCount: number;
-  lastSupplyDate: string | null;
-  createdAt: string;
-}
-
-/** A link the supplier opens to sign up as a seller, linked to the buyer's supplier entry. */
-export interface SupplierInvite {
-  token: string;
-  url: string;
-  supplier: Supplier;
-}
-
-/** What the sign-up page shows for an invite link. */
-export interface InvitePreview {
-  buyerName: string;
-  name: string;
-  email: string | null;
-}
-
 /** Basic details of a seller who has sent the buyer supply requests. */
 export interface SellerDetails {
   id: string;
@@ -532,8 +498,8 @@ export interface SellerDetails {
   email: string;
   memberSince: string;
   requests: { total: number; pending: number; accepted: number; rejected: number; delivered: number };
-  /** The buyer's supplier entry for them, if they're in the list. */
-  supplierId: string | null;
+  /** The user's trader for them, if they're in the list. */
+  traderId: string | null;
 }
 
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
@@ -1061,7 +1027,7 @@ export interface TraderDeals {
   amountIncomplete: boolean;
 }
 
-/** Someone a seller buys stock from or sells stock to. */
+/** Someone the user buys stock from or sells stock to. */
 export interface Trader {
   id: string;
   name: string;
@@ -1069,8 +1035,10 @@ export interface Trader {
   email: string | null;
   location: string | null;
   notes: string | null;
-  /** The AgriSync user, when it is one (added automatically from deals). */
+  /** The AgriSync user, when it is one. */
   userId: string | null;
+  /** Set while they aren't on AgriSync yet: the placeholder shared by everyone who added their email. */
+  placeholderId: string | null;
   role: Role | null;
   relation: TraderRelation;
   /** Stock bought from them. */
@@ -1079,6 +1047,19 @@ export interface Trader {
   sold: TraderDeals;
   lastDealOn: string | null;
   createdAt: string;
+}
+
+/** Someone who can be added as a trader: an AgriSync user, or a placeholder someone added (not on AgriSync yet). */
+export interface TraderMatch {
+  kind: "USER" | "PLACEHOLDER";
+  /** User id or placeholder id, for POST /api/traders/link. */
+  id: string;
+  name: string;
+  email: string;
+  role: "BUYER" | "SELLER" | "SUPPLIER" | null;
+  location: string | null;
+  /** The user's trader for them, when they're already in the list. */
+  traderId: string | null;
 }
 
 // ---- Off-market requests (sellers) ----

@@ -19,6 +19,7 @@ import { CsvImportDialog } from "../csv-import-dialog";
 import { ExportDialog } from "../export-dialog";
 import { SectionCard } from "../section-card";
 import { formatDue } from "../supply-demand/demand-utils";
+import { AddTraderDialog } from "./add-trader-dialog";
 import { TraderDialog } from "./trader-dialog";
 
 const RELATION_LABELS: Record<TraderRelation, string> = { SUPPLIER: "Bought from", BUYER: "Sold to", BOTH: "Both", NONE: "No deals yet" };
@@ -46,10 +47,10 @@ const matches = (t: Trader, f: Filter) =>
 const TEMPLATE = [
   ["name", "phone", "email", "location", "notes"],
   ["Green Farm", "0771234567", "greenfarm@example.com", "Dambulla", "Tomatoes and beans"],
-  ["City Grocers", "0112345678", "", "Colombo 05", "Buys weekly"],
+  ["City Grocers", "0112345678", "orders@citygrocers.example.com", "Colombo 05", "Buys weekly"],
 ];
 
-type Modal = { kind: "trader"; trader?: Trader } | { kind: "delete"; trader: Trader } | { kind: "import" } | { kind: "export" } | null;
+type Modal = { kind: "add" } | { kind: "trader"; trader: Trader } | { kind: "delete"; trader: Trader } | { kind: "import" } | { kind: "export" } | null;
 
 /** "3 deals · Rs. 42,000.00" (with * when some deals have no price). */
 function DealsCell({ d }: { d: TraderDeals }) {
@@ -69,7 +70,7 @@ function DealsCell({ d }: { d: TraderDeals }) {
 
 /**
  * Your traders: everyone you buy stock from or sell stock to, with deals and amounts each way. AgriSync
- * users they dealt with are added automatically; add others by hand or from a CSV, and download the list.
+ * users they dealt with are added automatically; find others, add new ones as placeholders, or import a CSV.
  */
 export function TradersView({ traders }: { traders: Trader[] }) {
   const router = useRouter();
@@ -129,14 +130,14 @@ export function TradersView({ traders }: { traders: Trader[] }) {
           <>
             <Button type="button" label="Download" icon="pi pi-download" outlined onClick={() => setModal({ kind: "export" })} />
             <Button type="button" label="Import CSV" icon="pi pi-upload" outlined onClick={() => setModal({ kind: "import" })} />
-            <Button type="button" label="Add trader" icon="pi pi-plus" onClick={() => setModal({ kind: "trader" })} />
+            <Button type="button" label="Add trader" icon="pi pi-plus" onClick={() => setModal({ kind: "add" })} />
           </>
         }
         flush
       >
         <p className="m-0 px-4 pt-3 text-color-secondary line-height-3">
-          Everyone you buy stock from or sell stock to. People you trade with on AgriSync are added automatically; add others yourself or
-          import them from a CSV.
+          Everyone you buy stock from or sell stock to. People you trade with on AgriSync are added automatically. Find others on
+          AgriSync, add someone who isn&apos;t on AgriSync yet by email, or import them from a CSV.
         </p>
         <div className="flex flex-wrap align-items-center gap-2 px-4 py-3">
           <IconField iconPosition="left" className="flex-1" style={{ minWidth: "14rem" }}>
@@ -164,6 +165,16 @@ export function TradersView({ traders }: { traders: Trader[] }) {
                 <span className="flex align-items-center gap-2 flex-wrap">
                   <span className="font-medium">{t.name}</span>
                   {t.role && <Tag value={`AgriSync ${ROLE_LABELS[t.role]}`} icon="pi pi-verified" severity="success" rounded className="text-xs" />}
+                  {t.placeholderId && (
+                    <Tag
+                      value="Not on AgriSync"
+                      icon="pi pi-user"
+                      severity="secondary"
+                      rounded
+                      className="text-xs"
+                      title="A placeholder: they're linked to their account when they join AgriSync with this email."
+                    />
+                  )}
                 </span>
                 {(t.phone || t.email) && (
                   <small className="text-color-secondary">{[t.phone, t.email].filter(Boolean).join(" · ")}</small>
@@ -236,7 +247,8 @@ export function TradersView({ traders }: { traders: Trader[] }) {
                 <strong>phone</strong>, <strong>location</strong> (optional).
               </li>
               <li>
-                <strong>email</strong> (optional). If it belongs to someone on AgriSync, the trader is linked to them.
+                <strong>email</strong> (required). If it belongs to someone on AgriSync, or to a trader someone else added, the
+                trader is linked to them; otherwise they&apos;re added as a placeholder until they join.
               </li>
               <li>
                 <strong>notes</strong> (optional, up to 500 characters).
@@ -250,12 +262,9 @@ export function TradersView({ traders }: { traders: Trader[] }) {
           }
         />
       )}
+      {modal?.kind === "add" && <AddTraderDialog onClose={() => setModal(null)} onSaved={(t) => done(`Added ${t.name}.`)} />}
       {modal?.kind === "trader" && (
-        <TraderDialog
-          trader={modal.trader}
-          onClose={() => setModal(null)}
-          onSaved={(t) => done(modal.trader ? `Saved changes to ${t.name}.` : `Added ${t.name}.`)}
-        />
+        <TraderDialog trader={modal.trader} onClose={() => setModal(null)} onSaved={(t) => done(`Saved changes to ${t.name}.`)} />
       )}
       {modal?.kind === "delete" && (
         <ConfirmDeleteDialog

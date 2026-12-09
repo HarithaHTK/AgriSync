@@ -55,7 +55,6 @@ export const PORTAL_NAV: NavSection[] = [
     items: [
       { label: "Supply & demand", href: "/dashboard/supply-demand", icon: "pi pi-arrow-right-arrow-left" },
       { label: "Consumption", href: "/dashboard/consumption", icon: "pi pi-shopping-cart" },
-      { label: "Suppliers", href: "/dashboard/suppliers", icon: "pi pi-truck" },
       { label: "Traders", href: "/dashboard/traders", icon: "pi pi-users" },
       { label: "Prices", href: "/dashboard/prices", icon: "pi pi-tag" },
       { label: "Products", href: "/dashboard/products", icon: "pi pi-box" },

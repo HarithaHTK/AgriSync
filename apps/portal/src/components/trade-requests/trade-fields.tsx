@@ -4,7 +4,7 @@ import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
 import { useState } from "react";
 import { CONSUMPTION_UNITS, type Product, type Trader } from "@/lib/types";
-import { TraderDialog } from "../traders/trader-dialog";
+import { AddTraderDialog } from "../traders/add-trader-dialog";
 
 /** Pick one of your traders, or add a new one without leaving the form. */
 export function TraderSelect({
@@ -43,10 +43,10 @@ export function TraderSelect({
       />
       <Button type="button" icon="pi pi-user-plus" outlined aria-label="Add a new trader" tooltip="Add a new trader" tooltipOptions={{ position: "top" }} onClick={() => setAdding(true)} />
       {adding && (
-        <TraderDialog
+        <AddTraderDialog
           onClose={() => setAdding(false)}
           onSaved={(t) => {
-            setTraders((list) => [...list, t]);
+            setTraders((list) => [...list.filter((x) => x.id !== t.id), t]);
             onChange(t.id);
             setAdding(false);
           }}
