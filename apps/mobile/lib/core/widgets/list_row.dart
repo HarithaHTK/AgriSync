@@ -5,12 +5,14 @@ import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/core/widgets/working_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One item in a list: a heading, up to two muted lines and a status. The whole
-/// row opens the item, if there is more to see. Put a [Divider] between rows.
+/// One item in a list: a heading, the fact that matters most, up to two muted
+/// lines and a status. The whole row opens the item, if there is more to see.
+/// Put rows in a `RowGroup`.
 class ListRow extends StatelessWidget {
   const ListRow({
     required this.title,
     this.onTap,
+    this.fact,
     this.lines = const [],
     this.status,
     this.working = false,
@@ -19,13 +21,18 @@ class ListRow extends StatelessWidget {
   }) : assert(lines.length <= 2, 'Show the rest on the detail screen.');
 
   final String title;
+
+  /// Usually the quantity.
+  final String? fact;
+
   final List<String> lines;
   final StatusChip? status;
 
   /// The AI is still writing this row, and [title] says so.
   final bool working;
 
-  /// On the left, for a row that names a place or an action.
+  /// On the left, for a row that names a place or an action. Such a row has an
+  /// arrow on the right if it opens something.
   final IconData? icon;
 
   /// Null when there is nothing to open.
@@ -64,6 +71,11 @@ class ListRow extends StatelessWidget {
                         ?status,
                       ],
                     ),
+                  if (fact case final fact?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Text(fact, style: AppText.fact),
+                    ),
                   for (final line in lines)
                     Padding(
                       padding: const EdgeInsets.only(top: Space.xs),
@@ -89,6 +101,12 @@ class ListRow extends StatelessWidget {
           children: [
             Icon(icon, size: Sizes.icon, color: colors.textMuted),
             Expanded(child: text),
+            if (onTap != null)
+              Icon(
+                Icons.chevron_right,
+                size: Sizes.icon,
+                color: colors.textMuted,
+              ),
           ],
         );
 }

@@ -20,13 +20,16 @@ Suppliers and sellers come first. Admins use the web portal only.
 | Buyer | Home | Market | Demands | My stocks | More |
 
 **More** is everything else for that role, in groups. **Requests:** Requests received, My requests. **Selling and stock:**
-My offers, My stocks (supplier), Orders (buyer, for excess stock they sold). **Settings:** Notification settings, Locations, Profile.
+My stocks (supplier), Orders (buyer, for excess stock they sold). Your offers are My stocks' On market tab.
+
+**Market, Orders and My stocks** have the web portal's tabs, named and ordered as there (M42). **Settings:** Notification settings, Locations, Profile.
 
 **Profile** is also opened by the initials at the top of Home, and is where you sign out.
 
 **Home** is a to-do list, not a dashboard: weather warnings, deals at risk, requests to answer, orders due, harvests coming
 up, stock to inspect or use soon, and what the market is short of. A row opens the thing to act on. With nothing to do, it
-says so. Above the list is the headline of today's brief, when the server has AI set up.
+says so. Above the list is the headline of today's brief, when the server has AI set up. Below it are the web portal home
+page's charts (M43), and at the top the weather (M44).
 
 ## First release
 
@@ -35,19 +38,22 @@ Paths are under `/api`. `docs/openapi.yaml` has the full contract.
 | Feature | Roles | What people can do | Main endpoints |
 |---|---|---|---|
 | Account | All | Register, sign in, edit profile, change password, sign out | `/auth/*` |
-| Market: needs | Seller, supplier (buyers view only) | Browse demands and orders that need supply; send a supply request | `GET /feed`, `POST /supply-requests` |
-| Market: produce | All | Browse stock and upcoming harvests; request part of an offer | `GET /offers`, `POST /offer-requests` |
+| Market: Products | All | Each product's demand against what's for sale and coming | `GET /market/insights` |
+| Market: Demands & orders | Seller, supplier (buyers view only) | Browse demands and orders that need supply; send a supply request | `GET /feed`, `POST /supply-requests` |
+| Market: Stocks, Produced | All | Browse buyers' and sellers' stock, and suppliers' produce; request part of an offer | `GET /offers`, `POST /offer-requests` |
 | Requests received | All | Accept, or reject with a reason | `GET /supply-requests`, `GET /offer-requests`, `POST …/{id}/accept`, `POST …/{id}/reject` |
 | My requests | All | Follow and withdraw | `GET /supply-requests/mine`, `GET /offer-requests/mine`, `POST …/{id}/withdraw` |
 | My produce | Supplier | Plan a crop, update its status, record the harvest, sell before harvest | `/produce-plans`, `POST /produce-plans/{id}/status`, `POST /offers` |
-| My offers | All | See, edit, close | `GET /offers/mine`, `PATCH /offers/{id}` |
+| My offers (My stocks, On market) | All | See, edit, close | `GET /offers/mine`, `PATCH /offers/{id}` |
 | Orders | All | See progress, assign stock, mark ready or delivered, cancel | `/orders`, `POST /orders/{id}/stock/preview`, `POST /orders/{id}/stock` |
+| Orders: Placed by me | Seller, supplier | See what you bought on the market | `GET /offer-requests/mine` |
+| My stocks: Released, Extra, Waste, Outgoing | All (by role, as on the portal) | See only | `GET /stock/allocations`, `GET /stock/lots`, `GET /stock/waste`, `GET /orders` |
 | Sourcing an order | Seller first | Add a supplier piece; ask the market for the rest | `POST /orders/{id}/pieces`, `POST /feed/orders` |
 | My stocks | All | See lots, find one by code, inspect, sell, discard | `/stock/lots`, `GET /stock/lots/by-code/{code}`, `PATCH …/inspection`, `POST …/market`, `POST …/discard`, `POST …/waste` |
 | Receiving (seller, supplier) | Seller, supplier | See what's coming; receive into stock or straight to an order | `GET /stock/seller/incoming`, `POST /stock/seller/receive` |
 | Demands | Buyer | Create (delivered all at once), publish, follow progress | `/demands`, `POST /feed` |
 | Receiving (buyer) | Buyer | Mark a supply as supplied, which creates a lot, then inspect it | `GET /stock/incoming`, `PATCH /supplies/{id}/status` |
-| Locations | All | Save a place, using the phone's position | `/locations` |
+| Locations | All | List, add, edit, make default and delete places; the pin on a map or the phone's position (M45) | `/locations`, `GET /locations/regions` |
 | Assistant | All | Ask about their own data, from a button on Home. It can't change anything | `GET /assistant/status`, `POST /assistant/chat/stream` |
 | Today's brief | All | Read the day's headline on Home, written by AI from their own data; tap for the rest | `GET /assistant/status`, `GET /assistant/brief/stream` |
 | Notifications | All | A list with a count on Home, and a switch per category. Push later | `features/notifications.md` |
@@ -76,7 +82,7 @@ The backend enforces these. The full list is in `docs/qa/business-rule-decisions
 
 ## Later
 
-Phone number sign-in, self-service password reset, quick consumption entry, off-market deals with traders, price lists, simple charts, buyers' supplier contacts and invites,
+Phone number sign-in, self-service password reset, quick consumption entry, off-market deals with traders, price lists, buyers' supplier contacts and invites,
 photos, demands in portions, sending actions while offline, Sinhala and Tamil, iOS release.
 
 ## Web only

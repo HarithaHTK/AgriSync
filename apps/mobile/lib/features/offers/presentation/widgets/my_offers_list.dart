@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/core/format/app_format.dart';
@@ -14,19 +15,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Everything you've offered for sale.
-class OffersScreen extends ConsumerStatefulWidget {
-  const OffersScreen({super.key});
+/// Everything you've offered for sale: My stocks' On market tab.
+class MyOffersList extends ConsumerStatefulWidget {
+  const MyOffersList({super.key});
 
   @override
-  ConsumerState<OffersScreen> createState() => _OffersScreenState();
+  ConsumerState<MyOffersList> createState() => _MyOffersListState();
 }
 
-class _OffersScreenState extends ConsumerState<OffersScreen> {
+class _MyOffersListState extends ConsumerState<MyOffersList> {
   @override
   void initState() {
     super.initState();
-    // Others send requests, so ask again each time the screen is opened.
+    // Others send requests, so ask again each time the tab is opened.
     // After this frame, as the other list screens do.
     unawaited(
       Future.microtask(() {
@@ -42,20 +43,21 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
     final grows =
         ref.watch(sessionProvider.select((s) => s.value?.role)) ==
         Role.supplier;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navOffers)),
-      body: AsyncList<ProduceOffer>(
-        value: ref.watch(myOffersProvider),
-        onRefresh: () => ref.refresh(myOffersProvider.future),
-        empty: grows
-            ? EmptyState(
-                message: l10n.offersEmptySupplier,
-                actionLabel: l10n.openProduce,
-                onAction: () => context.go('/produce'),
-              )
-            : EmptyState(message: l10n.offersEmpty),
-        itemBuilder: _row,
-      ),
+    return AsyncList<ProduceOffer>(
+      value: ref.watch(myOffersProvider),
+      onRefresh: () => ref.refresh(myOffersProvider.future),
+      empty: grows
+          ? EmptyState(
+              icon: Destination.offers.icon,
+              message: l10n.offersEmptySupplier,
+              actionLabel: l10n.openProduce,
+              onAction: () => context.go('/produce'),
+            )
+          : EmptyState(
+              icon: Destination.offers.icon,
+              message: l10n.offersEmpty,
+            ),
+      itemBuilder: _row,
     );
   }
 
@@ -66,11 +68,11 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
     return ListRow(
       title: offer.product,
       status: offerChip(l10n, offer),
+      fact: l10n.quantityLeftAt(
+        quantity: format.quantity(offer.available, offer.unit),
+        price: format.unitPrice(offer.unitPrice, offer.unit),
+      ),
       lines: [
-        l10n.quantityLeftAt(
-          quantity: format.quantity(offer.available, offer.unit),
-          price: format.unitPrice(offer.unitPrice, offer.unit),
-        ),
         // Someone waiting for an answer matters more than the dates.
         if (pending > 0)
           l10n.requestsAwaitingYou(count: pending)

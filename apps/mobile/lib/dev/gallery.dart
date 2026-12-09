@@ -7,9 +7,12 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/async_list.dart';
 import 'package:agrisync/core/widgets/audience_field.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
+import 'package:agrisync/core/widgets/charts.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/initials_avatar.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
@@ -19,6 +22,8 @@ import 'package:agrisync/core/widgets/notification_bell.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
 import 'package:agrisync/core/widgets/progress_line.dart';
 import 'package:agrisync/core/widgets/publish_sheet.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
+import 'package:agrisync/core/widgets/search_field.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:agrisync/core/widgets/working_text.dart';
@@ -37,6 +42,7 @@ final galleryRoute = GoRoute(
     GoRoute(path: 'buttons', builder: (context, state) => const _Buttons()),
     GoRoute(path: 'states', builder: (context, state) => const _States()),
     GoRoute(path: 'brand', builder: (context, state) => const _Brand()),
+    GoRoute(path: 'charts', builder: (context, state) => const _Charts()),
   ],
 );
 
@@ -50,23 +56,26 @@ class _GalleryHome extends StatelessWidget {
     ('Buttons and statuses', 'Every kind, and the busy state', 'buttons'),
     ('Loading, empty and error', 'What a list shows without data', 'states'),
     ('Logo and tagline', 'The header of the sign-in screen', 'brand'),
+    ('Charts', 'Bars, stacked bars and a doughnut, as on Home', 'charts'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Widget gallery')),
-      body: ListView.separated(
-        itemCount: _pages.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) {
-          final (title, line, path) = _pages[index];
-          return ListRow(
-            title: title,
-            lines: [line],
-            onTap: () => context.go('/gallery/$path'),
-          );
-        },
+      body: ListView(
+        children: [
+          RowGroup(
+            children: [
+              for (final (title, line, path) in _pages)
+                ListRow(
+                  title: title,
+                  lines: [line],
+                  onTap: () => context.go('/gallery/$path'),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -119,7 +128,8 @@ class _SampleList extends StatelessWidget {
           final (title, terms, who, status) = row;
           return ListRow(
             title: title,
-            lines: [terms, who],
+            fact: terms,
+            lines: [who],
             status: status,
             onTap: () => context.go('/gallery/detail'),
           );
@@ -135,6 +145,7 @@ class _SampleList extends StatelessWidget {
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
               label: 'Home',
             ),
             NavigationDestination(
@@ -197,21 +208,22 @@ class _SampleDetail extends StatelessWidget {
         ),
       ],
       children: const [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          children: [
-            Text('Tomatoes, 120 kg', style: AppText.title),
+        DetailHeader(
+          title: 'Tomatoes',
+          figure: '120 kg',
+          status: [
             StatusChip(label: 'Awaiting review', tone: StatusTone.warning),
           ],
         ),
         SizedBox(height: Space.lg),
-        DetailRow(label: 'From', value: 'Nimal Perera'),
-        DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
-        DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
-        DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
+        FactPanel(
+          children: [
+            DetailRow(label: 'From', value: 'Nimal Perera'),
+            DetailRow(label: 'Price', value: 'Rs. 90.00 per kg'),
+            DetailRow(label: 'Total', value: 'Rs. 10,800.00'),
+            DetailRow(label: 'Delivery', value: 'Thu, 3 Dec'),
+          ],
+        ),
         Section(
           title: 'Your demand',
           children: [ProgressLine(label: '40 of 200 kg arranged', value: 0.2)],
@@ -317,6 +329,8 @@ class _Buttons extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.screen),
         children: [
+          const _SampleSearch(),
+          const SizedBox(height: Space.lg),
           AppButton.primary(label: 'Main action', onPressed: () {}),
           const SizedBox(height: Space.md),
           AppButton.primary(label: 'Sending', onPressed: () {}, busy: true),
@@ -342,6 +356,30 @@ class _Buttons extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SampleSearch extends StatefulWidget {
+  const _SampleSearch();
+
+  @override
+  State<_SampleSearch> createState() => _SampleSearchState();
+}
+
+class _SampleSearchState extends State<_SampleSearch> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SearchField(
+    controller: _search,
+    hint: 'Search by product',
+    leading: const Icon(Icons.search),
+  );
 }
 
 class _Brand extends StatelessWidget {
@@ -391,6 +429,7 @@ class _States extends StatelessWidget {
           ),
           const SizedBox(height: Space.lg),
           EmptyState(
+            icon: Icons.receipt_long_outlined,
             message:
                 'No orders yet. Orders appear here when a buyer accepts your '
                 'request.',
@@ -410,3 +449,84 @@ class _States extends StatelessWidget {
 }
 
 void _nothing() {}
+
+class _Charts extends StatelessWidget {
+  const _Charts();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors.chart;
+    const products = ['Tomatoes', 'Carrots', 'Leeks', 'Pumpkin', 'Cabbage'];
+    final series = [
+      ChartSeries(
+        label: 'Needed',
+        color: colors.orange,
+        values: const [200, 120, 40, 80, 300],
+      ),
+      ChartSeries(
+        label: 'For sale now',
+        color: colors.green,
+        values: const [50, 60, 75, 20, 20],
+      ),
+      ChartSeries(
+        label: 'Coming',
+        color: colors.lightBlue,
+        values: const [30, 90, 0, 40, 0],
+      ),
+    ];
+    final slices = [
+      ChartSeries(label: 'Short', color: colors.red, values: const [2]),
+      ChartSeries(
+        label: 'Covered later',
+        color: colors.yellow,
+        values: const [1],
+      ),
+      ChartSeries(label: 'Covered', color: colors.green, values: const [1]),
+      ChartSeries(
+        label: 'Supply only',
+        color: colors.lightBlue,
+        values: const [1],
+      ),
+    ];
+    final details = [
+      for (final (i, product) in products.indexed)
+        ChartDetail(
+          title: product,
+          values: [for (final s in series) (s.label, '${s.values[i]} kg')],
+        ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Charts')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        children: [
+          ChartCard(
+            title: 'Demand vs supply',
+            takeaway: 'Bars side by side. Numbers opens the values.',
+            chart: BarsChart(labels: products, series: series),
+            legend: series,
+            details: details,
+          ),
+          ChartCard(
+            title: 'Stacked',
+            chart: BarsChart(labels: products, series: series, stacked: true),
+            legend: series,
+            details: details,
+          ),
+          ChartCard(
+            title: 'Market balance',
+            chart: DoughnutChart(slices: slices),
+            legend: slices,
+            details: details,
+          ),
+          const ChartCard(
+            title: 'Empty',
+            chart: SizedBox(),
+            details: [],
+            empty: 'Nothing to show yet.',
+          ),
+        ],
+      ),
+    );
+  }
+}

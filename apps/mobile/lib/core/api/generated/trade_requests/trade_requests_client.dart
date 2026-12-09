@@ -11,6 +11,7 @@ import 'models/get_api_trade_requests_direction.dart'
     as models
     show GetApiTradeRequestsDirection;
 import 'models/link_request_request.dart' as models show LinkRequestRequest;
+import 'models/received_trade_request.dart' as models show ReceivedTradeRequest;
 import 'models/reject_trade_request_request.dart'
     as models
     show RejectTradeRequestRequest;
@@ -100,6 +101,125 @@ class TradeRequestsClient {
       cancelToken: cancelToken,
     );
     return models.TradeRequest.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Manual requests sent to you
+  ///
+  /// Requests other AgriSync users added with you as their trader, newest first. side is from your point of view: BUYING when they offer to sell to you, SELLING when they ask to buy from you. Accept or reject pending ones.
+  Future<List<models.ReceivedTradeRequest>> getTradeRequestsReceived({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/trade-requests/received",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) => models.ReceivedTradeRequest.fromJson(
+            item as Map<String, Object?>,
+          ),
+        )
+        .toList();
+  }
+
+  /// Accept a manual request sent to you
+  ///
+  /// It continues as when the sender records an agreement (their order, supply, piece or incoming stock).
+  Future<models.ReceivedTradeRequest> postTradeRequestsReceivedByIdAccept({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/trade-requests/received/" + Uri.encodeComponent(id) + "/accept",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ReceivedTradeRequest.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Reject a manual request sent to you
+  ///
+  /// The sender sees it declined, with your reason if you give one.
+  Future<models.ReceivedTradeRequest> postTradeRequestsReceivedByIdReject({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.RejectTradeRequestRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/trade-requests/received/" + Uri.encodeComponent(id) + "/reject",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ReceivedTradeRequest.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Edit a pending off-market request

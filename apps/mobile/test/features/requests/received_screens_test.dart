@@ -242,7 +242,8 @@ void main() {
       );
       when(requests.receivedOfferRequests).thenAnswer((_) async => [pending]);
       await openMore(tester);
-      await tap(tester, find.text('My offers'));
+      await tap(tester, find.text('My stocks'));
+      await tap(tester, find.text('On market'));
       await tap(tester, find.text('Tomatoes'));
       await tap(tester, find.text('Jane Farmer'));
       expect(button('Accept request'), findsOneWidget);

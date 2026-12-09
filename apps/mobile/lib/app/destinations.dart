@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 /// A destination has one path for every role. Whether it is a tab or a row
 /// under More depends on the role: see `docs/product-scope.md`.
 enum Destination {
-  home(Icons.home_outlined),
-  market(Icons.storefront_outlined),
-  produce(Icons.eco_outlined),
-  demands(Icons.assignment_outlined),
-  orders(Icons.receipt_long_outlined),
-  stocks(Icons.inventory_2_outlined),
+  home(Icons.home_outlined, Icons.home),
+  market(Icons.store_outlined, Icons.store),
+  produce(Icons.eco_outlined, Icons.eco),
+  demands(Icons.assignment_outlined, Icons.assignment),
+  orders(Icons.receipt_outlined, Icons.receipt),
+  stocks(Icons.inventory_2_outlined, Icons.inventory_2),
   more(Icons.menu),
   received(Icons.inbox_outlined),
   requests(Icons.outbox_outlined),
@@ -21,10 +21,13 @@ enum Destination {
   locations(Icons.place_outlined),
   profile(Icons.person_outlined);
 
-  const Destination(this.icon);
+  const Destination(this.icon, [this.selectedIcon]);
 
   /// Shown in the bottom navigation and beside its row under More.
   final IconData icon;
+
+  /// The filled form of [icon], for the tab that is open. Null if it has none.
+  final IconData? selectedIcon;
 
   String get path =>
       this == notificationSettings ? '/notifications/settings' : '/$name';
@@ -70,7 +73,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.stocks,
         Destination.notificationSettings,
         Destination.locations,
@@ -88,7 +90,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
@@ -105,7 +106,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.orders,
         Destination.notificationSettings,
         Destination.locations,

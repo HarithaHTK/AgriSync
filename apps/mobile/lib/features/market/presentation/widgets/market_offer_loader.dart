@@ -16,7 +16,7 @@ class MarketOfferLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<ProduceOffer>(
-      title: l10n.navMarket,
+      title: l10n.detailMarketOffer,
       items: ref.watch(marketOffersProvider),
       matches: (offer) => offer.id == id,
       builder: builder,

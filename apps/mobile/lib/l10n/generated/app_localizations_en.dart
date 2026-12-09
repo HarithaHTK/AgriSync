@@ -828,9 +828,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerGone => 'This offer is no longer in your list.';
 
   @override
-  String get backToOffers => 'Back to My offers';
-
-  @override
   String get editOffer => 'Edit offer';
 
   @override
@@ -1653,12 +1650,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get writeAgain => 'Write again';
 
   @override
-  String get marketNeedsTab => 'Needs';
-
-  @override
-  String get marketProduceTab => 'Produce';
-
-  @override
   String get produceMarketEmpty =>
       'No produce is on sale right now. New offers appear here.';
 
@@ -2321,4 +2312,591 @@ class AppLocalizationsEn extends AppLocalizations {
   }) {
     return '$what. Reason: $reason';
   }
+
+  @override
+  String get detailNeed => 'Need';
+
+  @override
+  String get detailMarketOffer => 'Produce for sale';
+
+  @override
+  String get detailOffer => 'Offer';
+
+  @override
+  String get detailDemand => 'Demand';
+
+  @override
+  String get detailCrop => 'Crop';
+
+  @override
+  String get detailRequest => 'Request';
+
+  @override
+  String get detailLot => 'Stock lot';
+
+  @override
+  String get detailOrder => 'Order';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get marketProductsTab => 'Products';
+
+  @override
+  String get marketDemandsTab => 'Demands & orders';
+
+  @override
+  String get marketStocksTab => 'Stocks';
+
+  @override
+  String get marketProducedTab => 'Produced';
+
+  @override
+  String get productsEmpty => 'Nothing is on the market yet.';
+
+  @override
+  String productsNoMatch({required String query}) {
+    return 'No product matching \"$query\" is on the market.';
+  }
+
+  @override
+  String get stockMarketEmpty =>
+      'No stock is on sale right now. New offers appear here.';
+
+  @override
+  String stockMarketNoMatch({required String query}) {
+    return 'No stock matching \"$query\" is on sale right now.';
+  }
+
+  @override
+  String get balanceShort => 'Short';
+
+  @override
+  String get balanceCoveredLater => 'Covered later';
+
+  @override
+  String get balanceCovered => 'Covered';
+
+  @override
+  String get balanceSupplyOnly => 'Supply only';
+
+  @override
+  String verdictShort({required String quantity}) {
+    return 'Short by $quantity';
+  }
+
+  @override
+  String verdictCoveredLaterFrom({required String day}) {
+    return 'Covered once supply arrives, from $day';
+  }
+
+  @override
+  String get verdictCoveredLater => 'Covered once supply arrives';
+
+  @override
+  String verdictCovered({required String quantity}) {
+    return 'Covered, $quantity spare for sale';
+  }
+
+  @override
+  String get verdictNoDemand => 'Nobody asking yet';
+
+  @override
+  String productAmounts({
+    required String needed,
+    required String forSale,
+    required String coming,
+  }) {
+    return 'Wanted $needed · For sale $forSale · Coming $coming';
+  }
+
+  @override
+  String get ordersToFillTab => 'To fill';
+
+  @override
+  String get ordersPlacedTab => 'Placed by me';
+
+  @override
+  String get placedEmpty =>
+      'Nothing yet. Requests you send on other sellers\' stock or suppliers\' produce appear here once accepted.';
+
+  @override
+  String get placedForStock => 'Bought for stock';
+
+  @override
+  String get placedListed => 'Listed in My stocks';
+
+  @override
+  String get placedRemoved => 'Removed from the order';
+
+  @override
+  String get stocksAllocateTab => 'Allocate';
+
+  @override
+  String get stocksReleasedTab => 'Released';
+
+  @override
+  String get stocksExtraTab => 'Extra';
+
+  @override
+  String get stocksWasteTab => 'Waste';
+
+  @override
+  String get stocksOutgoingTab => 'Outgoing';
+
+  @override
+  String get stocksOnMarketTab => 'On market';
+
+  @override
+  String get allocateInPortal =>
+      'Allocating stock to your needs isn\'t in the app yet. Use the web portal for now.';
+
+  @override
+  String get releasedEmpty =>
+      'Nothing released yet. Stock you allocate on the web portal appears here.';
+
+  @override
+  String releasedFact({required String quantity}) {
+    return '$quantity released';
+  }
+
+  @override
+  String releaseNeededOn({required String code, required String day}) {
+    return '$code · for $day';
+  }
+
+  @override
+  String get extraEmpty => 'No extra stock, and nothing past its best-before.';
+
+  @override
+  String get wasteEmpty => 'Nothing wasted.';
+
+  @override
+  String wastedOn({required String day}) {
+    return 'Wasted on $day';
+  }
+
+  @override
+  String get outgoingEmpty => 'No orders waiting to go out.';
+
+  @override
+  String get deliveredEmpty => 'No orders delivered yet.';
+
+  @override
+  String get chartNumbers => 'Numbers';
+
+  @override
+  String chartWeekOf({required String day}) {
+    return 'Week of $day';
+  }
+
+  @override
+  String productInUnit({required String product, required String unit}) {
+    return '$product ($unit)';
+  }
+
+  @override
+  String get chartsMarket => 'Market';
+
+  @override
+  String get chartsProduce => 'Produce';
+
+  @override
+  String get chartsBusiness => 'Business';
+
+  @override
+  String get chartsStocks => 'Stocks';
+
+  @override
+  String get chartsMarketEmpty =>
+      'Nothing on the market yet. Demand posts and offers show up here as people post them.';
+
+  @override
+  String get chartsProduceEmpty =>
+      'No produce planned yet. Crops you plan under My produce show up here.';
+
+  @override
+  String get chartsBusinessEmpty =>
+      'No stock yet. Once you buy stock or receive supplies, what it costs, earns and wastes shows up here.';
+
+  @override
+  String get chartsBusinessEmptyBuyer =>
+      'No stock yet. Once supplies are accepted, what they cost, earn and waste shows up here.';
+
+  @override
+  String get chartsStocksEmpty =>
+      'No stock recorded yet. Stock you receive into My stocks shows up here.';
+
+  @override
+  String get chartsProductsInDemand => 'Products in demand';
+
+  @override
+  String get chartsShortOfSupply => 'Short of supply';
+
+  @override
+  String get chartsOffersForSale => 'Offers for sale now';
+
+  @override
+  String get chartsOffersComing => 'Offers coming to market';
+
+  @override
+  String get chartsCropsGrowing => 'Crops growing';
+
+  @override
+  String get chartsCropsAtRisk => 'Crops at risk';
+
+  @override
+  String get chartsNextHarvest => 'Next harvest';
+
+  @override
+  String chartsNextHarvestValue({
+    required String product,
+    required String day,
+  }) {
+    return '$product, $day';
+  }
+
+  @override
+  String get chartsNone => 'None';
+
+  @override
+  String get chartsPaid => 'Paid for stock';
+
+  @override
+  String get chartsEarned => 'Earned on the market';
+
+  @override
+  String get chartsProfit => 'Market profit';
+
+  @override
+  String get chartsLostToWaste => 'Lost to waste';
+
+  @override
+  String get chartsToPay => 'To pay for incoming';
+
+  @override
+  String get chartDemandVsSupply => 'Demand vs supply';
+
+  @override
+  String get chartDemandVsSupplyHelp =>
+      'The most wanted products: what\'s needed, for sale now and coming. Each is in its product\'s unit.';
+
+  @override
+  String get chartDemandVsSupplyEmpty =>
+      'Nobody is asking for anything right now.';
+
+  @override
+  String get chartMarketBalance => 'Market balance';
+
+  @override
+  String get chartMarketBalanceHelp =>
+      'How many products are short, covered later, covered, or for sale with nobody asking.';
+
+  @override
+  String get chartWeekly => 'Coming vs needed, week by week';
+
+  @override
+  String chartWeeklyHelp({required String unit}) {
+    return 'In $unit, the unit most of the market trades in. Needs already due count in this week.';
+  }
+
+  @override
+  String get chartWeeklyEmpty => 'Nothing coming or needed yet.';
+
+  @override
+  String get chartNeeded => 'Needed';
+
+  @override
+  String get chartForSaleNow => 'For sale now';
+
+  @override
+  String get chartComing => 'Coming';
+
+  @override
+  String get chartPipeline => 'Harvest pipeline by product';
+
+  @override
+  String get chartPipelineHelp =>
+      'How much of each crop still to harvest is sold ahead, and what\'s harvested so far. Each bar is in its product\'s unit.';
+
+  @override
+  String get chartPipelineEmpty => 'No crops to show yet.';
+
+  @override
+  String get chartSoldAhead => 'Sold ahead';
+
+  @override
+  String get chartNotSoldYet => 'Not sold yet';
+
+  @override
+  String get chartHarvested => 'Harvested';
+
+  @override
+  String get chartOutlook => '8-week harvest outlook';
+
+  @override
+  String get chartOutlookHelp =>
+      'What you expect to harvest each week. Each product is in its own unit.';
+
+  @override
+  String get chartOutlookEmpty => 'No harvests in the next 8 weeks.';
+
+  @override
+  String get chartMoney => 'Where the money went';
+
+  @override
+  String get chartMoneyHelp =>
+      'What you paid for stock: still in stock, used, on the market, sold or wasted.';
+
+  @override
+  String get chartMoneyEmpty => 'Nothing paid for yet.';
+
+  @override
+  String get chartSpend => 'Top products by spend';
+
+  @override
+  String get chartSpendHelp =>
+      'What you paid for each product, and where it went.';
+
+  @override
+  String get chartSpendEmpty => 'No products yet.';
+
+  @override
+  String get chartPaid => 'Paid';
+
+  @override
+  String get chartInStock => 'In stock';
+
+  @override
+  String get chartUsed => 'Used';
+
+  @override
+  String get chartOnMarket => 'On market';
+
+  @override
+  String get chartSold => 'Sold';
+
+  @override
+  String get chartWasted => 'Wasted';
+
+  @override
+  String get chartIncoming => 'Incoming';
+
+  @override
+  String get chartStockByProduct => 'Stock by product';
+
+  @override
+  String get chartStockByProductHelp =>
+      'What happened to what you received, and what\'s still coming. Each bar is in its product\'s unit.';
+
+  @override
+  String get chartWaste => 'Waste by product';
+
+  @override
+  String get chartWasteHelp =>
+      'The share of what you received that was discarded or expired.';
+
+  @override
+  String get chartWasteEmpty => 'No waste recorded.';
+
+  @override
+  String get weatherTitle => 'Weather';
+
+  @override
+  String weatherAt({required String place, required String degrees}) {
+    return 'Weather at $place: $degrees. Show every place.';
+  }
+
+  @override
+  String weatherDegrees({required int degrees}) {
+    return '$degrees°';
+  }
+
+  @override
+  String get weatherNoTemperature => '–°';
+
+  @override
+  String weatherNow({required String degrees, required String description}) {
+    return '$degrees, $description';
+  }
+
+  @override
+  String weatherRainChance({required int percent}) {
+    return '$percent% chance of rain';
+  }
+
+  @override
+  String get weatherUnavailable => 'Weather unavailable';
+
+  @override
+  String get weatherHere => 'Where you are';
+
+  @override
+  String get weatherDefault => 'Default';
+
+  @override
+  String get weatherUseHere => 'Show the weather where you are';
+
+  @override
+  String get weatherDenied =>
+      'Without your location, the weather shows only for your saved places.';
+
+  @override
+  String get weatherBlocked =>
+      'Location is not allowed for AgriSync. Allow it in the phone\'s settings to see the weather where you are.';
+
+  @override
+  String get weatherLocationOff =>
+      'Location is turned off on this phone. Turn it on to see the weather where you are.';
+
+  @override
+  String get openPhoneSettings => 'Open settings';
+
+  @override
+  String get weatherNoPlaces =>
+      'You have no saved places yet. Add your farm, shop or store to see their weather here.';
+
+  @override
+  String weatherUpdated({required String time}) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get weatherAddPlaces => 'Add locations';
+
+  @override
+  String get weatherManagePlaces => 'Manage locations';
+
+  @override
+  String get chartProductCount => 'Products';
+
+  @override
+  String get chartAmount => 'Amount';
+
+  @override
+  String chartPercent({required num percent}) {
+    return '$percent%';
+  }
+
+  @override
+  String get locationsEmpty =>
+      'No saved places yet. Add your farm, shop or store to see the weather there.';
+
+  @override
+  String get addLocation => 'Add location';
+
+  @override
+  String get editLocation => 'Edit location';
+
+  @override
+  String get locationDefault => 'Default';
+
+  @override
+  String get locationNameLabel => 'Name';
+
+  @override
+  String get locationNameHint => 'Such as Home farm';
+
+  @override
+  String get addressLine1Label => 'Address';
+
+  @override
+  String get addressLine2Label => 'Address line 2';
+
+  @override
+  String get provinceLabel => 'Province';
+
+  @override
+  String get districtLabel => 'District';
+
+  @override
+  String get cityLabel => 'City';
+
+  @override
+  String get locationMapLabel => 'Place on the map';
+
+  @override
+  String get locationMapHelp =>
+      'Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.';
+
+  @override
+  String get locationNoMap =>
+      'The map isn\'t set up in this version. Use where you are now, or choose the city: the place is then its centre.';
+
+  @override
+  String get locationUseHere => 'Use where I am now';
+
+  @override
+  String get locationNotFound =>
+      'Your position couldn\'t be found. Try again, or mark the place yourself.';
+
+  @override
+  String get locationDenied =>
+      'Without your location, mark the place on the map or choose the city.';
+
+  @override
+  String get locationBlocked =>
+      'Location is not allowed for AgriSync. Allow it in the phone\'s settings, or mark the place yourself.';
+
+  @override
+  String get locationOff =>
+      'Location is turned off on this phone. Turn it on, or mark the place yourself.';
+
+  @override
+  String get enterLocationName => 'Enter a name for the place.';
+
+  @override
+  String get enterAddress => 'Enter the address.';
+
+  @override
+  String get chooseCity => 'Choose the province, district and city.';
+
+  @override
+  String get locationAdded => 'Location added';
+
+  @override
+  String get locationSaved => 'Changes saved';
+
+  @override
+  String get makeDefaultLocation => 'Make default';
+
+  @override
+  String defaultLocationChanged({required String name}) {
+    return '$name is your default location now.';
+  }
+
+  @override
+  String get deleteLocation => 'Delete location';
+
+  @override
+  String deleteLocationTitle({required String name}) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteLocationFact => 'It won\'t show in the weather any more.';
+
+  @override
+  String get deleteDefaultFact =>
+      'Your oldest other location becomes the default.';
+
+  @override
+  String get locationDeleted => 'Location deleted';
+
+  @override
+  String get regionsFailed => 'The list of cities couldn\'t be loaded.';
+
+  @override
+  String get choosePlace =>
+      'Mark the place on the map, or use where you are now.';
+
+  @override
+  String get locationGone => 'This location was deleted.';
+
+  @override
+  String get backToLocations => 'Back to locations';
 }

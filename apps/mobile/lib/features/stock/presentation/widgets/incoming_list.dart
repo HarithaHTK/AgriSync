@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agrisync/app/destinations.dart';
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/core/format/app_format.dart';
 import 'package:agrisync/core/format/business_day.dart';
@@ -26,7 +27,10 @@ class IncomingList extends ConsumerWidget {
     return AsyncList<SellerIncoming>(
       value: ref.watch(incomingProvider),
       onRefresh: () => ref.refresh(incomingProvider.future),
-      empty: EmptyState(message: l10n.incomingEmpty),
+      empty: EmptyState(
+        icon: Destination.stocks.icon,
+        message: l10n.incomingEmpty,
+      ),
       itemBuilder: _row,
     );
   }
@@ -40,11 +44,10 @@ class IncomingList extends ConsumerWidget {
     return ListRow(
       title: item.product,
       status: _status(l10n, item),
+      fact: crop
+          ? l10n.cropExpected(quantity: quantity)
+          : l10n.quantityFrom(quantity: quantity, name: item.supplierName),
       lines: [
-        if (crop)
-          l10n.cropExpected(quantity: quantity)
-        else
-          l10n.quantityFrom(quantity: quantity, name: item.supplierName),
         if (crop)
           l10n.dueOwnCrop(day: day)
         else if (item.orderBuyer case final buyer?)

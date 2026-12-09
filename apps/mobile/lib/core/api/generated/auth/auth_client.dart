@@ -4,6 +4,10 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/accept_account_invite_request.dart'
+    as models
+    show AcceptAccountInviteRequest;
+import 'models/account_invite_preview.dart' as models show AccountInvitePreview;
 import 'models/auth_response.dart' as models show AuthResponse;
 import 'models/change_password_request.dart'
     as models
@@ -79,6 +83,78 @@ class AuthClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/auth/login",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AuthResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Look up an account invite link
+  ///
+  /// The email, names and role an admin's invite signs you up with.
+  Future<models.AccountInvitePreview> getAuthInvitesByToken({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String token,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/invites/" + Uri.encodeComponent(token),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AccountInvitePreview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Accept an account invite and sign in
+  ///
+  /// Creates the account with the invite's email and role. Each invite works once.
+  Future<models.AuthResponse> postAuthInvitesByTokenAccept({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String token,
+    required models.AcceptAccountInviteRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/invites/" + Uri.encodeComponent(token) + "/accept",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

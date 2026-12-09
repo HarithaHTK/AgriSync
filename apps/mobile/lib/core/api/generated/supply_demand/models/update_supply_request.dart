@@ -6,8 +6,8 @@ class UpdateSupplyRequest {
     /// Which of the demand's portions this fills. Required when the demand is filled in portions (several suppliers can fill the same portion); leave out or null for demands filled at once.
     this.portionId,
 
-    /// One of your suppliers (see /api/suppliers). supplierName is still saved as the name on the supply.
-    this.supplierId,
+    /// One of your traders (see /api/traders). supplierName is still saved as the name on the supply.
+    this.traderId,
     this.supplierName,
 
     /// Day it is expected (YYYY-MM-DD). Future days are fine until the supply is marked SUPPLIED.
@@ -27,8 +27,8 @@ class UpdateSupplyRequest {
         portionId: json.containsKey("portionId")
             ? (value: json["portionId"] as String?)
             : null,
-        supplierId: json.containsKey("supplierId")
-            ? (value: json["supplierId"] as String?)
+        traderId: json.containsKey("traderId")
+            ? (value: json["traderId"] as String?)
             : null,
         supplierName: json.containsKey("supplierName")
             ? json["supplierName"] as String
@@ -48,8 +48,8 @@ class UpdateSupplyRequest {
   /// Which of the demand's portions this fills. Required when the demand is filled in portions (several suppliers can fill the same portion); leave out or null for demands filled at once.
   final ({String? value})? portionId;
 
-  /// One of your suppliers (see /api/suppliers). supplierName is still saved as the name on the supply.
-  final ({String? value})? supplierId;
+  /// One of your traders (see /api/traders). supplierName is still saved as the name on the supply.
+  final ({String? value})? traderId;
 
   final String? supplierName;
 
@@ -66,7 +66,7 @@ class UpdateSupplyRequest {
 
   static const _knownKeys = <String>{
     "portionId",
-    "supplierId",
+    "traderId",
     "supplierName",
     "date",
     "quantity",
@@ -80,7 +80,7 @@ class UpdateSupplyRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.portionId case final record?) "portionId": record.value,
-    if (this.supplierId case final record?) "supplierId": record.value,
+    if (this.traderId case final record?) "traderId": record.value,
     if (this.supplierName != null) "supplierName": this.supplierName,
     if (this.date != null) "date": this.date,
     if (this.quantity != null) "quantity": this.quantity,

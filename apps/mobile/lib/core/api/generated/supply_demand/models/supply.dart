@@ -28,8 +28,8 @@ class Supply {
     required this.demandPeriodEnd,
     required this.supplierName,
 
-    /// Your supplier entry, when chosen from your list.
-    required this.supplierId,
+    /// Your trader it comes from, when known.
+    required this.traderId,
     required this.date,
     required this.quantity,
     required this.unitPrice,
@@ -57,8 +57,8 @@ class Supply {
     if (!json.containsKey("productId")) {
       throw ArgumentError("Missing required property: productId");
     }
-    if (!json.containsKey("supplierId")) {
-      throw ArgumentError("Missing required property: supplierId");
+    if (!json.containsKey("traderId")) {
+      throw ArgumentError("Missing required property: traderId");
     }
     if (!json.containsKey("unitPrice")) {
       throw ArgumentError("Missing required property: unitPrice");
@@ -84,7 +84,7 @@ class Supply {
       demandPeriodStart: json["demandPeriodStart"] as String,
       demandPeriodEnd: json["demandPeriodEnd"] as String,
       supplierName: json["supplierName"] as String,
-      supplierId: json["supplierId"] as String?,
+      traderId: json["traderId"] as String?,
       date: json["date"] as String,
       quantity: json["quantity"] as num,
       unitPrice: json["unitPrice"] as num?,
@@ -127,8 +127,8 @@ class Supply {
 
   final String supplierName;
 
-  /// Your supplier entry, when chosen from your list.
-  final String? supplierId;
+  /// Your trader it comes from, when known.
+  final String? traderId;
 
   final String date;
 
@@ -161,7 +161,7 @@ class Supply {
     "demandPeriodStart",
     "demandPeriodEnd",
     "supplierName",
-    "supplierId",
+    "traderId",
     "date",
     "quantity",
     "unitPrice",
@@ -188,7 +188,7 @@ class Supply {
     "demandPeriodStart": this.demandPeriodStart,
     "demandPeriodEnd": this.demandPeriodEnd,
     "supplierName": this.supplierName,
-    "supplierId": this.supplierId,
+    "traderId": this.traderId,
     "date": this.date,
     "quantity": this.quantity,
     "unitPrice": this.unitPrice,

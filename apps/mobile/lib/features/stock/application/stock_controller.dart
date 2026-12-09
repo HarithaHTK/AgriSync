@@ -33,10 +33,23 @@ final lotListProvider = FutureProvider.autoDispose
       return ref.watch(usedLotsProvider.future);
     });
 
+/// Stock released to your needs, for a buyer's Released tab.
+final allocationsProvider = FutureProvider<List<StockAllocation>>((ref) {
+  ref.watch(sessionProvider.select((session) => session.value?.id));
+  return ref.watch(stockRepositoryProvider).allocations();
+});
+
+/// What you wasted, for the Waste tab.
+final wasteProvider = FutureProvider<List<WasteRecord>>((ref) {
+  ref.watch(sessionProvider.select((session) => session.value?.id));
+  return ref.watch(stockRepositoryProvider).waste();
+});
+
 /// Fetches the lots again.
 void _invalidate(ProviderContainer container) => container
   ..invalidate(lotsProvider)
-  ..invalidate(usedLotsProvider);
+  ..invalidate(usedLotsProvider)
+  ..invalidate(wasteProvider);
 
 final findLotControllerProvider =
     NotifierProvider.autoDispose<FindLotController, SendState>(

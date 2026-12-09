@@ -1,3 +1,4 @@
+import 'package:agrisync/core/theme/app_colors.dart';
 import 'package:agrisync/core/theme/app_sizes.dart';
 import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/widgets.dart';
 class EmptyState extends StatelessWidget {
   const EmptyState({
     required this.message,
+    this.icon,
     this.actionLabel,
     this.onAction,
     super.key,
@@ -19,12 +21,17 @@ class EmptyState extends StatelessWidget {
   /// What is missing and how it gets here, in a sentence or two.
   final String message;
 
+  /// What is missing, as its icon in the navigation.
+  final IconData? icon;
+
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => _MessageState(
     message: message,
+    centred: true,
+    icon: icon,
     actionLabel: actionLabel,
     onAction: onAction,
   );
@@ -53,8 +60,12 @@ class _MessageState extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
+    this.centred = false,
+    this.icon,
   });
 
+  final bool centred;
+  final IconData? icon;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -71,7 +82,17 @@ class _MessageState extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.lg,
         children: [
-          Text(message, style: AppText.body),
+          if (icon case final icon?)
+            Icon(
+              icon,
+              size: Sizes.illustration,
+              color: context.colors.textMuted,
+            ),
+          Text(
+            message,
+            style: AppText.body,
+            textAlign: centred ? TextAlign.center : TextAlign.start,
+          ),
           if (actionLabel case final label?)
             AppButton.secondary(label: label, onPressed: onAction),
         ],

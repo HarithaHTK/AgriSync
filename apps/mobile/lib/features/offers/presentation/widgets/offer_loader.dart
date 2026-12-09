@@ -16,14 +16,14 @@ class OfferLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ItemLoader<ProduceOffer>(
-      title: l10n.navOffers,
+      title: l10n.detailOffer,
       items: ref.watch(myOffersProvider),
       matches: (offer) => offer.id == id,
       builder: builder,
       onRetry: () => ref.invalidate(myOffersProvider),
       goneMessage: l10n.offerGone,
-      backLabel: l10n.backToOffers,
-      listPath: '/offers',
+      backLabel: l10n.backToStocks,
+      listPath: '/stocks?tab=market',
     );
   }
 }

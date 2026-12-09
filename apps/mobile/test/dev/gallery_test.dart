@@ -18,6 +18,7 @@ void main() {
     '/buttons',
     '/states',
     '/brand',
+    '/charts',
   ]) {
     for (final textScale in [1.0, 2.0]) {
       testWidgets('gallery$page fits at ${textScale}x text', (tester) async {

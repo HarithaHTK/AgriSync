@@ -21,7 +21,6 @@ import 'exports.dart'
         ProducePlansClient,
         ProductsClient,
         StockClient,
-        SuppliersClient,
         SupplyDemandClient,
         SupplyRequestsClient,
         TradeRequestsClient,
@@ -69,9 +68,6 @@ final class AgriSyncApi {
       clients.ProducePlansClient(_client);
   late final clients.ProductsClient products = clients.ProductsClient(_client);
   late final clients.StockClient stock = clients.StockClient(_client);
-  late final clients.SuppliersClient suppliers = clients.SuppliersClient(
-    _client,
-  );
   late final clients.SupplyDemandClient supplyDemand =
       clients.SupplyDemandClient(_client);
   late final clients.SupplyRequestsClient supplyRequests =

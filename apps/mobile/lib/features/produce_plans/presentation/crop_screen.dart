@@ -9,7 +9,11 @@ import 'package:agrisync/core/theme/app_text.dart';
 import 'package:agrisync/core/widgets/action_scaffold.dart';
 import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/crop_text.dart';
+import 'package:agrisync/core/widgets/detail_header.dart';
 import 'package:agrisync/core/widgets/detail_row.dart';
+import 'package:agrisync/core/widgets/fact_panel.dart';
+import 'package:agrisync/core/widgets/list_row.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/section.dart';
 import 'package:agrisync/features/produce_plans/presentation/widgets/plan_loader.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
@@ -50,7 +54,7 @@ class _Crop extends StatelessWidget {
     String day(String value) => format.day(parseDay(value));
 
     return ActionScaffold(
-      title: l10n.navProduce,
+      title: l10n.detailCrop,
       actions: [
         if (!harvested)
           AppButton.primary(
@@ -66,12 +70,15 @@ class _Crop extends StatelessWidget {
           ),
       ],
       children: [
-        Text(plan.product, style: AppText.title),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [cropStatusChip(l10n, plan.status), ?risk],
+        DetailHeader(
+          title: plan.product,
+          figure: switch (plan.harvestedQuantity) {
+            final value? => l10n.quantityHarvested(quantity: quantity(value)),
+            null => l10n.quantityExpected(
+              quantity: quantity(plan.expectedQuantity),
+            ),
+          },
+          status: [cropStatusChip(l10n, plan.status), ?risk],
         ),
         if (plan.statusNote case final note? when note.isNotEmpty) ...[
           const SizedBox(height: Space.sm),
@@ -85,30 +92,34 @@ class _Crop extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Space.lg),
-        if (plan.harvestedQuantity case final value?)
-          DetailRow(label: l10n.harvestedLabel, value: quantity(value)),
-        DetailRow(
-          label: l10n.expectedLabel,
-          value: quantity(plan.expectedQuantity),
+        // The other of the two is the large figure above.
+        FactPanel(
+          children: [
+            if (plan.harvestedQuantity != null)
+              DetailRow(
+                label: l10n.expectedLabel,
+                value: quantity(plan.expectedQuantity),
+              ),
+            if (plan.committed > 0)
+              DetailRow(
+                label: l10n.soldBeforeHarvestLabel,
+                value: quantity(plan.committed),
+              ),
+            if (plan.plantingDate case final value?)
+              DetailRow(label: l10n.plantingLabel, value: day(value)),
+            if (plan.harvestedAt case final value?)
+              DetailRow(label: l10n.harvestedOnLabel, value: day(value))
+            else
+              DetailRow(
+                label: l10n.harvestLabel,
+                value: harvestWindow(context, plan),
+              ),
+            if (plan.location case final value? when value.isNotEmpty)
+              DetailRow(label: l10n.fieldLabel, value: value),
+            if (plan.lot case final lot?)
+              DetailRow(label: l10n.stockLotLabel, value: lot.code),
+          ],
         ),
-        if (plan.committed > 0)
-          DetailRow(
-            label: l10n.soldBeforeHarvestLabel,
-            value: quantity(plan.committed),
-          ),
-        if (plan.plantingDate case final value?)
-          DetailRow(label: l10n.plantingLabel, value: day(value)),
-        if (plan.harvestedAt case final value?)
-          DetailRow(label: l10n.harvestedOnLabel, value: day(value))
-        else
-          DetailRow(
-            label: l10n.harvestLabel,
-            value: harvestWindow(context, plan),
-          ),
-        if (plan.location case final value? when value.isNotEmpty)
-          DetailRow(label: l10n.fieldLabel, value: value),
-        if (plan.lot case final lot?)
-          DetailRow(label: l10n.stockLotLabel, value: lot.code),
         if (plan.notes case final notes? when notes.isNotEmpty)
           Section(
             title: l10n.notesLabel,
@@ -118,35 +129,28 @@ class _Crop extends StatelessWidget {
           Section(
             title: l10n.onTheMarket,
             children: [
-              for (final offer in onMarket)
-                // Opens the offer, to change or close it.
-                InkWell(
-                  onTap: () => unawaited(context.push('/offers/${offer.id}')),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: Sizes.touch),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.offerSummary(
-                            available: quantity(offer.available),
-                            price: format.unitPrice(offer.unitPrice, plan.unit),
-                            taken: quantity(offer.taken),
-                          ),
-                          style: AppText.body,
-                        ),
+              // Opens the offer, to change or close it.
+              RowGroup(
+                inset: false,
+                children: [
+                  for (final offer in onMarket)
+                    ListRow(
+                      title: l10n.offerSummary(
+                        available: quantity(offer.available),
+                        price: format.unitPrice(offer.unitPrice, plan.unit),
+                        taken: quantity(offer.taken),
+                      ),
+                      lines: [
                         if (offer.pendingRequests > 0)
-                          Text(
-                            l10n.requestsAwaitingYou(
-                              count: offer.pendingRequests.toInt(),
-                            ),
-                            style: AppText.body,
+                          l10n.requestsAwaitingYou(
+                            count: offer.pendingRequests.toInt(),
                           ),
                       ],
+                      onTap: () =>
+                          unawaited(context.push('/offers/${offer.id}')),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
         if (harvested)

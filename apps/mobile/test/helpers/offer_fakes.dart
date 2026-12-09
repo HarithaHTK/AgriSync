@@ -16,11 +16,12 @@ ProduceOffer testOffer({
   String? planStatus,
   String? lot,
   String? availableUntil,
+  String posterRole = 'SUPPLIER',
 }) => ProduceOffer.fromJson({
   'id': id,
   'posterId': 'user-1',
   'postedBy': {'firstName': 'Jane', 'lastName': 'Farmer'},
-  'posterRole': 'SUPPLIER',
+  'posterRole': posterRole,
   'product': product,
   'category': null,
   'unit': 'kg',

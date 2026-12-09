@@ -2,11 +2,20 @@
 
 class AssistantStatus {
   const AssistantStatus({
-    /// False when the server has no Gemini configuration: the portal hides the assistant.
+    /// Whether the AI assistant can be used: Gemini is configured and an admin hasn't turned the assistant (or all AI) off. False hides the assistant.
     required this.enabled,
 
-    /// Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.
+    /// Whether to show this user AI briefs: briefs are on for the system, they aren't an admin, and they haven't turned briefs off.
     required this.briefs,
+
+    /// Whether saved AI chats (the AI chat page) can be used.
+    this.chat,
+
+    /// Whether the MCP server is on for this user (never for admins).
+    this.mcp,
+
+    /// Whether Gemini is configured on this server, whatever the admin switches say.
+    this.configured,
     this.additionalProperties = const {},
   });
 
@@ -14,19 +23,39 @@ class AssistantStatus {
       AssistantStatus(
         enabled: json["enabled"] as bool,
         briefs: json["briefs"] as bool,
+        chat: json.containsKey("chat") ? json["chat"] as bool : null,
+        mcp: json.containsKey("mcp") ? json["mcp"] as bool : null,
+        configured: json.containsKey("configured")
+            ? json["configured"] as bool
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  /// False when the server has no Gemini configuration: the portal hides the assistant.
+  /// Whether the AI assistant can be used: Gemini is configured and an admin hasn't turned the assistant (or all AI) off. False hides the assistant.
   final bool enabled;
 
-  /// Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.
+  /// Whether to show this user AI briefs: briefs are on for the system, they aren't an admin, and they haven't turned briefs off.
   final bool briefs;
 
-  static const _knownKeys = <String>{"enabled", "briefs"};
+  /// Whether saved AI chats (the AI chat page) can be used.
+  final bool? chat;
+
+  /// Whether the MCP server is on for this user (never for admins).
+  final bool? mcp;
+
+  /// Whether Gemini is configured on this server, whatever the admin switches say.
+  final bool? configured;
+
+  static const _knownKeys = <String>{
+    "enabled",
+    "briefs",
+    "chat",
+    "mcp",
+    "configured",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -35,5 +64,8 @@ class AssistantStatus {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "enabled": this.enabled,
     "briefs": this.briefs,
+    if (this.chat != null) "chat": this.chat,
+    if (this.mcp != null) "mcp": this.mcp,
+    if (this.configured != null) "configured": this.configured,
   };
 }

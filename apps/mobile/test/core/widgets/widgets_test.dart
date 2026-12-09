@@ -3,12 +3,15 @@ import 'package:agrisync/core/widgets/app_button.dart';
 import 'package:agrisync/core/widgets/brand_header.dart';
 import 'package:agrisync/core/widgets/confirm_sheet.dart';
 import 'package:agrisync/core/widgets/date_field.dart';
+import 'package:agrisync/core/widgets/fade_in.dart';
 import 'package:agrisync/core/widgets/form_errors.dart';
 import 'package:agrisync/core/widgets/labeled_field.dart';
 import 'package:agrisync/core/widgets/list_row.dart';
 import 'package:agrisync/core/widgets/loading_rows.dart';
 import 'package:agrisync/core/widgets/message_state.dart';
 import 'package:agrisync/core/widgets/number_field.dart';
+import 'package:agrisync/core/widgets/progress_line.dart';
+import 'package:agrisync/core/widgets/row_group.dart';
 import 'package:agrisync/core/widgets/status_chip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +92,39 @@ void main() {
       );
       expect(tester.getTopRight(find.byType(StatusChip)).dx, 360 - 16);
     });
+  });
+
+  group('ListRow arrow', () {
+    testWidgets('is on a row with an icon that opens something', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        Column(
+          children: [
+            ListRow(title: 'Profile', icon: Icons.person, onTap: () {}),
+            ListRow(title: 'Leeks', onTap: () {}),
+            ListRow(title: 'Locations', icon: Icons.place),
+          ],
+        ),
+      );
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+  });
+
+  testWidgets('FadeIn and ProgressLine do not move with animations off', (
+    tester,
+  ) async {
+    tester.turnAnimationsOff();
+    await tester.pumpApp(
+      const FadeIn(child: ProgressLine(label: 'Half', value: 0.5)),
+    );
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 1);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      0.5,
+    );
   });
 
   group('NumberField', () {
@@ -197,16 +233,22 @@ void main() {
   });
 
   testWidgets('LoadingRows lines up with real rows', (tester) async {
-    await tester.pumpApp(const LoadingRows(count: 1));
-    final row = find.descendant(
-      of: find.byType(LoadingRows),
-      matching: find.byType(ColoredBox),
+    await tester.pumpApp(
+      Column(
+        children: [
+          const LoadingRows(count: 1),
+          RowGroup(children: [ListRow(title: 'Leeks')]),
+        ],
+      ),
     );
-    expect(tester.getSize(row).width, 360);
-    final bars = find.descendant(of: row, matching: find.byType(DecoratedBox));
-    for (final bar in bars.evaluate()) {
-      expect(tester.getTopLeft(find.byWidget(bar.widget)).dx, 16);
-    }
+    final bar = find.descendant(
+      of: find.byType(LoadingRows),
+      matching: find.byType(FractionallySizedBox),
+    );
+    expect(
+      tester.getTopLeft(bar.first).dx,
+      tester.getTopLeft(find.text('Leeks')).dx,
+    );
   });
 
   group('showConfirmSheet', () {

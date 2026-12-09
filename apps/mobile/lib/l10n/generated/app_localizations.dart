@@ -1510,12 +1510,6 @@ abstract class AppLocalizations {
   /// **'This offer is no longer in your list.'**
   String get offerGone;
 
-  /// Button when an offer was not found
-  ///
-  /// In en, this message translates to:
-  /// **'Back to My offers'**
-  String get backToOffers;
-
   /// Button and screen title
   ///
   /// In en, this message translates to:
@@ -2904,18 +2898,6 @@ abstract class AppLocalizations {
   /// **'Write again'**
   String get writeAgain;
 
-  /// Market tab: what others need supplied.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs'**
-  String get marketNeedsTab;
-
-  /// Market tab: what others have for sale.
-  ///
-  /// In en, this message translates to:
-  /// **'Produce'**
-  String get marketProduceTab;
-
   /// Empty produce market.
   ///
   /// In en, this message translates to:
@@ -3929,6 +3911,1024 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{what}. Reason: {reason}'**
   String notificationWithReason({required String what, required String reason});
+
+  /// Title of one market need.
+  ///
+  /// In en, this message translates to:
+  /// **'Need'**
+  String get detailNeed;
+
+  /// Title of one offer on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce for sale'**
+  String get detailMarketOffer;
+
+  /// Title of one of your offers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get detailOffer;
+
+  /// Title of one demand.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand'**
+  String get detailDemand;
+
+  /// Title of one crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get detailCrop;
+
+  /// Title of one request, sent or received.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get detailRequest;
+
+  /// Title of one lot of stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock lot'**
+  String get detailLot;
+
+  /// Title of one order.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get detailOrder;
+
+  /// Heading for what happened today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// Heading for what happened yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// Tab of Market: every product's demand against what's for sale. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get marketProductsTab;
+
+  /// Tab of Market: open needs and orders to supply. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Demands & orders'**
+  String get marketDemandsTab;
+
+  /// Tab of Market: stock buyers and sellers have for sale. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get marketStocksTab;
+
+  /// Tab of Market: produce suppliers have grown. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Produced'**
+  String get marketProducedTab;
+
+  /// Market's Products tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is on the market yet.'**
+  String get productsEmpty;
+
+  /// No product on Products matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No product matching \"{query}\" is on the market.'**
+  String productsNoMatch({required String query});
+
+  /// Market's Stocks tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock is on sale right now. New offers appear here.'**
+  String get stockMarketEmpty;
+
+  /// No stock on Market's Stocks tab matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock matching \"{query}\" is on sale right now.'**
+  String stockMarketNoMatch({required String query});
+
+  /// A product's balance: not enough, even with what's coming.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get balanceShort;
+
+  /// A product's balance: enough once coming supply arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered later'**
+  String get balanceCoveredLater;
+
+  /// A product's balance: enough for sale right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered'**
+  String get balanceCovered;
+
+  /// A product's balance: for sale or coming, but nobody is asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply only'**
+  String get balanceSupplyOnly;
+
+  /// How short a product is. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {quantity}'**
+  String verdictShort({required String quantity});
+
+  /// A product covered once coming supply arrives. {day} is the first day it arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered once supply arrives, from {day}'**
+  String verdictCoveredLaterFrom({required String day});
+
+  /// A product covered once coming supply arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered once supply arrives'**
+  String get verdictCoveredLater;
+
+  /// A product covered now. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered, {quantity} spare for sale'**
+  String verdictCovered({required String quantity});
+
+  /// A product for sale that nobody wants yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody asking yet'**
+  String get verdictNoDemand;
+
+  /// Under a product on Market: how much is wanted, for sale and coming. Each has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted {needed} · For sale {forSale} · Coming {coming}'**
+  String productAmounts({
+    required String needed,
+    required String forSale,
+    required String coming,
+  });
+
+  /// Tab of Orders: orders you deliver. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'To fill'**
+  String get ordersToFillTab;
+
+  /// Tab of Orders: what you bought on the market. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed by me'**
+  String get ordersPlacedTab;
+
+  /// Orders' Placed by me tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet. Requests you send on other sellers\' stock or suppliers\' produce appear here once accepted.'**
+  String get placedEmpty;
+
+  /// Something you bought for your own stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought for stock'**
+  String get placedForStock;
+
+  /// Something you bought for stock and put on the market.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed in My stocks'**
+  String get placedListed;
+
+  /// Something you bought that was taken off its order.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the order'**
+  String get placedRemoved;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocate'**
+  String get stocksAllocateTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get stocksReleasedTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get stocksExtraTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get stocksWasteTab;
+
+  /// Tab of My stocks. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get stocksOutgoingTab;
+
+  /// Tab of My stocks: what you've put on the market. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'On market'**
+  String get stocksOnMarketTab;
+
+  /// My stocks' Allocate tab, until the app has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocating stock to your needs isn\'t in the app yet. Use the web portal for now.'**
+  String get allocateInPortal;
+
+  /// My stocks' Released tab is empty, for buyers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing released yet. Stock you allocate on the web portal appears here.'**
+  String get releasedEmpty;
+
+  /// How much stock a release took. {quantity} has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} released'**
+  String releasedFact({required String quantity});
+
+  /// Under a release: its code and the day it was for.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} · for {day}'**
+  String releaseNeededOn({required String code, required String day});
+
+  /// My stocks' Extra tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra stock, and nothing past its best-before.'**
+  String get extraEmpty;
+
+  /// My stocks' Waste tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing wasted.'**
+  String get wasteEmpty;
+
+  /// Under waste: the day it was wasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Wasted on {day}'**
+  String wastedOn({required String day});
+
+  /// My stocks' Outgoing tab is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders waiting to go out.'**
+  String get outgoingEmpty;
+
+  /// My stocks' Released tab is empty, for sellers and suppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders delivered yet.'**
+  String get deliveredEmpty;
+
+  /// Button on a chart that opens its exact values.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get chartNumbers;
+
+  /// A week in a chart's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {day}'**
+  String chartWeekOf({required String day});
+
+  /// A product and its unit, in a chart's legend.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} ({unit})'**
+  String productInUnit({required String product, required String unit});
+
+  /// Heading of Home's market charts. The same as on the web portal's home page.
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get chartsMarket;
+
+  /// Heading of Home's produce charts, for suppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce'**
+  String get chartsProduce;
+
+  /// Heading of Home's business charts.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get chartsBusiness;
+
+  /// Heading of Home's stock charts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocks'**
+  String get chartsStocks;
+
+  /// Home's market charts have nothing to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the market yet. Demand posts and offers show up here as people post them.'**
+  String get chartsMarketEmpty;
+
+  /// Home's produce charts have nothing to show.
+  ///
+  /// In en, this message translates to:
+  /// **'No produce planned yet. Crops you plan under My produce show up here.'**
+  String get chartsProduceEmpty;
+
+  /// Home's business charts have nothing to show, for sellers and suppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock yet. Once you buy stock or receive supplies, what it costs, earns and wastes shows up here.'**
+  String get chartsBusinessEmpty;
+
+  /// Home's business charts have nothing to show, for buyers.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock yet. Once supplies are accepted, what they cost, earn and waste shows up here.'**
+  String get chartsBusinessEmptyBuyer;
+
+  /// Home's stock charts have nothing to show.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock recorded yet. Stock you receive into My stocks shows up here.'**
+  String get chartsStocksEmpty;
+
+  /// A market figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Products in demand'**
+  String get chartsProductsInDemand;
+
+  /// A market figure on Home: products without enough, even with what's coming.
+  ///
+  /// In en, this message translates to:
+  /// **'Short of supply'**
+  String get chartsShortOfSupply;
+
+  /// A market figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers for sale now'**
+  String get chartsOffersForSale;
+
+  /// A market figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers coming to market'**
+  String get chartsOffersComing;
+
+  /// A produce figure on Home: planned, planted or growing.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops growing'**
+  String get chartsCropsGrowing;
+
+  /// A produce figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops at risk'**
+  String get chartsCropsAtRisk;
+
+  /// A produce figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Next harvest'**
+  String get chartsNextHarvest;
+
+  /// The next harvest on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'{product}, {day}'**
+  String chartsNextHarvestValue({required String product, required String day});
+
+  /// A figure on Home with nothing to show.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get chartsNone;
+
+  /// A business figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for stock'**
+  String get chartsPaid;
+
+  /// A business figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned on the market'**
+  String get chartsEarned;
+
+  /// A business figure on Home: earned minus what the sold stock cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Market profit'**
+  String get chartsProfit;
+
+  /// A business figure on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost to waste'**
+  String get chartsLostToWaste;
+
+  /// A business figure on Home: agreed and pending.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay for incoming'**
+  String get chartsToPay;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand vs supply'**
+  String get chartDemandVsSupply;
+
+  /// How to read the demand vs supply chart.
+  ///
+  /// In en, this message translates to:
+  /// **'The most wanted products: what\'s needed, for sale now and coming. Each is in its product\'s unit.'**
+  String get chartDemandVsSupplyHelp;
+
+  /// The demand vs supply chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is asking for anything right now.'**
+  String get chartDemandVsSupplyEmpty;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Market balance'**
+  String get chartMarketBalance;
+
+  /// How to read the market balance chart.
+  ///
+  /// In en, this message translates to:
+  /// **'How many products are short, covered later, covered, or for sale with nobody asking.'**
+  String get chartMarketBalanceHelp;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming vs needed, week by week'**
+  String get chartWeekly;
+
+  /// How to read the weekly chart.
+  ///
+  /// In en, this message translates to:
+  /// **'In {unit}, the unit most of the market trades in. Needs already due count in this week.'**
+  String chartWeeklyHelp({required String unit});
+
+  /// The weekly chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing coming or needed yet.'**
+  String get chartWeeklyEmpty;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get chartNeeded;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'For sale now'**
+  String get chartForSaleNow;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get chartComing;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest pipeline by product'**
+  String get chartPipeline;
+
+  /// How to read the harvest pipeline chart.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of each crop still to harvest is sold ahead, and what\'s harvested so far. Each bar is in its product\'s unit.'**
+  String get chartPipelineHelp;
+
+  /// The harvest pipeline chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No crops to show yet.'**
+  String get chartPipelineEmpty;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold ahead'**
+  String get chartSoldAhead;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sold yet'**
+  String get chartNotSoldYet;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvested'**
+  String get chartHarvested;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'8-week harvest outlook'**
+  String get chartOutlook;
+
+  /// How to read the harvest outlook chart.
+  ///
+  /// In en, this message translates to:
+  /// **'What you expect to harvest each week. Each product is in its own unit.'**
+  String get chartOutlookHelp;
+
+  /// The harvest outlook chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No harvests in the next 8 weeks.'**
+  String get chartOutlookEmpty;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money went'**
+  String get chartMoney;
+
+  /// How to read the money chart.
+  ///
+  /// In en, this message translates to:
+  /// **'What you paid for stock: still in stock, used, on the market, sold or wasted.'**
+  String get chartMoneyHelp;
+
+  /// The money chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing paid for yet.'**
+  String get chartMoneyEmpty;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Top products by spend'**
+  String get chartSpend;
+
+  /// How to read the spend chart.
+  ///
+  /// In en, this message translates to:
+  /// **'What you paid for each product, and where it went.'**
+  String get chartSpendHelp;
+
+  /// The spend chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet.'**
+  String get chartSpendEmpty;
+
+  /// A product's total in the spend chart's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get chartPaid;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get chartInStock;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get chartUsed;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'On market'**
+  String get chartOnMarket;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get chartSold;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Wasted'**
+  String get chartWasted;
+
+  /// Chart series.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get chartIncoming;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock by product'**
+  String get chartStockByProduct;
+
+  /// How to read the stock chart.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened to what you received, and what\'s still coming. Each bar is in its product\'s unit.'**
+  String get chartStockByProductHelp;
+
+  /// Chart title. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste by product'**
+  String get chartWaste;
+
+  /// How to read the waste chart.
+  ///
+  /// In en, this message translates to:
+  /// **'The share of what you received that was discarded or expired.'**
+  String get chartWasteHelp;
+
+  /// The waste chart is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No waste recorded.'**
+  String get chartWasteEmpty;
+
+  /// Title of the weather sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get weatherTitle;
+
+  /// Read out for Home's weather button.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather at {place}: {degrees}. Show every place.'**
+  String weatherAt({required String place, required String degrees});
+
+  /// A temperature in Celsius.
+  ///
+  /// In en, this message translates to:
+  /// **'{degrees}°'**
+  String weatherDegrees({required int degrees});
+
+  /// A temperature that isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'–°'**
+  String get weatherNoTemperature;
+
+  /// The weather at a place now, such as '29°, Light rain'.
+  ///
+  /// In en, this message translates to:
+  /// **'{degrees}, {description}'**
+  String weatherNow({required String degrees, required String description});
+
+  /// Under a place's weather.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% chance of rain'**
+  String weatherRainChance({required int percent});
+
+  /// A place whose weather couldn't be had.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather unavailable'**
+  String get weatherUnavailable;
+
+  /// The phone's position, in the weather sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you are'**
+  String get weatherHere;
+
+  /// Your default place, in the weather sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get weatherDefault;
+
+  /// Button that asks for the phone's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the weather where you are'**
+  String get weatherUseHere;
+
+  /// The person didn't allow the phone's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Without your location, the weather shows only for your saved places.'**
+  String get weatherDenied;
+
+  /// The person chose never to allow the phone's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is not allowed for AgriSync. Allow it in the phone\'s settings to see the weather where you are.'**
+  String get weatherBlocked;
+
+  /// The phone's location is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off on this phone. Turn it on to see the weather where you are.'**
+  String get weatherLocationOff;
+
+  /// Opens the app's page in the phone's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openPhoneSettings;
+
+  /// The weather sheet with no saved locations.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved places yet. Add your farm, shop or store to see their weather here.'**
+  String get weatherNoPlaces;
+
+  /// When the weather was fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String weatherUpdated({required String time});
+
+  /// Opens Locations, with none saved. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add locations'**
+  String get weatherAddPlaces;
+
+  /// Opens Locations. The same as on the web portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage locations'**
+  String get weatherManagePlaces;
+
+  /// How many products, in the market balance chart's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get chartProductCount;
+
+  /// A sum of money, in a chart's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get chartAmount;
+
+  /// A percentage in a chart's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String chartPercent({required num percent});
+
+  /// Locations with none saved.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet. Add your farm, shop or store to see the weather there.'**
+  String get locationsEmpty;
+
+  /// Button and title: add a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Add location'**
+  String get addLocation;
+
+  /// Title of the form that changes a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit location'**
+  String get editLocation;
+
+  /// Chip on your default location.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get locationDefault;
+
+  /// A saved place's name, such as 'Home farm'.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get locationNameLabel;
+
+  /// Hint in the location name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as Home farm'**
+  String get locationNameHint;
+
+  /// First line of a saved place's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressLine1Label;
+
+  /// Second line of a saved place's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address line 2'**
+  String get addressLine2Label;
+
+  /// A province of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'Province'**
+  String get provinceLabel;
+
+  /// A district of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get districtLabel;
+
+  /// A city of Sri Lanka.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get cityLabel;
+
+  /// Above the map in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Place on the map'**
+  String get locationMapLabel;
+
+  /// Under the map in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.'**
+  String get locationMapHelp;
+
+  /// Instead of the map when this build has no map key.
+  ///
+  /// In en, this message translates to:
+  /// **'The map isn\'t set up in this version. Use where you are now, or choose the city: the place is then its centre.'**
+  String get locationNoMap;
+
+  /// Puts the pin at the phone's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Use where I am now'**
+  String get locationUseHere;
+
+  /// The phone gave no position.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position couldn\'t be found. Try again, or mark the place yourself.'**
+  String get locationNotFound;
+
+  /// Location permission refused in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Without your location, mark the place on the map or choose the city.'**
+  String get locationDenied;
+
+  /// Location permission refused for good, in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is not allowed for AgriSync. Allow it in the phone\'s settings, or mark the place yourself.'**
+  String get locationBlocked;
+
+  /// Phone location off, in the location form.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is turned off on this phone. Turn it on, or mark the place yourself.'**
+  String get locationOff;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the place.'**
+  String get enterLocationName;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address.'**
+  String get enterAddress;
+
+  /// Form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the province, district and city.'**
+  String get chooseCity;
+
+  /// Snackbar after adding a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Location added'**
+  String get locationAdded;
+
+  /// Snackbar after editing a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get locationSaved;
+
+  /// Makes this place your default.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get makeDefaultLocation;
+
+  /// Snackbar after changing the default.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is your default location now.'**
+  String defaultLocationChanged({required String name});
+
+  /// Deletes a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete location'**
+  String get deleteLocation;
+
+  /// Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteLocationTitle({required String name});
+
+  /// Confirm sheet fact.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t show in the weather any more.'**
+  String get deleteLocationFact;
+
+  /// Confirm sheet fact when deleting the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Your oldest other location becomes the default.'**
+  String get deleteDefaultFact;
+
+  /// Snackbar after deleting a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Location deleted'**
+  String get locationDeleted;
+
+  /// Location form when the regions fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of cities couldn\'t be loaded.'**
+  String get regionsFailed;
+
+  /// Form error: no position.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the place on the map, or use where you are now.'**
+  String get choosePlace;
+
+  /// Opened a location that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This location was deleted.'**
+  String get locationGone;
+
+  /// Button back to the list of locations.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to locations'**
+  String get backToLocations;
 }
 
 class _AppLocalizationsDelegate

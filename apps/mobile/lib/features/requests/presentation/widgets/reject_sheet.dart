@@ -44,7 +44,7 @@ class _RejectSheetState extends State<_RejectSheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             Space.screen,
-            Space.xl,
+            0,
             Space.screen,
             Space.lg,
           ),

@@ -4,7 +4,8 @@ enum TradeRequestStatusValue {
   pending("PENDING"),
   accepted("ACCEPTED"),
   rejected("REJECTED"),
-  withdrawn("WITHDRAWN");
+  withdrawn("WITHDRAWN"),
+  cancelled("CANCELLED");
 
   const TradeRequestStatusValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class TradeRequestStatus {
   );
   static const withdrawn = TradeRequestStatusKnown(
     TradeRequestStatusValue.withdrawn,
+  );
+  static const cancelled = TradeRequestStatusKnown(
+    TradeRequestStatusValue.cancelled,
   );
   factory TradeRequestStatus.fromJson(Object? json) {
     if (!(json is String)) {

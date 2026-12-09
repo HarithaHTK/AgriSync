@@ -99,6 +99,21 @@ The first version worth putting in a farmer's hands.
   Stored notifications, inbox endpoints and a switch per category, as in `features/notifications.md`. No Firebase yet.
 - [x] **5.1 Notifications.** `feat/mobile-notifications`
   A bell with the unread count on Home, the list, and the settings. Tapping one opens the right screen. Needs B2.
+- [x] **5.4 Polish: the look.** `feat/mobile-polish-look`
+  Grouped rows, rounder corners, large tab titles, stronger quantities, softer fields and search (M40).
+- [x] **5.5 Polish: screens and feel.** `feat/mobile-polish-look`
+  Detail screens led by the key figure, empty screens with an icon and a next step, Profile order, arrows on More and
+  Profile rows, notifications by day. Content that fades in, bars that fill, handles on sheets (M41). No vibration.
+- [x] **5.6 The web portal's tabs.** `feat/mobile-portal-tabs`
+  Market, Orders and My stocks have the portal's tabs, in its order (M42). New tabs list only; Allocate points to the
+  web portal. My offers moves to My stocks' On market.
+- [x] **5.9 Weather and charts on Home.** `feat/mobile-home-charts`
+  The portal's weather card and home page charts (M43, M44). Left out: sellers' sales tiles, until the API sends them.
+- [ ] **5.7 Manual requests.** `feat/mobile-trade-requests`
+  Answer received manual (trade) requests, and My requests as Selling and Buying with Market and Manual in one list,
+  as on the web portal.
+- [ ] **5.8 Add stock by hand.** `feat/mobile-add-stock`
+  `POST /stock/lots`, into In stock, Extra or Waste for buyers and In stock, Incoming or Waste for sellers and suppliers.
 - [ ] **B8 Push notifications.** `feat/api-push`
   Register devices, send the stored notifications through Firebase, and run the reminders on a daily job. In the app,
   ask for permission after the first request is sent, not at first launch. Needed before release (M5).
@@ -113,8 +128,9 @@ The first version worth putting in a farmer's hands.
   `docs/qa/bug-report.md`.
 - [ ] **B5 Date checks on the server.** `fix/api-date-checks`
   Fixes OUT-04, so the app doesn't need its own rules.
-- [ ] **5.3 Locations.** `feat/mobile-locations`
-  Save a place using the phone's position. *Owner:* Google Maps key restricted to the app.
+- [x] **5.3 Locations.** `feat/mobile-locations`
+  Save a place using the phone's position or a pin on the map (M45). *Owner:* a Google Maps key restricted to the
+  app (package `com.agrisync.agrisync`), passed with `--dart-define=MAPS_API_KEY=...`.
 
 ## 6. Release on Android
 
