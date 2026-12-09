@@ -24,6 +24,10 @@ class MarketRepository {
     () => _api.produceOffers.getOffers(status: MarketOfferStatus.open),
   );
 
+  /// Every product's demand against what's for sale and coming.
+  Future<MarketInsights> insights() =>
+      apiCall(() => _api.market.getMarketInsights());
+
   Future<void> requestProduce(SendOfferRequestRequest request) =>
       apiCall(() => _api.produceOffers.postOfferRequests(body: request));
 }

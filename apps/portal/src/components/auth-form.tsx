@@ -13,7 +13,7 @@ import { RadioButton } from "primereact/radiobutton";
 import { type FormEvent, useState } from "react";
 import { resetAssistant } from "@/lib/assistant";
 import { LOGO_FULL } from "@/lib/nav";
-import type { ApiError, AuthResponse, InvitePreview } from "@/lib/types";
+import type { ApiError, AuthResponse } from "@/lib/types";
 import { AuthBrandPanel } from "./auth-brand-panel";
 import { FormErrors } from "./form-errors";
 
@@ -58,11 +58,9 @@ const NOT_YET = {
  */
 export function AuthForm({
   mode,
-  invite,
   next,
 }: {
   mode: Mode;
-  invite?: { token: string; preview: InvitePreview };
   /** Where to go after signing in instead of the user's home (already checked with safeReturnTo). */
   next?: string | null;
 }) {
@@ -71,9 +69,7 @@ export function AuthForm({
   const [errors, setErrors] = useState<string[]>([]);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // An invite link from a buyer is always a seller sign-up.
-  const [accountType, setAccountType] = useState<AccountType>(invite ? "SELLER" : "BUYER");
-  const [inviteFirst, ...inviteRest] = (invite?.preview.name ?? "").trim().split(/\s+/);
+  const [accountType, setAccountType] = useState<AccountType>("BUYER");
   const [rememberMe, setRememberMe] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
@@ -83,7 +79,6 @@ export function AuthForm({
     const body: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(e.currentTarget));
     if (mode === "register") {
       body.accountType = accountType;
-      if (invite) body.inviteToken = invite.token;
       // Quick client-side checks; the backend validates the password rule too.
       if (body.password !== body.confirmPassword) {
         setErrors(["Passwords do not match."]);
@@ -130,15 +125,6 @@ export function AuthForm({
               <img src={LOGO_FULL} alt="AgriSync" style={{ height: 64, maxWidth: "100%", objectFit: "contain" }} />
             </div>
             <h1 className="auth-title text-center m-0">{copy.title}</h1>
-
-            {invite && (
-              <Message
-                severity="success"
-                icon="pi pi-envelope"
-                text={`${invite.preview.buyerName} invited you to supply them on AgriSync. Create your seller account to see their demands and send supply requests.`}
-                className="w-full justify-content-start"
-              />
-            )}
             <FormErrors errors={errors} />
             {info && <Message severity="info" text={info} className="w-full justify-content-start" />}
 
@@ -174,7 +160,7 @@ export function AuthForm({
                             inputId={`accountType-${t.value}`}
                             value={t.value}
                             checked={accountType === t.value}
-                            disabled={!t.enabled || (!!invite && t.value !== "SELLER")}
+                            disabled={!t.enabled}
                             onChange={(ev) => setAccountType(ev.value as AccountType)}
                           />
                           <span className="flex flex-column">
@@ -195,7 +181,6 @@ export function AuthForm({
                       name="firstName"
                       placeholder="First name"
                       autoComplete="given-name"
-                      defaultValue={inviteFirst || undefined}
                       required
                       maxLength={100}
                     />
@@ -207,7 +192,6 @@ export function AuthForm({
                       name="lastName"
                       placeholder="Last name"
                       autoComplete="family-name"
-                      defaultValue={inviteRest.join(" ") || undefined}
                       required
                       maxLength={100}
                     />
@@ -224,7 +208,6 @@ export function AuthForm({
                 type="email"
                 placeholder="Your email"
                 autoComplete="email"
-                defaultValue={invite?.preview.email ?? undefined}
                 required
               />
             </div>

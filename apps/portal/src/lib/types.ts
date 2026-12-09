@@ -53,6 +53,120 @@ export interface AuthResponse {
   redirectTo: string;
 }
 
+/** A user as admins see them (GET /api/admin/users). Mirrors AdminUser in docs/openapi.yaml. */
+export interface AdminUser extends User {
+  /** Set while an admin has suspended the account (it can't sign in); null when active. */
+  suspendedAt: string | null;
+  suspendedReason: string | null;
+  lastLoginAt: string | null;
+}
+
+/** Whether each AI feature works right now. Mirrors EffectiveAi in docs/openapi.yaml. */
+export interface EffectiveAi {
+  /** Gemini is configured on the server (needed by the assistant, AI chat and briefs). */
+  configured: boolean;
+  assistant: boolean;
+  chat: boolean;
+  briefs: boolean;
+  mcp: boolean;
+}
+
+/** System-wide AI switches (GET /api/admin/ai-settings). Mirrors AiSettings in docs/openapi.yaml. */
+export interface AiSettings {
+  aiEnabled: boolean;
+  mcpEnabled: boolean;
+  briefsEnabled: boolean;
+  chatEnabled: boolean;
+  assistantEnabled: boolean;
+  effective: EffectiveAi;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+/** Admin dashboard numbers (GET /api/admin/dashboard). Mirrors AdminDashboard in docs/openapi.yaml. */
+export interface AdminDashboard {
+  users: {
+    total: number;
+    byRole: Record<Role, number>;
+    active: number;
+    suspended: number;
+    newLast30Days: number;
+    pendingInvites: number;
+    signupsByDay: { date: string; count: number }[];
+    recentSignIns: { id: string; name: string; email: string; role: Role; lastLoginAt: string }[];
+    /** Traders users added who aren't on AgriSync yet. */
+    placeholders: {
+      total: number;
+      invited: number;
+      newLast30Days: number;
+      mostAdded: { id: string; name: string; email: string; traderCount: number; invited: boolean }[];
+    };
+  };
+  ai: {
+    effective: EffectiveAi;
+    savedChats: number;
+    chatsLast30Days: number;
+    activeMcpTokens: number;
+    mcpUsers: number;
+    briefsOffUsers: number;
+  };
+  marketplace: {
+    openDemands: number;
+    openOffers: number;
+    ordersThisMonth: number;
+    ordersByStatus: Record<"IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED", number>;
+  };
+  generatedAt: string;
+}
+
+/** A pending account invite (GET /api/admin/invites). Mirrors AccountInvite in docs/openapi.yaml. */
+/** What a bulk admin action did: the ids changed, and the ones skipped with why. */
+export interface BulkResult {
+  done: string[];
+  failed: { id: string; name: string; reason: string }[];
+}
+
+/** A trader users added who isn't on AgriSync yet (GET /api/admin/placeholders). */
+export interface AdminPlaceholder {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  location: string | null;
+  addedBy: { id: string; name: string; email: string } | null;
+  /** How many users have them in their traders. */
+  traderCount: number;
+  /** The pending invite for their email, if any. */
+  invite: { id: string; role: Role; expiresAt: string } | null;
+  createdAt: string;
+}
+
+export interface AccountInvite {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  invitedBy: string | null;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** A new or renewed invite plus its one-time token (shown once). */
+export interface CreatedAccountInvite {
+  invite: AccountInvite;
+  token: string;
+}
+
+/** What an account invite link signs you up as (GET /api/auth/invites/:token). */
+export interface AccountInvitePreview {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  expiresAt: string;
+}
+
 export const fullName = (u: Pick<User, "firstName" | "lastName">) => `${u.firstName} ${u.lastName}`.trim();
 
 export const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", BUYER: "Buyer", SELLER: "Seller", SUPPLIER: "Supplier" };
@@ -176,8 +290,8 @@ export interface Supply {
   demandPeriodStart: string;
   demandPeriodEnd: string;
   supplierName: string;
-  /** The buyer's supplier entry, when chosen from their Suppliers list. */
-  supplierId: string | null;
+  /** The trader it comes from, when known. */
+  traderId: string | null;
   date: string;
   quantity: number;
   unitPrice: number | null;
@@ -404,40 +518,6 @@ export interface SellerOrder {
   createdAt: string;
 }
 
-/** Someone a buyer gets supplies from, optionally linked to an AgriSync seller. */
-export interface Supplier {
-  id: string;
-  name: string;
-  phone: string | null;
-  email: string | null;
-  location: string | null;
-  /** What they supply, free text. */
-  products: string | null;
-  notes: string | null;
-  /** Set once they're on AgriSync as a seller. */
-  seller: { id: string; firstName: string; lastName: string } | null;
-  /** An invite link is out and hasn't been used yet. */
-  invited: boolean;
-  invitedAt: string | null;
-  supplyCount: number;
-  lastSupplyDate: string | null;
-  createdAt: string;
-}
-
-/** A link the supplier opens to sign up as a seller, linked to the buyer's supplier entry. */
-export interface SupplierInvite {
-  token: string;
-  url: string;
-  supplier: Supplier;
-}
-
-/** What the sign-up page shows for an invite link. */
-export interface InvitePreview {
-  buyerName: string;
-  name: string;
-  email: string | null;
-}
-
 /** Basic details of a seller who has sent the buyer supply requests. */
 export interface SellerDetails {
   id: string;
@@ -446,8 +526,8 @@ export interface SellerDetails {
   email: string;
   memberSince: string;
   requests: { total: number; pending: number; accepted: number; rejected: number; delivered: number };
-  /** The buyer's supplier entry for them, if they're in the list. */
-  supplierId: string | null;
+  /** The user's trader for them, if they're in the list. */
+  traderId: string | null;
 }
 
 /** One CSV row after server-side validation. `messages`: reasons when REJECTED, notes when ACCEPTED. */
@@ -616,6 +696,8 @@ export interface StockLot {
   offerRequestId: string | null;
   /** Sellers: the order piece received into stock as this lot. */
   pieceId: string | null;
+  /** Buyers: added by hand on My stocks (not from a delivery). */
+  manual: boolean;
   productId: string | null;
   product: string;
   category: string | null;
@@ -975,7 +1057,7 @@ export interface TraderDeals {
   amountIncomplete: boolean;
 }
 
-/** Someone a seller buys stock from or sells stock to. */
+/** Someone the user buys stock from or sells stock to. */
 export interface Trader {
   id: string;
   name: string;
@@ -983,8 +1065,10 @@ export interface Trader {
   email: string | null;
   location: string | null;
   notes: string | null;
-  /** The AgriSync user, when it is one (added automatically from deals). */
+  /** The AgriSync user, when it is one. */
   userId: string | null;
+  /** Set while they aren't on AgriSync yet: the placeholder shared by everyone who added their email. */
+  placeholderId: string | null;
   role: Role | null;
   relation: TraderRelation;
   /** Stock bought from them. */
@@ -995,10 +1079,23 @@ export interface Trader {
   createdAt: string;
 }
 
+/** Someone who can be added as a trader: an AgriSync user, or a placeholder someone added (not on AgriSync yet). */
+export interface TraderMatch {
+  kind: "USER" | "PLACEHOLDER";
+  /** User id or placeholder id, for POST /api/traders/link. */
+  id: string;
+  name: string;
+  email: string;
+  role: "BUYER" | "SELLER" | "SUPPLIER" | null;
+  location: string | null;
+  /** The user's trader for them, when they're already in the list. */
+  traderId: string | null;
+}
+
 // ---- Off-market requests (sellers) ----
 
 export type TradeDirection = "SELL" | "BUY";
-export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+export type TradeRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
 
 /** An off-market request a seller tracks with one of their traders. */
 export interface TradeRequest {
@@ -1024,6 +1121,12 @@ export interface TradeRequest {
   portionId: string | null;
   demandLabel: string | null;
   supplyId: string | null;
+  /** BUY for a demand: added by hand as a supply (shown as Manual). Its status follows the supply. */
+  fromSupply: boolean;
+  /** The trader is an AgriSync user, who accepts or rejects it themselves. */
+  traderOnAgriSync: boolean;
+  /** The status of supplyId, when there is one. */
+  supplyStatus: SupplyStatus | null;
   /** SELL, accepted: the order it became. */
   orderId: string | null;
   /** BUY for an order, accepted: the piece it became. */
@@ -1031,6 +1134,50 @@ export interface TradeRequest {
   /** BUY for stock: when received, and the lot's code. */
   receivedAt: string | null;
   lotCode: string | null;
+  createdAt: string;
+}
+
+/** Current weather at one of your locations, or where you are now (`id` null). From GET /api/weather/summary. */
+export interface WeatherSpot {
+  id: string | null;
+  name: string;
+  isDefault: boolean;
+  latitude: number;
+  longitude: number;
+  now: {
+    condition: string | null;
+    description: string | null;
+    iconUri: string | null;
+    isDaytime: boolean | null;
+    temperature: number | null;
+    feelsLike: number | null;
+    humidity: number | null;
+    rainChance: number | null;
+    windKph: number | null;
+    windDirection: string | null;
+  } | null;
+}
+
+export interface WeatherSummary {
+  fetchedAt: string;
+  current: WeatherSpot | null;
+  locations: WeatherSpot[];
+}
+
+/** A manual request another AgriSync user sent you (you're their trader). `side` is from your point of view. */
+export interface ReceivedTradeRequest {
+  id: string;
+  from: { id: string; firstName: string; lastName: string; role: Role };
+  side: "BUYING" | "SELLING";
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number | null;
+  date: string;
+  notes: string | null;
+  status: TradeRequestStatus;
+  rejectReason: string | null;
+  decidedAt: string | null;
   createdAt: string;
 }
 

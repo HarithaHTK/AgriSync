@@ -46,6 +46,7 @@ The visual rules are strict: no gradients, no emojis, no decoration. See "Never 
 flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001    # Android emulator
 flutter run --dart-define=API_BASE_URL=http://localhost:3001   # iOS simulator
+# Add --dart-define=MAPS_API_KEY=<key> for the locations map (M45). Never commit the key.
 dart run swagger_parser                                        # after docs/openapi.yaml changes
 flutter gen-l10n                                               # after editing lib/l10n/app_en.arb
 ./tool/check.sh                                                # format, API client, analyze, test

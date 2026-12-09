@@ -1,33 +1,21 @@
 import type { Metadata } from "next";
-import { Message } from "primereact/message";
-import { Tag } from "primereact/tag";
+import { AdminDashboardView } from "@/components/admin/admin-dashboard";
 import { PageHeader } from "@/components/page-header";
-import { SectionCard } from "@/components/section-card";
-import { UsersTable } from "@/components/users-table";
 import { backendFetch, requireAdmin } from "@/lib/session";
-import type { User } from "@/lib/types";
+import type { AdminDashboard } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Users · AgriSync Admin" };
+export const metadata: Metadata = { title: "Dashboard · AgriSync Admin" };
 
-/** Admin portal: ADMIN only (checked here and by the backend's /api/admin/* guard). */
-export default async function AdminUsersPage() {
+/** Admin home: users, AI, system health and marketplace at a glance. Every number comes from the backend. */
+export default async function AdminDashboardPage() {
   const { user } = await requireAdmin();
-  const res = await backendFetch("/api/admin/users");
-  const users: User[] = res.ok ? await res.json() : [];
+  const res = await backendFetch("/api/admin/dashboard");
+  const data: AdminDashboard | null = res.ok ? await res.json() : null;
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Manage buyer, seller and admin accounts" />
-      {!res.ok && (
-        <Message
-          severity="error"
-          text={`Could not load users (HTTP ${res.status}).`}
-          className="w-full justify-content-start mb-3"
-        />
-      )}
-      <SectionCard title="All users" actions={<Tag value={String(users.length)} severity="secondary" />} flush>
-        <UsersTable users={users} currentUserId={user.id} />
-      </SectionCard>
+      <PageHeader title={`Welcome, ${user.firstName}`} subtitle="How AgriSync is doing today" />
+      <AdminDashboardView data={data} error={res.ok ? null : `Could not load the dashboard (HTTP ${res.status}).`} />
     </>
   );
 }

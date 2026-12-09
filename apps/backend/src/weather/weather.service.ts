@@ -3,7 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../config/configuration.js";
 import type { User } from "../generated/prisma/client.js";
 import { LocationsService } from "../locations/locations.service.js";
-import type { WeatherPointDto, WeatherResponseDto, WeatherView } from "./dto/weather.dto.js";
+import type { WeatherPointDto, WeatherResponseDto, WeatherSpotDto, WeatherSummaryDto, WeatherView } from "./dto/weather.dto.js";
 import type { MapPlace } from "../common/map-places.js";
 import { placesForView } from "../common/map-views.js";
 import {
@@ -73,6 +73,44 @@ export class WeatherService {
       );
     }
     return { fetchedAt: new Date().toISOString(), points };
+  }
+
+  /**
+   * Current weather for the top bar: where the user is now (when lat/lng are given) and each saved location, default
+   * first. Uses the same per-place cache as the map; a place Google can't answer for gets `now: null`.
+   */
+  async summary(user: User, lat?: number, lng?: number): Promise<WeatherSummaryDto> {
+    const { apiKey } = this.config.get("weather", { infer: true });
+    if (!apiKey) throw new ServiceUnavailableException("Weather isn't set up: add GOOGLE_MAPS_API_KEY to the .env file.");
+    const nowAt = async (latitude: number, longitude: number, label: string) => {
+      try {
+        return (await this.forecast({ key: `${latitude},${longitude}`, label, latitude, longitude })).now;
+      } catch {
+        return null;
+      }
+    };
+    const saved = await this.locations.list(user);
+    const spots: WeatherSpotDto[] = [];
+    for (let i = 0; i < saved.length; i += PARALLEL) {
+      spots.push(
+        ...(await Promise.all(
+          saved.slice(i, i + PARALLEL).map(async (l) => ({
+            id: l.id,
+            name: l.name,
+            isDefault: l.isDefault,
+            latitude: l.latitude,
+            longitude: l.longitude,
+            now: await nowAt(l.latitude, l.longitude, l.name),
+          })),
+        )),
+      );
+    }
+    const here = lat !== undefined && lng !== undefined;
+    return {
+      fetchedAt: new Date().toISOString(),
+      current: here ? { id: null, name: "Current location", isDefault: false, latitude: lat, longitude: lng, now: await nowAt(lat, lng, "Current location") } : null,
+      locations: spots,
+    };
   }
 
   /** Cached per place key; a failed lookup is dropped from the cache so the next request retries. */

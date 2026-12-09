@@ -1,11 +1,14 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { Button } from "primereact/button";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { type ReactNode, useRef, useState } from "react";
-import type { IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, WasteRecord } from "@/lib/types";
+import type { Demand, IncomingSupply, Product, ProductCategory, StockAllocation, StockLot, Trader, WasteRecord } from "@/lib/types";
+import { SupplyDialog } from "../supply-demand/supply-dialog";
+import { AddStockDialog } from "./add-stock-dialog";
 import { AllocatePanel } from "./allocate-panel";
 import { ExtraPanel } from "./extra-panel";
 import { IncomingPanel } from "./incoming-panel";
@@ -26,7 +29,7 @@ const HINTS: Record<StockTab, string> = {
   market: "",
 };
 
-type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | null;
+type Modal = { kind: "inspect" | "discard" | "sell" | "waste"; lot: StockLot } | { kind: "add" } | { kind: "supply"; demand: Demand } | null;
 
 /**
  * The buyer's My stocks: Allocate (cover a need from stock, earliest best-before first), Released (every release and its
@@ -45,7 +48,12 @@ export function StockTabs({
   market,
   offerCount,
   pendingOfferRequests,
+  demands = [],
+  traders = [],
 }: {
+  /** For adding stock that's still on its way (a supply on one of these demands). */
+  demands?: Demand[];
+  traders?: Trader[];
   initialTab: StockTab;
   lots: StockLot[];
   releases: StockAllocation[];
@@ -82,6 +90,9 @@ export function StockTabs({
   return (
     <>
       <Toast ref={toast} />
+      <div className="flex justify-content-end mb-2">
+        <Button type="button" label="Add stock" icon="pi pi-plus" onClick={() => setModal({ kind: "add" })} />
+      </div>
       <TabView activeIndex={STOCK_TABS.indexOf(tab)} onTabChange={(e) => choose(STOCK_TABS[e.index])} className="app-tabs mb-3" renderActiveOnly>
         <TabPanel header={<TabHeader icon="pi pi-sign-out" label="Allocate" />} />
         <TabPanel header={<TabHeader icon="pi pi-list-check" label="Released" count={releases.filter((r) => !r.cancelledAt).length} />} />
@@ -133,6 +144,43 @@ export function StockTabs({
       {tab === "waste" && <WastePanel records={waste} />}
       {tab === "market" && market}
 
+      {modal?.kind === "add" && (
+        <AddStockDialog
+          products={products}
+          demands={demands}
+          traders={traders}
+          supplierNames={[...new Set(lots.map((l) => l.supplierName).filter((n) => n !== "Added by hand"))].sort((a, b) => a.localeCompare(b))}
+          onClose={() => setModal(null)}
+          onIncoming={(demand) => setModal({ kind: "supply", demand })}
+          onSaved={(lot, bucket, sell) => {
+            choose(bucket === "EXTRA" ? "extra" : bucket === "WASTE" ? "waste" : "in-stock");
+            if (sell) {
+              setModal({ kind: "sell", lot });
+              toast.current?.show({ severity: "success", summary: "Added", detail: `Added ${lot.product} as ${lot.code}. Now choose how much to sell.`, life: 5000 });
+              return;
+            }
+            setModal(null);
+            done(
+              bucket === "WASTE"
+                ? `Recorded ${lot.quantity} ${lot.unit} of ${lot.product} as waste (${lot.code}).`
+                : `Added ${lot.quantity} ${lot.unit} of ${lot.product} as ${lot.code}.${lot.quality ? "" : " Record its quality check before allocating or selling it."}`,
+            );
+          }}
+        />
+      )}
+      {modal?.kind === "supply" && (
+        <SupplyDialog
+          demand={modal.demand}
+          supplierNames={[]}
+          traders={traders}
+          onClose={() => setModal(null)}
+          onSaved={(s) => {
+            setModal(null);
+            choose("incoming");
+            done(`Added ${s.quantity} ${s.unit} of ${s.product} from ${s.supplierName} as an incoming supply. It's also a Manual buying request.`);
+          }}
+        />
+      )}
       {modal?.kind === "inspect" && (
         <InspectionDialog
           lot={modal.lot}

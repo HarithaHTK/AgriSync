@@ -101,3 +101,6 @@ export async function sql(text: string, params: unknown[] = []): Promise<any[]> 
 
 /** Fires the same requests at once and returns their results (for race-condition scenarios). */
 export const race = <T>(...calls: (() => Promise<T>)[]) => Promise.all(calls.map((c) => c()));
+
+/** An email unique to this run, for traders who aren't on AgriSync (placeholders). */
+export const uniqEmail = (prefix = "trader") => `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}@test.com`;

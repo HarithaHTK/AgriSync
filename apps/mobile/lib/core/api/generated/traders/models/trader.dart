@@ -4,7 +4,7 @@ import 'trader_deals.dart';
 import 'trader_relation.dart';
 import 'trader_role.dart';
 
-/// Someone you trade with. AgriSync users you bought stock from or sold to are added automatically; add others by hand or by CSV.
+/// Someone you trade with. AgriSync users you bought stock from or sold to are added automatically. Add others from search (AgriSync users and placeholders), as a new placeholder by email, or by CSV.
 class Trader {
   const Trader({
     required this.id,
@@ -16,6 +16,9 @@ class Trader {
 
     /// The AgriSync user, when it is one.
     required this.userId,
+
+    /// Set while they aren't on AgriSync yet: the shared placeholder for their email. Cleared (and userId set) when they sign up.
+    required this.placeholderId,
 
     /// The AgriSync user's account type.
     required this.role,
@@ -49,6 +52,9 @@ class Trader {
     if (!json.containsKey("userId")) {
       throw ArgumentError("Missing required property: userId");
     }
+    if (!json.containsKey("placeholderId")) {
+      throw ArgumentError("Missing required property: placeholderId");
+    }
     if (!json.containsKey("role")) {
       throw ArgumentError("Missing required property: role");
     }
@@ -63,6 +69,7 @@ class Trader {
       location: json["location"] as String?,
       notes: json["notes"] as String?,
       userId: json["userId"] as String?,
+      placeholderId: json["placeholderId"] as String?,
       role: json["role"] == null ? null : TraderRole.fromJson(json["role"]),
       relation: TraderRelation.fromJson(json["relation"]),
       bought: TraderDeals.fromJson(json["bought"] as Map<String, Object?>),
@@ -91,6 +98,9 @@ class Trader {
   /// The AgriSync user, when it is one.
   final String? userId;
 
+  /// Set while they aren't on AgriSync yet: the shared placeholder for their email. Cleared (and userId set) when they sign up.
+  final String? placeholderId;
+
   /// The AgriSync user's account type.
   final TraderRole? role;
 
@@ -115,6 +125,7 @@ class Trader {
     "location",
     "notes",
     "userId",
+    "placeholderId",
     "role",
     "relation",
     "bought",
@@ -135,6 +146,7 @@ class Trader {
     "location": this.location,
     "notes": this.notes,
     "userId": this.userId,
+    "placeholderId": this.placeholderId,
     "role": this.role?.toJson(),
     "relation": this.relation.toJson(),
     "bought": this.bought.toJson(),

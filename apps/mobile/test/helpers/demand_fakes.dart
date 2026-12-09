@@ -92,7 +92,7 @@ Supply testSupply({String name = 'Nimal Silva', String status = 'AGREED'}) =>
       'demandPeriodStart': '2030-03-04',
       'demandPeriodEnd': '2030-03-10',
       'supplierName': name,
-      'supplierId': null,
+      'traderId': null,
       'date': '2030-03-06',
       'quantity': 40,
       'unitPrice': 120,

@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it, before } from "node:test";
-import { as, day, uniq, type Session } from "../support/api.ts";
+import { as, day, uniq, uniqEmail, type Session } from "../support/api.ts";
 
 let seller: Session, f2: Session, f3: Session;
 const CARROT = uniq("Carrot");
@@ -27,7 +27,7 @@ async function buy(farmer: Session, qty: number, price: number, bb: number | nul
 
 /** An off-market order for one of the seller's traders. */
 async function manualOrder(qty: number, price = 200) {
-  ctx.trader ??= await seller.post("/traders", { name: uniq("Cafe") });
+  ctx.trader ??= await seller.post("/traders", { name: uniq("Cafe"), email: uniqEmail() });
   return seller.post("/orders", { traderId: ctx.trader.id, product: CARROT, unit: "kg", quantity: qty, unitPrice: price, date: day(1) });
 }
 

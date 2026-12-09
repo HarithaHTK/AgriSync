@@ -1,8 +1,19 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Values passed with --dart-define, which Flutter hands to Gradle base64-encoded.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.map { String(Base64.getDecoder().decode(it)) }
+        ?.mapNotNull { define -> define.split("=", limit = 2).takeIf { it.size == 2 } }
+        ?.associate { it[0] to it[1] }
+        ?: emptyMap()
 
 android {
     namespace = "com.agrisync.agrisync"
@@ -27,6 +38,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The Google Maps key for the locations map (M45). Empty when not
+        // passed, and the app then shows no map.
+        manifestPlaceholders["mapsApiKey"] = dartDefines["MAPS_API_KEY"] ?: ""
     }
 
     buildTypes {

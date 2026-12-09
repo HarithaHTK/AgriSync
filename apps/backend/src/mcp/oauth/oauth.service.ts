@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
+import { AiSettingsService } from "../../ai-settings/ai-settings.service.js";
 import type { AppConfig } from "../../config/configuration.js";
 import type { OAuthClient, User } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
@@ -56,7 +57,12 @@ export class OAuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly aiSettings: AiSettingsService,
   ) {}
+
+  private async mcpOn(): Promise<boolean> {
+    return (await this.aiSettings.effective()).mcp;
+  }
 
   get publicUrl(): string {
     return this.config.get("mcp.publicUrl", { infer: true });
@@ -173,6 +179,9 @@ export class OAuthService {
     const back = (params: Record<string, string | undefined>) =>
       withParams(checked.redirectUri, { ...params, state: p.state, iss: this.publicUrl });
     if (!approve) return back({ error: "access_denied", error_description: "You didn't allow access." });
+    if (!(await this.mcpOn())) {
+      return back({ error: "temporarily_unavailable", error_description: "An administrator has turned AI tools off." });
+    }
     if (!MCP_ROLES.includes(user.role)) {
       return back({ error: "access_denied", error_description: "Admin accounts can't connect AI tools." });
     }
@@ -195,6 +204,7 @@ export class OAuthService {
   /** The token endpoint: authorization_code or refresh_token grant. */
   async token(body: FormBody): Promise<TokenResponse> {
     const grant = str(body, "grant_type");
+    if (!(await this.mcpOn())) throw new OAuthError("invalid_grant", "An administrator has turned AI tools off. Try again later.");
     if (grant === "authorization_code") return this.exchangeCode(body);
     if (grant === "refresh_token") return this.refresh(body);
     throw new OAuthError("unsupported_grant_type", "Use grant_type=authorization_code or refresh_token.");
@@ -207,7 +217,7 @@ export class OAuthService {
     if (!code || !verifier || !clientId) {
       throw new OAuthError("invalid_request", "code, code_verifier and client_id are required.");
     }
-    const row = await this.prisma.oAuthCode.findUnique({ where: { codeHash: hashSecret(code) }, include: { client: true } });
+    const row = await this.prisma.oAuthCode.findUnique({ where: { codeHash: hashSecret(code) }, include: { client: true, user: true } });
     if (!row || row.clientId !== clientId) throw new OAuthError("invalid_grant", "The code is invalid.");
     if (row.usedAt) {
       // A code used twice may have been stolen: revoke whatever the first use issued (RFC 6749 §4.1.2).
@@ -215,6 +225,7 @@ export class OAuthService {
       throw new OAuthError("invalid_grant", "The code was already used.");
     }
     if (row.expiresAt <= new Date()) throw new OAuthError("invalid_grant", "The code has expired. Sign in again.");
+    if (row.user.suspendedAt) throw new OAuthError("invalid_grant", "This account is suspended.");
     const redirectUri = str(body, "redirect_uri");
     if (redirectUri !== undefined && redirectUri !== row.redirectUri) {
       throw new OAuthError("invalid_grant", "The redirect_uri doesn't match the authorization request.");
@@ -251,6 +262,7 @@ export class OAuthService {
       throw new OAuthError("invalid_grant", "The refresh token has expired. Connect again.");
     }
     if (!MCP_ROLES.includes(row.user.role)) throw new OAuthError("invalid_grant", "This account can't use AI tools.");
+    if (row.user.suspendedAt) throw new OAuthError("invalid_grant", "This account is suspended.");
     const scope = parseScope(str(body, "scope") ?? row.scope);
     if (!scope || !scope.split(" ").every((s) => row.scope.split(" ").includes(s))) {
       throw new OAuthError("invalid_scope", "A refresh can't ask for more than was granted.");

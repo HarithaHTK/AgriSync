@@ -92,14 +92,20 @@ void main() {
     bool settle = true,
   }) async {
     await openApp(tester, role: role, textScale: textScale);
-    await tap(tester, find.text('More'));
-    // Below the fold when the text is large.
-    await tester.scrollUntilVisible(
-      find.text('My offers'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('My offers'));
+    // Your offers are My stocks' On market tab, as on the web portal. My
+    // stocks is under More for a supplier.
+    if (role == Role.supplier) {
+      await tap(tester, find.text('More'));
+      await tester.scrollUntilVisible(
+        find.text('My stocks'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tap(tester, find.text('My stocks'));
+    await tester.ensureVisible(find.text('On market'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('On market'));
     if (settle) {
       await tester.pumpAndSettle();
     } else {

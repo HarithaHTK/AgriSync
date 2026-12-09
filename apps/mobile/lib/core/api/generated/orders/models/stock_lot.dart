@@ -20,6 +20,9 @@ class StockLot {
 
     /// Sellers: the order piece received into stock as this lot.
     required this.pieceId,
+
+    /// Buyers: added by hand on My stocks (not from a delivery).
+    required this.manual,
     required this.productId,
     required this.product,
     required this.category,
@@ -119,6 +122,7 @@ class StockLot {
       supplyId: json["supplyId"] as String?,
       offerRequestId: json["offerRequestId"] as String?,
       pieceId: json["pieceId"] as String?,
+      manual: json["manual"] as bool,
       productId: json["productId"] as String?,
       product: json["product"] as String,
       category: json["category"] as String?,
@@ -167,6 +171,9 @@ class StockLot {
 
   /// Sellers: the order piece received into stock as this lot.
   final String? pieceId;
+
+  /// Buyers: added by hand on My stocks (not from a delivery).
+  final bool manual;
 
   final String? productId;
 
@@ -229,6 +236,7 @@ class StockLot {
     "supplyId",
     "offerRequestId",
     "pieceId",
+    "manual",
     "productId",
     "product",
     "category",
@@ -263,6 +271,7 @@ class StockLot {
     "supplyId": this.supplyId,
     "offerRequestId": this.offerRequestId,
     "pieceId": this.pieceId,
+    "manual": this.manual,
     "productId": this.productId,
     "product": this.product,
     "category": this.category,

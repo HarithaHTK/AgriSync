@@ -19,7 +19,7 @@ class OfferRequest {
     required this.offerId,
     required this.offerStatus,
 
-    /// The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+    /// The requester's user id (buyers can look sellers up at /api/traders/sellers/{id}).
     required this.requesterId,
     required this.requester,
     required this.requesterRole,
@@ -180,7 +180,7 @@ class OfferRequest {
 
   final OfferRequestOfferStatus? offerStatus;
 
-  /// The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+  /// The requester's user id (buyers can look sellers up at /api/traders/sellers/{id}).
   final String requesterId;
 
   final OfferParty requester;

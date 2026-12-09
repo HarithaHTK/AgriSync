@@ -27,6 +27,7 @@ import 'package:agrisync/features/assistant/application/assistant_controller.dar
 import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/features/home/application/home_controller.dart';
 import 'package:agrisync/features/home/presentation/widgets/home_alert_text.dart';
+import 'package:agrisync/features/insights/presentation/home_charts.dart';
 import 'package:agrisync/features/market/application/market_controller.dart';
 import 'package:agrisync/features/notifications/application/notifications_controller.dart';
 import 'package:agrisync/features/orders/application/orders_controller.dart';
@@ -35,13 +36,15 @@ import 'package:agrisync/features/requests/application/received_controller.dart'
 import 'package:agrisync/features/requests/application/request_entry.dart';
 import 'package:agrisync/features/requests/application/requests_controller.dart';
 import 'package:agrisync/features/stock/application/stock_controller.dart';
+import 'package:agrisync/features/weather/presentation/weather_button.dart';
 import 'package:agrisync/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A to-do list: what needs you, each row opening the thing to act on.
+/// A to-do list: what needs you, each row opening the thing to act on. Below
+/// it, the web portal home page's charts; above, the weather.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -116,6 +119,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               else if (summary.isEmpty)
                 EmptyState(icon: Icons.task_alt, message: l10n.homeEmpty),
               ..._sections(context, summary),
+              // What needs doing comes first; the figures after (M43).
+              const HomeCharts(),
             ],
           ),
         ),
@@ -126,6 +131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: MainAppBar(
         title: l10n.navHome,
         actions: [
+          const WeatherButton(),
           NotificationBell(
             unread: ref.watch(unreadCountProvider).value ?? 0,
             onPressed: _openNotifications,

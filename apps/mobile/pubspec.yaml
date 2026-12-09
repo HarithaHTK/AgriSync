@@ -20,6 +20,9 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  fl_chart: ^1.3.2
+  geolocator: ^14.2.0
+  google_maps_flutter: ^2.20.1
 
 dev_dependencies:
   flutter_test:

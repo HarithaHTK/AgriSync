@@ -93,6 +93,9 @@ OfferRequest testOfferRequest({
   bool exceedsAvailable = false,
   String purpose = 'STOCK',
   String createdAt = '2030-01-02T00:00:00.000Z',
+  String product = 'Carrots',
+  String? stockOfferId,
+  String? pieceStatus,
 }) => OfferRequest.fromJson({
   'id': id,
   'status': status,
@@ -109,8 +112,8 @@ OfferRequest testOfferRequest({
   'orderId': null,
   'purpose': purpose,
   'receivedAt': null,
-  'stockOfferId': null,
-  'product': 'Carrots',
+  'stockOfferId': stockOfferId,
+  'product': product,
   'unit': 'kg',
   'quantity': 10,
   'unitPrice': 200,
@@ -119,9 +122,59 @@ OfferRequest testOfferRequest({
   'rejectReason': null,
   'supplyRequestId': null,
   'dealOrderId': null,
-  'pieceStatus': null,
+  'pieceStatus': pieceStatus,
   'exceedsAvailable': exceedsAvailable,
   'planRisk': planRisk,
   'decidedAt': null,
   'createdAt': createdAt,
+});
+
+/// The market's products, as Market's Products tab gets them.
+MarketInsights testInsights({List<MarketProductInsight> products = const []}) =>
+    MarketInsights.fromJson({
+      'totals': {
+        'productsInDemand': 0,
+        'productsShort': 0,
+        'productsForSale': 0,
+        'demandPosts': 0,
+        'offersForSale': 0,
+        'offersComing': 0,
+        'nextFrom': null,
+        'byUnit': <Object>[],
+      },
+      'products': [for (final product in products) product.toJson()],
+      'weeks': <Object>[],
+    });
+
+/// One product on Market's Products tab.
+MarketProductInsight testProductInsight({
+  String product = 'Tomatoes',
+  String status = 'SHORT',
+  num needed = 200,
+  num forSale = 50,
+  num coming = 30,
+  num balance = -120,
+  String? nextFrom,
+  num producers = 50,
+  num sellers = 0,
+  num buyers = 0,
+}) => MarketProductInsight.fromJson({
+  'product': product,
+  'category': 'Vegetables',
+  'unit': 'kg',
+  'needed': needed,
+  'arranged': 0,
+  'posts': 1,
+  'requesters': 1,
+  'neededBy': '2030-03-04',
+  'forSale': forSale,
+  'offers': 1,
+  'sellers': 1,
+  'price': null,
+  'forSaleBy': {'producers': producers, 'sellers': sellers, 'buyers': buyers},
+  'coming': coming,
+  'comingFromProducers': coming,
+  'nextFrom': nextFrom,
+  'balance': balance,
+  'status': status,
 });

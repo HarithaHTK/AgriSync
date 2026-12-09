@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it, before } from "node:test";
-import { as, day, uniq, product, race, sql, type Session } from "../support/api.ts";
+import { as, day, uniq, uniqEmail, product, race, sql, type Session } from "../support/api.ts";
 
 let farmer: Session, s1: Session, s2: Session, hotel: Session;
 
@@ -84,7 +84,7 @@ describe("S6 concurrency", () => {
   });
 
   it("S6.5 two pieces added at once can't over-fill an order", async () => {
-    const trader = await s1.post("/traders", { name: uniq("Hotel") });
+    const trader = await s1.post("/traders", { name: uniq("Hotel"), email: uniqEmail() });
     const order = await s1.post("/orders", { traderId: trader.id, product: uniq("Leek"), unit: "kg", quantity: 100, unitPrice: 200, date: day(2) });
     const piece = { supplierName: "Farmer X", quantity: 60, unitPrice: 120, date: day(1) };
     const rs = await race(
@@ -95,7 +95,7 @@ describe("S6 concurrency", () => {
   });
 
   it("S6.6 a racing deliver and cancel leave the order in one final state", async () => {
-    const trader = await s1.post("/traders", { name: uniq("Hotel") });
+    const trader = await s1.post("/traders", { name: uniq("Hotel"), email: uniqEmail() });
     const order = await s1.post("/orders", { traderId: trader.id, product: uniq("Leek"), unit: "kg", quantity: 10, unitPrice: 200, date: day(2) });
     await s1.post(`/orders/${order.id}/pieces`, { supplierName: "Farmer X", quantity: 10, unitPrice: 120, date: day(1) });
     const rs = await race(

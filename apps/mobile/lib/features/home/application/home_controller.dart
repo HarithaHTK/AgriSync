@@ -3,7 +3,9 @@ import 'package:agrisync/core/auth/session_controller.dart';
 import 'package:agrisync/features/assistant/application/assistant_controller.dart';
 import 'package:agrisync/features/assistant/application/brief_controller.dart';
 import 'package:agrisync/features/home/data/home_repository.dart';
+import 'package:agrisync/features/insights/application/insights_controller.dart';
 import 'package:agrisync/features/notifications/application/notifications_controller.dart';
+import 'package:agrisync/features/weather/application/weather_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What needs you now. The server decides what that is.
@@ -24,7 +26,9 @@ void refreshHome(ProviderContainer container) {
     ..invalidate(homeProvider)
     ..invalidate(assistantStatusProvider)
     ..invalidate(unreadCountProvider)
+    ..invalidate(weatherProvider)
     ..read(briefControllerProvider.notifier).refreshIfOld();
+  refreshCharts(container);
 }
 
 extension HomeSummaryState on HomeSummary {

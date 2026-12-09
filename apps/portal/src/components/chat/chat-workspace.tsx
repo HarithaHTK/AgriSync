@@ -32,6 +32,8 @@ const summaryOf = ({ messages: _messages, ...summary }: Chat): ChatSummary => su
 export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?: string }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  // Why chat is unavailable: Gemini isn't set up, or an admin turned AI chat off (Manage AI).
+  const [offByAdmin, setOffByAdmin] = useState(false);
   const [list, setList] = useState<ChatList | null>(null);
   const [chat, setChat] = useState<Chat | null>(null);
   const [loading, setLoading] = useState(Boolean(chatId));
@@ -81,13 +83,14 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
     } catch {}
   }, []);
 
-  // Is the assistant set up? Then load the chat list.
+  // Is AI chat available (set up, and not turned off by an admin)? Then load the chat list.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const status = await apiRequest<{ enabled: boolean }>("GET", "/api/assistant/status");
+      const status = await apiRequest<{ enabled: boolean; chat?: boolean; configured?: boolean }>("GET", "/api/assistant/status");
       if (cancelled) return;
-      const on = status.ok && status.data.enabled;
+      const on = status.ok && (status.data.chat ?? status.data.enabled);
+      setOffByAdmin(status.ok && !on && status.data.configured === true);
       setEnabled(on);
       if (on) await reloadList();
     })();
@@ -322,7 +325,11 @@ export function ChatWorkspace({ basePath, chatId }: { basePath: string; chatId?:
   if (enabled === false) {
     return (
       <div className="p-3 md:p-5">
-        <div className="chat-notice">The AI assistant isn&apos;t set up on this server.</div>
+        <div className="chat-notice">
+          {offByAdmin
+            ? "AI chat has been turned off by an administrator. Your saved chats are kept and come back when it's on again."
+            : "The AI assistant isn't set up on this server."}
+        </div>
       </div>
     );
   }

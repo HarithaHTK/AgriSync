@@ -174,7 +174,7 @@ cancelled). It closes by itself when nothing is left, or the poster can close it
 | Route | Who | What |
 |---|---|---|
 | `/login`, `/register` | Anyone | Sign-in / sign-up forms |
-| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), supply & demand, consumption, suppliers, prices, products |
+| `/dashboard` | `BUYER` | Buyer portal: market (buyer demands, sellers' stock, supplier produce), supply & demand, consumption, traders, prices, products |
 | `/seller` | `SELLER` | Seller portal: market (buyer demands, other sellers' stock, supplier produce), supply requests, orders (split across suppliers, publish to the suppliers' feed), my produce |
 | `/supplier` | `SUPPLIER` | Supplier portal for producers / growers: market (buyer demands, sellers' stock, supplier produce), supply requests, direct orders, my produce |
 | `/admin` | `ADMIN` | Admin portal: manage users (edit name/email/role, reset password, delete) + system health |
@@ -185,12 +185,23 @@ Signed-in users who open another role's portal are redirected to their own.
 **Roles**: `ADMIN`, `BUYER`, `SELLER`, `SUPPLIER`. A supplier is someone who grows vegetables or produces goods.
 Registration asks for first name, last name, email, password + confirmation, and whether the user is a buyer, a seller
 or a supplier. The open types are `OPEN_ACCOUNT_TYPES` in `apps/backend/src/auth/dto/auth.dto.ts` (keep the `enabled`
-flags in `apps/portal/src/components/auth-form.tsx` in sync). A buyer's supplier invite link (`/register?invite=…`)
-always registers a `SELLER`. `ADMIN` can never be chosen at registration.
+flags in `apps/portal/src/components/auth-form.tsx` in sync). `ADMIN` can never be chosen at registration.
 
-**User management safety rules** (enforced by the backend): an admin can't delete their own account or remove their
-own admin role, the last remaining admin can't be demoted or deleted, and a password reset signs that user out everywhere.
-Admins can assign any role.
+**Traders** (every portal's Traders page) are the people a user buys from or sells to. AgriSync users they dealt with
+are added automatically; others are found by name or email (`GET /api/traders/search`) and added
+(`POST /api/traders/link`). Someone who isn't on AgriSync is added with a required email as a **placeholder**: one per
+email, shared by everyone who adds that email. Adding an email that's already a user's or a placeholder's is refused
+(409) and the portal asks whether it's the same person, then links to that one. When the person signs up (or accepts an
+admin invite, or changes their email) with that email, every trader pointing at the placeholder links to their account.
+
+**User management safety rules** (enforced by the backend): an admin can't delete, suspend or demote themselves, the
+last active admin can't be demoted, deleted or suspended, and a password reset signs that user out everywhere. Admins
+can assign any role.
+
+**Suspending** a user (Users page) blocks sign-in, ends their sessions and revokes their MCP tokens; their data stays and
+an admin can reactivate them. **Inviting** creates a one-time link (`/invite/<token>`, valid `INVITE_TTL_HOURS`,
+default 168) that the admin copies and sends; the invitee sets their name and password and gets the invited role (any
+role, including `ADMIN`). There is no email sending: the link is only shown to the admin, and can be renewed or revoked.
 
 **Default admin**: on startup the backend creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_FIRST_NAME` / `ADMIN_LAST_NAME`
 (defaults `admin@agrisync.com` / `Password@123`) if no `ADMIN` user exists. It never modifies an existing admin,
@@ -234,6 +245,16 @@ Weather comes from the [Google Weather API](https://developers.google.com/maps/d
 **Floods** (switch on the map, off by default) come from the [Google Flood Forecasting API](https://developers.google.com/flood-forecasting) (Flood Hub, which covers Sri Lanka), with the same key. `GET /api/floods?view=…` gives each place the nearest river gauge within 25 km: its latest severity (extreme / severe / above normal / no flooding), whether the water is rising, the forecast window, and a predicted severity per day when the gauge's forecast and thresholds are available. It also marks every gauge in Sri Lanka with a warning. The API is **waitlist-only**: apply on that page, send Google your Cloud project ID when asked, then enable **Flood Forecasting API** in the project and add it to the key's API restrictions. Until then the map says flood forecasts aren't enabled yet.
 
 A **My places / Whole country** option chooses where weather and floods are shown: on the current view's pins, or on all 25 districts of Sri Lanka, each at the centre of its cities (`?view=country`; for floods, the worst river gauge within 30 km of each district centre). Places within about 1 km share a forecast, market weather is one point per district, and forecasts are cached for 30 minutes, which keeps API usage low. Without a key the map still works and explains what's missing.
+
+## Manage AI (admin portal → Manage AI)
+
+Admins switch AI off **for everyone at once** (master switch) or one feature at a time: the **MCP server**, **AI briefs**,
+**AI chat** and the **AI assistant**. The backend enforces it (`src/ai-settings/`, `@RequireAi(...)` on each route):
+a switched-off feature answers **503**, and `GET /api/assistant/status` reports `enabled` (assistant), `briefs`, `chat`
+and `mcp` so the portal and app hide what's off. Turning MCP off **pauses** tokens (they work again when it's back on);
+saved AI chats are kept while chat is off. These switches sit above each user's own settings (briefs, data sources).
+The settings are one row in `system_settings`; no row means everything is on. The admin **Dashboard** (`/admin`,
+`GET /api/admin/dashboard`) shows users, AI status and usage, system health and marketplace activity.
 
 ## MCP server (avatar menu → MCP server)
 

@@ -10,7 +10,7 @@ import { Message } from "primereact/message";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import type { AiDataAccess, CreatedMcpToken, McpAccess, McpConnection, McpInfo, McpToken } from "@/lib/types";
 import { AiDataAccessCard } from "./ai-data-access-card";
@@ -102,6 +102,11 @@ export function McpSettingsView({
   const [disconnecting, setDisconnecting] = useState<McpConnection | null>(null);
   const [guide, setGuide] = useState(0);
   const toast = useRef<Toast>(null);
+  // An admin can turn the MCP server off for everyone (Manage AI); tokens are paused, not revoked.
+  const [mcpOff, setMcpOff] = useState(false);
+  useEffect(() => {
+    apiRequest<{ mcp?: boolean }>("GET", "/api/assistant/status").then((r) => setMcpOff(r.ok && r.data.mcp === false));
+  }, []);
 
   const notify = (detail: string) => toast.current?.show({ severity: "success", summary: "Done", detail, life: 3000 });
   async function copy(text: string, what: string) {
@@ -128,6 +133,15 @@ export function McpSettingsView({
   return (
     <div className="grid">
       <Toast ref={toast} />
+      {mcpOff && (
+        <div className="col-12">
+          <Message
+            severity="warn"
+            className="w-full justify-content-start"
+            text="An administrator has turned the MCP server off. Connected AI tools won't work and new tokens can't be made until it's back on. Your tokens are kept."
+          />
+        </div>
+      )}
       {loadError && (
         <div className="col-12">
           <Message severity="warn" className="w-full justify-content-start" text="Your tokens couldn't be loaded. Refresh to try again." />
@@ -162,7 +176,7 @@ export function McpSettingsView({
         <SectionCard
           title="Personal tokens"
           flush
-          actions={<Button type="button" icon="pi pi-plus" label="New token" size="small" onClick={() => setCreating(true)} />}
+          actions={<Button type="button" icon="pi pi-plus" label="New token" size="small" disabled={mcpOff} onClick={() => setCreating(true)} />}
         >
           <DataTable
             value={access.tokens}

@@ -14,7 +14,11 @@ import '../consumption/models/csv_import_result.dart'
     as models
     show CsvImportResult;
 import 'models/create_trader_request.dart' as models show CreateTraderRequest;
+import 'models/link_trader_request.dart' as models show LinkTraderRequest;
+import 'models/seller_details.dart' as models show SellerDetails;
 import 'models/trader.dart' as models show Trader;
+import 'models/trader_lookup.dart' as models show TraderLookup;
+import 'models/trader_match.dart' as models show TraderMatch;
 import 'models/update_trader_request.dart' as models show UpdateTraderRequest;
 
 class TradersClient {
@@ -55,7 +59,9 @@ class TradersClient {
         .toList();
   }
 
-  /// Add a trader
+  /// Add a trader who isn't on AgriSync
+  ///
+  /// Creates a placeholder for their email, shared with anyone else who adds that email. When they sign up with it, they're linked automatically. Email is required.
   Future<models.Trader> postTraders({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -92,9 +98,155 @@ class TradersClient {
     return models.Trader.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Find people to add as traders
+  ///
+  /// AgriSync buyers, sellers and suppliers (not you, not suspended) whose name or email contains the search, then placeholders: people others added as traders who aren't on AgriSync yet. Up to 10 of each. traderId is set when they're already in your list.
+  Future<List<models.TraderMatch>> getTradersSearch({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Part of a name or email, at least 2 characters.
+    required String q,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/traders/search",
+      options: _options,
+      queryParameters: <String, Object?>{"q": q},
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) => models.TraderMatch.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  /// Who already has an email
+  ///
+  /// Check before adding a new trader: an AgriSync user or a placeholder with this exact email, or null. If there is one, ask whether it's the same person and add them with POST /api/traders/link; a new trader can't use it.
+  Future<models.TraderLookup> getTradersLookup({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String email,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/traders/lookup",
+      options: _options,
+      queryParameters: <String, Object?>{"email": email},
+      cancelToken: cancelToken,
+    );
+    return models.TraderLookup.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Basic details of a seller who has sent you requests
+  ///
+  /// traderId is your trader for them, if any.
+  Future<models.SellerDetails> getTradersSellersBySellerId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sellerId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sellerId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/traders/sellers/" + Uri.encodeComponent(sellerId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SellerDetails.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Add an AgriSync user or a placeholder to your traders
+  ///
+  /// Send userId or placeholderId from search or lookup. A trader you know only by the same name becomes them.
+  Future<models.Trader> postTradersLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.LinkTraderRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/traders/link",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Trader.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Check a traders CSV (nothing is saved)
   ///
-  /// Columns: name*, phone, email, location, notes. Each row comes back ACCEPTED (with notes, e.g. linked to an AgriSync user by email) or REJECTED (with reasons, e.g. you already have a trader with that name).
+  /// Columns: name*, phone, email*, location, notes. Each row comes back ACCEPTED (with notes: linked to an AgriSync user or a placeholder by email, or added as a new placeholder) or REJECTED (with reasons, e.g. you already have a trader with that name).
   Future<models.CsvImportPreview> postTradersImportPreview({
     Map<String, Object?> extra = const {
       "openapi.servers": [

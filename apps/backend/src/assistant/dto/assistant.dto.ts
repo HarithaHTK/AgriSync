@@ -78,11 +78,23 @@ export class AssistantGreetingRequestDto {
 
 @ApiSchema({ name: "AssistantStatus" })
 export class AssistantStatusDto {
-  @ApiProperty({ description: "False when the server has no Gemini configuration: the portal hides the assistant." }) enabled: boolean;
   @ApiProperty({
-    description: "Whether to show this user AI briefs: the assistant is enabled, they aren't an admin, and they haven't turned briefs off.",
+    description:
+      "Whether the AI assistant can be used: Gemini is configured and an admin hasn't turned the assistant (or all AI) off. " +
+      "False hides the assistant.",
+  })
+  enabled: boolean;
+  @ApiProperty({
+    description:
+      "Whether to show this user AI briefs: briefs are on for the system, they aren't an admin, and they haven't turned briefs off.",
   })
   briefs: boolean;
+  @ApiPropertyOptional({ description: "Whether saved AI chats (the AI chat page) can be used." })
+  chat?: boolean;
+  @ApiPropertyOptional({ description: "Whether the MCP server is on for this user (never for admins)." })
+  mcp?: boolean;
+  @ApiPropertyOptional({ description: "Whether Gemini is configured on this server, whatever the admin switches say." })
+  configured?: boolean;
 }
 
 @ApiSchema({ name: "AssistantChatResponse" })

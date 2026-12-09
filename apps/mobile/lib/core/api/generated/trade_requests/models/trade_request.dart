@@ -2,9 +2,10 @@
 
 import 'trade_request_direction.dart';
 import 'trade_request_status.dart';
+import 'trade_request_supply_status.dart';
 import 'trade_request_trader.dart';
 
-/// An off-market request you track with one of your traders.
+/// An off-market request you track with one of your traders, or a Manual one added as a supply (fromSupply).
 class TradeRequest {
   const TradeRequest({
     required this.id,
@@ -38,6 +39,15 @@ class TradeRequest {
 
     /// BUY for a demand, accepted: the supply it became.
     required this.supplyId,
+
+    /// BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its status follows the supply.
+    required this.fromSupply,
+
+    /// The trader is an AgriSync user: they accept or reject it themselves (GET /api/trade-requests/received).
+    required this.traderOnAgriSync,
+
+    /// The status of supplyId, when there is one.
+    required this.supplyStatus,
 
     /// SELL, accepted: the order it became.
     required this.orderId,
@@ -85,6 +95,9 @@ class TradeRequest {
     if (!json.containsKey("supplyId")) {
       throw ArgumentError("Missing required property: supplyId");
     }
+    if (!json.containsKey("supplyStatus")) {
+      throw ArgumentError("Missing required property: supplyStatus");
+    }
     if (!json.containsKey("orderId")) {
       throw ArgumentError("Missing required property: orderId");
     }
@@ -121,6 +134,11 @@ class TradeRequest {
       portionId: json["portionId"] as String?,
       demandLabel: json["demandLabel"] as String?,
       supplyId: json["supplyId"] as String?,
+      fromSupply: json["fromSupply"] as bool,
+      traderOnAgriSync: json["traderOnAgriSync"] as bool,
+      supplyStatus: json["supplyStatus"] == null
+          ? null
+          : TradeRequestSupplyStatus.fromJson(json["supplyStatus"]),
       orderId: json["orderId"] as String?,
       pieceId: json["pieceId"] as String?,
       receivedAt: json["receivedAt"] == null
@@ -179,6 +197,15 @@ class TradeRequest {
   /// BUY for a demand, accepted: the supply it became.
   final String? supplyId;
 
+  /// BUY for a demand: added by hand as a supply on Supply & demand (shown as Manual). Its status follows the supply.
+  final bool fromSupply;
+
+  /// The trader is an AgriSync user: they accept or reject it themselves (GET /api/trade-requests/received).
+  final bool traderOnAgriSync;
+
+  /// The status of supplyId, when there is one.
+  final TradeRequestSupplyStatus? supplyStatus;
+
   /// SELL, accepted: the order it became.
   final String? orderId;
 
@@ -213,6 +240,9 @@ class TradeRequest {
     "portionId",
     "demandLabel",
     "supplyId",
+    "fromSupply",
+    "traderOnAgriSync",
+    "supplyStatus",
     "orderId",
     "pieceId",
     "receivedAt",
@@ -244,6 +274,9 @@ class TradeRequest {
     "portionId": this.portionId,
     "demandLabel": this.demandLabel,
     "supplyId": this.supplyId,
+    "fromSupply": this.fromSupply,
+    "traderOnAgriSync": this.traderOnAgriSync,
+    "supplyStatus": this.supplyStatus?.toJson(),
     "orderId": this.orderId,
     "pieceId": this.pieceId,
     "receivedAt": this.receivedAt?.toUtc().toIso8601String(),

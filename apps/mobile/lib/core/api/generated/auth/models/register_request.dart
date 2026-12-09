@@ -16,9 +16,6 @@ class RegisterRequest {
     /// Buyer, seller or supplier (someone who grows or produces goods).
     required this.accountType,
 
-    /// Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
-    this.inviteToken,
-
     /// Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and no cookie is set. Send the token as `Authorization: Bearer <token>`. Leave it out for the portal.
     this.client,
     this.additionalProperties = const {},
@@ -32,9 +29,6 @@ class RegisterRequest {
         password: json["password"] as String,
         confirmPassword: json["confirmPassword"] as String,
         accountType: AccountType.fromJson(json["accountType"]),
-        inviteToken: json.containsKey("inviteToken")
-            ? json["inviteToken"] as String
-            : null,
         client: json.containsKey("client")
             ? ClientType.fromJson(json["client"])
             : null,
@@ -58,9 +52,6 @@ class RegisterRequest {
   /// Buyer, seller or supplier (someone who grows or produces goods).
   final AccountType accountType;
 
-  /// Token from a buyer's supplier invite link (/register?invite=…). Signing up as a seller with it links you to that buyer's supplier entry. Unknown or used tokens are ignored.
-  final String? inviteToken;
-
   /// Send `MOBILE` from the mobile app. The response then carries `token` and `expiresAt` and no cookie is set. Send the token as `Authorization: Bearer <token>`. Leave it out for the portal.
   final ClientType? client;
 
@@ -71,7 +62,6 @@ class RegisterRequest {
     "password",
     "confirmPassword",
     "accountType",
-    "inviteToken",
     "client",
   };
 
@@ -86,7 +76,6 @@ class RegisterRequest {
     "password": this.password,
     "confirmPassword": this.confirmPassword,
     "accountType": this.accountType.toJson(),
-    if (this.inviteToken != null) "inviteToken": this.inviteToken,
     if (this.client != null) "client": this.client?.toJson(),
   };
 }

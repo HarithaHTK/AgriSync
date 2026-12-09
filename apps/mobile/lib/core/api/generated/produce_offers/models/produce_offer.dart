@@ -13,7 +13,7 @@ class ProduceOffer {
   const ProduceOffer({
     required this.id,
 
-    /// The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+    /// The poster's user id (buyers can look sellers up at /api/traders/sellers/{id}).
     required this.posterId,
 
     /// The seller or supplier who posted it (name only).
@@ -141,7 +141,7 @@ class ProduceOffer {
 
   final String id;
 
-  /// The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id}).
+  /// The poster's user id (buyers can look sellers up at /api/traders/sellers/{id}).
   final String posterId;
 
   /// The seller or supplier who posted it (name only).

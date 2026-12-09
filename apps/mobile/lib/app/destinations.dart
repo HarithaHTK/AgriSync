@@ -73,7 +73,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.stocks,
         Destination.notificationSettings,
         Destination.locations,
@@ -91,7 +90,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.notificationSettings,
         Destination.locations,
         Destination.profile,
@@ -108,7 +106,6 @@ class RoleMenu {
       more: [
         Destination.received,
         Destination.requests,
-        Destination.offers,
         Destination.orders,
         Destination.notificationSettings,
         Destination.locations,

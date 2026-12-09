@@ -1,9 +1,11 @@
 import 'package:agrisync/core/api/generated/agri_sync_api.dart';
 import 'package:agrisync/features/home/data/home_repository.dart';
+import 'package:agrisync/features/weather/data/phone_position.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'assistant_fakes.dart';
+import 'insights_fakes.dart';
 
 class MockHomeRepository extends Mock implements HomeRepository {}
 
@@ -74,9 +76,14 @@ MarketProductInsight testShortage({String product = 'Okra'}) =>
       'status': 'SHORT',
     });
 
-/// Home with nothing to do, and no AI.
-List<Override> quietHome() {
+/// Home with nothing to do, no AI, no charts and no weather.
+List<Override> quietHome({PhonePosition? position}) {
   final home = MockHomeRepository();
   when(home.summary).thenAnswer((_) async => testHome());
-  return [homeRepositoryProvider.overrideWithValue(home), noAssistant()];
+  return [
+    homeRepositoryProvider.overrideWithValue(home),
+    noAssistant(),
+    noCharts(),
+    ...noWeather(position: position),
+  ];
 }

@@ -20,6 +20,14 @@ class StockRepository {
   );
 
   /// What a seller or supplier is still waiting for, soonest first.
+  /// Stock released to your needs, newest first.
+  Future<List<StockAllocation>> allocations() =>
+      apiCall(() => _api.stock.getStockAllocations());
+
+  /// Stock you wasted, newest first.
+  Future<List<WasteRecord>> waste() =>
+      apiCall(() => _api.stock.getStockWaste());
+
   Future<List<SellerIncoming>> incoming() =>
       apiCall(_api.stock.getStockSellerIncoming);
 

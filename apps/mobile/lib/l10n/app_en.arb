@@ -1172,10 +1172,6 @@
   "@offerGone": {
     "description": "The offer was not found"
   },
-  "backToOffers": "Back to My offers",
-  "@backToOffers": {
-    "description": "Button when an offer was not found"
-  },
   "editOffer": "Edit offer",
   "@editOffer": {
     "description": "Button and screen title"
@@ -2339,14 +2335,6 @@
   "@writeAgain": {
     "description": "Button that asks for a new brief"
   },
-  "marketNeedsTab": "Needs",
-  "@marketNeedsTab": {
-    "description": "Market tab: what others need supplied."
-  },
-  "marketProduceTab": "Produce",
-  "@marketProduceTab": {
-    "description": "Market tab: what others have for sale."
-  },
   "produceMarketEmpty": "No produce is on sale right now. New offers appear here.",
   "@produceMarketEmpty": {
     "description": "Empty produce market."
@@ -3390,5 +3378,767 @@
   "yesterday": "Yesterday",
   "@yesterday": {
     "description": "Heading for what happened yesterday."
+  },
+  "marketProductsTab": "Products",
+  "@marketProductsTab": {
+    "description": "Tab of Market: every product's demand against what's for sale. The same as on the web portal."
+  },
+  "marketDemandsTab": "Demands & orders",
+  "@marketDemandsTab": {
+    "description": "Tab of Market: open needs and orders to supply. The same as on the web portal."
+  },
+  "marketStocksTab": "Stocks",
+  "@marketStocksTab": {
+    "description": "Tab of Market: stock buyers and sellers have for sale. The same as on the web portal."
+  },
+  "marketProducedTab": "Produced",
+  "@marketProducedTab": {
+    "description": "Tab of Market: produce suppliers have grown. The same as on the web portal."
+  },
+  "productsEmpty": "Nothing is on the market yet.",
+  "@productsEmpty": {
+    "description": "Market's Products tab is empty."
+  },
+  "productsNoMatch": "No product matching \"{query}\" is on the market.",
+  "@productsNoMatch": {
+    "description": "No product on Products matches the search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "stockMarketEmpty": "No stock is on sale right now. New offers appear here.",
+  "@stockMarketEmpty": {
+    "description": "Market's Stocks tab is empty."
+  },
+  "stockMarketNoMatch": "No stock matching \"{query}\" is on sale right now.",
+  "@stockMarketNoMatch": {
+    "description": "No stock on Market's Stocks tab matches the search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceShort": "Short",
+  "@balanceShort": {
+    "description": "A product's balance: not enough, even with what's coming."
+  },
+  "balanceCoveredLater": "Covered later",
+  "@balanceCoveredLater": {
+    "description": "A product's balance: enough once coming supply arrives."
+  },
+  "balanceCovered": "Covered",
+  "@balanceCovered": {
+    "description": "A product's balance: enough for sale right now."
+  },
+  "balanceSupplyOnly": "Supply only",
+  "@balanceSupplyOnly": {
+    "description": "A product's balance: for sale or coming, but nobody is asking."
+  },
+  "verdictShort": "Short by {quantity}",
+  "@verdictShort": {
+    "description": "How short a product is. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictCoveredLaterFrom": "Covered once supply arrives, from {day}",
+  "@verdictCoveredLaterFrom": {
+    "description": "A product covered once coming supply arrives. {day} is the first day it arrives.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictCoveredLater": "Covered once supply arrives",
+  "@verdictCoveredLater": {
+    "description": "A product covered once coming supply arrives."
+  },
+  "verdictCovered": "Covered, {quantity} spare for sale",
+  "@verdictCovered": {
+    "description": "A product covered now. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictNoDemand": "Nobody asking yet",
+  "@verdictNoDemand": {
+    "description": "A product for sale that nobody wants yet."
+  },
+  "productAmounts": "Wanted {needed} · For sale {forSale} · Coming {coming}",
+  "@productAmounts": {
+    "description": "Under a product on Market: how much is wanted, for sale and coming. Each has its unit.",
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "forSale": {
+        "type": "String"
+      },
+      "coming": {
+        "type": "String"
+      }
+    }
+  },
+  "ordersToFillTab": "To fill",
+  "@ordersToFillTab": {
+    "description": "Tab of Orders: orders you deliver. The same as on the web portal."
+  },
+  "ordersPlacedTab": "Placed by me",
+  "@ordersPlacedTab": {
+    "description": "Tab of Orders: what you bought on the market. The same as on the web portal."
+  },
+  "placedEmpty": "Nothing yet. Requests you send on other sellers' stock or suppliers' produce appear here once accepted.",
+  "@placedEmpty": {
+    "description": "Orders' Placed by me tab is empty."
+  },
+  "placedForStock": "Bought for stock",
+  "@placedForStock": {
+    "description": "Something you bought for your own stock."
+  },
+  "placedListed": "Listed in My stocks",
+  "@placedListed": {
+    "description": "Something you bought for stock and put on the market."
+  },
+  "placedRemoved": "Removed from the order",
+  "@placedRemoved": {
+    "description": "Something you bought that was taken off its order."
+  },
+  "stocksAllocateTab": "Allocate",
+  "@stocksAllocateTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksReleasedTab": "Released",
+  "@stocksReleasedTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksExtraTab": "Extra",
+  "@stocksExtraTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksWasteTab": "Waste",
+  "@stocksWasteTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksOutgoingTab": "Outgoing",
+  "@stocksOutgoingTab": {
+    "description": "Tab of My stocks. The same as on the web portal."
+  },
+  "stocksOnMarketTab": "On market",
+  "@stocksOnMarketTab": {
+    "description": "Tab of My stocks: what you've put on the market. The same as on the web portal."
+  },
+  "allocateInPortal": "Allocating stock to your needs isn't in the app yet. Use the web portal for now.",
+  "@allocateInPortal": {
+    "description": "My stocks' Allocate tab, until the app has it."
+  },
+  "releasedEmpty": "Nothing released yet. Stock you allocate on the web portal appears here.",
+  "@releasedEmpty": {
+    "description": "My stocks' Released tab is empty, for buyers."
+  },
+  "releasedFact": "{quantity} released",
+  "@releasedFact": {
+    "description": "How much stock a release took. {quantity} has its unit.",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseNeededOn": "{code} · for {day}",
+  "@releaseNeededOn": {
+    "description": "Under a release: its code and the day it was for.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "extraEmpty": "No extra stock, and nothing past its best-before.",
+  "@extraEmpty": {
+    "description": "My stocks' Extra tab is empty."
+  },
+  "wasteEmpty": "Nothing wasted.",
+  "@wasteEmpty": {
+    "description": "My stocks' Waste tab is empty."
+  },
+  "wastedOn": "Wasted on {day}",
+  "@wastedOn": {
+    "description": "Under waste: the day it was wasted.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "outgoingEmpty": "No orders waiting to go out.",
+  "@outgoingEmpty": {
+    "description": "My stocks' Outgoing tab is empty."
+  },
+  "deliveredEmpty": "No orders delivered yet.",
+  "@deliveredEmpty": {
+    "description": "My stocks' Released tab is empty, for sellers and suppliers."
+  },
+  "chartNumbers": "Numbers",
+  "@chartNumbers": {
+    "description": "Button on a chart that opens its exact values."
+  },
+  "chartWeekOf": "Week of {day}",
+  "@chartWeekOf": {
+    "description": "A week in a chart's numbers.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "productInUnit": "{product} ({unit})",
+  "@productInUnit": {
+    "description": "A product and its unit, in a chart's legend.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "chartsMarket": "Market",
+  "@chartsMarket": {
+    "description": "Heading of Home's market charts. The same as on the web portal's home page."
+  },
+  "chartsProduce": "Produce",
+  "@chartsProduce": {
+    "description": "Heading of Home's produce charts, for suppliers."
+  },
+  "chartsBusiness": "Business",
+  "@chartsBusiness": {
+    "description": "Heading of Home's business charts."
+  },
+  "chartsStocks": "Stocks",
+  "@chartsStocks": {
+    "description": "Heading of Home's stock charts."
+  },
+  "chartsMarketEmpty": "Nothing on the market yet. Demand posts and offers show up here as people post them.",
+  "@chartsMarketEmpty": {
+    "description": "Home's market charts have nothing to show."
+  },
+  "chartsProduceEmpty": "No produce planned yet. Crops you plan under My produce show up here.",
+  "@chartsProduceEmpty": {
+    "description": "Home's produce charts have nothing to show."
+  },
+  "chartsBusinessEmpty": "No stock yet. Once you buy stock or receive supplies, what it costs, earns and wastes shows up here.",
+  "@chartsBusinessEmpty": {
+    "description": "Home's business charts have nothing to show, for sellers and suppliers."
+  },
+  "chartsBusinessEmptyBuyer": "No stock yet. Once supplies are accepted, what they cost, earn and waste shows up here.",
+  "@chartsBusinessEmptyBuyer": {
+    "description": "Home's business charts have nothing to show, for buyers."
+  },
+  "chartsStocksEmpty": "No stock recorded yet. Stock you receive into My stocks shows up here.",
+  "@chartsStocksEmpty": {
+    "description": "Home's stock charts have nothing to show."
+  },
+  "chartsProductsInDemand": "Products in demand",
+  "@chartsProductsInDemand": {
+    "description": "A market figure on Home."
+  },
+  "chartsShortOfSupply": "Short of supply",
+  "@chartsShortOfSupply": {
+    "description": "A market figure on Home: products without enough, even with what's coming."
+  },
+  "chartsOffersForSale": "Offers for sale now",
+  "@chartsOffersForSale": {
+    "description": "A market figure on Home."
+  },
+  "chartsOffersComing": "Offers coming to market",
+  "@chartsOffersComing": {
+    "description": "A market figure on Home."
+  },
+  "chartsCropsGrowing": "Crops growing",
+  "@chartsCropsGrowing": {
+    "description": "A produce figure on Home: planned, planted or growing."
+  },
+  "chartsCropsAtRisk": "Crops at risk",
+  "@chartsCropsAtRisk": {
+    "description": "A produce figure on Home."
+  },
+  "chartsNextHarvest": "Next harvest",
+  "@chartsNextHarvest": {
+    "description": "A produce figure on Home."
+  },
+  "chartsNextHarvestValue": "{product}, {day}",
+  "@chartsNextHarvestValue": {
+    "description": "The next harvest on Home.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "chartsNone": "None",
+  "@chartsNone": {
+    "description": "A figure on Home with nothing to show."
+  },
+  "chartsPaid": "Paid for stock",
+  "@chartsPaid": {
+    "description": "A business figure on Home."
+  },
+  "chartsEarned": "Earned on the market",
+  "@chartsEarned": {
+    "description": "A business figure on Home."
+  },
+  "chartsProfit": "Market profit",
+  "@chartsProfit": {
+    "description": "A business figure on Home: earned minus what the sold stock cost."
+  },
+  "chartsLostToWaste": "Lost to waste",
+  "@chartsLostToWaste": {
+    "description": "A business figure on Home."
+  },
+  "chartsToPay": "To pay for incoming",
+  "@chartsToPay": {
+    "description": "A business figure on Home: agreed and pending."
+  },
+  "chartDemandVsSupply": "Demand vs supply",
+  "@chartDemandVsSupply": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartDemandVsSupplyHelp": "The most wanted products: what's needed, for sale now and coming. Each is in its product's unit.",
+  "@chartDemandVsSupplyHelp": {
+    "description": "How to read the demand vs supply chart."
+  },
+  "chartDemandVsSupplyEmpty": "Nobody is asking for anything right now.",
+  "@chartDemandVsSupplyEmpty": {
+    "description": "The demand vs supply chart is empty."
+  },
+  "chartMarketBalance": "Market balance",
+  "@chartMarketBalance": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartMarketBalanceHelp": "How many products are short, covered later, covered, or for sale with nobody asking.",
+  "@chartMarketBalanceHelp": {
+    "description": "How to read the market balance chart."
+  },
+  "chartWeekly": "Coming vs needed, week by week",
+  "@chartWeekly": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartWeeklyHelp": "In {unit}, the unit most of the market trades in. Needs already due count in this week.",
+  "@chartWeeklyHelp": {
+    "description": "How to read the weekly chart.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "chartWeeklyEmpty": "Nothing coming or needed yet.",
+  "@chartWeeklyEmpty": {
+    "description": "The weekly chart is empty."
+  },
+  "chartNeeded": "Needed",
+  "@chartNeeded": {
+    "description": "Chart series."
+  },
+  "chartForSaleNow": "For sale now",
+  "@chartForSaleNow": {
+    "description": "Chart series."
+  },
+  "chartComing": "Coming",
+  "@chartComing": {
+    "description": "Chart series."
+  },
+  "chartPipeline": "Harvest pipeline by product",
+  "@chartPipeline": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartPipelineHelp": "How much of each crop still to harvest is sold ahead, and what's harvested so far. Each bar is in its product's unit.",
+  "@chartPipelineHelp": {
+    "description": "How to read the harvest pipeline chart."
+  },
+  "chartPipelineEmpty": "No crops to show yet.",
+  "@chartPipelineEmpty": {
+    "description": "The harvest pipeline chart is empty."
+  },
+  "chartSoldAhead": "Sold ahead",
+  "@chartSoldAhead": {
+    "description": "Chart series."
+  },
+  "chartNotSoldYet": "Not sold yet",
+  "@chartNotSoldYet": {
+    "description": "Chart series."
+  },
+  "chartHarvested": "Harvested",
+  "@chartHarvested": {
+    "description": "Chart series."
+  },
+  "chartOutlook": "8-week harvest outlook",
+  "@chartOutlook": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartOutlookHelp": "What you expect to harvest each week. Each product is in its own unit.",
+  "@chartOutlookHelp": {
+    "description": "How to read the harvest outlook chart."
+  },
+  "chartOutlookEmpty": "No harvests in the next 8 weeks.",
+  "@chartOutlookEmpty": {
+    "description": "The harvest outlook chart is empty."
+  },
+  "chartMoney": "Where the money went",
+  "@chartMoney": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartMoneyHelp": "What you paid for stock: still in stock, used, on the market, sold or wasted.",
+  "@chartMoneyHelp": {
+    "description": "How to read the money chart."
+  },
+  "chartMoneyEmpty": "Nothing paid for yet.",
+  "@chartMoneyEmpty": {
+    "description": "The money chart is empty."
+  },
+  "chartSpend": "Top products by spend",
+  "@chartSpend": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartSpendHelp": "What you paid for each product, and where it went.",
+  "@chartSpendHelp": {
+    "description": "How to read the spend chart."
+  },
+  "chartSpendEmpty": "No products yet.",
+  "@chartSpendEmpty": {
+    "description": "The spend chart is empty."
+  },
+  "chartPaid": "Paid",
+  "@chartPaid": {
+    "description": "A product's total in the spend chart's numbers."
+  },
+  "chartInStock": "In stock",
+  "@chartInStock": {
+    "description": "Chart series."
+  },
+  "chartUsed": "Used",
+  "@chartUsed": {
+    "description": "Chart series."
+  },
+  "chartOnMarket": "On market",
+  "@chartOnMarket": {
+    "description": "Chart series."
+  },
+  "chartSold": "Sold",
+  "@chartSold": {
+    "description": "Chart series."
+  },
+  "chartWasted": "Wasted",
+  "@chartWasted": {
+    "description": "Chart series."
+  },
+  "chartIncoming": "Incoming",
+  "@chartIncoming": {
+    "description": "Chart series."
+  },
+  "chartStockByProduct": "Stock by product",
+  "@chartStockByProduct": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartStockByProductHelp": "What happened to what you received, and what's still coming. Each bar is in its product's unit.",
+  "@chartStockByProductHelp": {
+    "description": "How to read the stock chart."
+  },
+  "chartWaste": "Waste by product",
+  "@chartWaste": {
+    "description": "Chart title. The same as on the web portal."
+  },
+  "chartWasteHelp": "The share of what you received that was discarded or expired.",
+  "@chartWasteHelp": {
+    "description": "How to read the waste chart."
+  },
+  "chartWasteEmpty": "No waste recorded.",
+  "@chartWasteEmpty": {
+    "description": "The waste chart is empty."
+  },
+  "weatherTitle": "Weather",
+  "@weatherTitle": {
+    "description": "Title of the weather sheet."
+  },
+  "weatherAt": "Weather at {place}: {degrees}. Show every place.",
+  "@weatherAt": {
+    "description": "Read out for Home's weather button.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherDegrees": "{degrees}°",
+  "@weatherDegrees": {
+    "description": "A temperature in Celsius.",
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
+  "weatherNoTemperature": "–°",
+  "@weatherNoTemperature": {
+    "description": "A temperature that isn't known."
+  },
+  "weatherNow": "{degrees}, {description}",
+  "@weatherNow": {
+    "description": "The weather at a place now, such as '29°, Light rain'.",
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherRainChance": "{percent}% chance of rain",
+  "@weatherRainChance": {
+    "description": "Under a place's weather.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weatherUnavailable": "Weather unavailable",
+  "@weatherUnavailable": {
+    "description": "A place whose weather couldn't be had."
+  },
+  "weatherHere": "Where you are",
+  "@weatherHere": {
+    "description": "The phone's position, in the weather sheet."
+  },
+  "weatherDefault": "Default",
+  "@weatherDefault": {
+    "description": "Your default place, in the weather sheet."
+  },
+  "weatherUseHere": "Show the weather where you are",
+  "@weatherUseHere": {
+    "description": "Button that asks for the phone's position."
+  },
+  "weatherDenied": "Without your location, the weather shows only for your saved places.",
+  "@weatherDenied": {
+    "description": "The person didn't allow the phone's position."
+  },
+  "weatherBlocked": "Location is not allowed for AgriSync. Allow it in the phone's settings to see the weather where you are.",
+  "@weatherBlocked": {
+    "description": "The person chose never to allow the phone's position."
+  },
+  "weatherLocationOff": "Location is turned off on this phone. Turn it on to see the weather where you are.",
+  "@weatherLocationOff": {
+    "description": "The phone's location is off."
+  },
+  "openPhoneSettings": "Open settings",
+  "@openPhoneSettings": {
+    "description": "Opens the app's page in the phone's settings."
+  },
+  "weatherNoPlaces": "You have no saved places yet. Add your farm, shop or store to see their weather here.",
+  "@weatherNoPlaces": {
+    "description": "The weather sheet with no saved locations."
+  },
+  "weatherUpdated": "Updated {time}",
+  "@weatherUpdated": {
+    "description": "When the weather was fetched.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherAddPlaces": "Add locations",
+  "@weatherAddPlaces": {
+    "description": "Opens Locations, with none saved. The same as on the web portal."
+  },
+  "weatherManagePlaces": "Manage locations",
+  "@weatherManagePlaces": {
+    "description": "Opens Locations. The same as on the web portal."
+  },
+  "chartProductCount": "Products",
+  "@chartProductCount": {
+    "description": "How many products, in the market balance chart's numbers."
+  },
+  "chartAmount": "Amount",
+  "@chartAmount": {
+    "description": "A sum of money, in a chart's numbers."
+  },
+  "chartPercent": "{percent}%",
+  "@chartPercent": {
+    "description": "A percentage in a chart's numbers.",
+    "placeholders": {
+      "percent": {
+        "type": "num"
+      }
+    }
+  },
+  "locationsEmpty": "No saved places yet. Add your farm, shop or store to see the weather there.",
+  "@locationsEmpty": {
+    "description": "Locations with none saved."
+  },
+  "addLocation": "Add location",
+  "@addLocation": {
+    "description": "Button and title: add a saved place."
+  },
+  "editLocation": "Edit location",
+  "@editLocation": {
+    "description": "Title of the form that changes a saved place."
+  },
+  "locationDefault": "Default",
+  "@locationDefault": {
+    "description": "Chip on your default location."
+  },
+  "locationNameLabel": "Name",
+  "@locationNameLabel": {
+    "description": "A saved place's name, such as 'Home farm'."
+  },
+  "locationNameHint": "Such as Home farm",
+  "@locationNameHint": {
+    "description": "Hint in the location name field."
+  },
+  "addressLine1Label": "Address",
+  "@addressLine1Label": {
+    "description": "First line of a saved place's address."
+  },
+  "addressLine2Label": "Address line 2",
+  "@addressLine2Label": {
+    "description": "Second line of a saved place's address."
+  },
+  "provinceLabel": "Province",
+  "@provinceLabel": {
+    "description": "A province of Sri Lanka."
+  },
+  "districtLabel": "District",
+  "@districtLabel": {
+    "description": "A district of Sri Lanka."
+  },
+  "cityLabel": "City",
+  "@cityLabel": {
+    "description": "A city of Sri Lanka."
+  },
+  "locationMapLabel": "Place on the map",
+  "@locationMapLabel": {
+    "description": "Above the map in the location form."
+  },
+  "locationMapHelp": "Tap the map or drag the pin to where the place is. The city, district and province are filled from the pin.",
+  "@locationMapHelp": {
+    "description": "Under the map in the location form."
+  },
+  "locationNoMap": "The map isn't set up in this version. Use where you are now, or choose the city: the place is then its centre.",
+  "@locationNoMap": {
+    "description": "Instead of the map when this build has no map key."
+  },
+  "locationUseHere": "Use where I am now",
+  "@locationUseHere": {
+    "description": "Puts the pin at the phone's position."
+  },
+  "locationNotFound": "Your position couldn't be found. Try again, or mark the place yourself.",
+  "@locationNotFound": {
+    "description": "The phone gave no position."
+  },
+  "locationDenied": "Without your location, mark the place on the map or choose the city.",
+  "@locationDenied": {
+    "description": "Location permission refused in the location form."
+  },
+  "locationBlocked": "Location is not allowed for AgriSync. Allow it in the phone's settings, or mark the place yourself.",
+  "@locationBlocked": {
+    "description": "Location permission refused for good, in the location form."
+  },
+  "locationOff": "Location is turned off on this phone. Turn it on, or mark the place yourself.",
+  "@locationOff": {
+    "description": "Phone location off, in the location form."
+  },
+  "enterLocationName": "Enter a name for the place.",
+  "@enterLocationName": {
+    "description": "Form error."
+  },
+  "enterAddress": "Enter the address.",
+  "@enterAddress": {
+    "description": "Form error."
+  },
+  "chooseCity": "Choose the province, district and city.",
+  "@chooseCity": {
+    "description": "Form error."
+  },
+  "locationAdded": "Location added",
+  "@locationAdded": {
+    "description": "Snackbar after adding a place."
+  },
+  "locationSaved": "Changes saved",
+  "@locationSaved": {
+    "description": "Snackbar after editing a place."
+  },
+  "makeDefaultLocation": "Make default",
+  "@makeDefaultLocation": {
+    "description": "Makes this place your default."
+  },
+  "defaultLocationChanged": "{name} is your default location now.",
+  "@defaultLocationChanged": {
+    "description": "Snackbar after changing the default.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteLocation": "Delete location",
+  "@deleteLocation": {
+    "description": "Deletes a saved place."
+  },
+  "deleteLocationTitle": "Delete {name}?",
+  "@deleteLocationTitle": {
+    "description": "Confirm sheet title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteLocationFact": "It won't show in the weather any more.",
+  "@deleteLocationFact": {
+    "description": "Confirm sheet fact."
+  },
+  "deleteDefaultFact": "Your oldest other location becomes the default.",
+  "@deleteDefaultFact": {
+    "description": "Confirm sheet fact when deleting the default."
+  },
+  "locationDeleted": "Location deleted",
+  "@locationDeleted": {
+    "description": "Snackbar after deleting a place."
+  },
+  "regionsFailed": "The list of cities couldn't be loaded.",
+  "@regionsFailed": {
+    "description": "Location form when the regions fail to load."
+  },
+  "choosePlace": "Mark the place on the map, or use where you are now.",
+  "@choosePlace": {
+    "description": "Form error: no position."
+  },
+  "locationGone": "This location was deleted.",
+  "@locationGone": {
+    "description": "Opened a location that no longer exists."
+  },
+  "backToLocations": "Back to locations",
+  "@backToLocations": {
+    "description": "Button back to the list of locations."
   }
 }

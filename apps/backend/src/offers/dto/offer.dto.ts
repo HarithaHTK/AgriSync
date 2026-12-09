@@ -297,7 +297,7 @@ export class OfferRequestDto {
   @ApiProperty({ enum: PRODUCE_OFFER_STATUSES, enumName: "ProduceOfferStatus", nullable: true })
   offerStatus: ProduceOfferStatusName | null;
 
-  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  @ApiProperty({ format: "uuid", description: "The requester's user id (buyers can look sellers up at /api/traders/sellers/{id})." })
   requesterId: string;
 
   @ApiProperty({ type: OfferPartyDto })
@@ -412,7 +412,7 @@ export class ProduceOfferDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ format: "uuid", description: "The poster's user id (buyers can look sellers up at /api/suppliers/sellers/{id})." })
+  @ApiProperty({ format: "uuid", description: "The poster's user id (buyers can look sellers up at /api/traders/sellers/{id})." })
   posterId: string;
 
   @ApiProperty({ type: OfferPartyDto, description: "The seller or supplier who posted it (name only)." })

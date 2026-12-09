@@ -14,6 +14,8 @@ import 'package:agrisync/features/demands/presentation/demand_screen.dart';
 import 'package:agrisync/features/demands/presentation/demands_screen.dart';
 import 'package:agrisync/features/demands/presentation/new_demand_screen.dart';
 import 'package:agrisync/features/home/presentation/home_screen.dart';
+import 'package:agrisync/features/locations/presentation/location_form_screen.dart';
+import 'package:agrisync/features/locations/presentation/locations_screen.dart';
 import 'package:agrisync/features/market/presentation/market_offer_screen.dart';
 import 'package:agrisync/features/market/presentation/market_screen.dart';
 import 'package:agrisync/features/market/presentation/need_screen.dart';
@@ -23,7 +25,6 @@ import 'package:agrisync/features/notifications/presentation/notification_settin
 import 'package:agrisync/features/notifications/presentation/notifications_screen.dart';
 import 'package:agrisync/features/offers/presentation/edit_offer_screen.dart';
 import 'package:agrisync/features/offers/presentation/offer_screen.dart';
-import 'package:agrisync/features/offers/presentation/offers_screen.dart';
 import 'package:agrisync/features/orders/presentation/add_supplier_screen.dart';
 import 'package:agrisync/features/orders/presentation/assign_stock_screen.dart';
 import 'package:agrisync/features/orders/presentation/order_screen.dart';
@@ -138,6 +139,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         // Opened from More, over the tabs.
         for (final item in menu.more) _route(item, menu, root),
+        // An offer, opened from My stocks' On market or a notification.
+        _route(Destination.offers, menu, root),
       ],
       if (kDebugMode) galleryRoute,
     ],
@@ -147,6 +150,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+/// My stocks' On market tab, which lists your offers.
+const _onMarket = '/stocks?tab=market';
+
 /// The screen of a destination. Feature tasks replace [ComingScreen] here.
 GoRoute _route(
   Destination destination,
@@ -154,6 +160,12 @@ GoRoute _route(
   GlobalKey<NavigatorState> root,
 ) => GoRoute(
   path: destination.path,
+  // The list of your offers is My stocks' On market tab now, as on the web
+  // portal. Each offer keeps its path.
+  redirect: destination == Destination.offers
+      ? (context, state) =>
+            state.uri.path == destination.path ? _onMarket : null
+      : null,
   builder: (context, state) => switch (destination) {
     Destination.more => MoreScreen(items: menu.more),
     Destination.market => MarketScreen(
@@ -162,13 +174,13 @@ GoRoute _route(
     Destination.produce => const ProduceScreen(),
     Destination.received => const ReceivedScreen(),
     Destination.requests => const RequestsScreen(),
-    Destination.offers => const OffersScreen(),
     Destination.home => const HomeScreen(),
     Destination.orders => const OrdersScreen(),
-    Destination.stocks => const StocksScreen(),
+    Destination.stocks => StocksScreen(tab: state.uri.queryParameters['tab']),
     Destination.demands => const DemandsScreen(),
     Destination.profile => const ProfileScreen(),
     Destination.notificationSettings => const NotificationSettingsScreen(),
+    Destination.locations => const LocationsScreen(),
     _ => ComingScreen(destination),
   },
   routes: [
@@ -214,6 +226,20 @@ GoRoute _route(
                 SellCropScreen(id: state.pathParameters['id']!),
           ),
         ],
+      ),
+    ],
+    if (destination == Destination.locations) ...[
+      // Before ':id', which would otherwise take "new" for a location.
+      GoRoute(
+        path: 'new',
+        parentNavigatorKey: root,
+        builder: (context, state) => const LocationFormScreen(),
+      ),
+      GoRoute(
+        path: ':id',
+        parentNavigatorKey: root,
+        builder: (context, state) =>
+            LocationFormScreen(id: state.pathParameters['id']),
       ),
     ],
     if (destination == Destination.demands) ...[

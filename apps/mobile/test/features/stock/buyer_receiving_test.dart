@@ -98,6 +98,8 @@ void main() {
     await openApp(tester, textScale: textScale);
     await tester.tap(find.text('My stocks'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Incoming'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming'));
     await tester.pumpAndSettle();
   }
@@ -113,6 +115,8 @@ void main() {
       when(stock.deliveries).thenAnswer((_) => answer.future);
       await openApp(tester);
       await tester.tap(find.text('My stocks'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Incoming'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Incoming'));
       await tester.pump();

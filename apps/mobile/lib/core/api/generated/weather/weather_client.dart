@@ -4,11 +4,53 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/get_api_weather_view.dart' as models show GetApiWeatherView;
 import 'models/weather_response.dart' as models show WeatherResponse;
+import 'models/weather_summary.dart' as models show WeatherSummary;
 
 class WeatherClient {
   WeatherClient(this._transport);
 
   final Dio _transport;
+
+  /// Current weather for the top bar
+  ///
+  /// Current conditions at each of your saved locations (default first) and, when lat and lng are sent, where you are now. Same cache as the map (about 1 km, 30 minutes).
+  Future<models.WeatherSummary> getWeatherSummary({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost:3001"},
+      ],
+      "openapi.security": [
+        {"agrisync_session": []},
+      ],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Your current position (with lng): adds `current`.
+    num? lat,
+    num? lng,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/weather/summary",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (lat != null) "lat": lat,
+        if (lng != null) "lng": lng,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.WeatherSummary.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 
   /// Weather for the map
   ///

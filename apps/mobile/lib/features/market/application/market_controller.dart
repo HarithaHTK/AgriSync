@@ -20,6 +20,26 @@ class NeedsController extends AsyncNotifier<List<FeedPost>> {
   }
 }
 
+/// Every product on the market, most pressing first: short, then covered
+/// later, covered, and supply only. The server works out each balance.
+final productInsightsProvider = FutureProvider<List<MarketProductInsight>>((
+  ref,
+) async {
+  // Loaded again for the next person who signs in.
+  ref.watch(sessionProvider.select((session) => session.value?.id));
+  final insights = await ref.watch(marketRepositoryProvider).insights();
+  int rank(MarketProductInsight p) => switch (p.status) {
+    MarketProductInsightStatus.short => 0,
+    MarketProductInsightStatus.coveredLater => 1,
+    MarketProductInsightStatus.covered => 2,
+    _ => 3,
+  };
+  return insights.products.toList()..sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.product.compareTo(b.product);
+  });
+});
+
 /// Your supply requests that are awaiting review, by post.
 ///
 /// Only an extra on the market screens: if they can't be loaded, the needs

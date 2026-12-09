@@ -142,7 +142,15 @@ export function ExtraPanel({
           <DataTable value={expired} dataKey="id" className="app-table mt-2" emptyMessage={current.empty}>
             <Column header="Code" body={(l: StockLot) => codeCell(l.code)} />
             <Column header="Product" body={productCell} />
-            <Column header="Supplier" field="supplierName" />
+            <Column
+              header="Supplier"
+              body={(l: StockLot) => (
+                <span className="flex flex-column">
+                  <span>{l.supplierName}</span>
+                  {l.manual && <small className="text-color-secondary">Added by hand</small>}
+                </span>
+              )}
+            />
             <Column
               header="Best before"
               body={(l: StockLot) => (

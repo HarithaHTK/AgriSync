@@ -61,6 +61,10 @@ Status colours, as background / text:
 **Keeping buttons and success apart:** both are green, so solid green always means "tap here". Success only ever appears
 as a pale chip with a text label.
 
+Chart colours (`context.colors.chart`) are the hues of the web portal's charts, so the same series looks the same in
+both. They are used in charts and nowhere else: green, blue, light blue, yellow, orange, red, teal and indigo, a step
+lighter in dark mode, with `grid` for the lines behind bars.
+
 The theme follows the phone's setting.
 
 ## Type, spacing and shape
@@ -146,6 +150,13 @@ animations are turned off on the phone: check `MediaQuery.disableAnimationsOf`.
 
 **Icons.** Outlined Material icons for navigation and well-known actions (search, scan, filter). If an icon needs
 explaining, use a word. Rows that name a place or an action (More, Profile) have an icon on the left, beside the word. If they open something, they also have an arrow on the right.
+
+**Charts.** Only on Home, below the to-do list (M43). Each is a `ChartCard`: title, one sentence on how to read it,
+the chart and its legend. Use `BarsChart` (side by side or stacked) and `DoughnutChart`, at most five products across.
+Nothing is pointed at: **Numbers** opens a sheet with every exact value, which is also what screen readers read.
+
+**Weather.** The temperature and an outline icon at the top of Home; the icon comes from the weather's condition, not
+from a downloaded picture, so it shows in both themes and on a weak signal.
 
 **Avatar.** `InitialsAvatar`: the person's initials in a plain circle, at the top of Home (opens Profile) and on Profile.
 
