@@ -29,7 +29,7 @@ const ROLE_LABEL = { BUYER: "buyer", SELLER: "seller", SUPPLIER: "supplier" } as
 
 /**
  * The supplier's empty land: listed with what it suits, put on the market, and the requests others sent to grow a crop
- * on it. Accepting one plans the crop on the land (above, under Your crops), already sold.
+ * on it. Accepting one plans the crop on the land (in the Crops tab), already sold.
  */
 export function FarmLandsView({
   lands,
@@ -77,7 +77,6 @@ export function FarmLandsView({
     <>
       <Toast ref={toast} />
       <SectionCard
-        className="mt-4"
         title={
           <>
             Your land{" "}
@@ -91,7 +90,7 @@ export function FarmLandsView({
       >
         <p className="m-0 px-4 py-3 text-color-secondary line-height-3">
           Have land ready but no crop in mind? List it with what it suits and put it on the market. Buyers, sellers and other suppliers ask you
-          to grow what they need; accepting a request adds that crop to Your crops above, already sold.
+          to grow what they need; accepting a request adds that crop to your Crops tab, already sold.
         </p>
         <DataTable value={lands} dataKey="id" className="app-table" emptyMessage="No land listed yet. Use “List land” to add a field you can grow on.">
           <Column
@@ -294,7 +293,7 @@ export function FarmLandsView({
           request={modal.request}
           availableFrom={lands.find((l) => l.id === modal.request.landId)?.availableFrom ?? null}
           onClose={() => setModal(null)}
-          onAccepted={(r) => done(`Accepted. ${r.product} is planned on ${r.landName} under Your crops, already sold to ${r.requester.firstName}.`)}
+          onAccepted={(r) => done(`Accepted. ${r.product} is planned on ${r.landName} in your Crops tab, already sold to ${r.requester.firstName}.`)}
         />
       )}
     </>

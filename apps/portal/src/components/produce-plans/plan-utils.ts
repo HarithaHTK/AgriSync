@@ -40,3 +40,11 @@ export const matchesFilter = (p: ProducePlan, f: PlanFilter) =>
 
 /** The offers on the market from a plan (not drafts or closed ones). */
 export const openOffers = (p: ProducePlan) => p.offers.filter((o) => o.status === "OPEN");
+
+/** My produce tabs: the supplier's crops and their land. */
+export const MY_PRODUCE_TABS = ["crops", "land"] as const;
+export type MyProduceTab = (typeof MY_PRODUCE_TABS)[number];
+
+/** The `?tab=` value as a My produce tab, or Crops. */
+export const myProduceTabOf = (raw: string | string[] | undefined): MyProduceTab =>
+  (MY_PRODUCE_TABS as readonly string[]).includes(raw as string) ? (raw as MyProduceTab) : "crops";
