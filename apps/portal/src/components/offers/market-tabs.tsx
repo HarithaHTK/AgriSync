@@ -5,7 +5,7 @@ import { InputSwitch } from "primereact/inputswitch";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { useEffect, useMemo, useState } from "react";
-import type { Demand, FarmLand, FeedPost, LandRequest, MarketInsights, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { Demand, FarmLand, FeedPost, LandRequest, MarketInsights, OfferMarketSection, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
 import { LandMarketView } from "../farm-lands/land-market-view";
 import { FeedView } from "../feed/feed-view";
 import { MarketProductsView } from "../market/market-products-view";
@@ -46,43 +46,47 @@ const COPY = {
     stocks: {
       title: "Stocks",
       intro:
-        "Stock buyers and sellers have ready that no one has taken yet. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price.",
+        "Stock buyers, sellers and suppliers have ready (incl. harvested crops) that no one has taken yet. Found something you need? Request part of it for one of your demands; if the poster accepts, it's added to your supplies at their price.",
     },
     produced: {
       title: "Produced",
       intro:
-        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of it for one of your demands; if the supplier accepts, it's added to your supplies at their price.",
+        "Crops suppliers are growing or produce they have, not in stock yet, that no seller or buyer has taken. Request part of it for one of your demands; if the supplier accepts, it's added to your supplies at their price.",
     },
   },
   SELLER: {
     stocks: {
       title: "Stocks",
       intro:
-        "Stock buyers and other sellers have ready that no one has taken yet. Request part of it to fill one of your orders (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
+        "Stock buyers, other sellers and suppliers have ready (incl. harvested crops) that no one has taken yet. Request part of it to fill one of your orders (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
     produced: {
       title: "Produced",
       intro:
-        "Produce suppliers have grown that no seller or buyer has taken yet. Request part of an offer for one of your orders (the supplier is added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
+        "Crops suppliers are growing or produce they have, not in stock yet, that no seller or buyer has taken. Request part of an offer for one of your orders (the supplier is added to the order as a confirmed supplier), or for your own stock to list under My stocks.",
     },
   },
   SUPPLIER: {
     stocks: {
       title: "Stocks",
       intro:
-        "Stock buyers and sellers have ready that no one has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
+        "Stock buyers, sellers and other suppliers have ready (incl. harvested crops) that no one has taken yet. Request part of it to fill one of your orders when you can't grow enough yourself (the poster is added to the order as a confirmed supplier), or to build up your own stock and list it under My stocks.",
     },
     produced: {
       title: "Produced",
       intro:
-        "Produce other suppliers have grown that no seller or buyer has taken yet. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
+        "Crops other suppliers are growing or produce they have, not in stock yet, that no seller or buyer has taken. Request part of an offer to cover a shortfall on one of your orders, or for your own stock to list under My stocks.",
     },
   },
 } as const;
 
-/** Poster roles listed on each offer tab. */
-const STOCK_ROLES: OfferPosterRole[] = ["BUYER", "SELLER"];
-const PRODUCED_ROLES: OfferPosterRole[] = ["SUPPLIER"];
+/**
+ * Which tab an offer is on comes from the backend (`section`): stock on hand, incl. a supplier's crop once it's
+ * harvested into stock, or produce suppliers are still growing. Requests on offers no longer listed (closed ones) fall
+ * back to the poster's role.
+ */
+const sectionOfRequest = (r: OfferRequest, sections: Map<string, OfferMarketSection>): OfferMarketSection =>
+  (r.offerId ? sections.get(r.offerId) : undefined) ?? (r.posterRole === "SUPPLIER" ? "PRODUCED" : "STOCK");
 
 /**
  * The Market for every role, in one place: every product's demand against the stock and produce on offer (Products,
@@ -133,18 +137,19 @@ export function MarketTabs({
   const mineIds = useMemo(() => new Set([...myPosts.map((p) => p.id), ...ownOffers.map((o) => o.id)]), [myPosts, ownOffers]);
   const shownPosts = showMine ? [...myPosts, ...posts] : posts;
   const shownOffers = showMine ? [...ownOffers, ...offers] : offers;
-  const stockOffers = shownOffers.filter((o) => STOCK_ROLES.includes(o.posterRole));
-  const producedOffers = shownOffers.filter((o) => PRODUCED_ROLES.includes(o.posterRole));
+  const stockOffers = shownOffers.filter((o) => o.section === "STOCK");
+  const producedOffers = shownOffers.filter((o) => o.section === "PRODUCED");
+  const sections = useMemo(() => new Map([...offers, ...myOffers].map((o) => [o.id, o.section] as const)), [offers, myOffers]);
   const copy = COPY[viewer];
   const needSupply = (insights?.products ?? []).filter((p) => p.status === "SHORT" || p.status === "COVERED_LATER").length;
 
-  /** Offers from some poster roles: requestable (with only those requests listed) or view only. A render helper, not a component, so it isn't remounted. */
-  function offerTab(roles: OfferPosterRole[], list: ProduceOffer[], c: { title: string; intro: string }) {
+  /** One section's offers: requestable (with only that section's requests listed) or view only. A render helper, not a component, so it isn't remounted. */
+  function offerTab(section: OfferMarketSection, list: ProduceOffer[], c: { title: string; intro: string }) {
     const requester = viewer === "SUPPLIER" ? "SELLER" : viewer;
-    return roles.every((role) => REQUESTABLE[viewer].includes(role)) ? (
+    return list.every((o) => REQUESTABLE[viewer].includes(o.posterRole)) ? (
       <MarketView
         offers={list}
-        myRequests={offerRequests.filter((r) => roles.includes(r.posterRole))}
+        myRequests={offerRequests.filter((r) => sectionOfRequest(r, sections) === section)}
         viewer={requester}
         requestsHref={viewer === "BUYER" ? "/dashboard/requests?tab=buying" : `/${viewer.toLowerCase()}/requests?tab=buying`}
         demands={demands}
@@ -197,8 +202,8 @@ export function MarketTabs({
           mineIds={mineIds}
         />
       )}
-      {tab === "stocks" && offerTab(STOCK_ROLES, stockOffers, copy.stocks)}
-      {tab === "produced" && offerTab(PRODUCED_ROLES, producedOffers, copy.produced)}
+      {tab === "stocks" && offerTab("STOCK", stockOffers, copy.stocks)}
+      {tab === "produced" && offerTab("PRODUCED", producedOffers, copy.produced)}
       {tab === "land" && (
         <LandMarketView
           lands={lands}
