@@ -237,9 +237,14 @@ export class ProducePlansService {
     confirmShortfall = false,
   ): Promise<{ lotId: string; lotCode: string }> {
     await lockRow(tx, "produce_plans", id);
+    // Its posts on the market are locked too (as accepting a request does), so what they sold and have left can't
+    // change while the harvest is set aside for them.
+    for (const o of await tx.produceOffer.findMany({ where: { producePlanId: id, status: "OPEN" }, select: { id: true }, orderBy: { id: "asc" } })) {
+      await lockRow(tx, "produce_offers", o.id);
+    }
     const plan = await tx.producePlan.findFirst({
       where: { id, userId: user.id },
-      include: { offers: { select: { id: true, status: true, taken: true } } },
+      include: { offers: { select: { id: true, status: true, taken: true, available: true }, orderBy: { createdAt: "asc" } } },
     });
     if (!plan) throw new NotFoundException("Produce plan not found.");
     if (plan.status === "FAILED") throw new BadRequestException("This crop failed. Move it back to Growing first if it was harvested after all.");
@@ -253,10 +258,8 @@ export class ProducePlansService {
           "Confirm the shortfall to go ahead; your buyers will see their deals are at risk.",
       );
     }
-    // The harvest is stock now: the lot is what's sold from here on, so the pre-harvest offers stop selling (accepted
-    // deals stay, and are filled from the lot like any order).
-    for (const o of plan.offers.filter((o) => o.status !== "CLOSED")) {
-      await this.offerSync.cancelPending(tx, o.id);
+    // The harvest is stock now. Drafts close; posts on the market move into the lot below (see D5/D20).
+    for (const o of plan.offers.filter((o) => o.status === "DRAFT")) {
       await tx.produceOffer.update({ where: { id: o.id }, data: { status: "CLOSED", autoClosed: false, closedAt: new Date() } });
     }
     const { count } = await tx.producePlan.updateMany({
@@ -282,6 +285,21 @@ export class ProducePlansService {
       stockedAt: toDate(date),
       notes: plan.location ? `Harvested from ${plan.location}` : null,
     });
+    // Posts on the market keep selling, now from the lot (Market → Stocks): what's left of the harvest after the deals
+    // already made on this crop is set aside for them, oldest post first. A post nothing is left for closes, as before
+    // (accepted deals stay, and are filled from the lot like any order).
+    const stocked = { id: lot.id, code: lot.code, supplierName: fullName(user), stockedAt: toDate(date) };
+    let free = Math.max(0, milli(harvested.toNumber()) - committed);
+    for (const o of plan.offers.filter((o) => o.status === "OPEN")) {
+      const setAside = Math.min(milli(o.available.toNumber()), free);
+      if (setAside > 0) {
+        free -= setAside;
+        await this.stockLots.moveOfferIntoLot(tx, stocked, o.id, new Prisma.Decimal(setAside).div(1000));
+      } else {
+        await this.offerSync.cancelPending(tx, o.id);
+        await tx.produceOffer.update({ where: { id: o.id }, data: { status: "CLOSED", autoClosed: false, closedAt: new Date() } });
+      }
+    }
     return { lotId: lot.id, lotCode: lot.code };
   }
 

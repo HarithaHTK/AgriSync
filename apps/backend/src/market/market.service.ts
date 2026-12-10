@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { marketSectionOf } from "../offers/market-section.js";
 import type { Prisma, User } from "../generated/prisma/client.js";
 import { addDays, toIso, weekStart } from "../consumption/consumption.rollup.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -72,6 +73,7 @@ export class MarketService {
         },
         select: {
           userId: true, productName: true, category: true, unit: true, available: true, unitPrice: true, availableFrom: true,
+          stockLotId: true, listedFrom: { select: { id: true } },
           user: { select: { role: true } },
         },
       }),
@@ -124,7 +126,8 @@ export class MarketService {
       const g = group(o.productName, o.unit, o.category);
       const qty = num(o.available);
       const from = toIso(o.availableFrom);
-      const producer = o.user.role === "SUPPLIER";
+      // A supplier's post backed by stock counts as stock, as on the Market tabs (D20).
+      const producer = marketSectionOf({ posterRole: o.user.role, stockLotId: o.stockLotId, listedFromStock: !!o.listedFrom }) === "PRODUCED";
       if (from <= day) {
         g.forSale += qty;
         g.offers++;

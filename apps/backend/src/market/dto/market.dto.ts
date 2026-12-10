@@ -12,8 +12,8 @@ export class MarketPriceRangeDto {
 
 @ApiSchema({ name: "MarketSupplyByRole", description: "Quantity for sale, by who posted it." })
 export class MarketSupplyByRoleDto {
-  @ApiProperty({ description: "Posted by suppliers (producers and growers)." }) producers: number;
-  @ApiProperty({ description: "Posted by sellers." }) sellers: number;
+  @ApiProperty({ description: "Suppliers' own produce, not from stock (the Market's Produced tab)." }) producers: number;
+  @ApiProperty({ description: "Stock posted by sellers, and by suppliers from their stock." }) sellers: number;
   @ApiProperty({ description: "Buyers' extra stock." }) buyers: number;
 }
 

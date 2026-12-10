@@ -114,14 +114,58 @@ describe("S1 future produce planning", () => {
     assert.equal(r.planRisk, "SHORTFALL", "the buyer of the future harvest sees the shortfall");
   });
 
-  it("S1.8 after harvest the plan's market offer stops selling, so produce isn't sold twice (offer + lot)", async () => {
+  it("S1.8 at harvest the crop's market post moves into the lot: from Produced to Stocks, still on sale", async () => {
     const name = uniq("Carrot");
-    const { plan, offer } = await planOnMarket(name, 300, 30);
+    const { plan, offer } = await planOnMarket(name, 300, 30, 200);
+    const before = (await hotel.get("/offers")).find((x: any) => x.id === offer.id);
+    assert.equal(before.section, "PRODUCED", "a crop not yet harvested is listed under Produced");
+    // A pending request made before harvest stays on the post.
+    const pending = await farmer2.post("/offer-requests", { offerId: offer.id, quantity: 10, date: day(30) });
     await farmer.post(`/produce-plans/${plan.id}/status`, { status: "HARVESTED", harvestedQuantity: 300 });
+
     const o = (await farmer.get("/offers/mine")).find((x: any) => x.id === offer.id);
-    assert.equal(o.status, "CLOSED", "plan offer closes when the crop becomes a stock lot");
-    const r = await hotel.raw("POST", "/offer-requests", { offerId: offer.id, quantity: 10, date: day(30) });
-    assert.ok(r.status >= 400, "closed pre-harvest offer can't be requested");
+    assert.equal(o.status, "OPEN", "the post keeps selling after harvest");
+    assert.equal(o.section, "STOCK", "harvested produce is listed under Stocks");
+    assert.ok(o.fromLot, "the post is backed by the harvest's lot");
+    assert.equal(o.producePlanId, null, "it no longer sells the plan, so the crop can't be sold twice");
+    assert.equal(o.available, 200);
+    const seen = (await hotel.get("/offers")).find((x: any) => x.id === offer.id);
+    assert.equal(seen.section, "STOCK", "buyers see it under Stocks too");
+    const lot = (await farmer.get("/stock/lots")).find((l: any) => l.id === o.fromLot.id);
+    assert.equal(lot.remaining, 100, "the post's 200 kg is set aside from the 300 kg lot");
+    const req = (await farmer2.get("/offer-requests/mine")).find((x: any) => x.id === pending.id);
+    assert.equal(req.status, "PENDING", "the pending request is still there to accept");
+
+    // Unsold stock can be taken back into the lot, as with any post from My stocks.
+    await farmer.post(`/offer-requests/${pending.id}/accept`);
+    await farmer.post(`/stock/market/${offer.id}/take-back`);
+    const back = (await farmer.get("/stock/lots")).find((l: any) => l.id === lot.id);
+    assert.equal(back.remaining, 290, "the unsold 190 kg is back in the lot");
+  });
+
+  it("S1.8b a post that sold part of the crop before harvest closes at that; a new stock post carries the rest", async () => {
+    const name = uniq("Leeks");
+    const { plan, offer } = await planOnMarket(name, 300, 30, 250);
+    const sold = await wholesaler.post("/offer-requests", { offerId: offer.id, quantity: 100, date: day(30) });
+    await farmer.post(`/offer-requests/${sold.id}/accept`);
+    const pending = await farmer2.post("/offer-requests", { offerId: offer.id, quantity: 20, date: day(30) });
+    // 280 kg harvested: 100 kg is already sold, so 180 kg is left for the post (it had 150 kg left).
+    await farmer.post(`/produce-plans/${plan.id}/status`, { status: "HARVESTED", harvestedQuantity: 280 });
+
+    const mine = await farmer.get("/offers/mine");
+    const old = mine.find((x: any) => x.id === offer.id);
+    assert.equal(old.status, "CLOSED", "the plan post closes at what it sold before harvest");
+    assert.equal(old.taken, 100);
+    const post = mine.find((x: any) => x.product === name && x.id !== offer.id);
+    assert.ok(post, "a new post sells the rest from stock");
+    assert.equal(post.status, "OPEN");
+    assert.equal(post.section, "STOCK");
+    assert.equal(post.available, 150);
+    const req = (await farmer2.get("/offer-requests/mine")).find((x: any) => x.id === pending.id);
+    assert.equal(req.status, "PENDING", "pending requests move to the new post");
+    assert.equal(req.offerId, post.id);
+    const lot = (await farmer.get("/stock/lots")).find((l: any) => l.id === post.fromLot.id);
+    assert.equal(lot.remaining, 130, "280 kg less the 150 kg set aside (the 100 kg deal is filled from what's left)");
   });
 
   it("S1.9 a failed crop closes its offers, can't be reopened, and flags accepted deals at risk", async () => {

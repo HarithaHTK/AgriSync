@@ -45,8 +45,8 @@ See `bug-report.md` for what is fixed vs outstanding.
 - Enforced on offer create, quantity change, reopen, and when the expected harvest is lowered, under a row lock on
   the plan. Plan offers can't be on sale before `harvestFrom`; a changed harvest window moves the dates of offers
   still on sale.
-- Offers of FAILED or HARVESTED crops can't be reopened; at harvest the plan's offers close and the lot sells from then
-  on (accepted deals are filled from the lot like any order).
+- Offers of FAILED or HARVESTED crops can't be reopened. At harvest the plan's drafts close and its posts on the market
+  move into the harvest's lot (D20); accepted deals are filled from the lot like any order.
 - **Assumption:** the expected quantity is the farmer's sellable estimate. A farmer wanting a safety margin offers
   less than expected (the app doesn't model yield ranges).
 
@@ -141,3 +141,20 @@ their stock, with the same checks as a request on an offer.
   cancels pending requests; land that has been requested can't be deleted.
 - **Assumption:** the farmer judges whether the land has room for another crop; the app doesn't model area per crop.
 - **Code:** `apps/backend/src/farm-lands/farm-lands.service.ts`.
+
+## D20. Stocks vs Produced: a post is stock once it's backed by stock
+
+The Market's Stocks and Produced tabs follow what a post sells, not who posted it (`ProduceOfferDto.section`).
+Buyers' and sellers' posts are always STOCK. A supplier's post is PRODUCED while it sells their own crop or produce
+from My produce, and STOCK once it's backed by stock: posted from a lot, or listed from a stock purchase.
+
+- At harvest, a crop's open posts keep selling from the new lot instead of closing. What's left of the harvest after
+  the deals already made on the crop is set aside for them (a MARKET release, as when posting from My stocks), oldest
+  post first. From then on they behave like any post from stock: D18 (deals are sourced), take back, waste (D16), and
+  best-before once the lot is checked (D13/D17).
+- A post that sold nothing yet moves as it is, keeping its pending requests. A post that already sold part of the
+  crop closes at what it sold (those deals stay plan deals, with D3 risk) and a new stock post carries the rest, with
+  the pending requests moved onto it. Posts the harvest leaves nothing for close, as before.
+- Moved posts drop their plan link, so sales from stock never count toward the plan's capacity (D5) or risk (D3).
+- Market insights count suppliers' stock-backed posts as stock, not produce.
+- **Code:** `apps/backend/src/offers/market-section.ts`, `ProducePlansService.harvest`, `StockLotsService.moveOfferIntoLot`.

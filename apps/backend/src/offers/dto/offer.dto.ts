@@ -3,6 +3,7 @@ import { Transform } from "class-transformer";
 import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { CONSUMPTION_UNITS } from "../../consumption/dto/consumption.dto.js";
 import { IsVisibleTo, MARKET_ROLES, type MarketRoleName } from "../../common/visible-to.js";
+import { MARKET_SECTIONS, type MarketSection } from "../market-section.js";
 import { ORDER_PIECE_STATUSES, type OrderPieceStatusName } from "../../orders/dto/order.dto.js";
 
 /** Crop statuses (mirrors PRODUCE_PLAN_STATUSES; declared here to avoid a circular import with the plans DTOs). */
@@ -420,6 +421,15 @@ export class ProduceOfferDto {
 
   @ApiProperty({ enum: POSTER_ROLES, enumName: "OfferPosterRole" })
   posterRole: OfferPosterRole;
+
+  @ApiProperty({
+    enum: MARKET_SECTIONS,
+    enumName: "OfferMarketSection",
+    description:
+      "Which Market tab it's on. STOCK: produce on hand (buyers' and sellers' posts, and suppliers' posts backed by a " +
+      "stock lot, incl. a crop's post that moved into its lot at harvest). PRODUCED: a supplier's crop not in stock yet.",
+  })
+  section: MarketSection;
 
   @ApiProperty({ example: "Tomatoes" })
   product: string;

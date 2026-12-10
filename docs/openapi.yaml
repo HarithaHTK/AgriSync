@@ -12104,10 +12104,10 @@ components:
       properties:
         producers:
           type: number
-          description: Posted by suppliers (producers and growers).
+          description: Suppliers' own produce, not from stock (the Market's Produced tab).
         sellers:
           type: number
-          description: Posted by sellers.
+          description: Stock posted by sellers, and by suppliers from their stock.
         buyers:
           type: number
           description: Buyers' extra stock.
@@ -12535,6 +12535,15 @@ components:
         - BUYER
         - SELLER
         - SUPPLIER
+    OfferMarketSection:
+      type: string
+      enum:
+        - STOCK
+        - PRODUCED
+      description: >-
+        Which Market tab it's on. STOCK: produce on hand (buyers' and sellers' posts, and suppliers'
+        posts backed by a stock lot, incl. a crop's post that moved into its lot at harvest).
+        PRODUCED: a supplier's crop not in stock yet.
     ProduceOfferStatus:
       type: string
       enum:
@@ -12790,6 +12799,13 @@ components:
         posterRole:
           allOf:
             - $ref: '#/components/schemas/OfferPosterRole'
+        section:
+          description: >-
+            Which Market tab it's on. STOCK: produce on hand (buyers' and sellers' posts, and
+            suppliers' posts backed by a stock lot, incl. a crop's post that moved into its lot at
+            harvest). PRODUCED: a supplier's crop not in stock yet.
+          allOf:
+            - $ref: '#/components/schemas/OfferMarketSection'
         product:
           type: string
           example: Tomatoes
@@ -12892,6 +12908,7 @@ components:
         - posterId
         - postedBy
         - posterRole
+        - section
         - product
         - category
         - unit
