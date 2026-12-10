@@ -125,3 +125,19 @@ once wasted).
 When a buyer (or seller) posts excess stock from a lot, the quantity is set aside from the lot (a MARKET release). An
 order created by accepting a request on that post is therefore fully sourced: it can be delivered without assigning
 stock again, its cost is that lot's purchase price, and the receiving buyer's lot notes the source lot's code.
+
+## D19. Land listings become crop plans on acceptance
+
+A supplier with empty land but no crop in mind lists the land (area, soil, water, crops it suits, when it's free) under
+My produce and puts it on the market. Buyers, sellers and suppliers request a crop on it, for a demand, an order or
+their stock, with the same checks as a request on an offer.
+
+- Accepting a request creates, in one transaction, a `ProducePlan` on the land (`farmLandId`), a plan offer for the
+  requested quantity shown only to the requester's role, and the request accepted on that offer
+  (`OffersService.acceptIn`). The deal is then identical to one on a pre-harvest offer: D3 risk, D5 capacity, D6, D10.
+- The expected harvest can't be below what was requested; the crop can't start (planting, or harvest if no planting
+  day) before the land is free. Any headroom above the request can be sold through the normal plan offer flow.
+- Land takes many requests (one field can grow several crops) and stays listed until the farmer closes it. Closing
+  cancels pending requests; land that has been requested can't be deleted.
+- **Assumption:** the farmer judges whether the land has room for another crop; the app doesn't model area per crop.
+- **Code:** `apps/backend/src/farm-lands/farm-lands.service.ts`.
