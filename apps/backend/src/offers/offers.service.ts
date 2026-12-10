@@ -30,6 +30,7 @@ import { StockLotsService } from "../stock/stock-lots.service.js";
 import { OfferSyncService } from "./offer-sync.service.js";
 import { lockRow } from "../common/lock.js";
 import { isDealOver, purposeOf } from "./deal-over.js";
+import { marketSectionOf } from "./market-section.js";
 import { factsOf, notify } from "../notifications/notify.js";
 import { isPreHarvest, planHeadroomMilli, planRiskOf } from "../produce-plans/plan-capacity.js";
 
@@ -51,6 +52,7 @@ type OfferRequestRow = Prisma.OfferRequestGetPayload<{ include: typeof OFFER_REQ
 const OFFER_INCLUDE = {
   user: PARTY,
   producePlan: { select: { status: true, harvestFrom: true, harvestUntil: true, expectedQuantity: true } },
+  listedFrom: { select: { id: true } },
 } as const satisfies Prisma.ProduceOfferInclude;
 type OfferRow = Prisma.ProduceOfferGetPayload<{ include: typeof OFFER_INCLUDE }>;
 
@@ -126,6 +128,7 @@ function toOfferDto(o: OfferRow | MineRow): ProduceOfferDto {
     posterId: o.userId,
     postedBy: party(o.user),
     posterRole: posterRole(o.user.role),
+    section: marketSectionOf({ posterRole: posterRole(o.user.role), stockLotId: o.stockLotId, listedFromStock: !!o.listedFrom }),
     product: o.productName,
     category: o.category,
     unit: o.unit,

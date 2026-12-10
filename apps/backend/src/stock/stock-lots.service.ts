@@ -134,6 +134,69 @@ export class StockLotsService {
   }
 
   /**
+   * Moves a crop's open market post into the lot its harvest became (see D5/D20): `setAside` is taken from the lot as a
+   * MARKET release, as when posting from My stocks, and the post is backed by the lot from then on. A post with
+   * nothing sold yet moves as it is (its pending requests stay on it). A post that already sold part of the crop
+   * closes at what it sold (those deals stay plan deals, filled from the lot like any order) and a new post carries the
+   * rest, with the pending requests moved onto it. Returns the id of the post now on sale.
+   */
+  async moveOfferIntoLot(
+    tx: Prisma.TransactionClient,
+    lot: { id: string; code: string; supplierName: string; stockedAt: Date },
+    offerId: string,
+    setAside: Prisma.Decimal,
+  ): Promise<string> {
+    const offer = await tx.produceOffer.findUniqueOrThrow({ where: { id: offerId } });
+    const { count } = await tx.stockLot.updateMany({ where: { id: lot.id, remaining: { gte: setAside } }, data: { remaining: { decrement: setAside } } });
+    if (!count) throw new BadRequestException("The harvest changed meanwhile. Reload and try again.");
+    let postId = offer.id;
+    if (offer.taken.gt(0)) {
+      await tx.produceOffer.update({ where: { id: offer.id }, data: { status: "CLOSED", autoClosed: false, closedAt: new Date() } });
+      const post = await tx.produceOffer.create({
+        data: {
+          userId: offer.userId,
+          productName: offer.productName,
+          category: offer.category,
+          unit: offer.unit,
+          quantity: setAside,
+          unitPrice: offer.unitPrice,
+          availableFrom: offer.availableFrom,
+          availableUntil: offer.availableUntil,
+          location: offer.location,
+          notes: offer.notes,
+          available: setAside,
+          status: "OPEN",
+          visibleTo: offer.visibleTo,
+          stockLotId: lot.id,
+        },
+        select: { id: true },
+      });
+      postId = post.id;
+      await tx.offerRequest.updateMany({ where: { offerId: offer.id, status: "PENDING" }, data: { offerId: postId } });
+    } else {
+      await tx.produceOffer.update({
+        where: { id: offer.id },
+        data: { quantity: setAside, available: setAside, stockLotId: lot.id, producePlanId: null, autoClosed: false },
+      });
+    }
+    const remaining = await tx.stockLot.findUniqueOrThrow({ where: { id: lot.id }, select: { remaining: true } });
+    await tx.stockRelease.create({
+      data: {
+        lotId: lot.id,
+        lotCode: lot.code,
+        supplierName: lot.supplierName,
+        stockedAt: lot.stockedAt,
+        kind: "MARKET",
+        quantity: setAside,
+        remainingAfter: remaining.remaining,
+        reason: "Posted before harvest",
+        offerId: postId,
+      },
+    });
+    return postId;
+  }
+
+  /**
    * Gives a market post's unsold quantity (offer.available) back to the lot it was posted from. The MARKET release
    * shrinks to what sold. Nothing sold: the release is cancelled and the offer deleted. Otherwise the offer closes at
    * what sold. No-op for offers not posted from stock. Used by "take back" and when the poster deletes the offer.

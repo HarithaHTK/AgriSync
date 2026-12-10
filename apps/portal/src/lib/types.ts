@@ -566,6 +566,7 @@ export interface ApiError {
 export type ProduceOfferStatus = "DRAFT" | "OPEN" | "CLOSED";
 export type OfferRequestStatus = SupplyRequestStatus;
 export type OfferPosterRole = "BUYER" | "SELLER" | "SUPPLIER";
+export type OfferMarketSection = "STOCK" | "PRODUCED";
 export type OfferRequesterRole = "BUYER" | "SELLER" | "SUPPLIER";
 /** What a request is for: a buyer's demand, a seller's order, or a seller's own stock. */
 export type OfferRequestPurpose = "DEMAND" | "ORDER" | "STOCK";
@@ -633,6 +634,8 @@ export interface ProduceOffer {
   posterId: string;
   postedBy: { firstName: string; lastName: string };
   posterRole: OfferPosterRole;
+  /** Which Market tab it's on: STOCK (produce on hand, incl. a supplier's harvested crop) or PRODUCED (a crop not in stock yet). */
+  section: OfferMarketSection;
   product: string;
   category: string | null;
   unit: string;

@@ -283,6 +283,13 @@ export class StockService {
       },
       include: LOT_INCLUDE,
     });
+    // Posts made from the lot before its check (a crop's posts move into its lot at harvest) are on sale until
+    // best-before at the latest, like any post from stock (D13/D17).
+    const bestBefore = toDate(dto.bestBefore);
+    await this.prisma.produceOffer.updateMany({
+      where: { stockLotId: id, status: { not: "CLOSED" }, OR: [{ availableUntil: null }, { availableUntil: { gt: bestBefore } }] },
+      data: { availableUntil: bestBefore },
+    });
     return toLotDto(updated);
   }
 
