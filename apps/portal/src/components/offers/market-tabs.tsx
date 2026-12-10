@@ -5,7 +5,8 @@ import { InputSwitch } from "primereact/inputswitch";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Tag } from "primereact/tag";
 import { useEffect, useMemo, useState } from "react";
-import type { Demand, FeedPost, MarketInsights, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import type { Demand, FarmLand, FeedPost, LandRequest, MarketInsights, OfferPosterRole, OfferRequest, ProduceOffer, SellerOrder, SupplyRequest } from "@/lib/types";
+import { LandMarketView } from "../farm-lands/land-market-view";
 import { FeedView } from "../feed/feed-view";
 import { MarketProductsView } from "../market/market-products-view";
 import { MarketView } from "./market-view";
@@ -101,7 +102,12 @@ export function MarketTabs({
   myPosts = [],
   myOffers = [],
   insights = null,
+  lands = [],
+  landRequests = [],
 }: {
+  /** Empty land farmers listed, and the viewer's requests to grow a crop on it, for the Land for crops tab. */
+  lands?: FarmLand[];
+  landRequests?: LandRequest[];
   viewer: Viewer;
   /** Every product's demand, stock and what's coming, for the Products tab. Null when it couldn't be loaded. */
   insights?: MarketInsights | null;
@@ -164,8 +170,8 @@ export function MarketTabs({
 
   return (
     <>
-      {/* Products are market totals, so "Show my posts" doesn't apply there. */}
-      {tab !== "products" && (
+      {/* Products are market totals and land has no own posts mixed in, so "Show my posts" doesn't apply there. */}
+      {tab !== "products" && tab !== "land" && (
         <div className="flex align-items-center justify-content-end gap-2 mb-2">
           <label htmlFor="market-show-mine" className="cursor-pointer">
             Show my posts
@@ -178,6 +184,7 @@ export function MarketTabs({
         <TabPanel header={<TabHeader icon="pi pi-megaphone" label="Demands & orders" count={shownPosts.filter((p) => p.status === "OPEN").length} />} />
         <TabPanel header={<TabHeader icon="pi pi-box" label={copy.stocks.title} count={stockOffers.filter(isOpen).length} />} />
         <TabPanel header={<TabHeader icon="pi pi-sun" label={copy.produced.title} count={producedOffers.filter(isOpen).length} />} />
+        <TabPanel header={<TabHeader icon="pi pi-map" label="Land for crops" count={lands.length} />} />
       </TabView>
 
       {tab === "products" && <MarketProductsView insights={insights} viewer={viewer} onOpenTab={choose} />}
@@ -192,6 +199,15 @@ export function MarketTabs({
       )}
       {tab === "stocks" && offerTab(STOCK_ROLES, stockOffers, copy.stocks)}
       {tab === "produced" && offerTab(PRODUCED_ROLES, producedOffers, copy.produced)}
+      {tab === "land" && (
+        <LandMarketView
+          lands={lands}
+          myRequests={landRequests}
+          viewer={viewer}
+          demands={demands}
+          requestsHref={viewer === "BUYER" ? "/dashboard/requests?tab=buying" : `/${viewer.toLowerCase()}/requests?tab=buying`}
+        />
+      )}
     </>
   );
 }
