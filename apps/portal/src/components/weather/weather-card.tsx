@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "primereact/button";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { Tag } from "primereact/tag";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,8 +29,9 @@ function WeatherIcon({ spot, size = 28 }: { spot: WeatherSpot; size?: number }) 
 }
 
 /**
- * The top bar's weather: the default location (else where you are now) at a glance; click for every saved location
- * and where you are, each with its current weather. Hidden when weather isn't set up.
+ * The top bar's weather: where you are now at a glance (your default or first saved location when the browser can't
+ * say); click for where you are and every saved location, each with its current weather. Adding locations is in the
+ * dropdown. Hidden when weather isn't set up.
  */
 export function WeatherCard() {
   const panel = useRef<OverlayPanel>(null);
@@ -55,43 +55,37 @@ export function WeatherCard() {
   }, [load]);
 
   if (hidden || !data) return null;
-  const main = data.locations.find((l) => l.isDefault) ?? data.current;
+  // Where you are now; without the browser's position, your default (else first) saved location.
+  const main = data.current ?? data.locations.find((l) => l.isDefault) ?? data.locations[0] ?? null;
   const spots = [...(data.current ? [data.current] : []), ...data.locations];
-  const hasDefault = data.locations.some((l) => l.isDefault);
-
-  if (!main) {
-    return (
-      <Link href={locationsHref}>
-        <Button type="button" label="Add locations" icon="pi pi-map-marker" size="small" outlined className="hidden sm:inline-flex" />
-        <Button type="button" icon="pi pi-map-marker" size="small" outlined className="sm:hidden" aria-label="Add locations" />
-      </Link>
-    );
-  }
+  const here = !!main && main.id === null;
 
   return (
     <>
-      <span className="flex align-items-center gap-1">
-        <button
-          type="button"
-          className="app-quicknav-link app-weather-card"
-          onClick={(e) => panel.current?.toggle(e)}
-          aria-haspopup="dialog"
-          title={`${main.name}: ${main.now?.description ?? "weather"}`}
-          aria-label={`Weather at ${main.name}: ${temp(main.now?.temperature)}. Show all locations`}
-        >
-          <WeatherIcon spot={main} size={24} />
-          <strong className="text-color">{temp(main.now?.temperature)}</strong>
-          <span className="hidden md:inline white-space-nowrap overflow-hidden text-overflow-ellipsis" style={{ maxWidth: "9rem" }}>
-            {main.name}
-          </span>
-          <i className="pi pi-angle-down text-xs" aria-hidden />
-        </button>
-        {!hasDefault && (
-          <Link href={locationsHref} className="hidden lg:inline text-sm no-underline white-space-nowrap">
-            Add locations
-          </Link>
+      <button
+        type="button"
+        className="app-quicknav-link app-weather-card"
+        onClick={(e) => panel.current?.toggle(e)}
+        aria-haspopup="dialog"
+        title={main ? `${here ? "Weather where you are" : main.name}: ${main.now?.description ?? "weather"}` : "Weather"}
+        aria-label={main ? `${here ? "Weather where you are" : `Weather at ${main.name}`}: ${temp(main.now?.temperature)}. Show all locations` : "Weather. Show locations"}
+      >
+        {main ? (
+          <>
+            <WeatherIcon spot={main} size={24} />
+            <strong className="text-color">{temp(main.now?.temperature)}</strong>
+            <span className="hidden md:inline white-space-nowrap overflow-hidden text-overflow-ellipsis" style={{ maxWidth: "9rem" }}>
+              {here ? "Where you are" : main.name}
+            </span>
+          </>
+        ) : (
+          <>
+            <i className="pi pi-cloud" aria-hidden />
+            <span className="hidden md:inline">Weather</span>
+          </>
         )}
-      </span>
+        <i className="pi pi-angle-down text-xs" aria-hidden />
+      </button>
 
       <OverlayPanel ref={panel} aria-label="Weather at your locations" style={{ width: "20rem" }}>
         <div className="flex flex-column" style={{ maxHeight: "20rem", overflowY: "auto" }}>
@@ -109,6 +103,11 @@ export function WeatherCard() {
               <strong className="text-lg">{temp(s.now?.temperature)}</strong>
             </div>
           ))}
+          {!data.current && (
+            <p className="m-0 py-2 text-color-secondary line-height-3">
+              Allow location access in your browser to see the weather where you are.
+            </p>
+          )}
           {!data.locations.length && (
             <p className="m-0 py-2 text-color-secondary line-height-3">You have no saved locations yet. Add your farm, shop or store to see their weather here.</p>
           )}
