@@ -1196,6 +1196,8 @@ export interface ProducePlan {
   harvestFrom: string;
   harvestUntil: string | null;
   location: string | null;
+  /** The listed land it grows on, when it was planned by accepting a request for that land. */
+  farmLandId?: string | null;
   notes: string | null;
   status: ProducePlanStatus;
   statusNote: string | null;
@@ -1445,4 +1447,66 @@ export interface OAuthConsent {
   clientName: string;
   redirectHost: string;
   scopes: string[];
+}
+
+export type FarmLandStatus = "DRAFT" | "OPEN" | "CLOSED";
+export const AREA_UNITS = ["acre", "perch", "hectare"] as const;
+
+/** Empty land a supplier listed for others to request a crop on (GET /api/farm-lands, /api/farm-lands/mine). */
+export interface FarmLand {
+  id: string;
+  posterId: string;
+  postedBy: { firstName: string; lastName: string };
+  name: string;
+  location: string;
+  userLocationId: string | null;
+  district: string | null;
+  area: number;
+  areaUnit: string;
+  soilType: string | null;
+  waterSource: string | null;
+  suitableCrops: string[];
+  availableFrom: string;
+  availableUntil: string | null;
+  notes: string | null;
+  status: FarmLandStatus;
+  visibleTo: MarketRole[];
+  /** The farmer's own lands only. */
+  pendingRequests: number;
+  plans: { id: string; product: string; unit: string; expectedQuantity: number; status: ProducePlanStatus; harvestFrom: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LandRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
+
+/** A request to grow a crop on listed land (GET /api/land-requests, /api/land-requests/mine). */
+export interface LandRequest {
+  id: string;
+  status: LandRequestStatus;
+  landId: string | null;
+  landName: string;
+  requesterId: string;
+  requester: { firstName: string; lastName: string };
+  requesterRole: MarketRole;
+  poster: { firstName: string; lastName: string };
+  product: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  neededBy: string;
+  notes: string | null;
+  purpose: "DEMAND" | "ORDER" | "STOCK";
+  demandId: string | null;
+  portionId: string | null;
+  orderId: string | null;
+  rejectReason: string | null;
+  producePlanId: string | null;
+  planStatus: ProducePlanStatus | null;
+  harvestFrom: string | null;
+  offerRequestId: string | null;
+  dealOrderId: string | null;
+  planRisk: PlanRisk | null;
+  decidedAt: string | null;
+  createdAt: string;
 }

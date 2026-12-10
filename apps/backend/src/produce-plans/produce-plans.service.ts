@@ -46,6 +46,7 @@ function toPlanDto(p: PlanRow): ProducePlanDto {
     harvestFrom: toIso(p.harvestFrom),
     harvestUntil: p.harvestUntil ? toIso(p.harvestUntil) : null,
     location: p.location,
+    farmLandId: p.farmLandId,
     notes: p.notes,
     status: p.status,
     statusNote: p.statusNote,
@@ -102,10 +103,16 @@ export class ProducePlansService {
   }
 
   async create(user: User, dto: CreateProducePlanDto): Promise<ProducePlanDto> {
+    return toPlanDto(await this.createIn(this.prisma, user, dto));
+  }
+
+  /** create, with the caller's client (a transaction when a request for land is accepted, which sets farmLandId). */
+  async createIn(db: Prisma.TransactionClient | PrismaService, user: User, dto: CreateProducePlanDto, farmLandId: string | null = null) {
     checkHarvestDates(dto.harvestFrom, dto.harvestUntil, dto.plantingDate);
     const product = await this.productFor(user, dto.product);
-    const row = await this.prisma.producePlan.create({
+    return db.producePlan.create({
       data: {
+        farmLandId,
         userId: user.id,
         productId: product?.id ?? null,
         productName: dto.product,
@@ -120,7 +127,6 @@ export class ProducePlansService {
       },
       include: PLAN_INCLUDE,
     });
-    return toPlanDto(row);
   }
 
   async update(user: User, id: string, dto: UpdateProducePlanDto): Promise<ProducePlanDto> {

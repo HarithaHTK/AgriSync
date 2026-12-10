@@ -87,6 +87,9 @@ model User {
   traderOf           Trader[]            @relation("TraderOf")
   placeholderTraders PlaceholderTrader[]
   producePlans       ProducePlan[]
+  farmLands          FarmLand[]
+  sentLandRequests   LandRequest[]       @relation("LandRequester")
+  landRequests       LandRequest[]       @relation("LandPoster")
   locations          UserLocation[]
   mcpTokens          McpToken[]
   oauthCodes         OAuthCode[]
@@ -686,6 +689,8 @@ model OfferRequest {
   /// Stock deals: when the seller received the goods (it then becomes a lot in their stock).
   receivedAt      DateTime?          @map("received_at") @db.Timestamptz(6)
   stockLot        StockLot?
+  /// The land request this deal came from, when it was made by accepting a request for land.
+  landRequest     LandRequest?
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -979,6 +984,10 @@ model ProducePlan {
   harvestUntil      DateTime?         @map("harvest_until") @db.Date
   /// Field or plot.
   location          String?
+  /// The listed land this crop grows on, when it was planned by accepting a request for that land.
+  farmLandId        String?           @map("farm_land_id") @db.Uuid
+  farmLand          FarmLand?         @relation(fields: [farmLandId], references: [id], onDelete: SetNull)
+  landRequest       LandRequest?
   notes             String?
   status            ProducePlanStatus @default(PLANNED)
   /// The latest status update's note, e.g. "flowering".
@@ -995,31 +1004,124 @@ model ProducePlan {
 
   @@index([userId, status])
   @@index([productId])
+  @@index([farmLandId])
   @@map("produce_plans")
+}
+
+enum FarmLandStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+/// Empty land a supplier (farmer) can grow on but hasn't decided what for. It goes on the market with what it suits;
+/// others request a crop on it, and accepting a request plans that crop on the land (a ProducePlan) with an accepted
+/// pre-harvest deal for the requester. It takes requests until the farmer closes it.
+model FarmLand {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  /// Where it is, as text (copied to the plans grown on it).
+  location       String
+  userLocationId String?        @map("user_location_id") @db.Uuid
+  userLocation   UserLocation?  @relation(fields: [userLocationId], references: [id], onDelete: SetNull)
+  area           Decimal        @db.Decimal(12, 3)
+  /// acre, perch or hectare.
+  areaUnit       String         @map("area_unit")
+  soilType       String?        @map("soil_type")
+  waterSource    String?        @map("water_source")
+  /// Product names the farmer can grow here.
+  suitableCrops  String[]       @default([]) @map("suitable_crops")
+  /// When the land is free to plant: from this day, until availableUntil (if set).
+  availableFrom  DateTime       @map("available_from") @db.Date
+  availableUntil DateTime?      @map("available_until") @db.Date
+  notes          String?
+  status         FarmLandStatus @default(DRAFT)
+  visibleTo      Role[]         @default([BUYER, SELLER, SUPPLIER]) @map("visible_to")
+  plans          ProducePlan[]
+  requests       LandRequest[]
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@index([status])
+  @@map("farm_lands")
+}
+
+enum LandRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  CANCELLED
+}
+
+/// A request to grow a crop on someone's listed land, for one of the requester's demands (demandId), orders (orderId)
+/// or their own stock (forStock), like an offer request. Accepting it creates the plan (producePlanId) and the deal: an
+/// accepted offer request on the plan's offer (offerRequestId), which then follows the pre-harvest flow.
+model LandRequest {
+  id             String            @id @default(uuid()) @db.Uuid
+  landId         String?           @map("land_id") @db.Uuid
+  land           FarmLand?         @relation(fields: [landId], references: [id], onDelete: SetNull)
+  requesterId    String            @map("requester_id") @db.Uuid
+  requester      User              @relation("LandRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  posterId       String            @map("poster_id") @db.Uuid
+  poster         User              @relation("LandPoster", fields: [posterId], references: [id], onDelete: Cascade)
+  /// Snapshot of the land's name, so lists still read right if it's deleted.
+  landName       String            @map("land_name")
+  productName    String            @map("product")
+  unit           String
+  quantity       Decimal           @db.Decimal(12, 3)
+  /// The price the requester offers, LKR per unit.
+  unitPrice      Decimal           @map("unit_price") @db.Decimal(12, 2)
+  /// Day the requester wants the harvest.
+  neededBy       DateTime          @map("needed_by") @db.Date
+  notes          String?
+  demandId       String?           @map("demand_id") @db.Uuid
+  portionId      String?           @map("portion_id") @db.Uuid
+  portionDueDate DateTime?         @map("portion_due_date") @db.Date
+  orderId        String?           @map("order_id") @db.Uuid
+  forStock       Boolean           @default(false) @map("for_stock")
+  status         LandRequestStatus @default(PENDING)
+  rejectReason   String?           @map("reject_reason")
+  decidedAt      DateTime?         @map("decided_at") @db.Timestamptz(6)
+  producePlanId  String?           @unique @map("produce_plan_id") @db.Uuid
+  producePlan    ProducePlan?      @relation(fields: [producePlanId], references: [id], onDelete: SetNull)
+  offerRequestId String?           @unique @map("offer_request_id") @db.Uuid
+  offerRequest   OfferRequest?     @relation(fields: [offerRequestId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([landId, status])
+  @@index([requesterId, createdAt])
+  @@index([posterId, status])
+  @@map("land_requests")
 }
 
 /// A place a user saved on the map (farm, shop, warehouse…). At most one per user is the default; the service keeps that true.
 model UserLocation {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String   @map("user_id") @db.Uuid
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @map("user_id") @db.Uuid
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   name         String
   /// The formatted address (from Google, or built from the parts below).
   address      String
-  addressLine1 String?  @map("address_line1")
-  addressLine2 String?  @map("address_line2")
+  addressLine1 String?    @map("address_line1")
+  addressLine2 String?    @map("address_line2")
   /// City, district and province use the exact names from src/locations/data/sri-lanka-regions.ts.
   city         String?
   district     String?
   province     String?
-  country      String   @default("Sri Lanka")
+  country      String     @default("Sri Lanka")
   latitude     Float
   longitude    Float
   /// Google Maps place id, when the address came from Places search or the geocoder.
-  placeId      String?  @map("place_id")
-  isDefault    Boolean  @default(false) @map("is_default")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  placeId      String?    @map("place_id")
+  isDefault    Boolean    @default(false) @map("is_default")
+  farmLands    FarmLand[]
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId])
   @@map("user_locations")

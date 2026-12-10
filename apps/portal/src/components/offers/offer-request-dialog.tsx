@@ -18,7 +18,7 @@ import { POSTER_LABEL, qtyOf } from "./offer-utils";
 const openOf = (x: { quantity: number; committed: number }) => Math.max(0, Math.round((x.quantity - x.committed) * 1000) / 1000);
 
 /** A target the offer can fill: a buyer's demand (or one portion of it), or a seller's order. */
-interface Target {
+export interface Target {
   key: string;
   label: string;
   needed: number;
@@ -27,7 +27,7 @@ interface Target {
   body: { demandId: string; portionId?: string } | { orderId: string };
 }
 
-function demandTargets(demands: Demand[], unit: string): Target[] {
+export function demandTargets(demands: Demand[], unit: string): Target[] {
   const out: Target[] = [];
   for (const d of demands) {
     if (d.unit !== unit) continue;

@@ -488,14 +488,22 @@ export class OffersService {
    * What a request is for. Buyers: one of their demands. Sellers and suppliers: one of their orders, one of their stock
    * demands, or their own stock.
    */
-  private async targetFor(user: User, offer: OfferRow, dto: { orderId?: string; demandId?: string; portionId?: string; quantity: number }) {
+  /**
+   * Checks what a request in this unit would be for, like a request on an offer (also used for requests for land), and
+   * returns the purpose fields to store.
+   */
+  async checkTarget(user: User, unit: string, dto: { orderId?: string; demandId?: string; portionId?: string; quantity: number }) {
+    return (await this.targetFor(user, { unit }, dto)).data;
+  }
+
+  private async targetFor(user: User, offer: Pick<OfferRow, "unit">, dto: { orderId?: string; demandId?: string; portionId?: string; quantity: number }) {
     const d = dto as SendOfferRequestDto;
     if (user.role === "BUYER" || dto.demandId) return this.demandTarget(user, offer, d);
     return dto.orderId ? this.orderTarget(user, offer, d) : this.stockTarget(d);
   }
 
   /** A request against one of the requester's demands (and portion), in the offer's unit, up to what's still needed. */
-  private async demandTarget(buyer: User, offer: OfferRow, dto: SendOfferRequestDto) {
+  private async demandTarget(buyer: User, offer: Pick<OfferRow, "unit">, dto: SendOfferRequestDto) {
     if (dto.orderId) throw new BadRequestException("Choose a demand or an order, not both.");
     if (!dto.demandId) throw new BadRequestException("Choose which of your demands this is for.");
     const row = await this.prisma.demand.findFirst({ where: { id: dto.demandId, userId: buyer.id }, include: DEMAND_INCLUDE });
@@ -531,7 +539,7 @@ export class OffersService {
   }
 
   /** A seller's request goes against one of their open orders, in the offer's unit, up to what no piece covers yet. */
-  private async orderTarget(seller: User, offer: OfferRow, dto: SendOfferRequestDto) {
+  private async orderTarget(seller: User, offer: Pick<OfferRow, "unit">, dto: SendOfferRequestDto) {
     if (dto.demandId || dto.portionId) throw new BadRequestException("Request for one of your orders or your own stock, not a demand.");
     const order = await this.prisma.sellerOrder.findFirst({ where: { id: dto.orderId, sellerId: seller.id }, include: TARGET_ORDER_INCLUDE });
     if (!order) throw new BadRequestException("Choose one of your orders.");
@@ -704,76 +712,79 @@ export class OffersService {
    * The offer's available quantity is taken in the same transaction, so two accepts can't oversell it.
    */
   async accept(user: User, id: string): Promise<OfferRequestDto> {
-    await this.prisma.$transaction(async (tx) => {
-      // Locked first (the offer, then the request: see lockRow), so a double-click, a racing withdraw or another
-      // accept on the same offer sees the outcome of the other call: no double accept, no deadlock.
-      const head = await tx.offerRequest.findFirst({ where: { id, posterId: user.id }, select: { offerId: true } });
-      if (head?.offerId) await lockRow(tx, "produce_offers", head.offerId);
-      await lockRow(tx, "offer_requests", id);
-      const req = await tx.offerRequest.findFirst({
-        where: { id, posterId: user.id },
-        include: { offer: { include: { producePlan: { select: { status: true } } } }, requester: { select: { role: true } } },
-      });
-      if (!req) throw new NotFoundException("Offer request not found.");
-      if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
-      const offer = req.offer;
-      if (!offer) throw new BadRequestException("The offer was removed. Reject this request instead.");
-      if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed. Reopen it first, or reject the request.");
-      // The request may have been sent while the offer was still fresh: what's past its end date (or a lot's
-      // best-before, which the end date follows) can't be sold any more.
-      if (isExpired(offer)) {
-        throw new BadRequestException("This offer's available-until day has passed, so it can't be sold any more. Reject the request.");
-      }
-      if (!offer.visibleTo.includes(req.requester.role)) {
-        throw new BadRequestException("You no longer show this offer to the requester. Reject the request instead.");
-      }
-      if (offer.producePlan && !isPreHarvest(offer.producePlan.status) && offer.producePlan.status !== "HARVESTED") {
-        throw new BadRequestException("This crop failed, so its harvest can't be sold. Reject the request.");
-      }
-
-      const { count } = await tx.produceOffer.updateMany({
-        where: { id: offer.id, status: "OPEN", available: { gte: req.quantity } },
-        data: { available: { decrement: req.quantity }, taken: { increment: req.quantity } },
-      });
-      if (!count) {
-        throw new BadRequestException(
-          `Only ${offer.available.toNumber()} ${offer.unit} is left on this offer. Raise its quantity, or reject the request.`,
-        );
-      }
-
-      const answer = { type: "REQUEST_ACCEPTED", target: "MY_REQUEST" } as const;
-      await notify(tx, { ...answer, userId: req.requesterId, targetId: id, actor: user, ...factsOf(req) });
-
-      // A seller buying for their own stock: the quantity is theirs now; there's no supply or order to create.
-      if (req.forStock) {
-        await tx.offerRequest.update({ where: { id }, data: { status: "ACCEPTED", decidedAt: new Date() } });
-        await this.sync.syncOffer(tx, offer.id);
-        return;
-      }
-
-      const deal = await this.dealFor(tx, req);
-      const sr = await tx.supplyRequest.create({
-        data: {
-          sellerId: req.posterId,
-          buyerId: req.requesterId,
-          productName: req.productName,
-          unit: req.unit,
-          quantity: req.quantity,
-          unitPrice: req.unitPrice,
-          date: req.date,
-          notes: req.notes,
-          ...deal,
-        },
-        include: REQUEST_INCLUDE,
-      });
-      await this.supplyRequests.acceptLoaded(tx, sr, true);
-      await tx.offerRequest.update({
-        where: { id },
-        data: { status: "ACCEPTED", supplyRequestId: sr.id, decidedAt: new Date() },
-      });
-      await this.sync.syncOffer(tx, offer.id);
-    });
+    await this.prisma.$transaction((tx) => this.acceptIn(tx, user, id));
     return toRequestDto(await this.prisma.offerRequest.findUniqueOrThrow({ where: { id }, include: OFFER_REQUEST_INCLUDE }), true);
+  }
+
+  /** accept, inside the caller's transaction (also used when accepting a request for land: see FarmLandsService). */
+  async acceptIn(tx: Prisma.TransactionClient, user: User, id: string): Promise<void> {
+    // Locked first (the offer, then the request: see lockRow), so a double-click, a racing withdraw or another
+    // accept on the same offer sees the outcome of the other call: no double accept, no deadlock.
+    const head = await tx.offerRequest.findFirst({ where: { id, posterId: user.id }, select: { offerId: true } });
+    if (head?.offerId) await lockRow(tx, "produce_offers", head.offerId);
+    await lockRow(tx, "offer_requests", id);
+    const req = await tx.offerRequest.findFirst({
+      where: { id, posterId: user.id },
+      include: { offer: { include: { producePlan: { select: { status: true } } } }, requester: { select: { role: true } } },
+    });
+    if (!req) throw new NotFoundException("Offer request not found.");
+    if (req.status !== "PENDING") throw new BadRequestException(`This request is already ${req.status.toLowerCase()}.`);
+    const offer = req.offer;
+    if (!offer) throw new BadRequestException("The offer was removed. Reject this request instead.");
+    if (offer.status !== "OPEN") throw new BadRequestException("This offer is closed. Reopen it first, or reject the request.");
+    // The request may have been sent while the offer was still fresh: what's past its end date (or a lot's
+    // best-before, which the end date follows) can't be sold any more.
+    if (isExpired(offer)) {
+      throw new BadRequestException("This offer's available-until day has passed, so it can't be sold any more. Reject the request.");
+    }
+    if (!offer.visibleTo.includes(req.requester.role)) {
+      throw new BadRequestException("You no longer show this offer to the requester. Reject the request instead.");
+    }
+    if (offer.producePlan && !isPreHarvest(offer.producePlan.status) && offer.producePlan.status !== "HARVESTED") {
+      throw new BadRequestException("This crop failed, so its harvest can't be sold. Reject the request.");
+    }
+
+    const { count } = await tx.produceOffer.updateMany({
+      where: { id: offer.id, status: "OPEN", available: { gte: req.quantity } },
+      data: { available: { decrement: req.quantity }, taken: { increment: req.quantity } },
+    });
+    if (!count) {
+      throw new BadRequestException(
+        `Only ${offer.available.toNumber()} ${offer.unit} is left on this offer. Raise its quantity, or reject the request.`,
+      );
+    }
+
+    const answer = { type: "REQUEST_ACCEPTED", target: "MY_REQUEST" } as const;
+    await notify(tx, { ...answer, userId: req.requesterId, targetId: id, actor: user, ...factsOf(req) });
+
+    // A seller buying for their own stock: the quantity is theirs now; there's no supply or order to create.
+    if (req.forStock) {
+      await tx.offerRequest.update({ where: { id }, data: { status: "ACCEPTED", decidedAt: new Date() } });
+      await this.sync.syncOffer(tx, offer.id);
+      return;
+    }
+
+    const deal = await this.dealFor(tx, req);
+    const sr = await tx.supplyRequest.create({
+      data: {
+        sellerId: req.posterId,
+        buyerId: req.requesterId,
+        productName: req.productName,
+        unit: req.unit,
+        quantity: req.quantity,
+        unitPrice: req.unitPrice,
+        date: req.date,
+        notes: req.notes,
+        ...deal,
+      },
+      include: REQUEST_INCLUDE,
+    });
+    await this.supplyRequests.acceptLoaded(tx, sr, true);
+    await tx.offerRequest.update({
+      where: { id },
+      data: { status: "ACCEPTED", supplyRequestId: sr.id, decidedAt: new Date() },
+    });
+    await this.sync.syncOffer(tx, offer.id);
   }
 
   /** Where the deal goes: the buyer's demand (period from the demand) or the seller's order (period from the order). */

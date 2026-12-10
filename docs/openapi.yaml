@@ -4495,6 +4495,329 @@ paths:
       summary: Reject a request on your offer
       tags:
         - produce offers
+  /api/farm-lands:
+    get:
+      description: >-
+        Empty land farmers listed for your role, still available, soonest free first. Request a crop
+        on it with POST /land-requests.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FarmLand'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Land for crops on the market
+      tags:
+        - farm lands
+    post:
+      description: Saved as a draft under My produce; put it on the market with PATCH status OPEN.
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFarmLandRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmLand'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: List empty land
+      tags:
+        - farm lands
+  /api/farm-lands/mine:
+    get:
+      description: With pending requests and the crops planned on it from accepted requests.
+      operationId: mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FarmLand'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Your land
+      tags:
+        - farm lands
+  /api/farm-lands/{id}:
+    patch:
+      description: >-
+        status OPEN puts it on the market for visibleTo; CLOSED takes it off and cancels its pending
+        requests. Accepted crops stay.
+      operationId: update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFarmLandRequest'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmLand'
+        '400':
+          description: Validation failed.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: Not your land.
+      security:
+        - agrisync_session: []
+      summary: Change your land, or put it on or off the market
+      tags:
+        - farm lands
+    delete:
+      description: Only while no one has requested it; otherwise take it off the market.
+      operationId: remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          description: Someone has requested it.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: Not your land.
+      security:
+        - agrisync_session: []
+      summary: Delete your land
+      tags:
+        - farm lands
+  /api/land-requests:
+    post:
+      description: >-
+        Buyers: for one of your demands (and portion), up to what it still needs. Sellers and
+        suppliers: for one of your open orders, a stock demand, or your own stock. When the farmer
+        accepts, the crop is planned on the land and you have an accepted pre-harvest deal (see
+        /offer-requests/mine).
+      operationId: send
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendLandRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandRequest'
+        '400':
+          description: Validation failed, the land is off the market, or the demand or order doesn't fit.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '409':
+          description: You already have a pending request for this crop on this land.
+      security:
+        - agrisync_session: []
+      summary: Ask a farmer to grow a crop on their land
+      tags:
+        - farm lands
+    get:
+      description: Newest first; decided ones stay listed.
+      operationId: list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LandRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+      security:
+        - agrisync_session: []
+      summary: Requests for your land
+      tags:
+        - farm lands
+  /api/land-requests/mine:
+    get:
+      description: Newest first, with where each one stands.
+      operationId: mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LandRequest'
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+      security:
+        - agrisync_session: []
+      summary: Requests you sent for land
+      tags:
+        - farm lands
+  /api/land-requests/{id}/withdraw:
+    post:
+      operationId: withdraw
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a buyer, seller or supplier.
+        '404':
+          description: No such request of yours.
+      security:
+        - agrisync_session: []
+      summary: Withdraw one of your pending requests for land
+      tags:
+        - farm lands
+  /api/land-requests/{id}/accept:
+    post:
+      description: >-
+        Plans the crop on the land (a produce plan under My produce) and makes the deal: an offer of
+        it for the requested quantity with the request accepted on it, which adds the requester's
+        supply and your order (or a piece on their order). From then on it's like any crop sold
+        before harvest. The land stays on the market.
+      operationId: accept
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptLandRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandRequest'
+        '400':
+          description: Validation failed, it isn't pending, the land is off the market, or the dates don't fit.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: No such request for your land.
+      security:
+        - agrisync_session: []
+      summary: Accept a request for your land
+      tags:
+        - farm lands
+  /api/land-requests/{id}/reject:
+    post:
+      operationId: reject
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectLandRequestRequest'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LandRequest'
+        '400':
+          description: It isn't pending any more.
+        '401':
+          description: Not signed in.
+        '403':
+          description: Signed in, but not a supplier.
+        '404':
+          description: No such request for your land.
+      security:
+        - agrisync_session: []
+      summary: Reject a request for your land
+      tags:
+        - farm lands
   /api/weather/summary:
     get:
       description: >-
@@ -11372,6 +11695,11 @@ components:
         location:
           type: string
           nullable: true
+        farmLandId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Your listed land it grows on, when it was planned by accepting a request for that land.
         notes:
           type: string
           nullable: true
@@ -11432,6 +11760,7 @@ components:
         - harvestFrom
         - harvestUntil
         - location
+        - farmLandId
         - notes
         - status
         - statusNote
@@ -12800,6 +13129,534 @@ components:
         reason:
           type: string
           example: Already promised to another buyer
+          maxLength: 300
+          description: Shown to the requester.
+    FarmLandStatus:
+      type: string
+      enum:
+        - DRAFT
+        - OPEN
+        - CLOSED
+    FarmLandPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product:
+          type: string
+          example: Carrots
+        unit:
+          type: string
+          example: kg
+        expectedQuantity:
+          type: number
+          example: 500
+        status:
+          allOf:
+            - $ref: '#/components/schemas/ProducePlanStatus'
+        harvestFrom:
+          type: string
+          format: date
+      description: A crop planned on the land.
+      required:
+        - id
+        - product
+        - unit
+        - expectedQuantity
+        - status
+        - harvestFrom
+    FarmLand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        posterId:
+          type: string
+          format: uuid
+        postedBy:
+          $ref: '#/components/schemas/OfferParty'
+        name:
+          type: string
+          example: North field
+        location:
+          type: string
+          example: Nuwara Eliya
+        userLocationId:
+          type: string
+          format: uuid
+          nullable: true
+        district:
+          type: string
+          nullable: true
+          description: The saved location's district, when one is linked.
+        area:
+          type: number
+          example: 2
+        areaUnit:
+          type: string
+          enum:
+            - acre
+            - perch
+            - hectare
+        soilType:
+          type: string
+          nullable: true
+        waterSource:
+          type: string
+          nullable: true
+        suitableCrops:
+          type: array
+          items:
+            type: string
+        availableFrom:
+          type: string
+          format: date
+        availableUntil:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/FarmLandStatus'
+        visibleTo:
+          type: array
+          items:
+            type: string
+            enum:
+              - BUYER
+              - SELLER
+              - SUPPLIER
+        pendingRequests:
+          type: number
+          description: Requests waiting for the farmer's answer (the farmer's own lands only; 0 on the market).
+        plans:
+          description: Crops planned on it from accepted requests (the farmer's own lands only).
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmLandPlan'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - posterId
+        - postedBy
+        - name
+        - location
+        - userLocationId
+        - district
+        - area
+        - areaUnit
+        - soilType
+        - waterSource
+        - suitableCrops
+        - availableFrom
+        - availableUntil
+        - notes
+        - status
+        - visibleTo
+        - pendingRequests
+        - plans
+        - createdAt
+        - updatedAt
+    CreateFarmLandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: North field
+          maxLength: 100
+        location:
+          type: string
+          example: Nuwara Eliya, near the lake road
+          maxLength: 100
+          description: Where it is.
+        userLocationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your saved locations (see /api/locations).
+        area:
+          type: number
+          example: 2
+          description: How big it is, in areaUnit (up to 3 decimals).
+        areaUnit:
+          type: string
+          enum:
+            - acre
+            - perch
+            - hectare
+          example: acre
+        soilType:
+          type: string
+          example: Loamy
+          maxLength: 100
+          nullable: true
+        waterSource:
+          type: string
+          example: Well and rain
+          maxLength: 100
+          nullable: true
+        suitableCrops:
+          example:
+            - Carrots
+            - Beans
+            - Leeks
+          description: Crops you can grow here.
+          type: array
+          items:
+            type: string
+        availableFrom:
+          type: string
+          example: '2027-01-05'
+          description: First day the land is free to plant (YYYY-MM-DD).
+        availableUntil:
+          type: string
+          example: '2027-06-30'
+          nullable: true
+          description: Last day it's free (YYYY-MM-DD).
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+      description: >-
+        Empty land you can grow on, what it's like and what it suits. Saved as a draft; put it on
+        the market with PATCH status OPEN.
+      required:
+        - name
+        - location
+        - area
+        - areaUnit
+        - suitableCrops
+        - availableFrom
+    UpdateFarmLandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: North field
+          maxLength: 100
+        location:
+          type: string
+          example: Nuwara Eliya, near the lake road
+          maxLength: 100
+          description: Where it is.
+        userLocationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: One of your saved locations (see /api/locations).
+        area:
+          type: number
+          example: 2
+          description: How big it is, in areaUnit (up to 3 decimals).
+        areaUnit:
+          type: string
+          enum:
+            - acre
+            - perch
+            - hectare
+          example: acre
+        soilType:
+          type: string
+          example: Loamy
+          maxLength: 100
+          nullable: true
+        waterSource:
+          type: string
+          example: Well and rain
+          maxLength: 100
+          nullable: true
+        suitableCrops:
+          example:
+            - Carrots
+            - Beans
+            - Leeks
+          description: Crops you can grow here.
+          type: array
+          items:
+            type: string
+        availableFrom:
+          type: string
+          example: '2027-01-05'
+          description: First day the land is free to plant (YYYY-MM-DD).
+        availableUntil:
+          type: string
+          example: '2027-06-30'
+          nullable: true
+          description: Last day it's free (YYYY-MM-DD).
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        visibleTo:
+          type: array
+          description: Who sees it on the market.
+          items:
+            type: string
+            enum:
+              - BUYER
+              - SELLER
+              - SUPPLIER
+      description: >-
+        Fields to change; omitted fields stay as they are. status OPEN puts the land on the market
+        (CLOSED takes it off and cancels its pending requests).
+    SendLandRequestRequest:
+      type: object
+      properties:
+        landId:
+          type: string
+          format: uuid
+          description: Open land from the market (see /api/farm-lands).
+        product:
+          type: string
+          example: Carrots
+          maxLength: 100
+          description: The crop you want grown.
+        unit:
+          type: string
+          enum:
+            - kg
+            - g
+            - L
+            - ml
+            - units
+            - packs
+          example: kg
+        quantity:
+          type: number
+          example: 500
+          description: How much you want, up to what your demand (or order) still needs.
+        unitPrice:
+          type: number
+          example: 180
+          description: The price you offer, LKR per unit.
+        neededBy:
+          type: string
+          example: '2027-04-15'
+          description: Day you want the harvest delivered (YYYY-MM-DD).
+        demandId:
+          type: string
+          format: uuid
+          description: 'Buyers (required): one of your demands, in this unit.'
+        portionId:
+          type: string
+          format: uuid
+          description: 'Required when the demand is filled in portions: one of its portions.'
+        orderId:
+          type: string
+          format: uuid
+          description: 'Sellers and suppliers: one of your open orders, in this unit.'
+        notes:
+          type: string
+          example: Organic, please
+          maxLength: 500
+      description: >-
+        Ask a farmer to grow a crop for you on their land. Buyers: for one of your demands
+        (demandId, portionId for portions). Sellers and suppliers: for one of your orders (orderId),
+        a stock demand (demandId) or your own stock (neither).
+      required:
+        - landId
+        - product
+        - unit
+        - quantity
+        - unitPrice
+        - neededBy
+    LandRequestStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACCEPTED
+        - REJECTED
+        - WITHDRAWN
+        - CANCELLED
+    LandRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          allOf:
+            - $ref: '#/components/schemas/LandRequestStatus'
+        landId:
+          type: string
+          format: uuid
+          nullable: true
+        landName:
+          type: string
+          example: North field
+        requesterId:
+          type: string
+          format: uuid
+        requester:
+          $ref: '#/components/schemas/OfferParty'
+        requesterRole:
+          type: string
+          enum:
+            - BUYER
+            - SELLER
+            - SUPPLIER
+        poster:
+          $ref: '#/components/schemas/OfferParty'
+        product:
+          type: string
+          example: Carrots
+        unit:
+          type: string
+          example: kg
+        quantity:
+          type: number
+          example: 500
+        unitPrice:
+          type: number
+          example: 180
+        neededBy:
+          type: string
+          format: date
+        notes:
+          type: string
+          nullable: true
+        purpose:
+          type: string
+          enum:
+            - DEMAND
+            - ORDER
+            - STOCK
+          description: A demand, an order, or the requester's own stock.
+        demandId:
+          type: string
+          format: uuid
+          nullable: true
+        portionId:
+          type: string
+          format: uuid
+          nullable: true
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
+        producePlanId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Once accepted: the crop plan on the land.'
+        planStatus:
+          type: string
+          enum:
+            - PLANNED
+            - PLANTED
+            - GROWING
+            - HARVESTED
+            - FAILED
+            - null
+          nullable: true
+          description: 'Once accepted: the crop''s status.'
+        harvestFrom:
+          type: string
+          format: date
+          nullable: true
+          description: 'Once accepted: when the harvest is expected.'
+        offerRequestId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Once accepted: the deal (an offer request on the plan''s offer).'
+        dealOrderId:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Once accepted: the farmer''s order for the deal, when there is one.'
+        planRisk:
+          type: string
+          enum:
+            - FAILED
+            - SHORTFALL
+            - null
+          nullable: true
+          description: The crop failed or came in short of what was sold (see D3).
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - landId
+        - landName
+        - requesterId
+        - requester
+        - requesterRole
+        - poster
+        - product
+        - unit
+        - quantity
+        - unitPrice
+        - neededBy
+        - notes
+        - purpose
+        - demandId
+        - portionId
+        - orderId
+        - rejectReason
+        - producePlanId
+        - planStatus
+        - harvestFrom
+        - offerRequestId
+        - dealOrderId
+        - planRisk
+        - decidedAt
+        - createdAt
+    AcceptLandRequestRequest:
+      type: object
+      properties:
+        expectedQuantity:
+          type: number
+          example: 600
+          description: How much you expect to harvest; at least what was requested (the default).
+        plantingDate:
+          type: string
+          example: '2027-01-10'
+          nullable: true
+          description: When you plan to plant it (YYYY-MM-DD).
+        harvestFrom:
+          type: string
+          example: '2027-04-01'
+          description: First day you expect to harvest (YYYY-MM-DD).
+        harvestUntil:
+          type: string
+          example: '2027-04-20'
+          nullable: true
+      description: >-
+        When you'll grow it. Accepting plans the crop on the land (a produce plan) with an accepted
+        pre-harvest deal for the requester.
+      required:
+        - harvestFrom
+    RejectLandRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: The land is already promised
           maxLength: 300
           description: Shown to the requester.
     WeatherNow:

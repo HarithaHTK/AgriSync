@@ -137,6 +137,8 @@ export class ProducePlanDto {
   @ApiProperty({ format: "date" }) harvestFrom: string;
   @ApiProperty({ format: "date", type: String, nullable: true }) harvestUntil: string | null;
   @ApiProperty({ type: String, nullable: true }) location: string | null;
+  @ApiProperty({ format: "uuid", type: String, nullable: true, description: "Your listed land it grows on, when it was planned by accepting a request for that land." })
+  farmLandId: string | null;
   @ApiProperty({ type: String, nullable: true }) notes: string | null;
   @ApiProperty({ enum: PRODUCE_PLAN_STATUSES, enumName: "ProducePlanStatus" }) status: ProducePlanStatusName;
   @ApiProperty({ type: String, nullable: true }) statusNote: string | null;

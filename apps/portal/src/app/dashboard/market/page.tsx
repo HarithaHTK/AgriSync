@@ -5,7 +5,7 @@ import { MarketTabs } from "@/components/offers/market-tabs";
 import { marketTabOf } from "@/components/offers/offer-utils";
 import { PageHeader } from "@/components/page-header";
 import { backendFetch, requireBuyer } from "@/lib/session";
-import type { Demand, FeedPost, MarketInsights, OfferRequest, ProduceOffer, SupplyRequest } from "@/lib/types";
+import type { Demand, FeedPost, MarketInsights, OfferRequest, ProduceOffer, SupplyRequest, FarmLand, LandRequest } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Market · AgriSync" };
 
@@ -37,6 +37,8 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
     load<SupplyRequest>("/api/supply-requests/mine"),
     loadInsights(),
   ]);
+  // Land for crops, and the viewer's requests to grow on it.
+  const [lands, landRequests] = await Promise.all([load<FarmLand>("/api/farm-lands"), load<LandRequest>("/api/land-requests/mine")]);
   const failed = [
     !posts.ok && `buyer demands${posts.status ? ` (HTTP ${posts.status})` : ""}`,
     !offers.ok && `produce offers${offers.status ? ` (HTTP ${offers.status})` : ""}`,
@@ -61,6 +63,8 @@ export default async function BuyerMarketPage({ searchParams }: { searchParams: 
         offers={offers.data}
         offerRequests={mine.data}
         demands={demands.data}
+        lands={lands.data}
+        landRequests={landRequests.data}
         myPosts={myPosts.data}
         myOffers={myOffers.data}
         supplyRequests={supplyRequests.data}

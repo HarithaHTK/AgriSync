@@ -15,6 +15,7 @@ import { MarketModule } from "./market/market.module.js";
 import { McpModule } from "./mcp/mcp.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { OffersModule } from "./offers/offers.module.js";
+import { FarmLandsModule } from "./farm-lands/farm-lands.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PricesModule } from "./prices/prices.module.js";
 import { ProducePlansModule } from "./produce-plans/produce-plans.module.js";
@@ -54,6 +55,7 @@ import { WeatherModule } from "./weather/weather.module.js";
     SupplyRequestsModule,
     OrdersModule,
     OffersModule,
+    FarmLandsModule,
     StockModule,
     WeatherModule,
     FloodsModule,
